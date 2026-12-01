@@ -5,13 +5,14 @@
 //! - Away: you count as here if either the person box or your shoulders are seen. Away starts
 //!   after 15 s with neither, and "back" needs 2 s of steady sightings, so leaning out of frame
 //!   or one bad frame never ends a round. Your face is never needed.
-//! - Phone: seen near a wrist in 6 of the last 8 checks (about 4 s at two checks a second), and
-//!   not tablet-sized (longer than 1.1 shoulder widths). It ends once it drops to 2 of 8.
+//! - Phone: seen near a wrist in 3 of every 4 checks over the last 4 seconds, for at least 2.5 s,
+//!   and not tablet-sized (longer than 1.1 shoulder widths). It ends once it drops to 1 in 4.
+//!   At two checks a second that's 6 of the last 8; faster checks just give it more to go on.
 //! - Interrupted: two or more people for over 20 s; ends after 5 s with one.
 //! - Camera health: very dark for 3 s reads as covered, an unchanging picture for 10 s as
 //!   frozen. While the camera isn't healthy you are never counted as away.
 //! - Room too dark: dim for 10 minutes gives one gentle tip.
-//! - Sip: a cup or bottle at your hand in two checks in a row, at most every 5 minutes.
+//! - Sip: a cup or bottle at your hand for half a second, at most every 5 minutes.
 //! - Posture: judged against how you normally sit, once a second; a nudge after 3 minutes of
 //!   steady slump, at most every 10 minutes (see posture.rs).
 
@@ -67,9 +68,15 @@ impl Default for Settings {
 
 pub const AWAY_AFTER: f64 = 15.0;
 pub const BACK_AFTER: f64 = 2.0;
-pub const PHONE_WINDOW: usize = 8;
-pub const PHONE_ON: usize = 6;
-pub const PHONE_OFF: usize = 2;
+/// Phone sightings are judged over this many seconds.
+pub const PHONE_WINDOW: f64 = 4.0;
+/// Share of checks in the window that must see it, and for how long, before it counts.
+pub const PHONE_ON: f64 = 0.75;
+pub const PHONE_ON_SECS: f64 = 2.5;
+/// It ends when the share drops to this.
+pub const PHONE_OFF: f64 = 0.25;
+/// A drink must be at your hand this long to count as a sip.
+pub const SIP_HOLD: f64 = 0.5;
 pub const TABLET_SHOULDERS: f32 = 1.1;
 pub const INTERRUPT_AFTER: f64 = 20.0;
 pub const INTERRUPT_END: f64 = 5.0;
@@ -152,8 +159,9 @@ pub struct State {
     pub presence: Presence,
     pub away_since: Option<f64>,
     pub phone: bool,
-    /// Phone sightings in the last 8 checks.
+    /// Phone sightings in the last 4 seconds, and their share of the checks.
     pub phone_hits: usize,
+    pub phone_share: f32,
     pub interrupted: bool,
     pub health: Health,
     pub posture: Option<PostureState>,
@@ -165,7 +173,7 @@ pub struct Rules {
     last_seen: f64,
     away_since: Option<f64>,
     seen_since: Option<f64>,
-    phone_window: VecDeque<bool>,
+    phone_window: VecDeque<(f64, bool)>,
     phone_since: Option<f64>,
     phone_last_hit: f64,
     last_t: Option<f64>,
@@ -178,7 +186,7 @@ pub struct Rules {
     still_since: Option<f64>,
     dim_since: Option<f64>,
     dark_tip_given: bool,
-    last_drink: bool,
+    drink_since: Option<f64>,
     last_sip: Option<f64>,
     posture: Posture,
 }
@@ -191,7 +199,7 @@ impl Rules {
             last_seen: 0.0,
             away_since: None,
             seen_since: None,
-            phone_window: VecDeque::with_capacity(PHONE_WINDOW),
+            phone_window: VecDeque::new(),
             phone_since: None,
             phone_last_hit: 0.0,
             last_t: None,
@@ -204,7 +212,7 @@ impl Rules {
             still_since: None,
             dim_since: None,
             dark_tip_given: false,
-            last_drink: false,
+            drink_since: None,
             last_sip: None,
             posture: Posture::new(None),
         }
@@ -238,7 +246,8 @@ impl Rules {
             presence: self.presence,
             away_since: self.away_since,
             phone: self.phone_since.is_some(),
-            phone_hits: self.phone_window.iter().filter(|&&h| h).count(),
+            phone_hits: self.phone_hits(),
+            phone_share: self.phone_share() as f32,
             interrupted: self.interrupted_since.is_some(),
             health: self.health,
             posture: self
@@ -246,6 +255,17 @@ impl Rules {
                 .posture
                 .then(|| self.posture.state(self.last_t.unwrap_or(0.0))),
         }
+    }
+
+    fn phone_hits(&self) -> usize {
+        self.phone_window.iter().filter(|&&(_, h)| h).count()
+    }
+
+    fn phone_share(&self) -> f64 {
+        if self.phone_window.is_empty() {
+            return 0.0;
+        }
+        self.phone_hits() as f64 / self.phone_window.len() as f64
     }
 
     /// Takes one check and returns what changed.
@@ -317,25 +337,27 @@ impl Rules {
                     && p.near_wrist
                     && p.long_side_shoulders.is_none_or(|r| r <= TABLET_SHOULDERS)
             });
-        if self.phone_window.len() == PHONE_WINDOW {
+        self.phone_window.push_back((t, hit));
+        // Half a check's grace, so timing wobble never changes how many checks are in it.
+        let keep = PHONE_WINDOW - self.gap / 2.0;
+        while self.phone_window.front().is_some_and(|&(at, _)| t - at >= keep) {
             self.phone_window.pop_front();
         }
-        self.phone_window.push_back(hit);
         if hit {
             self.phone_last_hit = t;
         }
-        let hits = self.phone_window.iter().filter(|&&h| h).count();
+        let share = self.phone_share();
+        let first_hit = self.phone_window.iter().find(|&&(_, h)| h).map(|&(at, _)| at);
         match self.phone_since {
-            None if hits >= PHONE_ON => {
+            None if share >= PHONE_ON
+                && first_hit.is_some_and(|f| t - f >= PHONE_ON_SECS - 1e-6) =>
+            {
                 // It started at the first sighting in the window.
-                let back = self.phone_window.len()
-                    - 1
-                    - self.phone_window.iter().position(|&h| h).unwrap_or(0);
-                let at = (t - back as f64 * self.gap).max(0.0);
+                let at = first_hit.unwrap_or(t).max(0.0);
                 self.phone_since = Some(at);
                 ev.push(Event::PhoneStart { at });
             }
-            Some(since) if hits <= PHONE_OFF || !self.settings.phone => {
+            Some(since) if share <= PHONE_OFF + 1e-9 || !self.settings.phone => {
                 // It ended just after the last sighting.
                 let at = (self.phone_last_hit + self.gap).min(t);
                 self.phone_since = None;
@@ -372,11 +394,15 @@ impl Rules {
 
         // ---- a drink ----
         let drink = l.drink_at_hand && self.health == Health::Ok;
-        if drink && self.last_drink && self.last_sip.is_none_or(|s| t - s >= SIP_COOLDOWN) {
-            self.last_sip = Some(t);
-            ev.push(Event::Sip { at: t });
+        if drink {
+            let since = *self.drink_since.get_or_insert(t);
+            if t - since >= SIP_HOLD - 1e-6 && self.last_sip.is_none_or(|s| t - s >= SIP_COOLDOWN) {
+                self.last_sip = Some(t);
+                ev.push(Event::Sip { at: t });
+            }
+        } else {
+            self.drink_since = None;
         }
-        self.last_drink = drink;
 
         // ---- posture ----
         // Only judged while you're here and the camera is fine.
@@ -553,6 +579,31 @@ mod tests {
                 secs: 3.0
             }]
         );
+    }
+
+    #[test]
+    fn faster_checks_give_the_same_phone_timing() {
+        let mut r = Rules::new(Settings::default());
+        let phone = |t: f64| Look {
+            phone: Some(PhoneSeen {
+                score: 0.7,
+                near_wrist: true,
+                long_side_shoulders: Some(0.6),
+            }),
+            ..here(t)
+        };
+        let mut ev = Vec::new();
+        let mut t = 0.0;
+        while t < 40.0 - 1e-9 {
+            let look = if (30.0..33.0).contains(&t) { phone(t) } else { here(t) };
+            ev.extend(r.update(&look));
+            t += 0.1; // ten checks a second
+        }
+        assert_eq!(ev.len(), 2, "{ev:?}");
+        let Event::PhoneStart { at } = ev[0] else { panic!() };
+        assert!((at - 30.0).abs() < 0.05, "{at}");
+        let Event::PhoneEnd { at, secs } = ev[1] else { panic!() };
+        assert!((at - 33.0).abs() < 0.15 && (secs - 3.0).abs() < 0.15, "{at} {secs}");
     }
 
     #[test]

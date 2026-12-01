@@ -3,7 +3,7 @@
   // time-lapse). The camera opens when the round starts and closes when it ends.
   import { onMount } from "svelte";
   import {
-    DEFAULT_CHECK, duration, liveOwner, listCameras, listChecks, onLive, pauseRound, preferred, startLive, stopLive,
+    DEFAULT_CHECK, duration, savedSpeed, liveOwner, listCameras, listChecks, onLive, pauseRound, preferred, startLive, stopLive,
     type Camera, type RoundState, type RoundSummary, type Update,
   } from "./live";
   import { SMOOTHNESS, daysLeft, discard, download, keep, listSaved, makeVideo, openVideo, remove, save, suggestedSmoothness, type Saved } from "./timelapse";
@@ -86,7 +86,7 @@
     blindSince = null;
     phase = "starting";
     try {
-      await startLive({ camera, check, gpu: true, phone, posture: true, roundMinutes: mins, timelapse, smoothness }, "round");
+      await startLive({ camera, check, gpu: true, phone, posture: true, roundMinutes: mins, timelapse, smoothness, checkRate: savedSpeed() }, "round");
     } catch (e) {
       problem = String(e);
       phase = "off";

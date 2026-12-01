@@ -32,6 +32,9 @@ pub struct Options {
     /// A study round: the session runs the round clock and stops (closing the camera) when the
     /// round is over. None: just the live check.
     pub round: Option<RoundPlan>,
+    /// Checks a second (2 to 10). None: automatic, the fastest that keeps the models under
+    /// about 8% of one core on this PC.
+    pub check_rate: Option<f64>,
 }
 
 /// Where a finished round's time-lapse pictures are handed over, in memory.
@@ -77,8 +80,10 @@ pub struct Stats {
     pub hidden_secs: f64,
     /// Checks finished while the window was hidden.
     pub hidden_checks: u64,
-    /// Checks per second right now (2, or 1 on a slow PC).
+    /// Checks per second right now.
     pub rate: f64,
+    /// The rate is picked automatically.
+    pub auto_rate: bool,
     /// Share of one CPU core the camera work used (worker plus this app), when Windows says.
     pub core_pct: Option<f64>,
     /// The same split into the sandboxed worker (the models) and this app (reading the camera,
@@ -104,10 +109,12 @@ pub enum Update {
         stats: Stats,
         /// What the models saw: boxes and points, for the live preview.
         seen: Value,
-        /// A small JPEG of the frame, base64, only while the preview is open.
-        #[serde(skip_serializing_if = "Option::is_none")]
-        preview: Option<String>,
         brightness: f32,
+    },
+    /// A small JPEG of the camera picture, base64, 15 times a second while the preview is open
+    /// (separate from the checks, so the picture moves smoothly whatever the check speed).
+    Picture {
+        jpeg: String,
     },
     Events {
         events: Vec<Event>,
@@ -232,6 +239,14 @@ const FRAME_TIMEOUT: Duration = Duration::from_secs(2);
 const LOOK_TIMEOUT: Duration = Duration::from_secs(10);
 /// Over this, a check is slow enough to drop to one a second (camera plan).
 const SLOW_MS: f64 = 150.0;
+/// Check speeds.
+const MIN_RATE: f64 = 2.0;
+const MAX_RATE: f64 = 10.0;
+/// Automatic speed keeps the models under this share of one core.
+const AUTO_BUDGET_PCT: f64 = 8.0;
+/// A check may take at most this share of the time between checks.
+const BUSY_SHARE: f64 = 0.4;
+const PREVIEW_FPS: f64 = 15.0;
 const MAX_RESTARTS: u32 = 3;
 
 #[derive(Clone, Copy)]
@@ -283,9 +298,13 @@ fn run(
         paused,
     } = flags;
     let mut stats = Stats {
-        rate: 2.0,
+        rate: opts.check_rate.unwrap_or(MIN_RATE).clamp(MIN_RATE, MAX_RATE),
+        auto_rate: opts.check_rate.is_none(),
         ..Stats::default()
     };
+    let mut auto_rate = MIN_RATE;
+    let preview_step = Duration::from_secs_f64(1.0 / PREVIEW_FPS);
+    let mut next_preview = Instant::now();
     let stream = match Stream::open(&opts.camera_id, 640, 480) {
         Ok(s) => s,
         Err(e) => {
@@ -340,6 +359,17 @@ fn run(
                 if let Some(due) = extra_frame(r, &stream) {
                     wait = wait.min(due.saturating_duration_since(Instant::now()));
                 }
+            }
+            if preview.load(Ordering::Relaxed) {
+                let now = Instant::now();
+                // Not right before a check: it brings its own picture.
+                if now >= next_preview && next.saturating_duration_since(now) > Duration::from_millis(20) {
+                    if let Some(jpeg) = stream.frame(Duration::from_millis(200)).ok().as_ref().and_then(jpeg) {
+                        emit(Update::Picture { jpeg });
+                    }
+                    next_preview = now.max(next_preview) + preview_step;
+                }
+                wait = wait.min(next_preview.saturating_duration_since(Instant::now()));
             }
             std::thread::sleep(wait);
         }
@@ -462,11 +492,18 @@ fn run(
             recent_ms.remove(0);
         }
         stats.check_ms = median(&recent_ms);
-        stats.rate = if recent_ms.len() >= 6 && stats.check_ms > SLOW_MS {
+        // The speed: what you picked (or the automatic pick), but never so fast that checks
+        // take up most of the time between them, and one a second on a really slow PC.
+        let measured = recent_ms.len() >= 6;
+        let limit = if measured && stats.check_ms > SLOW_MS {
             1.0
+        } else if measured {
+            (BUSY_SHARE * 1000.0 / stats.check_ms.max(1.0)).clamp(MIN_RATE, MAX_RATE)
         } else {
-            2.0
+            MAX_RATE
         };
+        let want = opts.check_rate.unwrap_or(auto_rate).clamp(MIN_RATE, MAX_RATE);
+        stats.rate = want.min(limit);
         stats.camera_frames = stream.frames_seen();
         if cpu_mark.0.elapsed() >= Duration::from_secs(10) {
             let now = cpu_split(&worker);
@@ -476,20 +513,28 @@ fn run(
             stats.app_pct = pct(cpu_mark.1 .1, now.1);
             stats.core_pct = stats.worker_pct.zip(stats.app_pct).map(|(w, a)| w + a);
             cpu_mark = (Instant::now(), now);
+            // Automatic speed: from what each check really costs here, the fastest that stays
+            // in budget, moving halfway there each time so it settles without see-sawing.
+            if let Some(w) = stats.worker_pct.filter(|w| *w > 0.05) {
+                let per_check = w / stats.rate;
+                let target = (AUTO_BUDGET_PCT / per_check).clamp(MIN_RATE, MAX_RATE);
+                auto_rate = ((auto_rate + target) / 2.0 * 2.0).round() / 2.0;
+            }
         }
         stats.running_secs = start.elapsed().as_secs_f64();
 
-        let picture = preview
-            .load(Ordering::SeqCst)
-            .then(|| jpeg(&frame))
-            .flatten();
         emit(Update::Check {
             state: rules.state(),
             stats: stats.clone(),
             seen: trim(seen),
-            preview: picture,
             brightness,
         });
+        if preview.load(Ordering::Relaxed) && Instant::now() >= next_preview {
+            if let Some(jpeg) = jpeg(&frame) {
+                emit(Update::Picture { jpeg });
+            }
+            next_preview = Instant::now() + preview_step;
+        }
         prev = Some(frame);
     }
     finish(stats, start)

@@ -256,6 +256,9 @@ mod live {
         /// Camera frames a second blended into the time-lapse (2, 10 or 30).
         #[serde(default)]
         smoothness: Option<f64>,
+        /// Checks a second; None picks automatically.
+        #[serde(default)]
+        check_rate: Option<f64>,
     }
 
     fn yes() -> bool {
@@ -292,6 +295,7 @@ mod live {
                     }),
                     smoothness: opts.smoothness.unwrap_or(10.0).clamp(2.0, 30.0),
                 }),
+                check_rate: opts.check_rate,
             };
             let emitter = app.clone();
             let hidden = || HIDDEN.load(Ordering::Relaxed);

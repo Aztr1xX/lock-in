@@ -3,7 +3,7 @@
   // window, so the check keeps running when the window is minimised or closed to the tray.
   import { onMount } from "svelte";
   import {
-    DEFAULT_CHECK, describe, duration, liveOwner, postureHere, slumpWords, listCameras, listChecks, onLive, onTile, preferred, setPreview, startLive, startPeek, stopLive, stopPeek,
+    CHECK_SPEEDS, DEFAULT_CHECK, describe, saveSpeed, savedSpeed, duration, liveOwner, postureHere, slumpWords, listCameras, listChecks, onLive, onTile, preferred, setPreview, startLive, startPeek, stopLive, stopPeek,
     type Camera, type LiveEvent, type Seen, type State, type Stats, type Update,
   } from "./live";
 
@@ -25,6 +25,7 @@
   let gpu = $state(true);
   let phone = $state(true);
   let posture = $state(true);
+  let speed = $state<number | null>(savedSpeed());
   let loadError = $state("");
 
   // ---------- picker ----------
@@ -89,7 +90,7 @@
     picture = "";
     try {
       if (picking) await closePicker();
-      await startLive({ camera, check, gpu, phone, posture });
+      await startLive({ camera, check, gpu, phone, posture, checkRate: speed });
     } catch (e) {
       problem = String(e);
       phase = "off";
@@ -128,7 +129,9 @@
         stats = u.stats;
         seen = u.seen;
         brightness = u.brightness;
-        if (u.preview) picture = `data:image/jpeg;base64,${u.preview}`;
+        break;
+      case "picture":
+        picture = `data:image/jpeg;base64,${u.jpeg}`;
         break;
       case "events":
         for (const e of u.events) {
@@ -200,7 +203,7 @@
     const s = stats;
     text = [
       `Live camera check: ${started.camera}, ${started.check} on the ${started.engine === "gpu" ? "graphics chip" : "CPU"}, sandbox ${started.sandbox.on ? "on" : `OFF (${started.sandbox.error ?? ""})`}.`,
-      `  Ran ${duration(s.running_secs)}: ${s.checks} checks (${s.failed_checks} failed), ${s.check_ms.toFixed(0)} ms each, ${s.rate} a second${s.core_pct != null ? `, ${s.core_pct.toFixed(1)}% of one core (models ${s.worker_pct?.toFixed(1)}%, camera and app ${s.app_pct?.toFixed(1)}%)` : ""}, worker restarts ${s.worker_restarts}.`,
+      `  Ran ${duration(s.running_secs)}: ${s.checks} checks (${s.failed_checks} failed), ${s.check_ms.toFixed(0)} ms each, ${s.rate} a second${s.auto_rate ? " (auto)" : ""}${s.core_pct != null ? `, ${s.core_pct.toFixed(1)}% of one core (models ${s.worker_pct?.toFixed(1)}%, camera and app ${s.app_pct?.toFixed(1)}%)` : ""}, worker restarts ${s.worker_restarts}.`,
       `  Minimised or hidden: ${duration(s.hidden_secs)} with ${s.hidden_checks} checks; longest gap between checks ${s.longest_gap.toFixed(1)} s.`,
       `  Seen: away ${counts.away}x, phone ${counts.phone}x, interrupted ${counts.interrupt}x, camera covered or frozen ${counts.covered}x, posture nudges ${counts.slump}x.`,
     ].join("\n");
@@ -240,6 +243,11 @@
     <label>Detector
       <select bind:value={check} disabled={phase !== "off"}>
         {#each checks as c}<option value={c}>{c}</option>{/each}
+      </select>
+    </label>
+    <label>Check speed
+      <select value={speed ?? "auto"} onchange={(e) => { const v = e.currentTarget.value; speed = v === "auto" ? null : Number(v); saveSpeed(speed); }} disabled={phase !== "off"}>
+        {#each CHECK_SPEEDS as s}<option value={s.rate ?? "auto"}>{s.name}</option>{/each}
       </select>
     </label>
     <label class="tick"><input type="checkbox" bind:checked={gpu} disabled={phase !== "off"} /> Use the graphics chip if it can</label>
@@ -283,7 +291,7 @@
             <dt>You</dt>
             <dd class:yes={st.presence === "here"} class:warn={st.presence === "away"}>{st.presence === "here" ? "Here" : st.presence === "away" ? "Away" : "Can't tell"}</dd>
             <dt>Phone</dt>
-            <dd class:warn={st.phone}>{!phone ? "Not checking" : st.phone ? "In your hand" : st.phone_hits ? `Maybe (${st.phone_hits} of last 8)` : "No"}</dd>
+            <dd class:warn={st.phone}>{!phone ? "Not checking" : st.phone ? "In your hand" : st.phone_hits ? `Maybe (${Math.round(st.phone_share * 100)}% of the last 4 s)` : "No"}</dd>
             <dt>People</dt>
             <dd class:warn={st.interrupted}>{seen?.people ?? 0}{st.interrupted ? ", interrupted" : ""}</dd>
             {#if seen?.phone}<dt>Phone score</dt><dd>{Math.round(seen.phone.score * 100)}%{seen.phone.near_wrist ? ", at your hand" : ""}</dd>{/if}
@@ -300,7 +308,7 @@
         {#if stats}
           <dl class="stats">
             <dt>Running</dt><dd>{duration(stats.running_secs)}, {stats.checks} checks</dd>
-            <dt>Per check</dt><dd>{stats.check_ms.toFixed(0)} ms, {stats.rate} a second</dd>
+            <dt>Per check</dt><dd>{stats.check_ms.toFixed(0)} ms, {stats.rate} a second{stats.auto_rate ? " (auto)" : ""}</dd>
             {#if stats.core_pct != null}<dt>CPU</dt><dd>{stats.core_pct.toFixed(1)}% of one core{#if stats.worker_pct != null && stats.app_pct != null}<small>models {stats.worker_pct.toFixed(1)}%, camera and app {stats.app_pct.toFixed(1)}%</small>{/if}</dd>{/if}
             <dt>Minimised</dt><dd class:yes={minutesHidden >= 20}>{duration(stats.hidden_secs)}, {stats.hidden_checks} checks</dd>
             <dt>Longest gap</dt><dd class:warn={stats.longest_gap > 3}>{stats.longest_gap.toFixed(1)} s</dd>

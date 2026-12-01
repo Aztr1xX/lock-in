@@ -29,6 +29,8 @@ export interface State {
   away_since: number | null;
   phone: boolean;
   phone_hits: number;
+  /** Share of the last 4 seconds' checks that saw a phone at your hand. */
+  phone_share: number;
   interrupted: boolean;
   health: Health;
   posture: PostureState | null;
@@ -44,6 +46,7 @@ export interface Stats {
   hidden_secs: number;
   hidden_checks: number;
   rate: number;
+  auto_rate: boolean;
   core_pct: number | null;
   worker_pct: number | null;
   app_pct: number | null;
@@ -108,7 +111,8 @@ export type Update =
   | { type: "round"; round: RoundState; now: number }
   | { type: "round_done"; summary: RoundSummary; timelapse?: TimeLapseInfo }
   | { type: "started"; camera: string; engine: string; check: string; sandbox: { on: boolean; error?: string }; width: number; height: number }
-  | { type: "check"; state: State; stats: Stats; seen: Seen; preview?: string; brightness: number }
+  | { type: "check"; state: State; stats: Stats; seen: Seen; brightness: number }
+  | { type: "picture"; jpeg: string }
   | { type: "events"; events: LiveEvent[] }
   | { type: "problem"; message: string; fatal: boolean }
   | { type: "stopped"; stats: Stats };
@@ -129,7 +133,7 @@ let owner = "";
 export const liveOwner = () => owner;
 
 export function startLive(
-  o: { camera: Camera; check: string; gpu: boolean; phone: boolean; posture: boolean; roundMinutes?: number; timelapse?: boolean; smoothness?: number },
+  o: { camera: Camera; check: string; gpu: boolean; phone: boolean; posture: boolean; roundMinutes?: number; timelapse?: boolean; smoothness?: number; checkRate?: number | null },
   who = "live",
 ) {
   owner = who;
@@ -144,10 +148,40 @@ export function startLive(
       round_minutes: o.roundMinutes ?? null,
       timelapse: o.timelapse ?? false,
       smoothness: o.smoothness ?? null,
+      check_rate: o.checkRate ?? null,
     },
   });
 }
 export const pauseRound = (on: boolean) => invoke("camera_live_pause", { on });
+
+/**
+ * How often the camera check looks. Auto measures what each check costs on this PC (nothing
+ * else about the PC) and runs as fast as it can while the models stay under about 8% of one core.
+ * Faster checks catch a phone sooner and track you more closely; the rules work in seconds, so
+ * the timings (phone after 2.5 s, away after 15 s) stay the same at any speed.
+ */
+export const CHECK_SPEEDS: { rate: number | null; name: string }[] = [
+  { rate: null, name: "Auto (recommended)" },
+  { rate: 2, name: "Light: 2 a second" },
+  { rate: 5, name: "Balanced: 5 a second" },
+  { rate: 10, name: "Fast: 10 a second" },
+];
+const SPEED_KEY = "lockin.camera.speed";
+export function savedSpeed(): number | null {
+  try {
+    const v = localStorage.getItem(SPEED_KEY);
+    return v && v !== "auto" ? Number(v) || null : null;
+  } catch {
+    return null;
+  }
+}
+export function saveSpeed(rate: number | null) {
+  try {
+    localStorage.setItem(SPEED_KEY, rate == null ? "auto" : String(rate));
+  } catch {
+    /* it just won't be remembered */
+  }
+}
 export const postureHere = () => invoke("camera_live_posture_here");
 
 const SLUMP_WORDS: Record<Slump, string> = {
