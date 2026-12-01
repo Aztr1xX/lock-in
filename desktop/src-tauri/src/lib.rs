@@ -253,6 +253,9 @@ mod live {
         /// Take time-lapse pictures during the round.
         #[serde(default)]
         timelapse: bool,
+        /// Camera frames a second blended into the time-lapse (2, 10 or 30).
+        #[serde(default)]
+        smoothness: Option<f64>,
     }
 
     fn yes() -> bool {
@@ -287,6 +290,7 @@ mod live {
                         crate::timelapse::PENDING.lock().unwrap().take();
                         crate::timelapse::PENDING.clone()
                     }),
+                    smoothness: opts.smoothness.unwrap_or(10.0).clamp(2.0, 30.0),
                 }),
             };
             let emitter = app.clone();

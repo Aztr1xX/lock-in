@@ -43,6 +43,30 @@ export interface Saved {
 
 export const KEEP_DAYS = 30;
 
+/**
+ * Time-lapse smoothness: camera frames a second blended into each picture. Light uses only the
+ * frames the camera check looks at anyway; the others take extra frames between checks (about
+ * 2 ms of work each, so Extra smooth costs roughly 5% of one core).
+ */
+export const SMOOTHNESS = [
+  { fps: 2, name: "Light", note: "no extra work" },
+  { fps: 10, name: "Smooth", note: "about 2% of one core" },
+  { fps: 30, name: "Extra smooth", note: "every camera frame, about 5% of one core" },
+] as const;
+
+/**
+ * A suggestion from how many processor threads this PC has (and its memory, where Windows says).
+ * Both are things any web page can read; nothing about your PC leaves it.
+ */
+export function suggestedSmoothness(): { fps: number; why: string } {
+  const cores = navigator.hardwareConcurrency || 0;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const why = `${cores || "unknown"} processor threads${mem ? `, ${mem >= 8 ? "8+" : mem} GB memory` : ""}`;
+  if (cores >= 8 && (mem === undefined || mem >= 8)) return { fps: 30, why };
+  if (cores >= 4) return { fps: 10, why };
+  return { fps: 2, why };
+}
+
 /** 10 s x (focused minutes / 25) ^ 0.4, at most 30 s. The same sum as the core's. */
 export const videoSecs = (focused: number) => (focused <= 0 ? 0 : Math.min(30, 10 * Math.pow(focused / 60 / 25, 0.4)));
 
@@ -96,12 +120,15 @@ async function pickCodec(width: number, height: number) {
 }
 
 /**
- * Picture `i` of the video's `frames`: spread evenly over the focused time, so a round with a
- * break in it still plays at one steady speed.
+ * Where frame `i` of the video's `frames` falls among the `n` pictures: spread evenly over the
+ * focused time, so a round with a break in it still plays at one steady speed. Between two
+ * pictures (a round ended early has fewer pictures than frames) the video fades from one to the
+ * next instead of holding and jumping.
  */
-function pictureFor(i: number, frames: number, n: number) {
-  if (frames <= 1) return n - 1;
-  return Math.min(n - 1, Math.round((i * (n - 1)) / (frames - 1)));
+function placeFor(i: number, frames: number, n: number) {
+  const x = frames <= 1 ? n - 1 : (i * (n - 1)) / (frames - 1);
+  const a = Math.min(n - 1, Math.floor(x + 1e-6));
+  return { a, b: Math.min(n - 1, a + 1), mix: Math.max(0, Math.min(1, x - a)) };
 }
 
 /** Where the clock stopped between two pictures, and for how long. */
@@ -166,8 +193,8 @@ export async function makeVideo(round: RoundSummary, onProgress: (p: number) => 
   const n = w.pictures.length;
   const width = w.width & ~1;
   const height = w.height & ~1;
-  // Never more frames than pictures x 3, so a short round doesn't crawl.
-  const frames = Math.max(1, Math.min(Math.round(videoSecs(round.focused_secs) * FPS), n * 3));
+  // Never more frames than pictures x 4, so a very short round doesn't crawl.
+  const frames = Math.max(1, Math.min(Math.round(videoSecs(round.focused_secs) * FPS), n * 4));
   const endFrames = END_SECS * FPS;
   const total = frames + endFrames;
   const { config, mux } = await pickCodec(width, height);
@@ -189,9 +216,10 @@ export async function makeVideo(round: RoundSummary, onProgress: (p: number) => 
   const pad = Math.round(u * 0.9);
   let last: ImageBitmap | null = null;
 
-  const drawPicture = (img: ImageBitmap) => {
+  const drawPicture = (img: ImageBitmap, alpha = 1) => {
     // Mirrored, like the preview: it looks the way you see yourself.
     g.save();
+    g.globalAlpha = alpha;
     g.translate(width, 0);
     g.scale(-1, 1);
     g.drawImage(img, 0, 0, width, height);
@@ -202,10 +230,12 @@ export async function makeVideo(round: RoundSummary, onProgress: (p: number) => 
     for (let i = 0; i < total; i++) {
       if (failed) throw failed;
       if (i < frames) {
-        const k = pictureFor(i, frames, n);
-        const img = await pics.get(k);
+        const { a, b, mix } = placeFor(i, frames, n);
+        const img = await pics.get(a);
         drawPicture(img);
-        const p = w.pictures[k];
+        if (mix > 0.01 && b !== a) drawPicture(await pics.get(b), mix);
+        const pa = w.pictures[a];
+        const p = { focused: pa.focused + (w.pictures[b].focused - pa.focused) * mix };
 
         // Round bar along the bottom, with a tick where each phone pickup happened.
         const barY = height - Math.round(u * 0.45);
@@ -225,7 +255,7 @@ export async function makeVideo(round: RoundSummary, onProgress: (p: number) => 
 
         // "Paused 6 min" for a second where the clock stopped.
         const cut = breaks.find((c) => {
-          const at = Math.round((c.index * (frames - 1)) / Math.max(1, n - 1));
+          const at = Math.round(((c.index - 1) * (frames - 1)) / Math.max(1, n - 1));
           return i >= at && i < at + FPS;
         });
         if (cut) pill(g, `Paused ${minutes(cut.secs)}`, width / 2, pad, u * 1.05, "center");

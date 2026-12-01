@@ -28,9 +28,9 @@ This folder is phase 0: a test build that proves the risky parts on a real PC.
   uploaded) and scores each detector on them with the same rules; `cargo run -p lockin-live --example
   score` runs it locally. `live/src/round.rs` is the round clock (counts focused time only: leaving
   takes it back to when you got up, someone else in the room marks time interrupted, a blind camera
-  is reported but not held against you) and `live/src/timelapse.rs` the time-lapse buffer (a small
-  JPEG every 2 focused seconds in memory, thinned evenly past 1,800, pictures with someone else in
-  them skipped)
+  is reported but not held against you) and `live/src/timelapse.rs` the time-lapse buffer (one picture per
+  video frame, each a blend of every camera frame in its stretch of focused time, at 2, 10 or 30
+  frames a second by the smoothness setting; anything with someone else in it is dropped)
 - `src/lib/timelapse.ts` turns a round's pictures into an MP4 in the window (WebCodecs and
   `mp4-muxer`, nothing uploaded); the core saves it encrypted with DPAPI in the app's local data
   folder and deletes unkept ones after 30 days. Save video is the only way one leaves the app

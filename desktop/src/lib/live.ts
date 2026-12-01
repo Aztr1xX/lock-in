@@ -102,7 +102,7 @@ export interface RoundSummary {
   slumps: number;
   dark_tip: boolean;
 }
-export interface TimeLapseInfo { pictures: number; width: number; height: number; frames: number; video_secs: number; skipped_people: number }
+export interface TimeLapseInfo { pictures: number; width: number; height: number; frames: number; video_secs: number; skipped_people: number; blended: number }
 
 export type Update =
   | { type: "round"; round: RoundState; now: number }
@@ -129,7 +129,7 @@ let owner = "";
 export const liveOwner = () => owner;
 
 export function startLive(
-  o: { camera: Camera; check: string; gpu: boolean; phone: boolean; posture: boolean; roundMinutes?: number; timelapse?: boolean },
+  o: { camera: Camera; check: string; gpu: boolean; phone: boolean; posture: boolean; roundMinutes?: number; timelapse?: boolean; smoothness?: number },
   who = "live",
 ) {
   owner = who;
@@ -143,6 +143,7 @@ export function startLive(
       posture: o.posture,
       round_minutes: o.roundMinutes ?? null,
       timelapse: o.timelapse ?? false,
+      smoothness: o.smoothness ?? null,
     },
   });
 }

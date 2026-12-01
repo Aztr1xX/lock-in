@@ -42,6 +42,9 @@ pub struct RoundPlan {
     pub planned_secs: f64,
     /// Take time-lapse pictures, and leave them here when the round ends.
     pub timelapse: Option<SharedTimeLapse>,
+    /// Camera frames a second blended into the time-lapse: 2 uses only the frames the camera
+    /// check looks at anyway; more takes extra frames between checks (a little more work).
+    pub smoothness: f64,
 }
 
 /// What a finished round's time-lapse holds, for making the video.
@@ -54,6 +57,8 @@ pub struct TimeLapseInfo {
     pub frames: usize,
     pub video_secs: f64,
     pub skipped_people: u32,
+    /// Average camera frames blended into each picture.
+    pub blended: f64,
 }
 
 /// How the session is doing, for the "does it keep running when minimised" test.
@@ -142,6 +147,13 @@ struct RoundRun {
     clock: RoundClock,
     timelapse: Option<(TimeLapse, SharedTimeLapse)>,
     last_t: f64,
+    smoothness: f64,
+    /// The last check said the time-lapse may record (clock running, you there, camera fine).
+    recording: bool,
+    /// Extra time-lapse frames still to take before the next check.
+    extra_left: u32,
+    next_extra: Instant,
+    extra_step: Duration,
 }
 
 impl Session {
@@ -162,8 +174,13 @@ impl Session {
             .spawn(move || {
                 let mut round = opts.round.as_ref().map(|r| RoundRun {
                     clock: RoundClock::new(r.planned_secs, 0.0),
-                    timelapse: r.timelapse.clone().map(|shared| (TimeLapse::new(), shared)),
+                    timelapse: r.timelapse.clone().map(|shared| (TimeLapse::new(r.planned_secs), shared)),
                     last_t: 0.0,
+                    smoothness: r.smoothness,
+                    recording: false,
+                    extra_left: 0,
+                    next_extra: Instant::now(),
+                    extra_step: Duration::ZERO,
                 });
                 let flags = Flags { stop: &s, preview: &p, posture_here: &h, paused: &z };
                 let stats = run(&opts, flags, &mut round, &mut on_update, &hidden);
@@ -231,8 +248,9 @@ fn end_round(mut r: RoundRun, emit: &mut dyn FnMut(Update)) {
         r.clock.stop(r.last_t);
     }
     let summary = r.clock.summary();
+    let last_t = r.last_t;
     let timelapse = r.timelapse.and_then(|(mut tl, shared)| {
-        tl.rewind(summary.focused_secs);
+        tl.close(summary.focused_secs, last_t);
         if tl.pictures.is_empty() {
             return None;
         }
@@ -240,9 +258,10 @@ fn end_round(mut r: RoundRun, emit: &mut dyn FnMut(Update)) {
             pictures: tl.pictures.len(),
             width: tl.width,
             height: tl.height,
-            frames: TimeLapse::frames_for(summary.focused_secs),
+            frames: timelapse::frames_for(summary.focused_secs),
             video_secs: timelapse::video_secs(summary.focused_secs),
             skipped_people: tl.skipped_people,
+            blended: tl.blended(),
         };
         *shared.lock().unwrap_or_else(|e| e.into_inner()) = Some(tl);
         Some(info)
@@ -316,7 +335,13 @@ fn run(
             if stop.load(Ordering::SeqCst) {
                 return finish(stats, start);
             }
-            std::thread::sleep((next - Instant::now()).min(Duration::from_millis(50)));
+            let mut wait = (next - Instant::now()).min(Duration::from_millis(50));
+            if let Some(r) = round.as_mut() {
+                if let Some(due) = extra_frame(r, &stream) {
+                    wait = wait.min(due.saturating_duration_since(Instant::now()));
+                }
+            }
+            std::thread::sleep(wait);
         }
         let interval = Duration::from_secs_f64(1.0 / stats.rate);
         next += interval;
@@ -395,16 +420,19 @@ fn run(
             round_over = r.clock.tick(t, &events, paused.load(Ordering::SeqCst));
             r.last_t = t;
             if let Some((tl, _)) = r.timelapse.as_mut() {
-                // Leaving is only known 15 s later: drop what was taken after you'd gone.
-                tl.rewind(r.clock.focused());
+                // Leaving is only known 15 s later: the time-lapse drops what was taken after
+                // you'd gone when the clock goes back.
                 let state = rules.state();
-                if r.clock.running()
+                r.recording = r.clock.running()
                     && state.health == Health::Ok
                     && state.presence != Presence::Away
-                    && (look.person || look.shoulders)
-                {
-                    tl.offer(r.clock.focused(), t, look.people, &frame);
-                }
+                    && (look.person || look.shoulders);
+                tl.check(r.clock.focused(), t, look.people, r.recording, &frame);
+                // Extra frames before the next check, evenly spaced, for the smoother settings.
+                let per_check = (r.smoothness / stats.rate).round().max(1.0) as u32;
+                r.extra_left = if r.recording { per_check - 1 } else { 0 };
+                r.extra_step = interval.div_f64(per_check as f64);
+                r.next_extra = Instant::now() + r.extra_step;
             }
             emit(Update::Round {
                 round: r.clock.state(),
@@ -465,6 +493,22 @@ fn run(
         prev = Some(frame);
     }
     finish(stats, start)
+}
+
+/// Takes the next extra time-lapse frame if it's due. Returns when the one after is due.
+fn extra_frame(r: &mut RoundRun, stream: &Stream) -> Option<Instant> {
+    let (tl, _) = r.timelapse.as_mut()?;
+    if r.extra_left == 0 || !r.recording {
+        return None;
+    }
+    if Instant::now() >= r.next_extra {
+        if let Ok(f) = stream.frame(Duration::from_millis(200)) {
+            tl.extra(&f);
+        }
+        r.extra_left -= 1;
+        r.next_extra += r.extra_step;
+    }
+    Some(r.next_extra)
 }
 
 fn finish(mut stats: Stats, start: Instant) -> Stats {

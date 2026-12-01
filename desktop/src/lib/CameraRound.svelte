@@ -6,7 +6,7 @@
     DEFAULT_CHECK, duration, liveOwner, listCameras, listChecks, onLive, pauseRound, preferred, startLive, stopLive,
     type Camera, type RoundState, type RoundSummary, type Update,
   } from "./live";
-  import { daysLeft, discard, download, keep, listSaved, makeVideo, openVideo, remove, save, type Saved } from "./timelapse";
+  import { SMOOTHNESS, daysLeft, discard, download, keep, listSaved, makeVideo, openVideo, remove, save, suggestedSmoothness, type Saved } from "./timelapse";
 
   let { text = $bindable("") }: { text?: string } = $props();
 
@@ -24,6 +24,27 @@
   let checks = $state<string[]>([]);
   let mins = $state(25);
   let timelapse = $state(true);
+  // Time-lapse smoothness: suggested for this PC until you pick one.
+  const SMOOTH_KEY = "lockin.timelapse.smoothness";
+  const suggestion = suggestedSmoothness();
+  let smoothness = $state(savedSmoothness());
+  function savedSmoothness() {
+    try {
+      const v = Number(localStorage.getItem(SMOOTH_KEY));
+      if (SMOOTHNESS.some((s) => s.fps === v)) return v;
+    } catch {
+      /* use the suggestion */
+    }
+    return suggestion.fps;
+  }
+  function pickSmoothness(v: number) {
+    smoothness = v;
+    try {
+      localStorage.setItem(SMOOTH_KEY, String(v));
+    } catch {
+      /* it just won't be remembered */
+    }
+  }
   let phone = $state(true);
   let loadError = $state("");
 
@@ -45,6 +66,7 @@
 
   // Time-lapse after the round.
   let making = $state<number | null>(null);
+  let blended = $state(0);
   let tlError = $state("");
   let library = $state<Saved[]>([]);
   let playing = $state<{ id: string; url: string } | null>(null);
@@ -64,7 +86,7 @@
     blindSince = null;
     phase = "starting";
     try {
-      await startLive({ camera, check, gpu: true, phone, posture: true, roundMinutes: mins, timelapse }, "round");
+      await startLive({ camera, check, gpu: true, phone, posture: true, roundMinutes: mins, timelapse, smoothness }, "round");
     } catch (e) {
       problem = String(e);
       phase = "off";
@@ -110,7 +132,10 @@
         summary = u.summary;
         round = null;
         phase = "done";
-        if (u.timelapse) makeTimelapse(u.summary);
+        if (u.timelapse) {
+          blended = u.timelapse.blended;
+          makeTimelapse(u.summary);
+        }
         break;
       case "problem":
         problem = u.message;
@@ -236,7 +261,7 @@
     text = [
       `Camera round: ${duration(s.focused_secs)} focused of ${duration(s.planned_secs)} (${s.ended}), ${duration(s.wall_secs)} on the clock.`,
       `  Clock stopped ${s.stops.length}x (away ${duration(s.away_secs)}, paused ${duration(s.paused_secs)}); phone ${s.pickups.length}x for ${duration(s.phone_secs)}; interrupted ${duration(s.interrupted_secs)}; camera blind ${duration(s.camera_blind_secs)}; sips ${s.sips}; posture nudges ${s.slumps}; dim room tip ${s.dark_tip ? "yes" : "no"}.`,
-      `  Time-lapse: ${tlError ? tlError : library.length ? `${library.length} saved, newest ${library[0].info.video_secs.toFixed(1)} s` : "none"}.`,
+      `  Time-lapse: ${tlError ? tlError : library.length ? `${library.length} saved, newest ${library[0].info.video_secs.toFixed(1)} s` : "none"}; smoothness ${smoothness}/s${blended ? `, ${blended.toFixed(0)} camera frames per picture` : ""}.`,
     ].join("\n");
   });
 </script>
@@ -252,12 +277,20 @@
         </select>
       </label>
       <label class="tick"><input type="checkbox" bind:checked={timelapse} /> Make a time-lapse</label>
+      {#if timelapse}
+        <label>Time-lapse smoothness
+          <select value={smoothness} onchange={(e) => pickSmoothness(Number(e.currentTarget.value))}>
+            {#each SMOOTHNESS as s}<option value={s.fps}>{s.name} ({s.note}){s.fps === suggestion.fps ? ", suggested" : ""}</option>{/each}
+          </select>
+        </label>
+      {/if}
       <label class="tick"><input type="checkbox" bind:checked={phone} /> Check for my phone</label>
     </div>
     <div class="row">
       <button onclick={start} disabled={!camera || !checks.length || making !== null}>Start a {mins} min round</button>
       <span class="msg">Camera: {camera?.name ?? "none found"}{camera ? " (change it in section 2)" : ""}</span>
     </div>
+    {#if timelapse}<p class="msg">Each frame of the time-lapse is a blend of everything the camera saw in that stretch, like a real time-lapse camera, so it plays smoothly. Suggested setting for this PC: {SMOOTHNESS.find((s) => s.fps === suggestion.fps)?.name} ({suggestion.why}).</p>{/if}
   {/if}
 
   {#if phase === "starting"}<p class="msg">Opening the camera and loading the models...</p>{/if}
