@@ -26,7 +26,14 @@ This folder is phase 0: a test build that proves the risky parts on a real PC.
   phone, interruption and camera-health states (the rules are in `live/src/rules.rs`, with tests).
   `live/src/clips.rs` records your own test clips (JPEG frames in the app's local data folder, never
   uploaded) and scores each detector on them with the same rules; `cargo run -p lockin-live --example
-  score` runs it locally
+  score` runs it locally. `live/src/round.rs` is the round clock (counts focused time only: leaving
+  takes it back to when you got up, someone else in the room marks time interrupted, a blind camera
+  is reported but not held against you) and `live/src/timelapse.rs` the time-lapse buffer (a small
+  JPEG every 2 focused seconds in memory, thinned evenly past 1,800, pictures with someone else in
+  them skipped)
+- `src/lib/timelapse.ts` turns a round's pictures into an MP4 in the window (WebCodecs and
+  `mp4-muxer`, nothing uploaded); the core saves it encrypted with DPAPI in the app's local data
+  folder and deletes unkept ones after 30 days. Save video is the only way one leaves the app
 - `scripts/smoke.ps1` installs the Guard, blocks a site, closes Notepad and removes it again (runs in CI)
 
 GitHub Actions builds the installer on every push that touches this folder

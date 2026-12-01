@@ -162,7 +162,7 @@ mod live {
     use lockin_capture::CameraInfo;
     use lockin_live::peek::{self, Peek};
     use lockin_live::rules::Settings;
-    use lockin_live::session::{Options, Session};
+    use lockin_live::session::{Options, RoundPlan, Session};
     use serde::Deserialize;
     use serde_json::{json, Value};
     use std::path::PathBuf;
@@ -247,6 +247,12 @@ mod live {
         phone: bool,
         #[serde(default = "yes")]
         posture: bool,
+        /// A study round of this many minutes: the camera closes when it ends.
+        #[serde(default)]
+        round_minutes: Option<f64>,
+        /// Take time-lapse pictures during the round.
+        #[serde(default)]
+        timelapse: bool,
     }
 
     fn yes() -> bool {
@@ -274,6 +280,14 @@ mod live {
                     ..Settings::default()
                 },
                 posture_file: app.path().app_local_data_dir().ok().map(|d| d.join("posture.json")),
+                round: opts.round_minutes.filter(|m| *m > 0.0).map(|m| RoundPlan {
+                    planned_secs: m * 60.0,
+                    timelapse: opts.timelapse.then(|| {
+                        // A new round's pictures replace any that were never made into a video.
+                        crate::timelapse::PENDING.lock().unwrap().take();
+                        crate::timelapse::PENDING.clone()
+                    }),
+                }),
             };
             let emitter = app.clone();
             let hidden = || HIDDEN.load(Ordering::Relaxed);
@@ -304,6 +318,15 @@ mod live {
     pub async fn camera_live_preview(on: bool) -> Result<(), String> {
         if let Some(s) = SESSION.lock().unwrap().as_ref() {
             s.set_preview(on);
+        }
+        Ok(())
+    }
+
+    /// Pause or carry on with the round. The camera stays on, so carrying on is instant.
+    #[tauri::command]
+    pub async fn camera_live_pause(on: bool) -> Result<(), String> {
+        if let Some(s) = SESSION.lock().unwrap().as_ref() {
+            s.set_paused(on);
         }
         Ok(())
     }
@@ -373,6 +396,304 @@ mod live {
             w.is_minimized().unwrap_or(false) || !w.is_visible().unwrap_or(true),
             Ordering::Relaxed,
         );
+    }
+}
+
+/// Round time-lapses (camera plan, "Time-lapse"). The pictures are held in memory during the
+/// round (see ../live/src/timelapse.rs). When it ends, the window turns them into a short video
+/// and hands it back here, and it's saved in the app's own folder on this PC, encrypted with
+/// Windows (DPAPI) so only your Windows account can open it. Videos delete themselves after 30
+/// days unless you press Keep, and only leave the PC if you press Save video.
+mod timelapse {
+    use base64::Engine;
+    use lockin_live::session::SharedTimeLapse;
+    use serde::{Deserialize, Serialize};
+    use serde_json::{json, Value};
+    use std::path::PathBuf;
+    use std::sync::{Arc, LazyLock, Mutex};
+    use std::time::{SystemTime, UNIX_EPOCH};
+    use tauri::Manager;
+
+    /// The last round's pictures, until the window has made the video (or thrown them away).
+    pub static PENDING: LazyLock<SharedTimeLapse> = LazyLock::new(|| Arc::new(Mutex::new(None)));
+
+    const KEEP_DAYS: u64 = 30;
+
+    #[derive(Serialize, Deserialize, Clone)]
+    pub struct Meta {
+        id: String,
+        /// Unix ms when it was saved.
+        saved: u64,
+        #[serde(default)]
+        kept: bool,
+        /// Whatever the window wants to remember (round length, focused time, subject...).
+        #[serde(default)]
+        info: Value,
+        #[serde(default)]
+        bytes: u64,
+    }
+
+    fn root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+        let d = app
+            .path()
+            .app_local_data_dir()
+            .map_err(|e| e.to_string())?
+            .join("timelapse");
+        std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+        Ok(d)
+    }
+
+    fn now_ms() -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis() as u64)
+    }
+
+    /// Ids are digits only, so they can never point outside the folder.
+    fn check_id(id: &str) -> Result<(), String> {
+        if id.is_empty() || id.len() > 20 || !id.bytes().all(|b| b.is_ascii_digit()) {
+            return Err("Unknown time-lapse.".into());
+        }
+        Ok(())
+    }
+
+    /// What's waiting to be made into a video: size and where each picture sits in the round.
+    #[tauri::command]
+    pub async fn timelapse_meta() -> Result<Value, String> {
+        let slot = PENDING.lock().unwrap();
+        Ok(match slot.as_ref() {
+            Some(tl) => json!({
+                "width": tl.width,
+                "height": tl.height,
+                "pictures": tl.infos(),
+                "skipped_people": tl.skipped_people,
+            }),
+            None => Value::Null,
+        })
+    }
+
+    /// Pictures `start..start+count` as base64 JPEGs.
+    #[tauri::command]
+    pub async fn timelapse_pictures(start: usize, count: usize) -> Result<Vec<String>, String> {
+        let slot = PENDING.lock().unwrap();
+        let tl = slot.as_ref().ok_or("No time-lapse waiting.")?;
+        let b64 = base64::engine::general_purpose::STANDARD;
+        Ok(tl
+            .pictures
+            .iter()
+            .skip(start)
+            .take(count.min(120))
+            .map(|p| b64.encode(&p.jpeg))
+            .collect())
+    }
+
+    /// Forgets the pictures (after the video is saved, or if you didn't want one).
+    #[tauri::command]
+    pub async fn timelapse_discard() -> Result<(), String> {
+        PENDING.lock().unwrap().take();
+        Ok(())
+    }
+
+    /// Saves a finished video. The body is a 4-byte little-endian length, that many bytes of JSON
+    /// (the `info` to remember), then the MP4.
+    #[tauri::command]
+    pub async fn timelapse_save(
+        app: tauri::AppHandle,
+        request: tauri::ipc::Request<'_>,
+    ) -> Result<Meta, String> {
+        let tauri::ipc::InvokeBody::Raw(body) = request.body() else {
+            return Err("Expected the video bytes.".into());
+        };
+        if body.len() < 4 {
+            return Err("Empty video.".into());
+        }
+        let n = u32::from_le_bytes([body[0], body[1], body[2], body[3]]) as usize;
+        let info: Value = body
+            .get(4..4 + n)
+            .and_then(|j| serde_json::from_slice(j).ok())
+            .unwrap_or(Value::Null);
+        let video = body.get(4 + n..).ok_or("Empty video.")?;
+        if video.is_empty() {
+            return Err("Empty video.".into());
+        }
+        let dir = root(&app)?;
+        let mut saved = now_ms();
+        // Two saves in the same millisecond can't happen in practice, but don't overwrite.
+        while dir.join(format!("{saved}.video")).exists() {
+            saved += 1;
+        }
+        let id = saved.to_string();
+        let sealed = seal(video)?;
+        let meta = Meta {
+            id: id.clone(),
+            saved,
+            kept: false,
+            info,
+            bytes: video.len() as u64,
+        };
+        std::fs::write(dir.join(format!("{id}.video")), sealed).map_err(|e| e.to_string())?;
+        std::fs::write(
+            dir.join(format!("{id}.json")),
+            serde_json::to_vec(&meta).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        PENDING.lock().unwrap().take();
+        Ok(meta)
+    }
+
+    /// Every saved time-lapse, newest first. Old ones you didn't keep are deleted first.
+    #[tauri::command]
+    pub async fn timelapse_list(app: tauri::AppHandle) -> Result<Vec<Meta>, String> {
+        let dir = root(&app)?;
+        let cutoff = now_ms().saturating_sub(KEEP_DAYS * 24 * 3600 * 1000);
+        let mut out = Vec::new();
+        for e in std::fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
+            let p = e.path();
+            if p.extension().is_none_or(|x| x != "json") {
+                continue;
+            }
+            let Some(meta) = std::fs::read(&p)
+                .ok()
+                .and_then(|b| serde_json::from_slice::<Meta>(&b).ok())
+            else {
+                continue;
+            };
+            if check_id(&meta.id).is_err() {
+                continue;
+            }
+            let video = dir.join(format!("{}.video", meta.id));
+            if !video.exists() {
+                let _ = std::fs::remove_file(&p);
+                continue;
+            }
+            if !meta.kept && meta.saved < cutoff {
+                let _ = std::fs::remove_file(&video);
+                let _ = std::fs::remove_file(&p);
+                continue;
+            }
+            out.push(meta);
+        }
+        out.sort_by(|a, b| b.saved.cmp(&a.saved));
+        Ok(out)
+    }
+
+    /// The video's MP4 bytes, decrypted, for the player (or Save video).
+    #[tauri::command]
+    pub async fn timelapse_open(
+        app: tauri::AppHandle,
+        id: String,
+    ) -> Result<tauri::ipc::Response, String> {
+        check_id(&id)?;
+        let sealed = std::fs::read(root(&app)?.join(format!("{id}.video")))
+            .map_err(|_| "That time-lapse is gone.".to_string())?;
+        Ok(tauri::ipc::Response::new(open(&sealed)?))
+    }
+
+    #[tauri::command]
+    pub async fn timelapse_keep(app: tauri::AppHandle, id: String, keep: bool) -> Result<(), String> {
+        check_id(&id)?;
+        let p = root(&app)?.join(format!("{id}.json"));
+        let mut meta: Meta = serde_json::from_slice(&std::fs::read(&p).map_err(|e| e.to_string())?)
+            .map_err(|e| e.to_string())?;
+        meta.kept = keep;
+        std::fs::write(&p, serde_json::to_vec(&meta).map_err(|e| e.to_string())?)
+            .map_err(|e| e.to_string())
+    }
+
+    #[tauri::command]
+    pub async fn timelapse_delete(app: tauri::AppHandle, id: String) -> Result<(), String> {
+        check_id(&id)?;
+        let dir = root(&app)?;
+        let _ = std::fs::remove_file(dir.join(format!("{id}.video")));
+        let _ = std::fs::remove_file(dir.join(format!("{id}.json")));
+        Ok(())
+    }
+
+    /// Encrypts for this Windows account only (DPAPI).
+    #[cfg(windows)]
+    fn seal(data: &[u8]) -> Result<Vec<u8>, String> {
+        dpapi::protect(data)
+    }
+
+    #[cfg(windows)]
+    fn open(data: &[u8]) -> Result<Vec<u8>, String> {
+        dpapi::unprotect(data)
+    }
+
+    // Development builds on other systems: no DPAPI, so the bytes are stored as they are.
+    #[cfg(not(windows))]
+    fn seal(data: &[u8]) -> Result<Vec<u8>, String> {
+        Ok(data.to_vec())
+    }
+
+    #[cfg(not(windows))]
+    fn open(data: &[u8]) -> Result<Vec<u8>, String> {
+        Ok(data.to_vec())
+    }
+
+    #[cfg(windows)]
+    mod dpapi {
+        use windows::Win32::Foundation::{LocalFree, HLOCAL};
+        use windows::Win32::Security::Cryptography::{
+            CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
+        };
+
+        fn blob(data: &[u8]) -> CRYPT_INTEGER_BLOB {
+            CRYPT_INTEGER_BLOB {
+                cbData: data.len() as u32,
+                pbData: data.as_ptr() as *mut u8,
+            }
+        }
+
+        fn take(out: CRYPT_INTEGER_BLOB) -> Vec<u8> {
+            // SAFETY: Windows filled `out` with a buffer it allocated, which we copy and free.
+            unsafe {
+                let v = std::slice::from_raw_parts(out.pbData, out.cbData as usize).to_vec();
+                let _ = LocalFree(Some(HLOCAL(out.pbData as _)));
+                v
+            }
+        }
+
+        pub fn protect(data: &[u8]) -> Result<Vec<u8>, String> {
+            let input = blob(data);
+            let mut out = CRYPT_INTEGER_BLOB::default();
+            // SAFETY: `input` points at `data`, which outlives the call.
+            unsafe {
+                CryptProtectData(
+                    &input,
+                    windows::core::w!("Lock In time-lapse"),
+                    None,
+                    None,
+                    None,
+                    CRYPTPROTECT_UI_FORBIDDEN,
+                    &mut out,
+                )
+            }
+            .map_err(|e| format!("Couldn't encrypt the time-lapse: {e}"))?;
+            Ok(take(out))
+        }
+
+        pub fn unprotect(data: &[u8]) -> Result<Vec<u8>, String> {
+            let input = blob(data);
+            let mut out = CRYPT_INTEGER_BLOB::default();
+            // SAFETY: as above.
+            unsafe {
+                CryptUnprotectData(
+                    &input,
+                    None,
+                    None,
+                    None,
+                    None,
+                    CRYPTPROTECT_UI_FORBIDDEN,
+                    &mut out,
+                )
+            }
+            .map_err(|_| {
+                "This time-lapse can't be opened (it was saved by another Windows account)."
+                    .to_string()
+            })?;
+            Ok(take(out))
+        }
     }
 }
 
@@ -647,6 +968,15 @@ pub fn run() {
             live::camera_live_preview,
             live::camera_live_running,
             live::camera_live_posture_here,
+            live::camera_live_pause,
+            timelapse::timelapse_meta,
+            timelapse::timelapse_pictures,
+            timelapse::timelapse_discard,
+            timelapse::timelapse_save,
+            timelapse::timelapse_list,
+            timelapse::timelapse_open,
+            timelapse::timelapse_keep,
+            timelapse::timelapse_delete,
             live::camera_peek_start,
             live::camera_peek_stop,
             clips::clips_list,

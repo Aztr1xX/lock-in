@@ -12,6 +12,7 @@
   import CameraBench from "./lib/CameraBench.svelte";
   import LiveCamera from "./lib/LiveCamera.svelte";
   import TestClips from "./lib/TestClips.svelte";
+  import CameraRound from "./lib/CameraRound.svelte";
 
   type Mark = "pass" | "fail" | "";
   const inTauri = "__TAURI_INTERNALS__" in window;
@@ -33,6 +34,7 @@
   let benchSummary = $state("");
   let liveSummary = $state("");
   let clipsSummary = $state("");
+  let roundSummary = $state("");
 
   function savedCamera(): string {
     try {
@@ -251,6 +253,14 @@
     { id: "live-posture", group: "Live camera check", text: "Posture went from \"Learning\" to \"Fine\" after about a minute, and slouching for 3 minutes logged a nudge" },
     { id: "live-posture-ipad", group: "Live camera check", text: "Reading your iPad never showed you as slumped" },
     { id: "live-cover", group: "Live camera check", text: "Covering the camera said it looks covered, not Away" },
+    { id: "round-away", group: "Camera round", text: "Leaving for 30 s stopped the clock and took it back to when you got up; sitting down started it again" },
+    { id: "round-pause", group: "Camera round", text: "Pause and Carry on worked straight away" },
+    { id: "round-ipad", group: "Camera round", text: "Reading your iPad never stopped the clock" },
+    { id: "round-cover", group: "Camera round", text: "Covering the camera said it can't see, and the clock kept going" },
+    { id: "round-end", group: "Camera round", text: "The round ended on time, the camera light went off, and the summary looked right" },
+    { id: "round-tl", group: "Camera round", text: "The time-lapse was made in under a minute and played, with the clock, bar and end card" },
+    { id: "round-tl-paused", group: "Camera round", text: "Where you'd left, the time-lapse jumped with a \"Paused\" chip instead of showing an empty chair" },
+    { id: "round-tl-save", group: "Camera round", text: "Keep, Save video (to Downloads) and Delete worked" },
     { id: "clips-record", group: "Test clips", text: "Recorded the phone, iPad and leaving clips (more if you can)" },
     { id: "clips-preview", group: "Test clips", text: "The countdown and picture showed while recording" },
     { id: "clips-score", group: "Test clips", text: "Scoring finished and showed which clips each detector got right" },
@@ -293,6 +303,7 @@
     const lines = [`Lock In test build ${about.app}, WebView2 ${about.webview}`];
     if (benchSummary) lines.push(benchSummary);
     if (liveSummary) lines.push(liveSummary);
+    if (roundSummary) lines.push(roundSummary);
     if (clipsSummary) lines.push(clipsSummary);
     if (stats)
       lines.push(
@@ -349,7 +360,7 @@
   <header>
     <p class="eyebrow">Test build {about.app}</p>
     <h1>The new camera engine</h1>
-    <p class="lede">Steps 1 to 3 of the camera plan. Run the speed test, leave the live check running while you study, and record a few test clips when you have ten minutes. Tap the checks at the bottom and copy your results into the chat.</p>
+    <p class="lede">The camera plan, all in one place. Try a camera round (section 3) with the time-lapse on, and leave the live check running while you study. Tap the checks at the bottom and copy your results into the chat.</p>
   </header>
 
   <section>
@@ -378,6 +389,17 @@
     <div class="head">
       <span class="num">3</span>
       <div>
+        <h2>Try a camera round</h2>
+        <p>A real study round with the camera on. The timer only counts time you're at your desk: leave for more than 15 seconds and it goes back to when you got up, then carries on when you sit down. The time-lapse only records while the timer runs, skips anyone else who walks into shot, and is saved encrypted on this PC.</p>
+      </div>
+    </div>
+    <CameraRound bind:text={roundSummary} />
+  </section>
+
+  <section>
+    <div class="head">
+      <span class="num">4</span>
+      <div>
         <h2>Your test clips</h2>
         <p>Short clips of you studying the way you really do, so the detector can be checked and tuned on your desk, your light and your iPad. Each one tells you what to do. They stay on this PC, and you can delete them any time.</p>
       </div>
@@ -387,7 +409,7 @@
 
   <section>
     <div class="head">
-      <span class="num">4</span>
+      <span class="num">5</span>
       <div>
         <h2>Today's camera check</h2>
         <p>The current models, running inside the app window, for comparison. Opens your camera and checks twice a second.</p>
@@ -430,7 +452,7 @@
 
   <section>
     <div class="head">
-      <span class="num">4</span>
+      <span class="num">6</span>
       <div>
         <h2>Site blocking</h2>
         <p>Installs Lock In Guard, then blocks the sites below in every browser for a few minutes. YouTube stays open for studying.</p>
@@ -480,7 +502,7 @@
 
   <section>
     <div class="head">
-      <span class="num">5</span>
+      <span class="num">7</span>
       <div>
         <h2>Closing apps</h2>
         <p>Games, game launchers and anything else you pick stay closed for the whole round. Open one and it closes again within a few seconds.</p>
@@ -488,12 +510,12 @@
     </div>
     {#if guard}
       <AppList bind:rows={appRows} {installed} locked={guard.blocking} loading={appsLoading} needGuard={appsNeedGuard} onlookagain={lookAgain} />
-    {:else}<p>Install the Guard in step 4 first.</p>{/if}
+    {:else}<p>Install the Guard in step 6 first.</p>{/if}
   </section>
 
   <section class="results">
     <h2>Your results</h2>
-    {#each ["Camera speed test", "Live camera check", "Camera", "Blocking", "Study YouTube", "Apps"] as g}
+    {#each ["Camera speed test", "Live camera check", "Camera round", "Test clips", "Camera", "Blocking", "Study YouTube", "Apps"] as g}
       <h3>{g}</h3>
       <ul class="checks">
         {#each checks.filter((c) => c.group === g) as c}

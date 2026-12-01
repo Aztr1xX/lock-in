@@ -3,7 +3,7 @@
   // window, so the check keeps running when the window is minimised or closed to the tray.
   import { onMount } from "svelte";
   import {
-    DEFAULT_CHECK, describe, duration, postureHere, slumpWords, listCameras, listChecks, onLive, onTile, preferred, setPreview, startLive, startPeek, stopLive, stopPeek,
+    DEFAULT_CHECK, describe, duration, liveOwner, postureHere, slumpWords, listCameras, listChecks, onLive, onTile, preferred, setPreview, startLive, startPeek, stopLive, stopPeek,
     type Camera, type LiveEvent, type Seen, type State, type Stats, type Update,
   } from "./live";
 
@@ -111,6 +111,11 @@
   }
 
   function handle(u: Update) {
+    // A camera round (section 3) took the camera: this check has stopped.
+    if (liveOwner() !== "live") {
+      if (u.type === "started") phase = "off";
+      return;
+    }
     switch (u.type) {
       case "started":
         started = u;

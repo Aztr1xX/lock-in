@@ -73,7 +73,40 @@ export type LiveEvent =
   | { kind: "slump"; at: number; slumps: Slump[] }
   | { kind: "posture_normal"; at: number; set: boolean };
 
+// ---------- rounds (camera plan: honest timer, interruption guard) ----------
+
+export type Hold = "away" | "paused";
+export interface RoundState {
+  planned_secs: number;
+  focused_secs: number;
+  hold: Hold | null;
+  /** Session time the clock stopped (the same clock as `now` and event times). */
+  hold_since: number | null;
+  interrupted: boolean;
+  camera_blind: boolean;
+  done: boolean;
+}
+export interface RoundSummary {
+  planned_secs: number;
+  focused_secs: number;
+  wall_secs: number;
+  ended: "finished" | "stopped";
+  stops: { focused_at: number; at: number; secs: number; why: Hold }[];
+  away_secs: number;
+  paused_secs: number;
+  pickups: { focused_at: number; secs: number }[];
+  phone_secs: number;
+  interrupted_secs: number;
+  camera_blind_secs: number;
+  sips: number;
+  slumps: number;
+  dark_tip: boolean;
+}
+export interface TimeLapseInfo { pictures: number; width: number; height: number; frames: number; video_secs: number; skipped_people: number }
+
 export type Update =
+  | { type: "round"; round: RoundState; now: number }
+  | { type: "round_done"; summary: RoundSummary; timelapse?: TimeLapseInfo }
   | { type: "started"; camera: string; engine: string; check: string; sandbox: { on: boolean; error?: string }; width: number; height: number }
   | { type: "check"; state: State; stats: Stats; seen: Seen; preview?: string; brightness: number }
   | { type: "events"; events: LiveEvent[] }
@@ -88,9 +121,32 @@ export type Tile =
 export const listCameras = () => invoke<Camera[]>("camera_list");
 export const listChecks = () => invoke<string[]>("camera_checks");
 
-export function startLive(o: { camera: Camera; check: string; gpu: boolean; phone: boolean; posture: boolean }) {
-  return invoke("camera_live_start", { opts: { camera_id: o.camera.id, camera_name: o.camera.name, check: o.check, gpu: o.gpu, phone: o.phone, posture: o.posture } });
+/**
+ * Which part of the window started the camera ("live" or "round"). Both listen to the same
+ * updates, so each ignores a session it didn't start.
+ */
+let owner = "";
+export const liveOwner = () => owner;
+
+export function startLive(
+  o: { camera: Camera; check: string; gpu: boolean; phone: boolean; posture: boolean; roundMinutes?: number; timelapse?: boolean },
+  who = "live",
+) {
+  owner = who;
+  return invoke("camera_live_start", {
+    opts: {
+      camera_id: o.camera.id,
+      camera_name: o.camera.name,
+      check: o.check,
+      gpu: o.gpu,
+      phone: o.phone,
+      posture: o.posture,
+      round_minutes: o.roundMinutes ?? null,
+      timelapse: o.timelapse ?? false,
+    },
+  });
 }
+export const pauseRound = (on: boolean) => invoke("camera_live_pause", { on });
 export const postureHere = () => invoke("camera_live_posture_here");
 
 const SLUMP_WORDS: Record<Slump, string> = {
