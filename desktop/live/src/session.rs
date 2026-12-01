@@ -2,14 +2,16 @@
 //! run twice a second until stopped. Everything it reports goes out through one callback.
 
 use crate::posture::{Baseline, Saved};
-use crate::rules::{Event, Look, PhoneSeen, Rules, Settings, State};
+use crate::round::{RoundClock, RoundState, RoundSummary};
+use crate::rules::{Event, Health, Look, PhoneSeen, Presence, Rules, Settings, State};
+use crate::timelapse::{self, TimeLapse};
 use crate::worker::{Live, SandboxState};
 use lockin_capture::{CaptureError, Frame, Stream};
 use serde::Serialize;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -27,6 +29,31 @@ pub struct Options {
     pub settings: Settings,
     /// Where your posture normals are remembered (a small JSON file), if anywhere.
     pub posture_file: Option<PathBuf>,
+    /// A study round: the session runs the round clock and stops (closing the camera) when the
+    /// round is over. None: just the live check.
+    pub round: Option<RoundPlan>,
+}
+
+/// Where a finished round's time-lapse pictures are handed over, in memory.
+pub type SharedTimeLapse = Arc<Mutex<Option<TimeLapse>>>;
+
+#[derive(Debug, Clone)]
+pub struct RoundPlan {
+    pub planned_secs: f64,
+    /// Take time-lapse pictures, and leave them here when the round ends.
+    pub timelapse: Option<SharedTimeLapse>,
+}
+
+/// What a finished round's time-lapse holds, for making the video.
+#[derive(Debug, Clone, Serialize)]
+pub struct TimeLapseInfo {
+    pub pictures: usize,
+    pub width: u32,
+    pub height: u32,
+    /// Frames and seconds of video for the round's focused time.
+    pub frames: usize,
+    pub video_secs: f64,
+    pub skipped_people: u32,
 }
 
 /// How the session is doing, for the "does it keep running when minimised" test.
@@ -80,6 +107,18 @@ pub enum Update {
     Events {
         events: Vec<Event>,
     },
+    /// The round clock, every check during a round. `now` is the session time, which
+    /// `hold_since` is measured in.
+    Round {
+        round: RoundState,
+        now: f64,
+    },
+    /// The round is over (finished, or stopped early). The camera closes right after.
+    RoundDone {
+        summary: RoundSummary,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        timelapse: Option<TimeLapseInfo>,
+    },
     /// Something went wrong. `fatal` means the session has stopped.
     Problem {
         message: String,
@@ -94,7 +133,15 @@ pub struct Session {
     stop: Arc<AtomicBool>,
     preview: Arc<AtomicBool>,
     posture_here: Arc<AtomicBool>,
+    paused: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
+}
+
+/// A round in progress inside the session.
+struct RoundRun {
+    clock: RoundClock,
+    timelapse: Option<(TimeLapse, SharedTimeLapse)>,
+    last_t: f64,
 }
 
 impl Session {
@@ -108,11 +155,21 @@ impl Session {
         let stop = Arc::new(AtomicBool::new(false));
         let preview = Arc::new(AtomicBool::new(false));
         let posture_here = Arc::new(AtomicBool::new(false));
-        let (s, p, h) = (stop.clone(), preview.clone(), posture_here.clone());
+        let paused = Arc::new(AtomicBool::new(false));
+        let (s, p, h, z) = (stop.clone(), preview.clone(), posture_here.clone(), paused.clone());
         let thread = std::thread::Builder::new()
             .name("camera-check".into())
             .spawn(move || {
-                let stats = run(&opts, &s, &p, &h, &mut on_update, &hidden);
+                let mut round = opts.round.as_ref().map(|r| RoundRun {
+                    clock: RoundClock::new(r.planned_secs, 0.0),
+                    timelapse: r.timelapse.clone().map(|shared| (TimeLapse::new(), shared)),
+                    last_t: 0.0,
+                });
+                let flags = Flags { stop: &s, preview: &p, posture_here: &h, paused: &z };
+                let stats = run(&opts, flags, &mut round, &mut on_update, &hidden);
+                if let Some(r) = round {
+                    end_round(r, &mut on_update);
+                }
                 on_update(Update::Stopped { stats });
             })
             .ok();
@@ -120,8 +177,14 @@ impl Session {
             stop,
             preview,
             posture_here,
+            paused,
             thread,
         }
+    }
+
+    /// The Pause button during a round: the clock stands still until it's let go.
+    pub fn set_paused(&self, on: bool) {
+        self.paused.store(on, Ordering::SeqCst);
     }
 
     /// "This is how I sit": takes how you're sitting at the next check as your normal.
@@ -154,14 +217,52 @@ const LOOK_TIMEOUT: Duration = Duration::from_secs(10);
 const SLOW_MS: f64 = 150.0;
 const MAX_RESTARTS: u32 = 3;
 
+#[derive(Clone, Copy)]
+struct Flags<'a> {
+    stop: &'a AtomicBool,
+    preview: &'a AtomicBool,
+    posture_here: &'a AtomicBool,
+    paused: &'a AtomicBool,
+}
+
+/// Closes the round (as stopped, if it didn't finish) and hands over its time-lapse.
+fn end_round(mut r: RoundRun, emit: &mut dyn FnMut(Update)) {
+    if !r.clock.done() {
+        r.clock.stop(r.last_t);
+    }
+    let summary = r.clock.summary();
+    let timelapse = r.timelapse.and_then(|(mut tl, shared)| {
+        tl.rewind(summary.focused_secs);
+        if tl.pictures.is_empty() {
+            return None;
+        }
+        let info = TimeLapseInfo {
+            pictures: tl.pictures.len(),
+            width: tl.width,
+            height: tl.height,
+            frames: TimeLapse::frames_for(summary.focused_secs),
+            video_secs: timelapse::video_secs(summary.focused_secs),
+            skipped_people: tl.skipped_people,
+        };
+        *shared.lock().unwrap_or_else(|e| e.into_inner()) = Some(tl);
+        Some(info)
+    });
+    emit(Update::RoundDone { summary, timelapse });
+}
+
 fn run(
     opts: &Options,
-    stop: &AtomicBool,
-    preview: &AtomicBool,
-    posture_here: &AtomicBool,
+    flags: Flags,
+    round: &mut Option<RoundRun>,
     emit: &mut dyn FnMut(Update),
     hidden: &dyn Fn() -> bool,
 ) -> Stats {
+    let Flags {
+        stop,
+        preview,
+        posture_here,
+        paused,
+    } = flags;
     let mut stats = Stats {
         rate: 2.0,
         ..Stats::default()
@@ -287,8 +388,34 @@ fn run(
             events.extend(rules.set_posture_here());
         }
         remember_postures(opts, &mut saved, &events);
+
+        // ---- the round ----
+        let mut round_over = false;
+        if let Some(r) = round.as_mut() {
+            round_over = r.clock.tick(t, &events, paused.load(Ordering::SeqCst));
+            r.last_t = t;
+            if let Some((tl, _)) = r.timelapse.as_mut() {
+                // Leaving is only known 15 s later: drop what was taken after you'd gone.
+                tl.rewind(r.clock.focused());
+                let state = rules.state();
+                if r.clock.running()
+                    && state.health == Health::Ok
+                    && state.presence != Presence::Away
+                    && (look.person || look.shoulders)
+                {
+                    tl.offer(r.clock.focused(), t, look.people, &frame);
+                }
+            }
+            emit(Update::Round {
+                round: r.clock.state(),
+                now: t,
+            });
+        }
         if !events.is_empty() {
             emit(Update::Events { events });
+        }
+        if round_over {
+            return finish(stats, start);
         }
 
         // ---- stats ----

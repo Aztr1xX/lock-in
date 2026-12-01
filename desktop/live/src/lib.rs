@@ -8,6 +8,8 @@
 pub mod clips;
 pub mod peek;
 pub mod posture;
+pub mod round;
 pub mod rules;
 pub mod session;
+pub mod timelapse;
 pub mod worker;
