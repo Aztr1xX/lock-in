@@ -9,7 +9,8 @@
   import DevPanel from "./ui/DevPanel.svelte";
   import { devBus } from "./ui/devbus.svelte";
   import CameraLab from "./lab/CameraLab.svelte";
-  import GardenV4 from "./dc/GardenV4.svelte";
+  import HomeScreen from "./screens/HomeScreen.svelte";
+  import GardenPanel from "./screens/GardenPanel.svelte";
   import HeroScreen from "./dc/HeroScreen.svelte";
   import RegionMap from "./dc/RegionMap.svelte";
   import SettingsFocus from "./dc/SettingsFocus.svelte";
@@ -17,6 +18,11 @@
 
   type Screen = Tab | "lab";
   let screen = $state<Screen>("home");
+  let gardenAt = $state<number | null>(null);
+  function onStrip(a: string, arg?: string) {
+    if (a === "map") screen = "map";
+    if (a === "equip" && arg) store.choose("equip", { item: arg });
+  }
 
   // ---------- scaling ----------
   // Every screen is laid out at 800 px tall and at least 1180 px wide, then scaled to the window.
@@ -69,13 +75,14 @@
           onstart={() => { store.setProfile({ onboarded: true }); screen = "home"; startRound(); }} /></div>
       {:else}
         <div class="screen">
-          {#if screen === "home"}<GardenV4 />
+          {#if screen === "home"}<HomeScreen {stageW} {stageH} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
           {:else if screen === "hero"}<HeroScreen />
           {:else if screen === "map"}<RegionMap />
           {:else if screen === "settings"}<SettingsFocus />
           {:else if screen === "stats"}<div class="placeholder"><h1>Stats</h1></div>
           {/if}
         </div>
+        {#if gardenAt !== null && screen === "home"}<GardenPanel start={gardenAt} onclose={() => (gardenAt = null)} />{/if}
         <div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>
       {/if}
     </div>
