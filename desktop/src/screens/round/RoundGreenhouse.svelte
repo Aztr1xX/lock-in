@@ -567,7 +567,7 @@ class Component extends DCLogic {
 
     <rect width="1280" height="800" filter="url(#h-grain)"></rect>
   </svg>
-  <header style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 28px 0">
+  <header style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 178px 0 28px">
     <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 8px 16px; border-radius: 16px; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22)"><span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 22px; line-height: 1.2; color: #F1E7D2">{v.clockText}</span><span style="font-size: 13px; color: #D2C8B0">{v.dateText}</span></div>
     <button type="button" class="rd-btn" role="switch" aria-checked={v.shrubOnA} onclick={v.toggleShrub} style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 8px; border-radius: 999px; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer">
   <span aria-hidden="true" style="position: relative; width: 30px; height: 18px; border-radius: 999px; background: {v.shrubOnBg}"><span style="position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #F1E7D2; transform: {v.shrubOnKnob}; transition: transform 160ms ease-out"></span></span>Shrubert</button>

@@ -564,7 +564,7 @@ class Component extends DCLogic {
     <g fill="#F2D98A" opacity={v.starOpacity}><circle class="g2-fly" cx="240" cy="690" r="2.4"></circle><circle class="g2-fly" cx="620" cy="720" r="2"></circle><circle class="g2-fly" cx="1010" cy="680" r="2.4"></circle><circle class="g2-fly" cx="90" cy="740" r="2"></circle></g>
     <rect width="1280" height="800" filter="url(#q-grain)"></rect>
   </svg>
-  <header style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 28px 0">
+  <header style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 178px 0 28px">
     <span></span>
     <button type="button" class="rd-btn" role="switch" aria-checked={v.shrubOnA} onclick={v.toggleShrub} style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px 0 8px; border-radius: 999px; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer">
   <span aria-hidden="true" style="position: relative; width: 30px; height: 18px; border-radius: 999px; background: {v.shrubOnBg}"><span style="position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #F1E7D2; transform: {v.shrubOnKnob}; transition: transform 160ms ease-out"></span></span>Shrubert</button>

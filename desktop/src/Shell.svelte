@@ -7,6 +7,9 @@
   import UpdatingCard from "./lib/UpdatingCard.svelte";
   import Nav, { type Tab } from "./ui/Nav.svelte";
   import DevPanel from "./ui/DevPanel.svelte";
+  import WindowControls from "./ui/WindowControls.svelte";
+  import { windowDrag } from "./ui/drag";
+  import { tabIn, tabOut } from "./ui/motion";
   import { devBus } from "./ui/devbus.svelte";
   import CameraLab from "./lab/CameraLab.svelte";
   import HomeScreen from "./screens/HomeScreen.svelte";
@@ -28,6 +31,11 @@
 
   type Screen = Tab | "lab";
   let screen = $state<Screen>("home");
+  // which way a tab change slides: towards the tab's place in the nav
+  const ORDER: Screen[] = ["home", "hero", "map", "stats", "settings"];
+  let dir = $state(1);
+  let lastIdx = -1;
+  $effect.pre(() => { const i = ORDER.indexOf(screen); if (i >= 0 && lastIdx >= 0 && i !== lastIdx) dir = i > lastIdx ? 1 : -1; lastIdx = i; });
   let gardenAt = $state<number | null>(null);
   function onStrip(a: string, arg?: string) {
     if (a === "map") screen = "map";
@@ -50,6 +58,10 @@
   const scale = $derived(Math.min(vh / H, vw / MINW));
   const stageW = $derived(Math.max(MINW, vw / scale));
   const stageH = $derived(Math.max(H, vh / scale));
+
+  // window buttons: always in the Windows app; in a browser only while developing
+  const showControls = inTauri || import.meta.env.DEV;
+  const labDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 
   // ---------- updates (checked in the background, offered on Home) ----------
   let upd = $state<UpdateState>({ kind: "idle" });
@@ -104,6 +116,8 @@
     return () => { window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
   });
 
+  // the window can be dragged by any empty spot above the first row of panels (96 design px)
+  const dragBand = () => 96 * scale;
   const go = (t: Tab) => { if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; screen = t; };
   // ---------- rounds ----------
   const inRound = $derived(run.phase !== "idle");
@@ -169,9 +183,10 @@
 </script>
 
 {#if screen === "lab"}
-  <CameraLab onback={() => (screen = "home")} />
+  <div class="lab-scroll" use:windowDrag={() => 72}><CameraLab onback={() => (screen = "home")} /></div>
+  <div class="lab-wc"><WindowControls light={!labDark} /></div>
 {:else}
-  <div class="viewport">
+  <div class="viewport" use:windowDrag={dragBand}>
     <div class="stage" style="width: {stageW}px; height: {stageH}px; transform: scale({scale})">
       {#if !store.loaded}
         <div class="loading" aria-busy="true"></div>
@@ -180,21 +195,28 @@
           onsave={(p: { name: string; look: any }) => store.setProfile(p)}
           onstart={() => { store.setProfile({ onboarded: true }); screen = "home"; startRound(); }} /></div>
       {:else}
-        <div class="screen">
-          {#if inRound}<RoundScreen onleave={leaveRound} />
+        {#if inRound}
+          <div class="screen"><RoundScreen onleave={leaveRound} />
             {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} onspend={() => (heroNext = true)} />{/if}
-          {:else if screen === "home"}<HomeScreen {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
+          </div>
+        {:else}
+          {#key screen}
+          <div class="screen" in:tabIn={{ dir }} out:tabOut={{ dir }}>
+          {#if screen === "home"}<HomeScreen {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage preview={devReveal} onpreviewdone={() => (devReveal = false)} />
           {:else if screen === "settings"}<SettingsPage {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} />
           {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} />
           {/if}
-        </div>
+          </div>
+          {/key}
+        {/if}
         {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} onspend={() => { devOutcome = null; heroTab = "abilities"; screen = "hero"; }} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if gardenAt !== null && screen === "home" && !inRound}<GardenPanel start={gardenAt} onclose={() => (gardenAt = null)} />{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
       {/if}
+      {#if showControls}<div class="wc-slot"><WindowControls /></div>{/if}
     </div>
   </div>
   {#if upd.kind === "ready" && !updating}
@@ -211,7 +233,11 @@
   .screen { position: absolute; inset: 0; overflow: hidden; }
   .screen > :global(.dc-root) { width: 100%; height: 100%; }
   .screen > :global(.dc-root > div:first-child) { min-height: 100% !important; height: 100%; }
-  .nav-slot { position: absolute; top: 24px; right: 32px; z-index: 20; }
+  /* window buttons sit top-right on every screen; the nav sits just left of them */
+  .wc-slot { position: absolute; top: 24px; right: 32px; z-index: 40; }
+  .nav-slot { position: absolute; top: 24px; right: 178px; z-index: 20; }
+  .lab-scroll { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; }
+  .lab-wc { position: fixed; top: 12px; right: 16px; z-index: 40; }
   .loading { position: absolute; inset: 0; background: #1e1a14; }
   .placeholder { position: absolute; inset: 0; display: grid; place-items: center; background: #2a241b; }
   .placeholder h1 { font: 500 48px Fraunces, serif; }

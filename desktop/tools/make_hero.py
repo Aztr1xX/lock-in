@@ -47,5 +47,15 @@ s = rep(s, '>Take all buds back (free)</button>', '>{v.respecLabel}</button>')
 s = re.sub(r'(\{#if v\.selCanLearn\}<button[^>]*>Learn it</button>\{/if\})', r'\1{#if v.msg}<span role="status" style="font-size: 13px; font-weight: 600; color: #F2D98A">{v.msg}</span>{/if}', s)
 # the app's main nav sits top right, so the Gear / Abilities tabs go on their own row
 s = rep(s, '<header style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between">', '<header style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start">')
+
+# the nav and window buttons share the top row on narrow windows, so the level pill keeps only the
+# level, and Nectar and buds sit beside the Gear / Abilities tabs on the second row
+a = s.index('<span style="display: flex; gap: 6px; align-items: center; padding: 6px 12px; border-radius: 999px; background: rgba(227,179,65,0.16)')
+b = s.index('\n    </div>', a)
+chips = s[a:b]
+s = s[:a] + s[b:]
+t = s.index('<div role="tablist" aria-label="Hero"')
+e = s.index('\n  </header>', t)
+s = s[:t] + '<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">' + s[t:e] + '<div style="display: flex; gap: 8px; padding: 5px; border-radius: 999px; background: rgba(30,34,22,0.74); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(241,231,210,0.2)">' + chips + '</div></div>' + s[e:]
 open('src/screens/Hero.svelte', 'w').write(s)
 print('ok')

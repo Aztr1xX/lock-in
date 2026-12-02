@@ -1,6 +1,7 @@
 import { mount } from "svelte";
 import "./assets/fonts/fonts.css";
 import "./app.css";
+import "./ui/tokens.css";
 
 const target = document.getElementById("app")!;
 const q = new URLSearchParams(location.search);
