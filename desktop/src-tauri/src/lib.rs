@@ -59,6 +59,60 @@ async fn guard_setup(action: String) -> Result<String, String> {
         .map_err(|e| e.to_string())?
 }
 
+/// Your saved game: one JSON file in the app's own data folder, written safely (to a temporary
+/// file first, then swapped in) with the previous version kept as a backup.
+mod save {
+    use std::path::PathBuf;
+    use tauri::Manager;
+
+    const MAX: usize = 32 * 1024 * 1024;
+
+    fn dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+        let d = app
+            .path()
+            .app_local_data_dir()
+            .map_err(|e| e.to_string())?
+            .join("save");
+        std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
+        Ok(d)
+    }
+
+    fn read_valid(p: &PathBuf) -> Option<String> {
+        let s = std::fs::read_to_string(p).ok()?;
+        if s.len() > MAX {
+            return None;
+        }
+        serde_json::from_str::<serde_json::Value>(&s).ok()?.as_object()?;
+        Some(s)
+    }
+
+    /// The saved game, or the backup if the main file is missing or damaged.
+    #[tauri::command]
+    pub fn save_read(app: tauri::AppHandle) -> Result<Option<String>, String> {
+        let d = dir(&app)?;
+        Ok(read_valid(&d.join("save.json")).or_else(|| read_valid(&d.join("save.bak"))))
+    }
+
+    #[tauri::command]
+    pub fn save_write(app: tauri::AppHandle, data: String) -> Result<(), String> {
+        if data.len() > MAX {
+            return Err("save too large".into());
+        }
+        match serde_json::from_str::<serde_json::Value>(&data) {
+            Ok(v) if v.is_object() => {}
+            _ => return Err("not a save".into()),
+        }
+        let d = dir(&app)?;
+        let main = d.join("save.json");
+        let tmp = d.join("save.tmp");
+        std::fs::write(&tmp, data.as_bytes()).map_err(|e| e.to_string())?;
+        if read_valid(&main).is_some() {
+            let _ = std::fs::copy(&main, d.join("save.bak"));
+        }
+        std::fs::rename(&tmp, &main).map_err(|e| e.to_string())
+    }
+}
+
 /// Only one speed test at a time: it uses every core it can get.
 static BENCH_RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -966,6 +1020,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             guard,
             guard_setup,
+            save::save_read,
+            save::save_write,
             about,
             bring_forward,
             camera_bench,

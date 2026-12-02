@@ -1,5 +1,5 @@
 <script lang="ts">
-  import App from "./App.svelte";
+  import Shell from "./Shell.svelte";
   import { isUnlocked, tryPassword } from "./lib/gate";
 
   let unlocked = $state(isUnlocked());
@@ -18,9 +18,8 @@
   }
 </script>
 
-<div class="devbar">In development. This is an early test build of Lock In, not the finished app.</div>
 {#if unlocked}
-  <App />
+  <Shell />
 {:else}
   <main class="gate">
     <form onsubmit={submit}>
@@ -33,3 +32,16 @@
     </form>
   </main>
 {/if}
+
+<style>
+  .gate { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: #1e1a14; }
+  form { width: min(22rem, 100%); display: flex; flex-direction: column; gap: 10px; }
+  .eyebrow { margin: 0; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #b8ad96; }
+  h1 { margin: 0 0 12px; font: 500 40px/1.05 Fraunces, Georgia, serif; }
+  label { font-size: 14px; color: #d2c8b0; }
+  input { height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(241, 231, 210, 0.3); background: rgba(241, 231, 210, 0.06); color: #f1e7d2; font: 18px Figtree, sans-serif; }
+  input:focus-visible, button:focus-visible { outline: 3px solid #e3b341; outline-offset: 2px; }
+  .err { margin: 0; color: #f0a08a; font-size: 14px; }
+  button { height: 44px; border-radius: 999px; border: 0; background: #f1e7d2; color: #1e1a14; font: 600 16px Figtree, sans-serif; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; }
+</style>

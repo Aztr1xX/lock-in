@@ -1,0 +1,100 @@
+<script lang="ts">
+  // The app frame: loads the save, scales the 1280 x 800 design to the window, switches screens,
+  // and hosts the Dev button. Screens are built from the approved mockups.
+  import { onMount } from "svelte";
+  import { store, DEV_TOOLS, inTauri } from "./game/store.svelte";
+  import { CHECK_EVERY_MS, checkAndDownload, installNow, type UpdateState } from "./lib/updates";
+  import UpdatingCard from "./lib/UpdatingCard.svelte";
+  import Nav, { type Tab } from "./ui/Nav.svelte";
+  import DevPanel from "./ui/DevPanel.svelte";
+  import { devBus } from "./ui/devbus.svelte";
+  import CameraLab from "./lab/CameraLab.svelte";
+  import GardenV4 from "./dc/GardenV4.svelte";
+  import HeroScreen from "./dc/HeroScreen.svelte";
+  import RegionMap from "./dc/RegionMap.svelte";
+  import SettingsFocus from "./dc/SettingsFocus.svelte";
+  import OnboardHero from "./dc/OnboardHero.svelte";
+
+  type Screen = Tab | "lab";
+  let screen = $state<Screen>("home");
+
+  // ---------- scaling ----------
+  // Every screen is laid out at 800 px tall and at least 1180 px wide, then scaled to the window.
+  const H = 800, MINW = 1180;
+  let vw = $state(window.innerWidth), vh = $state(window.innerHeight);
+  const scale = $derived(Math.min(vh / H, vw / MINW));
+  const stageW = $derived(Math.max(MINW, vw / scale));
+  const stageH = $derived(Math.max(H, vh / scale));
+
+  // ---------- updates (checked in the background, offered on Home) ----------
+  let upd = $state<UpdateState>({ kind: "idle" });
+  let updating = $state<{ version: string; error?: string } | null>(null);
+  async function installUpdate() {
+    if (upd.kind !== "ready") return;
+    updating = { version: upd.version };
+    try { await installNow(); } catch (e) { updating = { version: upd.kind === "ready" ? upd.version : "", error: String(e) }; }
+  }
+
+  onMount(() => {
+    store.load();
+    const onResize = () => { vw = window.innerWidth; vh = window.innerHeight; };
+    window.addEventListener("resize", onResize);
+    const flush = () => store.flush();
+    window.addEventListener("beforeunload", flush);
+    devBus.openLab = () => (screen = "lab");
+    let u = 0;
+    if (inTauri) {
+      const check = () => checkAndDownload((s) => (upd = s));
+      check();
+      u = window.setInterval(check, CHECK_EVERY_MS);
+    }
+    return () => { window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; };
+  });
+
+  const go = (t: Tab) => (screen = t);
+</script>
+
+{#if screen === "lab"}
+  <CameraLab onback={() => (screen = "home")} />
+{:else}
+  <div class="viewport">
+    <div class="stage" style="width: {stageW}px; height: {stageH}px; transform: scale({scale})">
+      {#if !store.loaded}
+        <div class="loading" aria-busy="true"></div>
+      {:else if !store.data.profile.onboarded}
+        <div class="screen"><OnboardHero /></div>
+        <button class="tmp-done" onclick={() => store.setProfile({ onboarded: true })}>Skip (temporary)</button>
+      {:else}
+        <div class="screen">
+          {#if screen === "home"}<GardenV4 />
+          {:else if screen === "hero"}<HeroScreen />
+          {:else if screen === "map"}<RegionMap />
+          {:else if screen === "settings"}<SettingsFocus />
+          {:else if screen === "stats"}<div class="placeholder"><h1>Stats</h1></div>
+          {/if}
+        </div>
+        <div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>
+      {/if}
+    </div>
+  </div>
+  {#if upd.kind === "ready" && !updating}
+    <button class="update" onclick={installUpdate}>Lock In {upd.version} is ready. Restart to update</button>
+  {/if}
+{/if}
+
+{#if updating}<UpdatingCard version={updating.version} error={updating.error} onclose={() => (updating = null)} />{/if}
+{#if DEV_TOOLS && store.loaded}<DevPanel />{/if}
+
+<style>
+  .viewport { position: fixed; inset: 0; overflow: hidden; background: #1e1a14; }
+  .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+  .screen { position: absolute; inset: 0; overflow: hidden; }
+  .screen > :global(.dc-root) { width: 100%; height: 100%; }
+  .screen > :global(.dc-root > div:first-child) { min-height: 100% !important; height: 100%; }
+  .nav-slot { position: absolute; top: 24px; right: 32px; z-index: 20; }
+  .loading { position: absolute; inset: 0; background: #1e1a14; }
+  .placeholder { position: absolute; inset: 0; display: grid; place-items: center; background: #2a241b; }
+  .placeholder h1 { font: 500 48px Fraunces, serif; }
+  .update { position: fixed; right: 16px; bottom: 16px; z-index: 80; height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #f1e7d2; color: #1e1a14; font: 600 14px Figtree, sans-serif; cursor: pointer; }
+  .tmp-done { position: fixed; right: 12px; bottom: 12px; z-index: 95; }
+</style>
