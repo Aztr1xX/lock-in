@@ -1,12 +1,13 @@
 <script lang="ts" module>
-  export type Tab = "home" | "hero" | "map" | "stats" | "settings";
+  export type Tab = "home" | "garden" | "hero" | "map" | "stats" | "settings";
 </script>
 
 <script lang="ts">
   // The top-right pill on every main screen, in the style of the Garden window mockup.
   let { current, onnav, glass = "rgba(30,26,20,0.32)" }: { current: Tab; onnav: (t: Tab) => void; glass?: string } = $props();
   const TABS: { key: Tab; label: string; icon: string }[] = [
-    { key: "home", label: "Garden", icon: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19l7-7"/>' },
+    { key: "home", label: "Home", icon: '<path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>' },
+    { key: "garden", label: "Garden", icon: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19l7-7"/>' },
     { key: "hero", label: "Hero", icon: '<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c0-4 3.1-7 7-7s7 3 7 7"/>' },
     { key: "map", label: "Map", icon: '<path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>' },
     { key: "stats", label: "Stats", icon: '<path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/>' },
@@ -25,7 +26,7 @@
 
 <style>
   .nav { display: flex; gap: 4px; padding: 5px; border-radius: 999px; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241, 231, 210, 0.22); }
-  .tab { display: flex; gap: 8px; align-items: center; height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: #f1e7d2; font: 600 15px Figtree, "Segoe UI", sans-serif; cursor: pointer; transition: background-color 140ms, color 140ms; }
+  .tab { display: flex; gap: 7px; align-items: center; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #f1e7d2; font: 600 15px Figtree, "Segoe UI", sans-serif; cursor: pointer; transition: background-color 140ms, color 140ms; }
   .tab:hover { background: rgba(241, 231, 210, 0.16); }
   .tab.on { background: #f1e7d2; color: #1e1a14; }
   .tab:focus-visible { outline: 3px solid #e3b341; outline-offset: 2px; }

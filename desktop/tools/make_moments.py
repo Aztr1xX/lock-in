@@ -66,6 +66,13 @@ s = rep(s, "That round's 50 XP took you to level {v.lv}.", '{v.gainLine}')
 s = rep(s, '''cursor: pointer">Continue</button>''', '''cursor: pointer" onclick={v.next}>Continue</button>''')
 s = rep(s, '''<button type="button" class="lv-btn" style=''', '''<button type="button" class="lv-btn" onclick={v.spend} style=''')
 open('src/moments/LevelUp.svelte', 'w').write(s)
+# Nectar buys abilities now: a drop instead of the bud, and a row of three abilities for a new row
+import re as _re
+_m = _re.search(r'(<span aria-hidden="true" class="lv-glow"[^>]*>)<svg aria-hidden="true" width="28" height="28" viewBox="0 0 20 20">.*?</svg>', s, _re.S)
+if not _m: raise SystemExit('level up bud icon not found')
+s = s[:_m.start()] + _m.group(1) + '<svg aria-hidden="true" width="24" height="27" viewBox="0 0 14 16"><path d="M7 1 C10 6 13 8.5 13 11 C13 14 10 15.5 7 15.5 C4 15.5 1 14 1 11 C1 8.5 4 6 7 1 Z" fill="#E3B341" stroke="#2A2418" stroke-width="1.1"></path><path d="M4.5 10.5 q0 2.5 2.5 3" stroke="#FBE7A6" stroke-width="1.2" fill="none" stroke-linecap="round"></path></svg>' + s[_m.end():]
+s = rep(s, '            {#if v.un_shears}', '            <svg aria-hidden="true" viewBox="0 0 40 16" width="34" height="14"><path d="M8 8 H32" stroke="#9DBB6A" stroke-width="2" stroke-dasharray="3 3"></path><circle cx="6" cy="8" r="5" fill="#9DBB6A" stroke="#2A2418" stroke-width="1.2"></circle><circle cx="20" cy="8" r="5" fill="#9DBB6A" stroke="#2A2418" stroke-width="1.2"></circle><circle cx="34" cy="8" r="5" fill="#9DBB6A" stroke="#2A2418" stroke-width="1.2"></circle></svg>\n            {#if v.un_shears}')
+open('src/moments/LevelUp.svelte', 'w').write(s)
 
 # ---------- loot ----------
 s = base('LootOpen', 'tools/moments/loot.js', 'Loot')

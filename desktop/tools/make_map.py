@@ -61,3 +61,10 @@ css.append('.rg-hopv .rg-hsvg{animation:rg-hb__RegionMap 0.28s 0.2s ease-in-out 
 css.append('@keyframes rg-hopv{from{transform:translate(var(--fx),var(--fy))}to{transform:translate(var(--tx),var(--ty))}}')
 open('src/screens/map-extra.css', 'w').write('\n'.join(css) + '\n')
 print('ok', len(s))
+
+s = open('src/screens/Map.svelte').read()
+old = '<li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="flex: none; width: 18px; text-align: center; color: #E8A0AE; font-weight: 700">◆</span><span>{v.pMaterial}</span></li>'
+if old not in s: raise SystemExit('material line not found')
+s = s.replace(old, '')
+s = s.replace('font-weight: 700">▦</span><span>{v.pPlots}', 'font-weight: 700">⚒</span><span>{v.pPlots}')
+open('src/screens/Map.svelte', 'w').write(s)

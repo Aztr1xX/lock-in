@@ -1,6 +1,6 @@
 <script lang="ts">
   // Feeds Your map and the guardian at the gate: regions from content, how far you have explored,
-  // the guardian fight, and which species you have planted. The gate opens by itself the first
+  // the guardian fight, and which plants you have grown. The gate opens by itself the first
   // time a guardian is waiting, and again from its icon on the map.
   import Map from "./Map.svelte";
   import Gate from "../moments/Gate.svelte";
@@ -23,16 +23,15 @@
 
   const regions = $derived(REGIONS.map((r, i) => ({
     name: r.name, tag: r.tag, hours: i === cur ? g.exploreNeed / 60 : T.regionHours(i), material: r.material, visitor: r.visitor,
-    plots: i === 0 ? `${T.startPlots} plots to start` : `+${T.plotsPerRegion} plots`,
+    gear: Object.values(BASES).filter((b) => b.fromRegion === i && b.key !== "trowel").map((b) => b.name).join(", "),
     species: r.species.map((s) => s.name), guardian: r.guardian.name, family: cap(r.guardian.family),
     mech: r.guardian.mechanics.length ? r.guardian.mechanics.map((m) => `${MECHANICS[m].name}: ${MECHANICS[m].rule}`).join(" ") : "No special rules. A straight fight to learn on.",
-    hp: T.guardianHp(i), recipe: r.recipe ? cap(BASES[r.recipe]?.name ?? r.recipe) : "",
+    hp: T.guardianHp(i),
   })));
 
-  // species you have planted at least once, per region
+  // species you have grown to full size at least once, per region
   const found = $derived.by(() => {
-    const keys = new Set<string>();
-    for (const c of store.data.choices) if (c.kind === "plant" && !g.rejected.some((x) => x.choice.id === c.id)) keys.add(c.species);
+    const keys = new Set(g.garden.map((p) => p.species));
     return REGIONS.map((_, i) => ALL_SPECIES.filter((s) => s.region === i && keys.has(s.key)).length);
   });
 
@@ -86,8 +85,8 @@
       region: region(g.region).name, next: next.name, family: cap(gd.family),
       hp: g.guardian?.hp ?? T.guardianHp(g.region), max: g.guardian?.max ?? T.guardianHp(g.region),
       fighting: !!g.guardian, siegeOn: !!g.siege,
-      gains: `+${T.plotsPerRegion} plots, 4 new species`,
-      recipe: next.recipe ? `${cap(BASES[next.recipe]?.name ?? next.recipe)} recipe` : "",
+      gains: `${next.species.length} new plants to grow`,
+      recipe: (() => { const n = Object.values(BASES).filter((b) => b.fromRegion === g.region + 1).map((b) => b.name); return n.length ? `New gear: ${n.join(", ")}` : ""; })(),
       mainLine: `Guardians are the big fights between regions. It takes about ${e.clean} Clean rounds or ${e.good} Good ones with your ${tb.name}${strong ? `, which ${tb.name.endsWith("s") ? "are" : "is"} strong against ${gd.family}` : ""}. It never pauses your garden, and it waits until you are ready.`,
       heroSvg: heroSvg(look, gearOf(g), "gateh"), guardianSvg: guardianSvg(gd.key, "gateg"),
     };

@@ -3,7 +3,7 @@ class Component extends DCLogic {
   // siege layer); the calm, storm and guardian states come from the Garden window and ExamHome.
   constructor(props) {
     super(props);
-    this.state = { count: 0, addingSubject: false, newSubject: '', monthOffset: 0, selected: null, addingExam: false, exName: '', exDate: '', examError: false, open: null, sgRs: false };
+    this.state = { count: 0, addingSubject: false, newSubject: '', monthOffset: 0, selected: null, monthOpen: false, addingExam: false, exName: '', exDate: '', examError: false, open: null, sgRs: false };
   }
   componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.rsT); }
   componentDidUpdate(pp) { if (pp.siegeAnim !== this.props.siegeAnim && this.props.siegeAnim) this.replay(); }
@@ -50,13 +50,13 @@ class Component extends DCLogic {
     const perGood = boss ? H.previewDamage(boss, tool, 'good') : 1;
     const roundsLeft = boss ? Math.max(1, Math.ceil(boss.hp / Math.max(1, perGood))) : 0;
     const roundsText = roundsLeft === 1 ? 'One more Good round does it' : 'About ' + roundsLeft + ' more Good rounds';
-    const heldSeeds = g.held.normal + g.held.golden, heldN = Math.floor(g.held.nectar);
+    const heldN = Math.floor(g.held.nectar), heldGrow = g.held.growth;
     const warnLine = { rot: "Something's sliding past the fence.", swarms: "Something's buzzing by the fence.", brambles: "Something's creeping under the fence." };
     let bub1 = '', bub2 = '';
     if (mode === 'warn') { bub1 = g.tutorialDone ? "Something's rustling by the fence." : "Something's sliding past the fence."; bub2 = "It'll be here next round."; }
     else if (mode === 'arrive') { bub1 = cap(boss.the) + "! It's after the beds."; bub2 = H.tip(boss, tool); }
     else if (mode === 'siege') { bub1 = roundsLeft === 1 ? "It's nearly done for." : H.tip(boss, tool); bub2 = roundsLeft === 1 ? 'One more Good round does it.' : 'About ' + roundsLeft + ' Good rounds to go.'; }
-    else if (mode === 'win') { bub1 = "We did it! Everything's growing again."; bub2 = 'Your Nectar came back with extra.'; }
+    else if (mode === 'win') { bub1 = "We did it! Your plant's growing again."; bub2 = 'Your Nectar came back with extra.'; }
 
     // greeting
     let line = dayLine;
@@ -66,10 +66,10 @@ class Component extends DCLogic {
     if (mode === 'win') line = 'You beat ' + boss.the + '!';
 
     // ---------- the bottom strip ----------
-    let strip = { kind: 'goal' };
+    let strip = { kind: 'none' };
     if (mode === 'warn') strip = { kind: 'warn' };
-    else if (mode === 'arrive' || mode === 'siege') strip = { kind: 'fight', name: boss.name, fam: cap(H.famName(boss.family)), hp: boss.hp, max: boss.max, art, family: boss.family, rounds: mode === 'arrive' ? 'About ' + roundsLeft + ' Good rounds' : roundsText, held: heldSeeds === 0 && heldN === 0 ? 'nothing yet' : plural(heldSeeds, 'seed') + ' and ' + heldN + ' Nectar', canReplay: mode === 'arrive', mechanics: boss.mechanics.map((m) => H.mechanicName(m)) };
-    else if (mode === 'win') strip = { kind: 'win', name: boss.name, seeds: plural(win.normal + win.golden, 'seed'), nectar: Math.floor(win.nectar) + ' Nectar', loot: P.lastDrop ? H.itemName(P.lastDrop) : '', dropId: P.lastDrop?.id, canEquip: P.lastDrop && !Object.values(g.equipped).includes(P.lastDrop.id) };
+    else if (mode === 'arrive' || mode === 'siege') strip = { kind: 'fight', name: boss.name, fam: cap(H.famName(boss.family)), hp: boss.hp, max: boss.max, art, family: boss.family, rounds: mode === 'arrive' ? 'About ' + roundsLeft + ' Good rounds' : roundsText, held: heldN === 0 && heldGrow < 1 ? 'nothing yet' : heldN + ' Nectar' + (heldGrow >= 1 ? ' and ' + H.hm(heldGrow) + ' of growth' : ''), canReplay: mode === 'arrive', mechanics: boss.mechanics.map((m) => H.mechanicName(m)) };
+    else if (mode === 'win') strip = { kind: 'win', name: boss.name, grew: win.growth >= 1 ? H.hm(win.growth) + ' of growth' : '', finished: win.finished ? H.plantName(win.finished) : '', nectar: Math.floor(win.nectar) + ' Nectar', loot: P.lastDrop ? H.itemName(P.lastDrop) : '', dropId: P.lastDrop?.id, canEquip: P.lastDrop && !Object.values(g.equipped).includes(P.lastDrop.id) };
     else if (g.guardian) strip = { kind: 'guardian', name: g.guardian.name, hp: g.guardian.hp, max: g.guardian.max, rounds: 'About ' + Math.max(1, Math.ceil(g.guardian.hp / Math.max(1, H.previewDamage(g.guardian, tool, 'good')))) + ' Good rounds' };
     else if (g.guardianReady) strip = { kind: 'gate', name: H.regionAt(g.region).guardian.name, region: H.regionAt(g.region + 1).name };
     else {
@@ -79,7 +79,7 @@ class Component extends DCLogic {
         const perDay = Math.ceil(leftMin / Math.max(1, ex.daysLeft));
         strip = { kind: 'storm', id: ex.exam.id, name: ex.exam.title || ex.exam.subject, subject: ex.exam.subject, size: ex.size, when: ex.daysLeft === 0 ? 'today' : ex.daysLeft === 1 ? 'tomorrow' : 'in ' + ex.daysLeft + ' days, ' + new Date(ex.exam.date).toLocaleDateString('en-GB', { weekday: 'long' }), leftText: H.hm(leftMin) + ' left of ' + H.hm(ex.exam.goalMin), pct: Math.round(100 * leftMin / ex.exam.goalMin), hint: 'Every focused minute of ' + ex.exam.subject + ' takes 1 off. ' + H.hm(perDay) + ' a day breaks it in time.' };
       } else {
-        strip = { kind: 'goal', region: H.regionAt(g.region).name, explored: g.explored, need: g.exploreNeed, level: g.level, xp: g.xp, cost: g.xpCost, raiderIn: g.nextRaiderIn, tutorialDone: g.tutorialDone };
+        strip = { kind: 'none' };
       }
     }
     // the round hits whatever the strip shows
@@ -184,9 +184,25 @@ class Component extends DCLogic {
     const camOn = set.camera && cams.length > 0;
     const camName = camOn ? ((cams.find((c) => c.id === P.camId) || cams[0]).name) : (cams.length ? 'No camera' : 'No camera found');
 
-    // ---------- plots (the first eight are drawn on Home) ----------
-    const SPOTS = [[52, 640], [152, 644], [252, 648], [352, 652], [102, 688], [202, 692], [302, 696], [402, 700]];
-    const plots = g.plots.slice(0, SPOTS.length).map((p, i) => ({ i, x: SPOTS[i][0], y: SPOTS[i][1], soil: H.soilSvg(), svg: H.plotSvg(p), aria: H.plotAria(p, i), label: p && p.trait && H.bloomed(p) ? H.plantName(p) : '', bloom: p && H.bloomed(p) }));
+    // ---------- the plant you're growing, in the ground beside Shrubert ----------
+    const gw = g.growing;
+    const growPlant = { x: 250, y: 664, soil: H.soilSvg(), svg: gw ? H.growSvg(gw) : H.seedSvg(), aria: gw ? 'Growing now: ' + H.speciesName(gw.species) + '. Open your garden' : 'Nothing growing. Open your garden to pick a plant' };
+
+    // ---------- this week, Monday to Sunday ----------
+    const wk = H.weekKey(g.today);
+    let weekMin = 0;
+    const week = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => {
+      const kk = H.addDays(wk, i);
+      const rec = g.days.get(kk), mins = rec ? rec.min : 0;
+      weekMin += mins;
+      const lv = LV[level(mins)], fut = kk > g.today, ex = examByKey[kk];
+      const [yy, mm, dd] = kk.split('-').map(Number);
+      return {
+        l, day: dd, bg: lv.bg, fg: fut ? '#A2967D' : lv.fg, today: kk === g.today, sel: s.selected === kk, examDot: ex ? '#E3B341' : 'transparent',
+        aria: new Date(yy, mm - 1, dd).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + (mins ? fmt(mins) + ' studied' : fut ? 'not yet' : 'no study') + (ex ? ', ' + (ex.title || ex.subject) : ''),
+        pick: () => this.setState({ selected: this.state.selected === kk ? null : kk }),
+      };
+    });
 
     return {
       sgCls: 'sg-' + mode + (s.sgRs ? ' sg-skip' : ''),
@@ -196,8 +212,11 @@ class Component extends DCLogic {
       raider_slug: true, raider_aphids: false, raider_bindweed: false,
       hpW: boss ? Math.max(4, Math.round(120 * boss.hp / boss.max)) : 0,
       hasBubble: !!bub1, bub1, bub2,
-      plots, plotHits: plots.map((p) => ({ ...p, ...H.toScreen(p.x, p.y - 30), pick: () => P.onplot?.(p.i) })),
-      morePlots: g.plots.length > SPOTS.length ? g.plots.length - SPOTS.length : 0, openGarden: () => P.onplot?.(-1),
+      growPlant, growHit: { ...H.toScreen(growPlant.x, growPlant.y - 40), aria: growPlant.aria },
+      openGarden: () => P.onplot?.(), growing: g.growing, bank: g.bank, heldGrow: g.siege ? 1 : 0,
+      week, weekTotal: fmt(weekMin), monthOpen: s.monthOpen, weekOpen: !s.monthOpen,
+      openMonth: () => this.setState({ monthOpen: true, monthOffset: 0 }), closeMonth: () => this.setState({ monthOpen: false }),
+      selShow: !!s.selected, guardNote: P.guard === 'missing',
       strip, onStrip: P.onstrip,
 
       glass: k.glass, glassHatch: k.hatch,

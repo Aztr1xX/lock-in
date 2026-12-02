@@ -1,7 +1,7 @@
 // Small helpers the screens share: names, colours, the gardener's gear, Shrubert's boss tips.
 import { BASES, FAMILY_NAMES, MECHANICS, region as regionAt, subjectColor, RARE_TRAITS, type Family } from "./content";
-import { dayKey, addDays, itemName, previewDamage, plantBloomed, speciesOf, plantStage, HOUR, type Game } from "./engine";
-import type { Boss, Item, Plant } from "./types";
+import { dayKey, addDays, itemName, previewDamage, speciesOf, HOUR, type Game } from "./engine";
+import type { Boss, GardenPlant, Item } from "./types";
 import type { HeroGear } from "../art/hero";
 
 export function gearOf(g: Game): HeroGear {
@@ -19,7 +19,10 @@ export const hm = (m: number) => {
 export const famName = (f: Family) => FAMILY_NAMES[f];
 export const mechanicName = (m: keyof typeof MECHANICS) => MECHANICS[m].name;
 export const traitName = (k: string) => RARE_TRAITS.find((t) => t.key === k)?.name ?? k;
-export const plantName = (p: Plant) => speciesOf(p.species).name + (p.trait ? `, ${traitName(p.trait).toLowerCase()}` : "");
+/** "Daisy", or its nickname with the kind after it: "Sunny (daisy)". */
+export const plantName = (p: { species: string; nickname?: string }) => (p.nickname ? `${p.nickname} (${speciesOf(p.species).name.toLowerCase()})` : speciesOf(p.species).name);
+/** What a finished plant looks like in words: "Golden daisy, striped". */
+export const plantLook = (p: GardenPlant) => `${p.golden ? "Golden " + speciesOf(p.species).name.toLowerCase() : speciesOf(p.species).name}${p.trait ? `, ${traitName(p.trait).toLowerCase()}` : ""}`;
 export const dayKeyOfDate = (ms: number) => dayKey(ms + 12 * HOUR);
 
 /** Shrubert's one-line boss tip: which tool hits this family harder. */
@@ -30,10 +33,4 @@ export function tip(boss: Boss, tool: Item): string {
   return "Clean rounds hit it hardest.";
 }
 
-export function plotAria(p: Plant | null, i: number): string {
-  if (!p) return `Plot ${i + 1}, empty. Plant a seed`;
-  const st = ["a seed", "a sprout", "leafy", "in bud", "in bloom"][plantStage(p)];
-  return `Plot ${i + 1}: ${plantName(p)}, ${st}${plantBloomed(p) ? ". Ready to harvest" : ""}`;
-}
-
-export { regionAt, subjectColor, itemName, previewDamage, addDays, plantBloomed as bloomed };
+export { regionAt, subjectColor, itemName, previewDamage, addDays };

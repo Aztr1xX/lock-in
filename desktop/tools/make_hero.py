@@ -35,14 +35,18 @@ s = s[:a] + '{#if it.svg}<svg use:fit aria-hidden="true" width="46" height="46" 
 # upgrade, salvage, make, and what happened
 m = re.search(r'\{#if v\.canEquip\}<button type="button" class="hs-btn" onclick=\{v\.equip\}[^>]*>Equip</button>\{/if\}', s)
 ghost = 'height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer'
-extra = ('<div style="display: flex; flex-wrap: wrap; gap: 8px">' + m.group(0) +
-  '{#if v.canUpgrade}<button type="button" class="hs-ghost" onclick={v.upgrade} style="' + ghost + '; opacity: {v.upgradeOff ? 0.6 : 1}">{v.upgradeLabel}</button>{/if}'
-  '{#if v.canCraft}<button type="button" class="hs-ghost" onclick={v.craft} style="' + ghost + '; opacity: {v.craftOff ? 0.6 : 1}">{v.craftLabel}</button>{/if}'
-  '{#if v.canSalvage}<button type="button" class="hs-ghost" onclick={v.salvage} style="' + ghost + '">{v.salvageLabel}</button>{/if}</div>'
+extra = ('<div style="display: flex; flex-wrap: wrap; gap: 8px">' + m.group(0) + '</div>'
   '{#if v.msg}<span role="status" style="flex-basis: 100%; font-size: 13px; font-weight: 600; color: #F2D98A">{v.msg}</span>{/if}')
 s = s[:m.start()] + extra + s[m.end():]
 s = rep(s, '9 copper, 2 twine, 1 beeswax', '{v.shedText}')
 s = rep(s, '<span>Upgrade a tool +1 for 6 copper (+3% Power, up to +10). Salvage spares for more.</span>', '<span>{v.shedHint}</span>')
+s = rep(s, '<b style="color: #F1E7D2">In your shed:</b> {v.shedText}', '<b style="color: #F1E7D2">Your gear:</b> {v.shedText}')
+# abilities cost Nectar now, and rows open by level
+m2 = re.search(r'<span style="display: flex; gap: 4px; align-items: center; padding: 3px 10px; border-radius: 999px; background: rgba\(232,160,174,0\.16\); color: #F4C6CF">.*?\{v\.selCostText\}</span>\{#if v\.selHasNectar\}(<span[^>]*>.*?)\{v\.selNectar\} Nectar</span>\{/if\}', s)
+if not m2: raise SystemExit('ability cost chips not found')
+s = s[:m2.start()] + m2.group(1) + '{v.selNectar} Nectar</span><span style="padding: 3px 10px; border-radius: 999px; background: rgba(241,231,210,0.12)">{v.selRowText}</span>' + s[m2.end():]
+s = rep(s, '<span>Each level grows as many buds as its number, so level 5 gives 5. Abilities cost more the further along a branch: 1, 1, 2, 2, 3, 4, 5, 7, 9, 12, 15, 20, 26, 34, 45.</span>', '<span>Abilities cost Nectar: 10, 20, 40, 70 and 110 by row. A new row opens at levels 5, 10, 15 and 20.</span>')
+s = rep(s, '<span>Nodes 5, 10 and 15 also cost Nectar. The whole tree takes about 100 hours. After that, buds go into small mastery boosts.</span>', '<span>Clean rounds earn 3 Nectar every 25 minutes, Good rounds 1. Taking abilities back gives every drop of Nectar back.</span>')
 s = rep(s, '>Take all buds back (free)</button>', '>{v.respecLabel}</button>')
 s = re.sub(r'(\{#if v\.selCanLearn\}<button[^>]*>Learn it</button>\{/if\})', r'\1{#if v.msg}<span role="status" style="font-size: 13px; font-weight: 600; color: #F2D98A">{v.msg}</span>{/if}', s)
 # the app's main nav sits top right, so the Gear / Abilities tabs go on their own row
@@ -56,6 +60,16 @@ chips = s[a:b]
 s = s[:a] + s[b:]
 t = s.index('<div role="tablist" aria-label="Hero"')
 e = s.index('\n  </header>', t)
+chips = re.sub(r'<span style="[^"]*rgba\(232,160,174,0\.16\)[^"]*">.*?</span>', '', chips, flags=re.S)
 s = s[:t] + '<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">' + s[t:e] + '<div style="display: flex; gap: 8px; padding: 5px; border-radius: 999px; background: rgba(30,34,22,0.74); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(241,231,210,0.2)">' + chips + '</div></div>' + s[e:]
+# the tree: the bud icon in each node becomes a Nectar drop, and the old Nectar badges on nodes
+# 5, 10 and 15 go (every ability costs Nectar now, shown in the node)
+drop = '<svg aria-hidden="true" width="9" height="10" viewBox="0 0 14 16" style="margin-right: 1px"><path d="M7 1 C10 6 13 8.5 13 11 C13 14 10 15.5 7 15.5 C4 15.5 1 14 1 11 C1 8.5 4 6 7 1 Z" fill="#E3B341" stroke="#2A2418" stroke-width="1.2"></path></svg>'
+s, nb = re.subn(r'(\{#if v\.n_\w+_\d+\.notHas\})<svg aria-hidden="true" width="11" height="11" viewBox="0 0 20 20">.*?</svg>(\{/if\})', lambda m: m.group(1) + drop + m.group(2), s)
+if nb != 45: raise SystemExit(f'bud icons: {nb}')
+s, nb = re.subn(r'<span aria-hidden="true" style="position: absolute; left: \d+px; top: \d+px; display: flex; align-items: center; gap: 2px; padding: 1px 5px 1px 3px; border-radius: 999px; background: #2B2620;[^"]*"><svg[^>]*><path[^>]*></path><path[^>]*></path></svg>\d+</span>', '', s)
+if nb != 9: raise SystemExit(f'nectar badges: {nb}')
+s = rep(s, '>Growth, seeds and harvests<', '>Faster growing, golden and rare plants<')
+s = rep(s, '>Rare finds, loot and materials<', '>Gear drops, rarity and Nectar<')
 open('src/screens/Hero.svelte', 'w').write(s)
 print('ok')

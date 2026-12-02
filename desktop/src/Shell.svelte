@@ -13,7 +13,8 @@
   import { devBus } from "./ui/devbus.svelte";
   import CameraLab from "./lab/CameraLab.svelte";
   import HomeScreen from "./screens/HomeScreen.svelte";
-  import GardenPanel from "./screens/GardenPanel.svelte";
+  import GardenPage from "./garden/GardenPage.svelte";
+  import Backdrop from "./ui/Backdrop.svelte";
   import HeroPage from "./screens/HeroPage.svelte";
   import MapPage from "./screens/MapPage.svelte";
   import StormPage from "./screens/StormPage.svelte";
@@ -33,13 +34,13 @@
   type Screen = Tab | "lab";
   let screen = $state<Screen>("home");
   // which way a tab change slides: towards the tab's place in the nav
-  const ORDER: Screen[] = ["home", "hero", "map", "stats", "settings"];
+  const ORDER: Screen[] = ["home", "garden", "hero", "map", "stats", "settings"];
   let dir = $state(1);
   let lastIdx = -1;
   $effect.pre(() => { const i = ORDER.indexOf(screen); if (i >= 0 && lastIdx >= 0 && i !== lastIdx) dir = i > lastIdx ? 1 : -1; lastIdx = i; });
-  let gardenAt = $state<number | null>(null);
   function onStrip(a: string, arg?: string) {
     if (a === "map") screen = "map";
+    if (a === "garden") screen = "garden";
     if (a === "equip" && arg) store.choose("equip", { item: arg });
     if (a === "storm" && arg) stormId = arg;
   }
@@ -218,9 +219,11 @@
             {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} onspend={() => (heroNext = true)} />{/if}
           </div>
         {:else}
+          <Backdrop now={store.now} width={stageW} height={stageH} />
           {#key screen}
           <div class="screen" in:tabIn={{ dir }} out:tabOut={{ dir }}>
-          {#if screen === "home"}<HomeScreen {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
+          {#if screen === "home"}<HomeScreen {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} />
+          {:else if screen === "garden"}<GardenPage {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage preview={devReveal} onpreviewdone={() => (devReveal = false)} />
           {:else if screen === "settings"}<SettingsPage {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} />
@@ -231,7 +234,6 @@
         {/if}
         {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} onspend={() => { devOutcome = null; heroTab = "abilities"; screen = "hero"; }} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
-        {#if gardenAt !== null && screen === "home" && !inRound}<GardenPanel start={gardenAt} onclose={() => (gardenAt = null)} />{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
       {/if}
       {#if showControls}<div class="wc-slot"><WindowControls /></div>{/if}

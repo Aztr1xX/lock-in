@@ -108,19 +108,24 @@ function cleanRound(x: unknown): RoundRecord | null {
   };
 }
 
-const CHOICE_KINDS = ["plant", "harvest", "clear", "compost", "buyGolden", "swapSeeds", "equip", "upgrade", "salvage", "craft", "learn", "resetTree", "challenge", "devExplore", "devRaider"] as const;
+const CHOICE_KINDS = ["grow", "rename", "move", "plant", "clear", "equip", "learn", "resetTree", "challenge", "devExplore", "devRaider"] as const;
+/** A nickname: letters, numbers, spaces and simple punctuation, nothing that could be markup. */
+const cleanName = (x: unknown) => str(x, 24).replace(/[^\p{L}\p{N} .,'!?&-]/gu, "").replace(/\s+/g, " ").trim();
 function cleanChoice(x: unknown): Choice | null {
   const c = obj(x);
   const id = str(c.id, 64);
   const at = num(c.at, EARLIEST, 8.64e15, NaN);
   const kind = c.kind as Choice["kind"];
-  if (!ID.test(id) || !(at >= EARLIEST) || !CHOICE_KINDS.includes(kind)) return null;
+  // choices from before 0.3 that no longer mean anything (harvests, crafting...) are dropped here
+  if (!ID.test(id) || !(at >= EARLIEST) || !(CHOICE_KINDS as readonly string[]).includes(kind)) return null;
   const base = { id, at };
   switch (kind) {
+    case "grow": return { ...base, kind, species: str(c.species, 40) };
+    case "rename": return { ...base, kind, plant: str(c.plant, 80), name: cleanName(c.name) };
+    case "move": return { ...base, kind, plant: str(c.plant, 80), spot: num(c.spot, 0, 100_000, 0) | 0 };
     case "plant": return { ...base, kind, plot: num(c.plot, 0, 99, 0) | 0, species: str(c.species, 40), golden: bool(c.golden, false) };
-    case "harvest": case "clear": return { ...base, kind, plot: num(c.plot, 0, 99, 0) | 0 };
-    case "equip": case "upgrade": case "salvage": return { ...base, kind, item: str(c.item, 80) };
-    case "craft": return { ...base, kind, recipe: str(c.recipe, 40) };
+    case "clear": return { ...base, kind, plot: num(c.plot, 0, 99, 0) | 0 };
+    case "equip": return { ...base, kind, item: str(c.item, 80) };
     case "learn": return { ...base, kind, node: str(c.node, 20) };
     case "devExplore": return { ...base, kind, minutes: num(c.minutes, 0, 2000, 0) };
     default: return { ...base, kind } as Choice;

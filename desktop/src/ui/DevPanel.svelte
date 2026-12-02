@@ -83,9 +83,9 @@
       <dl>
         <dt>Focused</dt><dd>{h(g.totalMin)} (today {h(g.todayMin)})</dd>
         <dt>Level</dt><dd>{g.level}, {Math.floor(g.xp)} / {g.xpCost} XP</dd>
-        <dt>Buds</dt><dd>{g.budsTotal - g.budsSpent} free of {g.budsTotal}</dd>
+        <dt>Abilities</dt><dd>{g.learned.size} learned, {Math.round(g.nectarSpent)} Nectar spent</dd>
         <dt>Nectar</dt><dd>{Math.floor(g.nectar)}{g.held.nectar ? ` (+${Math.floor(g.held.nectar)} held)` : ""}</dd>
-        <dt>Seeds</dt><dd>{g.seeds.normal} + {g.seeds.golden} golden, {g.seedCarry}/{T.seedEveryMin} min to the next</dd>
+        <dt>Growing</dt><dd>{g.growing ? `${g.growing.species} ${Math.floor(g.growing.grown)} / ${g.growing.need}` : "nothing"}{g.bank >= 1 ? `, ${Math.floor(g.bank)} saved` : ""}{g.held.growth >= 1 ? `, ${Math.floor(g.held.growth)} held` : ""}; {g.garden.length} in the garden</dd>
         <dt>Region</dt><dd>{region(g.region).name}, {h(g.explored)} / {h(g.exploreNeed)}</dd>
         <dt>Boss</dt><dd>{g.siege ? `${g.siege.name} ${g.siege.hp} / ${g.siege.max} HP` : g.guardian ? `${g.guardian.name} ${g.guardian.hp} / ${g.guardian.max}` : g.raiderDue ? "raider due next round" : `raider in ${h(g.nextRaiderIn)}`}</dd>
         <dt>Pity</dt><dd>{g.pity} of {T.pityAfter} below Rare</dd>

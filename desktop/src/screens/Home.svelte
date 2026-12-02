@@ -4,6 +4,7 @@
   import { dcMount, DCLogic } from "../lib/dc.svelte.js";
   import "../dc/SiegeHome.css";
   import HomeStrip from "./HomeStrip.svelte";
+  import GrowingCard from "../garden/GrowingCard.svelte";
 
   const DEFAULTS = {"siege": "camped", "raider": "garden slug", "time": "your clock", "day": "mid-day", "guard": true, "camera": true};
   let props = $props();
@@ -13,7 +14,7 @@ class Component extends DCLogic {
   // siege layer); the calm, storm and guardian states come from the Garden window and ExamHome.
   constructor(props) {
     super(props);
-    this.state = { count: 0, addingSubject: false, newSubject: '', monthOffset: 0, selected: null, addingExam: false, exName: '', exDate: '', examError: false, open: null, sgRs: false };
+    this.state = { count: 0, addingSubject: false, newSubject: '', monthOffset: 0, selected: null, monthOpen: false, addingExam: false, exName: '', exDate: '', examError: false, open: null, sgRs: false };
   }
   componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.rsT); }
   componentDidUpdate(pp) { if (pp.siegeAnim !== this.props.siegeAnim && this.props.siegeAnim) this.replay(); }
@@ -60,13 +61,13 @@ class Component extends DCLogic {
     const perGood = boss ? H.previewDamage(boss, tool, 'good') : 1;
     const roundsLeft = boss ? Math.max(1, Math.ceil(boss.hp / Math.max(1, perGood))) : 0;
     const roundsText = roundsLeft === 1 ? 'One more Good round does it' : 'About ' + roundsLeft + ' more Good rounds';
-    const heldSeeds = g.held.normal + g.held.golden, heldN = Math.floor(g.held.nectar);
+    const heldN = Math.floor(g.held.nectar), heldGrow = g.held.growth;
     const warnLine = { rot: "Something's sliding past the fence.", swarms: "Something's buzzing by the fence.", brambles: "Something's creeping under the fence." };
     let bub1 = '', bub2 = '';
     if (mode === 'warn') { bub1 = g.tutorialDone ? "Something's rustling by the fence." : "Something's sliding past the fence."; bub2 = "It'll be here next round."; }
     else if (mode === 'arrive') { bub1 = cap(boss.the) + "! It's after the beds."; bub2 = H.tip(boss, tool); }
     else if (mode === 'siege') { bub1 = roundsLeft === 1 ? "It's nearly done for." : H.tip(boss, tool); bub2 = roundsLeft === 1 ? 'One more Good round does it.' : 'About ' + roundsLeft + ' Good rounds to go.'; }
-    else if (mode === 'win') { bub1 = "We did it! Everything's growing again."; bub2 = 'Your Nectar came back with extra.'; }
+    else if (mode === 'win') { bub1 = "We did it! Your plant's growing again."; bub2 = 'Your Nectar came back with extra.'; }
 
     // greeting
     let line = dayLine;
@@ -76,10 +77,10 @@ class Component extends DCLogic {
     if (mode === 'win') line = 'You beat ' + boss.the + '!';
 
     // ---------- the bottom strip ----------
-    let strip = { kind: 'goal' };
+    let strip = { kind: 'none' };
     if (mode === 'warn') strip = { kind: 'warn' };
-    else if (mode === 'arrive' || mode === 'siege') strip = { kind: 'fight', name: boss.name, fam: cap(H.famName(boss.family)), hp: boss.hp, max: boss.max, art, family: boss.family, rounds: mode === 'arrive' ? 'About ' + roundsLeft + ' Good rounds' : roundsText, held: heldSeeds === 0 && heldN === 0 ? 'nothing yet' : plural(heldSeeds, 'seed') + ' and ' + heldN + ' Nectar', canReplay: mode === 'arrive', mechanics: boss.mechanics.map((m) => H.mechanicName(m)) };
-    else if (mode === 'win') strip = { kind: 'win', name: boss.name, seeds: plural(win.normal + win.golden, 'seed'), nectar: Math.floor(win.nectar) + ' Nectar', loot: P.lastDrop ? H.itemName(P.lastDrop) : '', dropId: P.lastDrop?.id, canEquip: P.lastDrop && !Object.values(g.equipped).includes(P.lastDrop.id) };
+    else if (mode === 'arrive' || mode === 'siege') strip = { kind: 'fight', name: boss.name, fam: cap(H.famName(boss.family)), hp: boss.hp, max: boss.max, art, family: boss.family, rounds: mode === 'arrive' ? 'About ' + roundsLeft + ' Good rounds' : roundsText, held: heldN === 0 && heldGrow < 1 ? 'nothing yet' : heldN + ' Nectar' + (heldGrow >= 1 ? ' and ' + H.hm(heldGrow) + ' of growth' : ''), canReplay: mode === 'arrive', mechanics: boss.mechanics.map((m) => H.mechanicName(m)) };
+    else if (mode === 'win') strip = { kind: 'win', name: boss.name, grew: win.growth >= 1 ? H.hm(win.growth) + ' of growth' : '', finished: win.finished ? H.plantName(win.finished) : '', nectar: Math.floor(win.nectar) + ' Nectar', loot: P.lastDrop ? H.itemName(P.lastDrop) : '', dropId: P.lastDrop?.id, canEquip: P.lastDrop && !Object.values(g.equipped).includes(P.lastDrop.id) };
     else if (g.guardian) strip = { kind: 'guardian', name: g.guardian.name, hp: g.guardian.hp, max: g.guardian.max, rounds: 'About ' + Math.max(1, Math.ceil(g.guardian.hp / Math.max(1, H.previewDamage(g.guardian, tool, 'good')))) + ' Good rounds' };
     else if (g.guardianReady) strip = { kind: 'gate', name: H.regionAt(g.region).guardian.name, region: H.regionAt(g.region + 1).name };
     else {
@@ -89,7 +90,7 @@ class Component extends DCLogic {
         const perDay = Math.ceil(leftMin / Math.max(1, ex.daysLeft));
         strip = { kind: 'storm', id: ex.exam.id, name: ex.exam.title || ex.exam.subject, subject: ex.exam.subject, size: ex.size, when: ex.daysLeft === 0 ? 'today' : ex.daysLeft === 1 ? 'tomorrow' : 'in ' + ex.daysLeft + ' days, ' + new Date(ex.exam.date).toLocaleDateString('en-GB', { weekday: 'long' }), leftText: H.hm(leftMin) + ' left of ' + H.hm(ex.exam.goalMin), pct: Math.round(100 * leftMin / ex.exam.goalMin), hint: 'Every focused minute of ' + ex.exam.subject + ' takes 1 off. ' + H.hm(perDay) + ' a day breaks it in time.' };
       } else {
-        strip = { kind: 'goal', region: H.regionAt(g.region).name, explored: g.explored, need: g.exploreNeed, level: g.level, xp: g.xp, cost: g.xpCost, raiderIn: g.nextRaiderIn, tutorialDone: g.tutorialDone };
+        strip = { kind: 'none' };
       }
     }
     // the round hits whatever the strip shows
@@ -194,9 +195,25 @@ class Component extends DCLogic {
     const camOn = set.camera && cams.length > 0;
     const camName = camOn ? ((cams.find((c) => c.id === P.camId) || cams[0]).name) : (cams.length ? 'No camera' : 'No camera found');
 
-    // ---------- plots (the first eight are drawn on Home) ----------
-    const SPOTS = [[52, 640], [152, 644], [252, 648], [352, 652], [102, 688], [202, 692], [302, 696], [402, 700]];
-    const plots = g.plots.slice(0, SPOTS.length).map((p, i) => ({ i, x: SPOTS[i][0], y: SPOTS[i][1], soil: H.soilSvg(), svg: H.plotSvg(p), aria: H.plotAria(p, i), label: p && p.trait && H.bloomed(p) ? H.plantName(p) : '', bloom: p && H.bloomed(p) }));
+    // ---------- the plant you're growing, in the ground beside Shrubert ----------
+    const gw = g.growing;
+    const growPlant = { x: 250, y: 664, soil: H.soilSvg(), svg: gw ? H.growSvg(gw) : H.seedSvg(), aria: gw ? 'Growing now: ' + H.speciesName(gw.species) + '. Open your garden' : 'Nothing growing. Open your garden to pick a plant' };
+
+    // ---------- this week, Monday to Sunday ----------
+    const wk = H.weekKey(g.today);
+    let weekMin = 0;
+    const week = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => {
+      const kk = H.addDays(wk, i);
+      const rec = g.days.get(kk), mins = rec ? rec.min : 0;
+      weekMin += mins;
+      const lv = LV[level(mins)], fut = kk > g.today, ex = examByKey[kk];
+      const [yy, mm, dd] = kk.split('-').map(Number);
+      return {
+        l, day: dd, bg: lv.bg, fg: fut ? '#A2967D' : lv.fg, today: kk === g.today, sel: s.selected === kk, examDot: ex ? '#E3B341' : 'transparent',
+        aria: new Date(yy, mm - 1, dd).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + (mins ? fmt(mins) + ' studied' : fut ? 'not yet' : 'no study') + (ex ? ', ' + (ex.title || ex.subject) : ''),
+        pick: () => this.setState({ selected: this.state.selected === kk ? null : kk }),
+      };
+    });
 
     return {
       sgCls: 'sg-' + mode + (s.sgRs ? ' sg-skip' : ''),
@@ -206,8 +223,11 @@ class Component extends DCLogic {
       raider_slug: true, raider_aphids: false, raider_bindweed: false,
       hpW: boss ? Math.max(4, Math.round(120 * boss.hp / boss.max)) : 0,
       hasBubble: !!bub1, bub1, bub2,
-      plots, plotHits: plots.map((p) => ({ ...p, ...H.toScreen(p.x, p.y - 30), pick: () => P.onplot?.(p.i) })),
-      morePlots: g.plots.length > SPOTS.length ? g.plots.length - SPOTS.length : 0, openGarden: () => P.onplot?.(-1),
+      growPlant, growHit: { ...H.toScreen(growPlant.x, growPlant.y - 40), aria: growPlant.aria },
+      openGarden: () => P.onplot?.(), growing: g.growing, bank: g.bank, heldGrow: g.siege ? 1 : 0,
+      week, weekTotal: fmt(weekMin), monthOpen: s.monthOpen, weekOpen: !s.monthOpen,
+      openMonth: () => this.setState({ monthOpen: true, monthOffset: 0 }), closeMonth: () => this.setState({ monthOpen: false }),
+      selShow: !!s.selected, guardNote: P.guard === 'missing',
       strip, onStrip: P.onstrip,
 
       glass: k.glass, glassHatch: k.hatch,
@@ -356,11 +376,8 @@ class Component extends DCLogic {
     <g fill="#3A2A18" opacity="0.16" filter="url(#g2-wob)"><ellipse cx="470" cy="742" rx="16" ry="6"></ellipse><ellipse cx="545" cy="694" rx="14" ry="5"></ellipse><ellipse cx="640" cy="660" rx="13" ry="5"></ellipse><ellipse cx="740" cy="632" rx="12" ry="4.5"></ellipse></g>
     <g fill={v.dotFlower}><circle cx="420" cy="612" r="2.4"></circle><circle cx="446" cy="606" r="2"></circle><circle cx="760" cy="600" r="2.4"></circle><circle cx="800" cy="596" r="2"></circle><circle cx="240" cy="616" r="2.2"></circle><circle cx="30" cy="622" r="2.2"></circle></g>
     <g stroke={v.tuft} stroke-width="2" fill="none" stroke-linecap="round"><path d="M20 712 l4 -10 l3 9 l4 -12 l3 13 M60 724 l3 -8 l3 7 l4 -10 l2 11 M840 704 l4 -10 l3 9 l4 -12 l3 13 M880 716 l3 -8 l3 7 l4 -10 l2 11 M716 690 l3 -8 l3 7 l4 -10 l2 11"></path></g>
-    <g class="sg-plants" style="transform-origin: 200px 672px">
-      {#each v.plots as p (p.i)}<g transform="translate({p.x} {p.y}) scale(1.45)"><g filter="url(#g2-wob)">{@html p.soil}</g>{@html p.svg}</g>{/each}
-      <g font-family="Figtree, sans-serif" font-size="12" fill={v.labelFill} stroke={v.labelHalo} stroke-width="3" stroke-linejoin="round" paint-order="stroke">
-        {#each v.plots as p (p.i)}{#if p.label}<text x={p.x} y={p.y - 112} text-anchor="middle">{p.label}</text>{/if}{/each}
-      </g>
+    <g class="sg-plants" style="transform-origin: 250px 664px">
+      <g class="hm-grow" transform="translate({v.growPlant.x} {v.growPlant.y}) scale(1.7)"><g filter="url(#g2-wob)">{@html v.growPlant.soil}</g>{@html v.growPlant.svg}</g>
     </g>
     <defs><radialGradient id="sg-vig" cx="0.42" cy="0.5" r="0.75"><stop offset="0.5" stop-color="#2A2236" stop-opacity="0"></stop><stop offset="1" stop-color="#2A2236" stop-opacity="0.78"></stop></radialGradient></defs>
     <g class="sg-blight">
@@ -533,8 +550,6 @@ class Component extends DCLogic {
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-home-night)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g transform="translate(138 18)"><g class="p-z1"><path d="M0 0 h6.4 l-6.4 7.2 h6.4" stroke="#E9DFC4" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g transform="translate(138 18)"><g class="p-z2"><path d="M0 0 h8.0 l-8.0 9.0 h8.0" stroke="#E9DFC4" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g transform="translate(138 18)"><g class="p-z3"><path d="M0 0 h9.6 l-9.6 10.799999999999999 h9.6" stroke="#E9DFC4" stroke-width="2.9" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></g></g></g></g>
     </g>
-    <g font-family="Figtree, sans-serif" font-size="12" fill={v.labelFill} stroke={v.labelHalo} stroke-width="3" stroke-linejoin="round" paint-order="stroke"><text x="388" y="548">{v.shrubLabel}</text></g>
-    <path d="M438 554 L462 578" stroke={v.labelFill} stroke-width="0.9"></path>
     <g class="sg-herohop"><g class="sg-hero" transform="translate(632 542) scale(0.78)"><g class={v.heroFace}>{@html v.heroSvg}</g></g></g>
     <g class="sg-raider"><g class="sg-ghost"><g transform="translate(772 600) scale(0.82)">{@html v.raiderSvg}</g></g></g>
     <g class="sg-hp">
@@ -566,7 +581,7 @@ class Component extends DCLogic {
   </svg>
 
   <div class="hm-hits">
-    {#each v.plotHits as p (p.i)}<button type="button" class="hm-plot" style="left: {p.left}px; top: {p.top}px" aria-label={p.aria} onclick={p.pick}></button>{/each}
+    <button type="button" class="hm-plot" style="left: {v.growHit.left}px; top: {v.growHit.top}px" aria-label={v.growHit.aria} onclick={v.openGarden}></button>
   </div>
   <header style="position: relative; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; padding: 24px 32px 0">
     <div style="display: flex; gap: 14px; align-items: center; padding: 8px 18px 8px 10px; border-radius: 999px; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22)">
@@ -601,7 +616,7 @@ class Component extends DCLogic {
         </div>
       {/if}
 
-      <section aria-label="This round" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; position: relative; z-index: 3">
+      <section aria-label="This round" class="hm-setup" style="background: {v.glass}">
         <div style="position: relative">
           <button type="button" class="g2-pill" aria-haspopup="true" aria-expanded={v.subjExp} onclick={v.toggleSubj} style="display: flex; gap: 8px; align-items: center; height: 42px; padding: 0 14px; border-radius: 999px; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); color: #F1E7D2; font: 600 15px Figtree, sans-serif; cursor: pointer"><span style="width: 10px; height: 10px; border-radius: 50%; background: {v.subjColor}"></span>{v.subject}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button>
           {#if v.subjOpen}
@@ -636,9 +651,6 @@ class Component extends DCLogic {
             <span style="flex: none; width: 40px; height: 24px; border-radius: 999px; background: {v.switchBg}; position: relative"><span class="g2-knob" style="position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #F1E7D2; transform: {v.knobShift}"></span></span>{v.blockText}
           </button>
         {/if}
-        {#if v.guardMissing}
-          <button type="button" class="g2-pill" onclick={v.setupGuard} style="display: flex; gap: 8px; align-items: center; height: 42px; padding: 0 14px; border-radius: 999px; background: rgba(40,16,22,0.7); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid #E8A0AE; color: #F4C3CC; font: 600 15px Figtree, sans-serif; cursor: pointer">Blocking not set up: set up now</button>
-        {/if}
 
         <div style="position: relative">
           <button type="button" class="g2-pill" aria-haspopup="true" aria-expanded={v.camExp} onclick={v.toggleCam} style="display: flex; gap: 8px; align-items: center; height: 42px; padding: 0 14px; border-radius: 999px; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); color: #F1E7D2; font: 600 15px Figtree, sans-serif; cursor: pointer"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M16 10l5-3v10l-5-3"></path></svg>{v.camText}<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button>
@@ -658,16 +670,29 @@ class Component extends DCLogic {
           {/if}
         </div>
       </section>
-
+      {#if v.guardNote}<p class="hm-note">Blocking isn't set up yet, so sites stay open during rounds. <button type="button" class="hm-link" onclick={v.setupGuard}>Set it up</button></p>{/if}
       <HomeStrip strip={v.strip} glass={v.glass} onaction={v.onStrip} />
+
+
     </div>
 
-    <aside aria-label="Calendar" style="flex: 1 1 320px; max-width: 350px; box-sizing: border-box; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); border-radius: 20px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 14px">
+    <aside aria-label="This week" style="flex: 1 1 320px; max-width: 350px; box-sizing: border-box; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); border-radius: 20px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 14px">
       <div style="display: flex; flex-direction: column; gap: 2px">
         <span style="font-size: 13px; color: #D2C8B0">{v.todayWeekday}</span>
         <span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums; font-size: 22px">{v.todayLong}</span>
       </div>
 
+      {#if v.weekOpen}
+      <div class="hm-week">
+        <div class="hm-days">
+          {#each v.week as d}
+            <button type="button" class="hm-day" class:today={d.today} class:sel={d.sel} onclick={d.pick} aria-label={d.aria} aria-pressed={d.sel} style="background: {d.bg}; color: {d.fg}"><span class="l">{d.l}</span><span class="n">{d.day}</span><span class="ex" style="background: {d.examDot}"></span></button>
+          {/each}
+        </div>
+        <div class="hm-weekfoot"><span><strong>{v.weekTotal}</strong> this week</span><button type="button" class="hm-link" onclick={v.openMonth}>Open month</button></div>
+      </div>
+      {:else}
+      <div class="hm-month">
       <div style="display: flex; flex-direction: column; gap: 8px">
         <div style="display: flex; justify-content: space-between; align-items: center">
           <button type="button" class="g2-ghost" onclick={v.prevMonth} aria-label="Previous month" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; cursor: pointer; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button>
@@ -690,8 +715,11 @@ class Component extends DCLogic {
           <span><strong style="color: #F1E7D2; font-weight: 600">{v.monthDays}</strong> {v.monthDays === "1" ? "day" : "days"} studied</span>
         </div>
       </div>
+        <button type="button" class="hm-link" onclick={v.closeMonth} style="align-self: flex-start">Back to this week</button>
+      </div>
+      {/if}
 
-      <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1.5px solid rgba(241,231,210,0.16)" aria-live="polite">
+      {#if v.selShow}<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1.5px solid rgba(241,231,210,0.16)" aria-live="polite">
         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
           <span style="font-size: 14px; font-weight: 600">{v.selTitle}</span>
           <span style="font-size: 14px; color: #D2C8B0; font-variant-numeric: tabular-nums">{v.selTotal}</span>
@@ -707,8 +735,11 @@ class Component extends DCLogic {
           {/each}
         </ul>
         {#if v.selNote}<span style="font-size: 13px; color: #D2C8B0">{v.selNoteText}</span>{/if}
-      </div>
+      </div>{/if}
 
+      <div style="padding-top: 12px; border-top: 1.5px solid rgba(241,231,210,0.16)">
+        <GrowingCard growing={v.growing} bank={v.bank} held={v.heldGrow} compact onopen={v.openGarden} onpick={v.openGarden} />
+      </div>
       <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1.5px solid rgba(241,231,210,0.16)">
         <h2 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #D2C8B0">Coming up</h2>
         <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
@@ -741,10 +772,33 @@ class Component extends DCLogic {
 
 <style>
   .hm-hits { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-  .hm-plot { position: absolute; width: 96px; height: 96px; transform: translate(-50%, -50%); border: 0; border-radius: 18px; background: transparent; cursor: pointer; pointer-events: auto; }
+  .hm-plot { position: absolute; width: 120px; height: 150px; transform: translate(-50%, -50%); border: 0; border-radius: 18px; background: transparent; cursor: pointer; pointer-events: auto; }
   .hm-plot:hover { background: radial-gradient(closest-side, rgba(241,231,210,0.22), rgba(241,231,210,0)); }
   .hm-plot:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; }
   .hm-row { display: flex; gap: 10px; align-items: center; width: calc(100% + 12px); min-height: 34px; padding: 0 6px; margin: 0 -6px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
   .hm-row:hover { background: rgba(241,231,210,0.1); }
   .hm-row:focus-visible { outline: 3px solid #E3B341; outline-offset: 1px; }
+  .hm-setup { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 4px; position: relative; z-index: 3; border-radius: 999px; border: 1px solid rgba(241,231,210,0.22); backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); }
+  .hm-setup .g2-pill { background: transparent !important; border-color: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; height: 38px !important; transition: background-color 140ms; }
+  .hm-setup .g2-pill:hover { background: rgba(241,231,210,0.14) !important; }
+  .hm-setup > div + div, .hm-setup > div + button, .hm-setup > button + div { box-shadow: -1px 0 0 rgba(241,231,210,0.16); }
+  .hm-note { margin: -6px 0 0; font-size: 13px; color: #F1E7D2; text-shadow: 0 1px 6px rgba(0,0,0,0.45); }
+  .hm-link { padding: 0 2px; border: 0; background: none; color: inherit; font: 600 13px Figtree, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .hm-link:hover { color: #F2D98A; }
+  .hm-link:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; border-radius: 4px; }
+  .hm-week { display: flex; flex-direction: column; gap: 8px; }
+  .hm-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .hm-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; height: 52px; justify-content: center; border-radius: 12px; border: 2px solid transparent; font: 500 13px Figtree, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; }
+  .hm-day .l { font-size: 11px; font-weight: 600; opacity: 0.75; }
+  .hm-day .n { font-size: 15px; font-weight: 600; }
+  .hm-day.today { border-color: #D2C8B0; }
+  .hm-day.sel { border-color: #F1E7D2; }
+  .hm-day .ex { position: absolute; right: 4px; top: 4px; width: 6px; height: 6px; border-radius: 50%; }
+  .hm-day:hover { filter: brightness(1.15); }
+  .hm-day:focus-visible { outline: 3px solid #E3B341; outline-offset: 1px; }
+  .hm-weekfoot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #D2C8B0; }
+  .hm-weekfoot strong { color: #F1E7D2; font-weight: 600; }
+  .hm-month { display: flex; flex-direction: column; gap: 8px; animation: hm-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes hm-in { from { opacity: 0; transform: translateY(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .hm-month { animation: none; } }
 </style>

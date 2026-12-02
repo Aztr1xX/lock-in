@@ -19,42 +19,37 @@ export const T = {
   // ---------- XP and levels ----------
   xpDoubleUntilMin: 120, // XP is doubled for the first 120 focused minutes each day
   levelCost: (level: number) => 40 + 20 * (level - 1), // XP to go from `level` to level + 1
-  budsForLevel: (level: number) => level, // reaching level L gives L buds
-  budCost: [1, 1, 2, 2, 3, 4, 5, 7, 9, 12, 15, 20, 26, 34, 45],
-  nodeNectar: { 5: 20, 10: 50, 15: 120 } as Record<number, number>,
 
-  // ---------- seeds and garden ----------
-  seedEveryMin: 25,
-  startPlots: 6,
-  plotsPerFiveLevels: 1,
-  plotsPerRegion: 2,
-  compostSeeds: 3,
-  deckSize: 20,
-  rareCards: { normal: 1, golden: 4 },
-  rebloomShare: 0.5, // a harvested plant reblooms after half its bloom time
-  goldenSeedNectar: 15,
-  dailyGiftMin: 120,
+  // ---------- abilities ----------
+  // 5 rows of 3 per branch: what each ability in a row costs, and the level that opens the row
+  abilityNectar: [10, 20, 40, 70, 110],
+  rowLevel: [1, 5, 10, 15, 20],
+
+  // ---------- growing ----------
+  // focused minutes grow your plant scaled by the round's grade (grades[].mult)
+  goodGrowSteady: 1.75, // Steady Growth
+  bankStartMax: 0.9, // saved minutes can grow a newly picked plant up to 90%, never finish it
+  goldenShare: 0.7, // a plant grown with this share of Clean minutes comes out golden
+  rareLook: 1 / 20,
+  stormGrowShare: 0.25, // beating an exam storm grows your plant by a quarter of its grow time
+  stormBankMin: 60, // ...or saves this many minutes if you aren't growing one
 
   // ---------- gear ----------
   basePower: 10,
   regionPowerStep: 1.15,
   rarityPower: { common: 1, uncommon: 1.15, rare: 1.3, heirloom: 1.5 },
-  upgradeStep: 0.03,
-  maxUpgrade: 10,
-  upgradeMaterial: (step: number) => 6 * step, // region material for upgrade step 1..10
-  upgradeNectar: { 6: 10, 7: 15, 8: 25, 9: 40, 10: 60 } as Record<number, number>,
-  salvage: { common: 3, uncommon: 6, rare: 12, heirloom: 25 },
   specialistBonus: { common: 0.1, uncommon: 0.2, rare: 0.3, heirloom: 0.45 },
   allRounderBonus: { common: 0.04, uncommon: 0.08, rare: 0.12, heirloom: 0.18 },
   outfitBonus: { common: 0.05, uncommon: 0.1, rare: 0.15, heirloom: 0.25 },
-  apronBonus: { common: 0.05, uncommon: 0.1, rare: 0.15, heirloom: 0.25 },
-  acornEvery: { common: 3, uncommon: 2, rare: 1, heirloom: 1 }, // Clean rounds per seed
-  acornSeeds: { common: 1, uncommon: 1, rare: 1, heirloom: 2 },
+  apronGrowth: { common: 0.05, uncommon: 0.08, rare: 0.12, heirloom: 0.18 },
+  acornDrop: { common: 0.03, uncommon: 0.05, rare: 0.08, heirloom: 0.12 }, // added raider drop chance
   stoneEveryDays: { common: 7, uncommon: 3, rare: 1, heirloom: 1 },
   stoneNectar: { common: 1, uncommon: 1, rare: 1, heirloom: 2 },
   sundialEvery: { common: 3, uncommon: 2, rare: 1, heirloom: 1 }, // long rounds per Nectar
   sundialNectar: { common: 1, uncommon: 1, rare: 1, heirloom: 2 },
   longRoundMin: 50,
+  raiderDropChance: 1 / 3, // a raider drops gear about 1 time in 3 (guardians always do)
+  dropMissPity: 3, // after this many raiders in a row without a drop, the next one drops
   dropOdds: { common: 0.45, uncommon: 0.35, rare: 0.17, heirloom: 0.03 },
   pityAfter: 3, // drops in a row below Rare before a guaranteed Rare or better
 
@@ -66,7 +61,6 @@ export const T = {
   guardianHp: (region: number) => 2 * 6 * 25 * 1.5 * 1.1 * 10 * Math.pow(1.15, region), // 4,950
   mechanicHpShare: 0.85,
   heldNectarBonus: 0.5,
-  raiderMaterials: 4,
   noRaidersBeforeExamDays: 3,
 
   // ---------- regions ----------

@@ -76,11 +76,12 @@ class Component extends DCLogic {
     else if (isCur) out.pStatus = 'You are here. ' + hrs(M.explored) + ' of ' + hrs(r.hours) + ' explored. ' + hrs(left) + ' more and the ' + r.guardian + ' appears at the gate.';
     else if (done) out.pStatus = 'Explored, and its guardian is beaten. Visit any time.';
     else out.pStatus = 'Opens when you beat the ' + R[sel - 1].guardian + '. Then ' + hrs(r.hours) + ' of focus to explore.';
-    out.pSpecies = (locked ? '4 new species: ' : M.found[sel] + ' of 4 species planted: ') + r.species.join(', ');
-    out.pPlots = r.plots;
-    out.pMaterial = 'New material: ' + r.material + ', for crafting tools';
+    const ns = r.species.length;
+    out.pSpecies = (locked ? ns + ' new plants: ' : M.found[sel] + ' of ' + ns + ' plants grown: ') + r.species.join(', ');
+    out.pPlots = r.gear ? 'New gear from its bosses: ' + r.gear : 'Its bosses drop the gear you already know, a little stronger';
+    out.pMaterial = '';
     out.pVisitor = 'New visitor: ' + r.visitor.toLowerCase();
-    out.pHasRecipe = !!r.recipe; out.pRecipe = 'New recipe: ' + (r.recipe || '').toLowerCase();
+    out.pHasRecipe = false; out.pRecipe = '';
     out.gMet = done || (isCur && (ready || fighting)); out.gUnmet = !out.gMet;
     out.gSvg = out.gMet ? M.guardianSvgs[sel] : ''; out.gBox = M.guardianBoxes[sel];
     out.gName = (locked && sel > cur + 1) ? 'Not met yet' : r.guardian;
@@ -167,7 +168,7 @@ class Component extends DCLogic {
     <div role="progressbar" aria-label="Hours explored" aria-valuemin="0" aria-valuemax={v.pHours} aria-valuenow={v.pExplored} style="height: 10px; border-radius: 999px; background: #272C1D; border: 1.5px solid rgba(241,231,210,0.2); overflow: hidden"><div style="width: {v.pPct}%; height: 100%; background: #9DBB6A"></div></div>
   {/if}
   <ul style="list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4">
-    <li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="flex: none; width: 18px; text-align: center; color: #E8A0AE; font-weight: 700">✿</span><span>{v.pSpecies}</span></li><li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="flex: none; width: 18px; text-align: center; color: #E8A0AE; font-weight: 700">▦</span><span>{v.pPlots}</span></li><li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="flex: none; width: 18px; text-align: center; color: #E8A0AE; font-weight: 700">◆</span><span>{v.pMaterial}</span></li><li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="flex: none; width: 18px; text-align: center; color: #E8A0AE; font-weight: 700">♥</span><span>{v.pVisitor}</span></li>
+    <li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="flex: none; width: 18px; text-align: center; color: #E8A0AE; font-weight: 700">✿</span><span>{v.pSpecies}</span></li><li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="flex: none; width: 18px; text-align: center; color: #E8A0AE; font-weight: 700">⚒</span><span>{v.pPlots}</span></li><li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="flex: none; width: 18px; text-align: center; color: #E8A0AE; font-weight: 700">♥</span><span>{v.pVisitor}</span></li>
     {#if v.pHasRecipe}<li style="display: flex; gap: 10px; align-items: baseline"><span aria-hidden="true" style="flex: none; width: 18px; text-align: center; color: #E8A0AE; font-weight: 700">✎</span><span>{v.pRecipe}</span></li>{/if}
   </ul>
   <div style="display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; background: #272C1D; border: 1.5px solid rgba(241,231,210,0.14)">

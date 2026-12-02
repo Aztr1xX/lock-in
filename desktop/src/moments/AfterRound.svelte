@@ -3,7 +3,7 @@
   // hit), level up, then the loot pouch. Each can be skipped; ondone runs after the last.
   import { store } from "../game/store.svelte";
   import { T } from "../game/tuning";
-  import { BASES, TRAITS, region as regionAt } from "../game/content";
+  import { BASES, BRANCHES, TRAITS, nodeId, region as regionAt } from "../game/content";
   import { itemName, itemPerk, itemPower, fmtPower, previewDamage } from "../game/engine";
   import { gearOf } from "../game/view";
   import { heroSvg, strikeHeroSvg, gearSvg, type HeroGear } from "../art/hero";
@@ -55,14 +55,22 @@
   const L = $derived.by(() => {
     if (!outcome.levels.length) return null;
     const last = outcome.levels[outcome.levels.length - 1];
-    const buds = outcome.levels.reduce((a, l) => a + l.buds, 0);
-    const unlock = [...outcome.levels].reverse().find((l) => l.unlock)?.unlock ?? null;
+    const row = [...outcome.levels].reverse().find((l) => l.row !== null)?.row ?? null;
+    // abilities you could learn right now with the Nectar you have
+    const nectar = Math.floor(g.nectar + 1e-9);
+    let ready = 0;
+    for (const b of BRANCHES) {
+      let n = 0;
+      while (n < 15 && g.learned.has(nodeId(b.key, n))) n++;
+      const r = Math.floor(n / 3);
+      if (n < 15 && g.level >= T.rowLevel[r] && nectar >= T.abilityNectar[r]) ready++;
+    }
     const left = Math.max(0, outcome.costAfter - outcome.xpAfter);
     const rm = store.data.settings.roundMin;
     const per = outcome.todayMin < T.xpDoubleUntilMin ? rm * 2 : rm;
     const n = Math.max(1, Math.ceil(left / per));
     return {
-      lv: last.level, buds, unlock, plot: outcome.levels.some((l) => l.plot),
+      lv: last.level, row, rowCost: row !== null ? T.abilityNectar[row] : 0, nectar, ready,
       after: outcome.xpAfter, costAfter: outcome.costAfter,
       gainLine: outcome.levels.length > 1 ? `That round's ${outcome.xp} XP took you up ${outcome.levels.length} levels, to level ${last.level}.` : `That round's ${outcome.xp} XP took you to level ${last.level}.`,
       nextLine: `${left} XP to go, about ${n} ${n === 1 ? "round" : "rounds"}${per > rm ? " at today's double XP" : ""}.`,
@@ -88,7 +96,6 @@
       rows.push({ label: "Perk", old: itemPerk(eq), now: itemPerk(it), color: eq.base === it.base ? better(RANK[it.rarity], RANK[eq.rarity]) : "#F1E7D2" });
     }
     const dupe = !!eq && eq.base === it.base && RANK[it.rarity] <= RANK[eq.rarity] && it.region <= eq.region;
-    const mat = regionAt(it.region).material;
     return {
       rarity: it.rarity, name: itemName(it), from: it.from, heroSvg: heroSvg(look, gearOf(g), "lth"),
       slotName: `${cap(b.slot)} · ${itemPerk(it)}`,
@@ -96,8 +103,7 @@
       compareText: eq ? `Compared with your ${itemName(eq).toLowerCase()}` : "",
       rows,
       traits: it.traits.map((t) => [t, traitRule(t)]),
-      dupe, dupeText: `Same as the ${b.name} you have. Salvage it for ${mat}, which goes toward upgrades.`,
-      salvage: `${T.salvage[it.rarity]} ${mat}`,
+      dupe, dupeText: `You already have a ${b.name} at least this good. This one is a spare.`,
       pityLine: RANK[it.rarity] >= 2 ? "Lucky. Your Rare-or-better guarantee starts counting again." : `${Math.max(1, T.pityAfter - g.pity)} more drops below Rare and the next one is Rare or better, guaranteed.`,
     };
   });
@@ -110,8 +116,7 @@
   {#if step === "strike" && S}<Strike {S} onnext={next} />
   {:else if step === "level" && L}<LevelUp {L} onnext={next} onspend={() => { onspend?.(); }} />
   {:else if step === "loot" && I && outcome.drop}<Loot {I} onnext={next}
-      onequip={() => store.choose("equip", { item: outcome.drop!.id })}
-      onsalvage={() => store.choose("salvage", { item: outcome.drop!.id })} />
+      onequip={() => store.choose("equip", { item: outcome.drop!.id })} />
   {/if}
 </div>
 

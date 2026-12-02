@@ -9,7 +9,7 @@
 
 class Component extends DCLogic {
   // The loot pouch. props: I (the drop and its comparison, worked out by AfterRound), onequip,
-  // onsalvage, onnext.
+  // onnext. Gear only comes from bosses, so every drop is kept.
   constructor(props) { super(props); this.state = { open: false, done: '' }; }
   renderVals() {
     const I = this.props.I || {}, s = this.state, P = this.props;
@@ -30,13 +30,13 @@ class Component extends DCLogic {
       isDupe: dupe, dupeText: I.dupeText || '',
       pityLine: I.pityLine || '',
       notDone: !s.done, done: !!s.done,
-      primaryLabel: dupe ? 'Salvage for ' + I.salvage : 'Equip it',
-      secondaryLabel: dupe ? 'Keep it' : 'Keep in your shed',
+      primaryLabel: 'Equip it',
+      secondaryLabel: 'Keep it for later',
       primary: () => {
-        const err = dupe ? P.onsalvage && P.onsalvage() : P.onequip && P.onequip();
-        this.setState({ done: err ? err : dupe ? 'Salvaged. +' + I.salvage + ' for upgrades.' : 'Equipped. Your gardener uses it next round.' });
+        const err = P.onequip && P.onequip();
+        this.setState({ done: err ? err : 'Equipped. Your gardener uses it next round.' });
       },
-      keep: () => this.setState({ done: 'Put in your shed. Swap it in any time from Hero, Gear.' }),
+      keep: () => this.setState({ done: 'Kept. Swap it in any time from Hero, Gear.' }),
       doneText: s.done,
       next: () => P.onnext && P.onnext()
     };

@@ -12,7 +12,7 @@ export function sampleOutcome(kind: string, g: Game, now: number): RoundOutcome 
   const base: RoundOutcome = {
     round: { id: "sample", start: now - 25 * 60_000, end: now, planned: 25, focused: 25, subject: "General", camera: false, ended: "done", deductions: [] },
     counted: true, score: 100, grade: "clean", xp: 50, xpDoubled: 25, levelBefore: g.level, xpBefore: g.xp, levelAfter: g.level, xpAfter: g.xp, costAfter: g.xpCost,
-    levels: [], nectar: 3, seeds: { normal: 1, golden: 1 }, held: false, arrived: null, damage: null, win: null, drop: null, gift: null,
+    levels: [], nectar: 3, growth: null, held: false, arrived: null, damage: null, win: null, drop: null, drop2: null,
     regionOpened: null, exams: [], todayMin: 25, perks: [],
   };
   if (kind === "strike") {
@@ -21,10 +21,10 @@ export function sampleOutcome(kind: string, g: Game, now: number): RoundOutcome 
   }
   if (kind === "levelup") {
     const lv = g.level + 1;
-    return { ...base, levelAfter: lv, xpAfter: 10, costAfter: T.levelCost(lv), levels: [{ level: lv, buds: lv, unlock: lv === 5 ? "shears" : null, plot: lv % 5 === 0 }] };
+    return { ...base, levelAfter: lv, xpAfter: 10, costAfter: T.levelCost(lv), levels: [{ level: lv, row: T.rowLevel.indexOf(lv) > 0 ? T.rowLevel.indexOf(lv) : null }] };
   }
   if (kind === "loot") {
-    const drop: Item = { ...tool, id: "sample-drop", rarity: "rare", traits: ["Balanced", "Lucky find"], from: "Dropped by the greenfly gang", upgrade: 0 };
+    const drop: Item = { ...tool, id: "sample-drop", rarity: "rare", traits: ["Balanced", "Lucky find"], from: "Dropped by the greenfly gang" };
     return { ...base, drop };
   }
   return null;

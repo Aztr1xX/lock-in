@@ -5,7 +5,7 @@
   import { heroSvg } from "../art/hero";
   import { foeSvg } from "../art/guardians";
   import { stormCloud, RAINBOW } from "../art/skystorm";
-  import { dayKey } from "../game/engine";
+  import { dayKey, weekKey, addDays, speciesOf, growStage } from "../game/engine";
   import { plantSvg, soilSvg } from "../art/plants";
   import * as V from "../game/view";
   import { loadSites, blockedHosts } from "../lib/sites";
@@ -21,7 +21,10 @@
 
   const helpers = $derived({
     ...V,
-    plotSvg: (p: any) => (p ? plantSvg(p) : ""),
+    growSvg: (p: any) => plantSvg({ species: p.species }, Math.max(1, growStage(p.grown, p.need))),
+    seedSvg: () => plantSvg({ species: "daisy" }, 0),
+    speciesName: (k: string) => speciesOf(k).name,
+    weekKey, addDays,
     soilSvg: () => soilSvg(32, 8),
     raiderSvg: (k: string, f: string) => foeSvg(k, f, "homeraider"),
     stormCloud, rainbow: RAINBOW, dayKey: (t: number) => dayKey(t),

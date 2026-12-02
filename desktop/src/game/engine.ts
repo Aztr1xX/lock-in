@@ -3,9 +3,9 @@
 // log. Only choices are stored separately"). Pure TypeScript, no UI, no storage.
 
 import { T, RARITIES, type Grade, type Rarity } from "./tuning";
-import { REGIONS, BASES, BRANCHES, MECHANICS, RAIDERS, RARE_TRAITS, RECIPES, SLOT_BASES, TRAITS, region as regionAt, nodeId, type Family, type Mechanic, type Slot } from "./content";
-import { hash, pick, rng, shuffle } from "./rng";
-import type { Boss, Choice, DamageReport, Exam, ExamHit, ExamState, Held, Item, LevelGain, Plant, RoundOutcome, RoundRecord, StreakInfo } from "./types";
+import { REGIONS, BASES, BRANCHES, MECHANICS, RAIDERS, RARE_TRAITS, SLOT_BASES, TRAITS, region as regionAt, nodeId, kindOf, type Family, type Mechanic, type Slot } from "./content";
+import { hash, pick, rng } from "./rng";
+import type { Boss, Choice, DamageReport, Exam, ExamHit, ExamState, GardenPlant, Growing, GrowthReport, Held, Item, LevelGain, RoundOutcome, RoundRecord, StreakInfo } from "./types";
 
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
@@ -51,22 +51,24 @@ export const wholeMin = (focused: number) => Math.floor(focused + 1e-6);
 
 // ---------- abilities ----------
 export const N = {
-  greenThumb: "grower-1", softSoil: "grower-2", fullBasket: "grower-3", seedPouch: "grower-4", deepRoots: "grower-5",
-  compostHeap: "grower-6", morningDew: "grower-7", quickBloom: "grower-8", goldenTouch: "grower-9", greenhouse: "grower-10",
-  sunLover: "grower-11", seedSwap: "grower-12", thickStems: "grower-13", patient: "grower-14", secondBloom: "grower-15",
+  greenThumb: "grower-1", softSoil: "grower-2", morningDew: "grower-3", deepRoots: "grower-4", sunLover: "grower-5",
+  sharpEyes: "grower-6", goldenHour: "grower-7", patient: "grower-8", steadyGrowth: "grower-9", rainBarrel: "grower-10",
+  keenEye: "grower-11", stormRain: "grower-12", bumperCrop: "grower-13", heirloomSeeds: "grower-14", secondSpring: "grower-15",
   firmGrip: "warden-1", firstStrike: "warden-2", weakSpot: "warden-3", steadyHands: "warden-4", sharpEdges: "warden-5",
   longSwing: "warden-6", knowFoe: "warden-7", cleanCut: "warden-8", secondWind: "warden-9", guardiansBane: "warden-10",
-  quickStudy: "warden-11", toolCare: "warden-12", pestWard: "warden-13", rally: "warden-14", lastStand: "warden-15",
-  sharpEyes: "seeker-1", forager: "seeker-2", goodOdds: "seeker-3", keenEye: "seeker-4", treasureNose: "seeker-5",
-  salvager: "seeker-6", fieldNotes: "seeker-7", wildSeeds: "seeker-8", doubleTake: "seeker-9", magpie: "seeker-10",
-  rareRoots: "seeker-11", trailMaps: "seeker-12", luckyClover: "seeker-13", gemCutter: "seeker-14", heirloomEye: "seeker-15",
+  quickStudy: "warden-11", steadyPace: "warden-12", pestWard: "warden-13", rally: "warden-14", lastStand: "warden-15",
+  sharpNose: "seeker-1", bounty: "seeker-2", goodOdds: "seeker-3", treasureNose: "seeker-4", luckyClover: "seeker-5",
+  packRat: "seeker-6", fieldNotes: "seeker-7", trailMaps: "seeker-8", noEmptyHands: "seeker-9", honeyPot: "seeker-10",
+  magpie: "seeker-11", gemCutter: "seeker-12", fortune: "seeker-13", wayfinder: "seeker-14", heirloomEye: "seeker-15",
 } as const;
 
+/** An ability: its branch, place, row, the Nectar it costs and the level its row opens at. */
 export function nodeInfo(id: string) {
   const [b, n] = id.split("-");
-  const branch = BRANCHES.find((x) => x.key === b)!;
+  const branch = BRANCHES.find((x) => x.key === b);
   const i = Number(n) - 1;
-  return { branch, index: i, node: branch.nodes[i], buds: T.budCost[i], nectar: T.nodeNectar[i + 1] ?? 0 };
+  const row = Math.floor(i / 3);
+  return { branch: branch!, index: i, node: branch?.nodes[i], row, nectar: T.abilityNectar[row] ?? 0, level: T.rowLevel[row] ?? 1 };
 }
 
 // ---------- items ----------
@@ -81,7 +83,7 @@ export function itemName(it: Item): string {
 }
 export function itemPower(it: Item): number {
   if (BASES[it.base].slot !== "tool") return 0;
-  return T.basePower * Math.pow(T.regionPowerStep, it.region) * T.rarityPower[it.rarity] * (1 + T.upgradeStep * it.upgrade);
+  return T.basePower * Math.pow(T.regionPowerStep, it.region) * T.rarityPower[it.rarity];
 }
 /** Power as people read it: one decimal, no trailing .0 */
 export const fmtPower = (p: number) => String(Math.round(p * 10) / 10);
@@ -93,14 +95,11 @@ export function itemPerk(it: Item): string {
     return `${pct(T.specialistBonus[it.rarity])} vs ${b.family}`;
   }
   if (b.slot === "outfit") {
-    if (b.key === "apron") return `${pct(T.apronBonus[it.rarity])} materials from harvests`;
+    if (b.key === "apron") return `Plants grow ${Math.round(T.apronGrowth[it.rarity] * 100)}% faster`;
     return `${pct(T.outfitBonus[it.rarity])} damage to ${b.family}`;
   }
   if (b.slot === "charm") {
-    if (b.key === "acorn") {
-      const n = T.acornEvery[it.rarity], k = T.acornSeeds[it.rarity];
-      return n === 1 ? `+${k} seed${k > 1 ? "s" : ""} every Clean round` : `+1 seed every ${n} Clean rounds`;
-    }
+    if (b.key === "acorn") return `${pct(T.acornDrop[it.rarity])} chance a raider drops gear`;
     if (b.key === "stone") {
       const d = T.stoneEveryDays[it.rarity], k = T.stoneNectar[it.rarity];
       return d === 7 ? "+1 Nectar on the first Clean round each week" : d === 1 ? `+${k} Nectar on the first Clean round each day` : `+1 Nectar on a Clean round every ${d} days`;
@@ -110,28 +109,18 @@ export function itemPerk(it: Item): string {
   }
   return "Looks only";
 }
-export function upgradeCost(it: Item, toolCare: boolean): { material: string; amount: number; nectar: number } | null {
-  const step = it.upgrade + 1;
-  if (step > T.maxUpgrade) return null;
-  const amount = Math.ceil(T.upgradeMaterial(step) * (toolCare ? 0.8 : 1));
-  return { material: regionAt(it.region).material, amount, nectar: T.upgradeNectar[step] ?? 0 };
-}
-
 // ---------- plants ----------
-export const ALL_SPECIES = REGIONS.flatMap((r, i) => r.species.map((s) => ({ ...s, region: i })));
-export const speciesOf = (key: string) => ALL_SPECIES.find((s) => s.key === key)!;
-/** 0 seed, 1 sprout, 2 leafy, 3 bud, 4 bloom */
-export function plantStage(p: Plant): number {
-  if (p.grown >= p.nextBloomAt) return 4;
-  if (p.harvests > 0) return 3; // regrowing after a harvest
-  const f = p.grown / speciesOf(p.species).bloomMin;
-  return f < 0.05 ? 0 : f < 0.35 ? 1 : f < 0.7 ? 2 : 3;
+export const ALL_SPECIES = REGIONS.flatMap((r, i) => r.species.map((sp) => ({ ...sp, region: i, kind: kindOf(sp.shape) })));
+export const speciesOf = (key: string) => ALL_SPECIES.find((sp) => sp.key === key)!;
+/** Plants you can pick: everything from the regions you have opened. */
+export const unlockedSpecies = (g: Game) => ALL_SPECIES.filter((sp) => sp.region <= Math.min(g.region, REGIONS.length - 1));
+/** 0 seed, 1 sprout, 2 leafy, 3 bud, 4 grown */
+export function growStage(grown: number, need: number): number {
+  const f = need > 0 ? grown / need : 0;
+  return f >= 1 ? 4 : f < 0.05 ? 0 : f < 0.35 ? 1 : f < 0.7 ? 2 : 3;
 }
-export const plantBloomed = (p: Plant) => p.grown >= p.nextBloomAt;
 
 // ---------- game ----------
-export interface DeckState { order: boolean[]; pos: number; n: number }
-
 export interface Game {
   now: number;
   today: string;
@@ -140,16 +129,12 @@ export interface Game {
   level: number;
   xp: number; // into the current level
   xpCost: number;
-  budsTotal: number;
-  budsSpent: number;
   learned: Set<string>;
-  paidNectar: Set<string>;
   nectar: number;
-  seeds: { normal: number; golden: number };
-  seedCarry: number;
-  materials: Record<string, number>;
-  plots: (Plant | null)[];
-  plotCount: number;
+  nectarSpent: number; // on abilities (a reset gives it back)
+  growing: Growing | null;
+  garden: GardenPlant[]; // finished plants, by spot
+  bank: number; // growth minutes saved while no plant is picked
   items: Item[];
   equipped: Record<Slot, string>;
   region: number; // index of the newest opened region
@@ -166,8 +151,8 @@ export interface Game {
   raiderBlockedByExam: Exam | null;
   nextRaiderIn: number; // focused minutes until one is due (0 when due)
   forceRaider: boolean;
-  pity: number;
-  decks: { normal: DeckState; golden: DeckState };
+  pity: number; // drops in a row below Rare
+  dropMisses: number; // raiders in a row that dropped nothing
   exams: ExamState[];
   jars: ExamState[];
   streak: StreakInfo;
@@ -177,15 +162,12 @@ export interface Game {
   outcomes: Map<string, RoundOutcome>;
   bossesBeaten: { boss: Boss; at: number; rounds: number }[];
   rejected: { choice: Choice; why: string }[];
-  rareFound: Set<string>;
+  kindsFinished: Set<string>; // species you have finished at least once
   // counters
   cleanRounds: number;
   goodRounds: number;
   longRounds: number;
-  seedCount: number;
   lastStoneDay: string | null;
-  swapWeek: string | null;
-  giftDays: Set<string>;
   firstDropWeeks: Set<string>;
 }
 
@@ -197,33 +179,26 @@ export interface ReplayInput {
 }
 
 const STARTERS: Item[] = [
-  { id: "s-trowel", base: "trowel", slot: "tool", rarity: "common", region: 0, upgrade: 0, traits: [], from: "Your starter tool", got: 0 },
-  { id: "s-apron", base: "apron", slot: "outfit", rarity: "common", region: 0, upgrade: 0, traits: [], from: "Your starter outfit", got: 0 },
-  { id: "s-acorn", base: "acorn", slot: "charm", rarity: "common", region: 0, upgrade: 0, traits: [], from: "Your starter charm", got: 0 },
-  { id: "s-straw", base: "straw", slot: "hat", rarity: "common", region: 0, upgrade: 0, traits: [], from: "Your starter hat", got: 0 },
+  { id: "s-trowel", base: "trowel", slot: "tool", rarity: "common", region: 0, traits: [], from: "Your starter tool", got: 0 },
+  { id: "s-apron", base: "apron", slot: "outfit", rarity: "common", region: 0, traits: [], from: "Your starter outfit", got: 0 },
+  { id: "s-acorn", base: "acorn", slot: "charm", rarity: "common", region: 0, traits: [], from: "Your starter charm", got: 0 },
+  { id: "s-straw", base: "straw", slot: "hat", rarity: "common", region: 0, traits: [], from: "Your starter hat", got: 0 },
 ];
-
-function newDeck(kind: "normal" | "golden", n: number, extra: number): DeckState {
-  const rare = T.rareCards[kind] + extra;
-  const cards = Array.from({ length: T.deckSize }, (_, i) => i < rare);
-  return { order: shuffle(rng(`deck:${kind}:${n}`), cards), pos: 0, n };
-}
 
 export function replay(input: ReplayInput, now: number): Game {
   const g: Game = {
     now, today: dayKey(now), totalMin: 0, todayMin: 0,
-    level: 1, xp: 0, xpCost: T.levelCost(1), budsTotal: 0, budsSpent: 0, learned: new Set(), paidNectar: new Set(),
-    nectar: 0, seeds: { normal: 0, golden: 0 }, seedCarry: 0, materials: {},
-    plots: Array(T.startPlots).fill(null), plotCount: T.startPlots,
+    level: 1, xp: 0, xpCost: T.levelCost(1), learned: new Set(), nectar: 0, nectarSpent: 0,
+    growing: null, garden: [], bank: 0,
     items: STARTERS.map((x) => ({ ...x, traits: [...x.traits], got: input.created ?? 0 })),
     equipped: { tool: "s-trowel", outfit: "s-apron", charm: "s-acorn", hat: "s-straw" },
     region: 0, explored: 0, exploreNeed: T.regionHours(0) * 60, guardianReady: false, guardian: null,
-    siege: null, held: { normal: 0, golden: 0, nectar: 0, growth: 0 }, siegeClock: 0, raiderEvery: T.raiderEveryMin,
+    siege: null, held: { nectar: 0, growth: 0 }, siegeClock: 0, raiderEvery: T.raiderEveryMin,
     tutorialDone: false, raiderDue: false, raiderBlockedByExam: null, nextRaiderIn: T.tutorialAtMin, forceRaider: false,
-    pity: 0, decks: { normal: newDeck("normal", 0, 0), golden: newDeck("golden", 0, 0) },
+    pity: 0, dropMisses: 0,
     exams: [], jars: [], streak: { current: 0, best: 0, freezes: 0, restUsedThisWeek: false, todayCounts: false, milestones: [], fullWeeks: 0 },
-    days: new Map(), subjects: {}, lastStudied: {}, outcomes: new Map(), bossesBeaten: [], rejected: [], rareFound: new Set(),
-    cleanRounds: 0, goodRounds: 0, longRounds: 0, seedCount: 0, lastStoneDay: null, swapWeek: null, giftDays: new Set(), firstDropWeeks: new Set(),
+    days: new Map(), subjects: {}, lastStudied: {}, outcomes: new Map(), bossesBeaten: [], rejected: [], kindsFinished: new Set(),
+    cleanRounds: 0, goodRounds: 0, longRounds: 0, lastStoneDay: null, firstDropWeeks: new Set(),
   };
   const sim = new Sim(g, input);
   sim.run();
@@ -243,9 +218,8 @@ class Sim {
   eq(slot: Slot) { return this.item(this.g.equipped[slot])!; }
   equippedItems() { return (["tool", "outfit", "charm", "hat"] as Slot[]).map((s) => this.eq(s)); }
   hasTrait(t: string) { return this.equippedItems().some((i) => i.traits.includes(t)); }
-  mat() { return regionAt(this.g.region).material; }
-  addMat(m: Record<string, number>, k: string, n: number) { m[k] = (m[k] ?? 0) + n; this.g.materials[k] = (this.g.materials[k] ?? 0) + n; }
-  matHave(k: string) { return Math.floor((this.g.materials[k] ?? 0) + 1e-9); }
+  /** Plants in the old plots (before 0.3), by plot. They join the garden at the end. */
+  legacy = new Map<number, { species: string; golden: boolean; at: number; id: string }>();
 
   run() {
     const evs: Ev[] = [
@@ -257,6 +231,7 @@ class Sim {
       if (e.r) this.round(e.r);
       else if (e.c) this.choice(e.c);
     }
+    this.moveLegacy();
     this.finish();
   }
 
@@ -309,7 +284,7 @@ class Sim {
     const todayBefore = dayRec.min;
     const out: RoundOutcome = {
       round: r, counted, score, grade, xp: 0, xpDoubled: 0, levelBefore: g.level, xpBefore: g.xp, levelAfter: g.level, xpAfter: g.xp, costAfter: g.xpCost,
-      levels: [], nectar: 0, seeds: { normal: 0, golden: 0 }, held: false, arrived: null, damage: null, win: null, drop: null, gift: null,
+      levels: [], nectar: 0, growth: null, held: false, arrived: null, damage: null, win: null, drop: null, drop2: null,
       regionOpened: null, exams: [], todayMin: todayBefore, perks: [],
     };
     g.outcomes.set(r.id, out);
@@ -330,7 +305,7 @@ class Sim {
     const doubled = Math.max(0, Math.min(fm, T.xpDoubleUntilMin - todayBefore));
     out.xp = fm + doubled;
     out.xpDoubled = doubled;
-    this.addXp(out.xp, out.levels, r.end);
+    this.addXp(out.xp, out.levels);
     out.levelAfter = g.level; out.xpAfter = g.xp; out.costAfter = g.xpCost;
 
     // Nectar
@@ -352,28 +327,17 @@ class Sim {
     }
     out.nectar = nectar;
 
-    // seeds: 1 per 25 focused minutes (22 with Seed Pouch), golden in a Clean round
-    const every = this.has(N.seedPouch) ? 22 : T.seedEveryMin;
-    g.seedCarry += fm;
-    let n = 0;
-    while (g.seedCarry >= every) { g.seedCarry -= every; n++; }
-    let golden = 0, normal = 0;
-    for (let i = 0; i < n; i++) {
-      g.seedCount++;
-      if (grade === "clean" || (this.has(N.wildSeeds) && g.seedCount % 10 === 0)) golden++;
-      else normal++;
-    }
-    if (grade === "good" && this.has(N.goldenTouch) && g.goodRounds % 4 === 0 && normal > 0) { normal--; golden++; out.perks.push("Golden Touch: a golden seed"); }
-    if (charm.base === "acorn" && grade === "clean" && g.cleanRounds % T.acornEvery[charm.rarity] === 0) {
-      golden += T.acornSeeds[charm.rarity]; out.perks.push(`Acorn: +${T.acornSeeds[charm.rarity]} seed`);
-    }
-    out.seeds = { normal, golden };
-    this.give(normal, golden, nectar);
+    if (sieged) g.held.nectar += nectar;
+    else g.nectar += nectar;
 
-    // growth (paused during a siege; paid back on a win)
-    let grow = fm * this.growthMult(fm, firstToday, day);
-    if (sieged) g.held.growth += grow;
-    else this.grow(grow);
+    // your plant: the round is part of its story, and its growth waits while a siege is on
+    const grow = fm * this.growthMult(fm, grade, firstToday, day);
+    this.remember(r, fm, score, grade);
+    if (sieged) {
+      g.held.growth += grow;
+      const p = g.growing;
+      out.growth = { species: p?.species ?? null, added: grow, held: true, before: p?.grown ?? 0, after: p?.grown ?? 0, need: p?.need ?? 0, finished: null, banked: 0 };
+    } else out.growth = this.grow(grow, r.end);
 
     // exploring and the raider clock only move outside sieges
     if (!sieged) {
@@ -393,16 +357,6 @@ class Sim {
 
     // exam storms: 1 damage per focused minute on that subject, nearest exam first
     out.exams = this.examHits(r, fm);
-
-    // daily gift at 120 focused minutes
-    if (todayBefore + fm >= T.dailyGiftMin && !g.giftDays.has(day)) {
-      g.giftDays.add(day);
-      const m: Record<string, number> = {};
-      this.addMat(m, this.mat(), 2);
-      this.addMat(m, "twine", 1);
-      this.give(1, 0, 0);
-      out.gift = { normal: 1, materials: m };
-    }
 
     this.book(r, out, day, dayRec, fm);
 
@@ -426,49 +380,111 @@ class Sim {
     out.todayMin = dayRec.min;
   }
 
-  give(normal: number, golden: number, nectar: number) {
-    const g = this.g;
-    if (g.siege) { g.held.normal += normal; g.held.golden += golden; g.held.nectar += nectar; }
-    else { g.seeds.normal += normal; g.seeds.golden += golden; g.nectar += nectar; }
-  }
-
-  addXp(xp: number, gains: LevelGain[], at: number) {
+  addXp(xp: number, gains: LevelGain[]) {
     const g = this.g;
     g.xp += xp;
     while (g.xp >= g.xpCost) {
       g.xp -= g.xpCost;
       g.level++;
       g.xpCost = T.levelCost(g.level);
-      const buds = T.budsForLevel(g.level);
-      g.budsTotal += buds;
-      const plot = g.level % 5 === 0;
-      let unlock: string | null = null;
-      if (g.level === 5) { unlock = "shears"; this.addItem({ base: "shears", rarity: "common", from: "Unlocked at level 5" }, "u-shears", at); }
-      if (g.level === 10) { unlock = "hoe"; this.addItem({ base: "hoe", rarity: "common", from: "Unlocked at level 10" }, "u-hoe", at); this.addItem({ base: "beanie", rarity: "common", from: "Unlocked at level 10" }, "u-beanie", at); }
-      if (g.level === 15) { unlock = "stone"; this.addItem({ base: "stone", rarity: "common", from: "Unlocked at level 15" }, "u-stone", at); }
-      gains.push({ level: g.level, buds, unlock, plot });
-      this.updatePlots();
+      const row = T.rowLevel.indexOf(g.level);
+      gains.push({ level: g.level, row: row > 0 ? row : null });
     }
   }
 
-  updatePlots() {
-    const g = this.g;
-    g.plotCount = T.startPlots + Math.floor(g.level / 5) * T.plotsPerFiveLevels + g.region * T.plotsPerRegion + (this.has(N.greenhouse) ? 1 : 0);
-    while (g.plots.length < g.plotCount) g.plots.push(null);
-  }
-
-  growthMult(fm: number, firstToday: boolean, day: string): number {
-    let m = 1;
+  growthMult(fm: number, grade: Grade, firstToday: boolean, day: string): number {
+    let m = grade === "good" && this.has(N.steadyGrowth) ? T.goodGrowSteady : T.grades[grade].mult;
     if (this.has(N.greenThumb)) m *= 1.03;
-    if (this.has(N.deepRoots)) m *= 1.1;
-    if (this.has(N.sunLover) && fm >= T.longRoundMin) m *= 1.05;
+    if (this.has(N.deepRoots)) m *= 1.08;
+    if (this.has(N.bumperCrop)) m *= 1.12;
+    if (this.has(N.sunLover) && fm >= T.longRoundMin) m *= 1.1;
     if (this.has(N.morningDew) && firstToday) m *= 1.5;
     if (this.has(N.patient)) m *= 1 + Math.min(0.1, 0.02 * this.streakAsOf(day).current);
+    const outfit = this.eq("outfit");
+    if (outfit.base === "apron") m *= 1 + T.apronGrowth[outfit.rarity];
     return m;
   }
 
-  grow(min: number) {
-    for (const p of this.g.plots) if (p) p.grown += min;
+  /** Writes a round into the story of the plant you are growing. */
+  remember(r: RoundRecord, fm: number, score: number, grade: Grade) {
+    const p = this.g.growing;
+    if (!p) return;
+    const subj = r.subject || "General";
+    p.rounds++;
+    p.focusMin += fm;
+    if (grade === "clean") p.cleanMin += fm;
+    p.subjects[subj] = (p.subjects[subj] ?? 0) + fm;
+    if (!p.best || score > p.best.score || (score === p.best.score && fm > p.best.minutes)) p.best = { score, minutes: fm, at: r.end, subject: subj };
+  }
+
+  /** Grows your plant. Minutes past its finish (or with nothing picked) are saved for the next. */
+  grow(min: number, at: number): GrowthReport {
+    const g = this.g;
+    const p = g.growing;
+    if (!p) {
+      g.bank += min;
+      return { species: null, added: min, held: false, before: 0, after: 0, need: 0, finished: null, banked: min };
+    }
+    const before = p.grown;
+    p.grown += min;
+    const rep: GrowthReport = { species: p.species, added: min, held: false, before, after: Math.min(p.grown, p.need), need: p.need, finished: null, banked: 0 };
+    if (p.grown >= p.need) {
+      rep.banked = p.grown - p.need;
+      g.bank += rep.banked;
+      rep.finished = this.finishPlant(at);
+    }
+    return rep;
+  }
+
+  minRareLook() { return this.has(N.keenEye) ? 1 / 10 : this.has(N.sharpEyes) ? 1 / 14 : T.rareLook; }
+
+  finishPlant(at: number): GardenPlant {
+    const g = this.g;
+    const p = g.growing!;
+    const sp = speciesOf(p.species);
+    const n = g.garden.length + 1;
+    const share = this.has(N.goldenHour) ? 0.65 : T.goldenShare;
+    const golden = (p.focusMin > 0 && p.cleanMin / p.focusMin >= share - 1e-9) || (this.has(N.heirloomSeeds) && n % 8 === 0);
+    const r = rng(`look:${p.id}`);
+    const trait = r() < this.minRareLook() ? pick(r, RARE_TRAITS).key : null;
+    const done: GardenPlant = {
+      id: p.id, species: p.species, region: sp.region, started: p.started, finished: at, rounds: p.rounds, focusMin: p.focusMin,
+      subjects: { ...p.subjects }, best: p.best ? { ...p.best } : null, golden, trait, nickname: "", spot: this.nextSpot(),
+    };
+    g.garden.push(done);
+    if (!g.kindsFinished.has(p.species)) {
+      g.kindsFinished.add(p.species);
+      if (this.has(N.fieldNotes)) g.nectar += 3;
+    }
+    g.growing = null;
+    return done;
+  }
+
+  nextSpot() { return this.g.garden.reduce((m, x) => Math.max(m, x.spot + 1), 0); }
+
+  /** Starts a plant: it takes saved minutes, up to 90% of its grow time. */
+  startPlant(species: string, id: string, at: number) {
+    const g = this.g;
+    const sp = speciesOf(species);
+    let start = 0;
+    if (this.has(N.softSoil)) start += 0.05;
+    if (this.has(N.secondSpring)) start += 0.1;
+    const need = sp.bloomMin;
+    const fromBank = Math.min(g.bank, need * T.bankStartMax - need * start);
+    g.bank -= Math.max(0, fromBank);
+    g.growing = { id, species, started: at, grown: need * start + Math.max(0, fromBank), need, rounds: 0, focusMin: 0, cleanMin: 0, subjects: {}, best: null };
+  }
+
+  /** Old plots: whatever was still planted moves into the garden as a finished plant. */
+  moveLegacy() {
+    const g = this.g;
+    for (const [, p] of [...this.legacy.entries()].sort((a, b) => a[1].at - b[1].at)) {
+      const sp = ALL_SPECIES.find((x) => x.key === p.species);
+      if (!sp) continue;
+      g.garden.push({ id: `l-${p.id}`, species: sp.key, region: sp.region, started: p.at, finished: p.at, rounds: 0, focusMin: 0, subjects: {}, best: null, golden: p.golden, trait: null, nickname: "", spot: this.nextSpot(), legacy: true });
+    }
+    this.legacy.clear();
+    g.garden.sort((a, b) => a.spot - b.spot);
   }
 
   // ---------- bosses ----------
@@ -477,7 +493,7 @@ class Sim {
     const outfit = this.eq("outfit");
     const tb = BASES[tool.base];
     const power = itemPower(tool);
-    let mult = grade === "clean" ? (this.has(N.cleanCut) ? 2.2 : T.grades.clean.mult) : T.grades[grade].mult;
+    let mult = grade === "clean" ? (this.has(N.cleanCut) ? 2.2 : T.grades.clean.mult) : grade === "good" && this.has(N.steadyPace) ? 1.6 : T.grades[grade].mult;
     const bonuses: { label: string; x: number }[] = [];
     if (grade === "rough" && this.has(N.secondWind) && !boss.secondWindUsed) { boss.secondWindUsed = true; mult = T.grades.good.mult; bonuses.push({ label: "Second Wind", x: 1 }); }
     const weak = this.has(N.weakSpot) ? 1.05 : 1;
@@ -533,17 +549,14 @@ class Sim {
     g.bossesBeaten.push({ boss: { ...boss }, at: r.end, rounds: boss.rounds });
     if (boss === g.siege) {
       const h = g.held;
-      const bonus = h.nectar * T.heldNectarBonus;
-      const m: Record<string, number> = {};
-      this.addMat(m, this.mat(), T.raiderMaterials);
-      if (this.has(N.magpie)) { this.addMat(m, this.mat(), 3); this.addMat(m, "twine", 1); }
-      out.win = { boss: { ...boss }, nectar: h.nectar + bonus, normal: h.normal, golden: h.golden, growth: h.growth, materials: m };
+      const nectar = h.nectar * (1 + T.heldNectarBonus) + (boss.kind === "raider" && this.has(N.bounty) ? 3 : 0);
+      const growth = h.growth * (this.has(N.rainBarrel) ? 1.25 : 1);
       g.siege = null;
-      g.nectar += h.nectar + bonus;
-      g.seeds.normal += h.normal;
-      g.seeds.golden += h.golden;
-      this.grow(h.growth);
-      g.held = { normal: 0, golden: 0, nectar: 0, growth: 0 };
+      g.held = { nectar: 0, growth: 0 };
+      g.nectar += nectar;
+      const grew = this.grow(growth, r.end);
+      out.win = { boss: { ...boss }, nectar, growth, finished: grew.finished };
+      if (out.growth) { out.growth.after = grew.after; out.growth.finished = grew.finished; out.growth.banked += grew.banked; }
       g.siegeClock = 0;
       g.tutorialDone = true;
       out.drop = this.drop(boss, r);
@@ -552,64 +565,72 @@ class Sim {
       g.guardian = null;
       g.guardianReady = false;
       out.drop = this.drop(boss, r);
+      if (this.has(N.magpie)) out.drop2 = this.drop(boss, r, "2");
       g.region++;
       g.explored = 0;
       g.exploreNeed = this.exploreNeed(g.region);
       out.regionOpened = g.region;
-      this.updatePlots();
     }
   }
 
-  exploreNeed(i: number) { return Math.round(T.regionHours(i) * 60 * (this.has(N.trailMaps) ? 0.95 : 1)); }
+  exploreNeed(i: number) { return Math.round(T.regionHours(i) * 60 * (this.has(N.trailMaps) ? 0.95 : 1) * (this.has(N.wayfinder) ? 0.95 : 1)); }
 
-  drop(boss: Boss, r: RoundRecord): Item {
+  /** Gear only comes from bosses: guardians and the tutorial slug always drop, raiders about 1 time in 3. */
+  drop(boss: Boss, r: RoundRecord, n = ""): Item | null {
     const g = this.g;
-    const key = `drop:${r.id}`;
-    const rr = rng(key);
-    let base: string;
-    let rarity: Rarity;
+    const rr = rng(`drop:${r.id}${n}`);
     if (boss.kind === "tutorial") {
       return this.addItem({ base: "trowel", rarity: "uncommon", from: `Dropped by ${boss.the}`, region: 0 }, `d-${r.id}`, r.end);
+    }
+    if (boss.kind === "raider") {
+      const charm = this.eq("charm");
+      let chance = T.raiderDropChance + (charm.base === "acorn" ? T.acornDrop[charm.rarity] : 0);
+      if (this.has(N.sharpNose)) chance += 0.03;
+      if (this.has(N.packRat)) chance += 0.05;
+      if (this.has(N.fortune)) chance += 0.08;
+      if (this.hasTrait("Lucky find")) chance += 0.02;
+      const pity = this.has(N.noEmptyHands) ? 2 : T.dropMissPity;
+      const lucky = rr() < chance;
+      if (!lucky && g.dropMisses < pity) { g.dropMisses++; return null; }
+      g.dropMisses = 0;
     }
     // rarity
     const odds = { ...T.dropOdds };
     if (this.has(N.treasureNose)) { odds.rare += 0.05; odds.common -= 0.05; }
-    if (this.hasTrait("Lucky find")) { odds.rare += 0.02; odds.common -= 0.02; }
     if (this.has(N.gemCutter)) { odds.heirloom += 0.01; odds.common -= 0.01; }
     const x = rr();
     let acc = 0;
-    rarity = "common";
+    let rarity: Rarity = "common";
     for (const k of RARITIES) { acc += odds[k]; if (x < acc) { rarity = k; break; } }
     const rank = (k: Rarity) => RARITIES.indexOf(k);
     if (boss.kind === "guardian" && rank(rarity) < 1) rarity = "uncommon";
-    if (boss.kind === "guardian" && this.has(N.heirloomEye)) rarity = "heirloom";
+    if (boss.kind === "guardian" && this.has(N.heirloomEye) && !n) rarity = "heirloom";
     const wk = weekKey(dayKey(r.end));
     if (this.has(N.luckyClover) && !g.firstDropWeeks.has(wk) && rank(rarity) < 1) rarity = "uncommon";
     g.firstDropWeeks.add(wk);
     const pityAt = this.has(N.goodOdds) ? 2 : T.pityAfter;
     if (g.pity >= pityAt && rank(rarity) < 2) rarity = "rare";
     g.pity = rank(rarity) >= 2 ? 0 : g.pity + 1;
-    // base
+    // which item: a slot by weight, then a kind that drops in this region, new kinds first
     const owned = new Set(g.items.map((i) => i.base));
-    const guardianIndex = g.bossesBeaten.filter((b) => b.boss.kind === "guardian").length - 1;
+    let base: string;
     if (boss.family === "swarms" && !owned.has("bee")) base = "bee";
-    else if (boss.kind === "guardian" && guardianIndex === 1 && !owned.has("sundial")) base = "sundial";
     else {
-      const pool = Object.keys(BASES).filter((b) => owned.has(b) && b !== "crown");
-      const slotW: [Slot, number][] = [["tool", 0.4], ["outfit", 0.25], ["charm", 0.2], ["hat", 0.15]];
-      let y = rr(), slot: Slot = "tool";
-      for (const [s, w] of slotW) { if (y < w) { slot = s; break; } y -= w; }
-      const inSlot = pool.filter((b) => BASES[b].slot === slot);
-      base = pick(rr, inSlot.length ? inSlot : pool);
+      const slotW: [Slot, number][] = n ? [["charm", 0.5], ["hat", 0.5]] : [["tool", 0.4], ["outfit", 0.25], ["charm", 0.2], ["hat", 0.15]];
+      let y = rr(), slot: Slot = slotW[0][0];
+      for (const [sl, w] of slotW) { if (y < w) { slot = sl; break; } y -= w; }
+      const inSlot = SLOT_BASES[slot].filter((b) => BASES[b].fromRegion <= g.region);
+      const fresh = inSlot.filter((b) => !owned.has(b));
+      base = pick(rr, fresh.length && rr() < 0.6 ? fresh : inSlot);
     }
-    return this.addItem({ base, rarity, from: `Dropped by ${boss.the}` }, `d-${r.id}`, r.end, rr);
+    return this.addItem({ base, rarity, from: `Dropped by ${boss.the}` }, `d-${r.id}${n}`, r.end, rr);
   }
 
   addItem(o: { base: string; rarity: Rarity; from: string; region?: number }, id: string, at: number, rr?: () => number): Item {
     const traits = TRAITS[o.rarity].map((t) => t.name);
     // a Rare item keeps Lucky find half the time
     if (o.rarity === "rare" && (rr ?? rng(`trait:${id}`))() < 0.5) traits.splice(traits.indexOf("Lucky find"), 1);
-    const it: Item = { id, base: o.base, slot: BASES[o.base].slot, rarity: o.rarity, region: o.region ?? this.g.region, upgrade: 0, traits, from: o.from, got: at };
+    const it: Item = { id, base: o.base, slot: BASES[o.base].slot, rarity: o.rarity, region: o.region ?? this.g.region, traits, from: o.from, got: at };
     this.g.items.push(it);
     return it;
   }
@@ -632,15 +653,18 @@ class Sim {
       p.progress += take;
       left -= take;
       const beaten = p.progress >= e.goalMin;
-      let nectar = 0;
+      let nectar = 0, grew = 0;
       if (beaten) {
         p.beatenAt = r.end;
-        nectar = T.examNectarPerHour * e.goalMin / 60;
+        nectar = T.examNectarPerHour * e.goalMin / 60 * (this.has(N.honeyPot) ? 1.5 : 1);
         this.g.nectar += nectar;
-        // the rainbow: every plant grows one stage
-        for (const pl of this.g.plots) if (pl) pl.grown += speciesOf(pl.species).bloomMin / 4;
+        // the rainbow: your plant grows a quarter of its grow time
+        const twice = this.has(N.stormRain) ? 2 : 1;
+        grew = (this.g.growing ? this.g.growing.need * T.stormGrowShare : T.stormBankMin) * twice;
+        if (this.g.siege) this.g.held.growth += grew;
+        else this.grow(grew, r.end);
       }
-      hits.push({ exam: e, minutes: take, before, after: p.progress, beaten, nectar });
+      hits.push({ exam: e, minutes: take, before, after: p.progress, beaten, nectar, grew });
     }
     return hits;
   }
@@ -686,58 +710,48 @@ class Sim {
   choice(c: Choice) {
     const g = this.g;
     switch (c.kind) {
-      case "plant": {
-        if (c.plot < 0 || c.plot >= g.plotCount) return this.reject(c, "no such plot");
-        if (g.plots[c.plot]) return this.reject(c, "plot in use");
-        const sp = ALL_SPECIES.find((s) => s.key === c.species);
-        if (!sp || sp.region > g.region) return this.reject(c, "species not found yet");
-        if (c.golden ? g.seeds.golden < 1 : g.seeds.normal < 1) return this.reject(c, "no seed");
-        if (c.golden) g.seeds.golden--; else g.seeds.normal--;
-        const trait = this.drawTrait(c.golden ? "golden" : "normal", c.id);
-        g.plots[c.plot] = { species: sp.key, region: sp.region, trait, golden: c.golden, planted: c.at, grown: this.has(N.softSoil) ? sp.bloomMin * 0.1 : 0, nextBloomAt: sp.bloomMin, harvests: 0, secondBloom: false };
+      case "grow": {
+        const sp = ALL_SPECIES.find((x) => x.key === c.species);
+        if (!sp || sp.region > g.region) return this.reject(c, "that plant isn't found yet");
+        const p = g.growing;
+        if (p) {
+          if (p.species === sp.key) return this.reject(c, "you're already growing that");
+          // changing your mind keeps the growth and the story; only the plant changes
+          p.species = sp.key;
+          p.need = sp.bloomMin;
+          if (p.grown >= p.need) {
+            g.bank += p.grown - p.need;
+            p.grown = p.need;
+            this.finishPlant(c.at);
+          }
+          return;
+        }
+        this.startPlant(sp.key, `p-${c.id}`, c.at);
         return;
       }
-      case "harvest": {
-        const p = g.plots[c.plot];
-        if (!p || !plantBloomed(p)) return this.reject(c, "nothing to harvest");
-        const sp = speciesOf(p.species);
-        let base = 2 + (this.has(N.fullBasket) ? 1 : 0) + (this.has(N.forager) ? 1 : 0) + (p.trait ? 1 : 0);
-        let mult = 1 + (this.has(N.thickStems) ? 0.1 : 0);
-        const outfit = this.eq("outfit");
-        if (outfit.base === "apron") mult += T.apronBonus[outfit.rarity];
-        const m: Record<string, number> = {};
-        this.addMat(m, regionAt(p.region).material, base * mult);
-        this.addMat(m, "twine", 1);
-        p.harvests++;
-        if (p.trait && this.has(N.fieldNotes) && !g.rareFound.has(`${p.species}:${p.trait}`)) g.nectar += 2;
-        if (p.trait) g.rareFound.add(`${p.species}:${p.trait}`);
-        if (this.has(N.secondBloom) && !p.secondBloom) { p.secondBloom = true; p.nextBloomAt = p.grown; }
-        else p.nextBloomAt = p.grown + sp.bloomMin * T.rebloomShare * (this.has(N.quickBloom) ? 0.8 : 1);
+      case "rename": {
+        const p = g.garden.find((x) => x.id === c.plant);
+        if (!p) return this.reject(c, "no such plant");
+        p.nickname = c.name;
+        return;
+      }
+      case "move": {
+        const p = g.garden.find((x) => x.id === c.plant);
+        if (!p || c.spot < 0) return this.reject(c, "no such plant");
+        const other = g.garden.find((x) => x.spot === c.spot);
+        if (other) other.spot = p.spot;
+        p.spot = c.spot;
+        g.garden.sort((a, b) => a.spot - b.spot);
+        return;
+      }
+      case "plant": {
+        // before 0.3: remember it so it can move into the garden
+        if (!ALL_SPECIES.some((x) => x.key === c.species)) return;
+        this.legacy.set(c.plot, { species: c.species, golden: c.golden, at: c.at, id: c.id });
         return;
       }
       case "clear": {
-        if (!g.plots[c.plot]) return this.reject(c, "empty");
-        g.plots[c.plot] = null;
-        return;
-      }
-      case "compost": {
-        const need = this.has(N.compostHeap) ? 2 : T.compostSeeds;
-        if (g.seeds.normal < need) return this.reject(c, "not enough seeds");
-        g.seeds.normal -= need;
-        this.addMat({}, this.mat(), 3);
-        this.addMat({}, "twine", 1);
-        return;
-      }
-      case "buyGolden": {
-        if (g.nectar + 1e-9 < T.goldenSeedNectar) return this.reject(c, "not enough Nectar");
-        g.nectar -= T.goldenSeedNectar;
-        g.seeds.golden++;
-        return;
-      }
-      case "swapSeeds": {
-        const wk = weekKey(dayKey(c.at));
-        if (!this.has(N.seedSwap) || g.swapWeek === wk || g.seeds.normal < 5) return this.reject(c, "can't swap");
-        g.swapWeek = wk; g.seeds.normal -= 5; g.seeds.golden++;
+        this.legacy.delete(c.plot);
         return;
       }
       case "equip": {
@@ -746,65 +760,29 @@ class Sim {
         g.equipped[it.slot] = it.id;
         return;
       }
-      case "upgrade": {
-        const it = this.item(c.item);
-        if (!it) return this.reject(c, "no item");
-        if (BASES[it.base].slot !== "tool") return this.reject(c, "only tools have power to upgrade");
-        const cost = upgradeCost(it, this.has(N.toolCare));
-        if (!cost) return this.reject(c, "maxed");
-        if (this.matHave(cost.material) < cost.amount || g.nectar + 1e-9 < cost.nectar) return this.reject(c, "can't afford");
-        g.materials[cost.material] -= cost.amount;
-        g.nectar -= cost.nectar;
-        it.upgrade++;
-        return;
-      }
-      case "salvage": {
-        const it = this.item(c.item);
-        if (!it || Object.values(g.equipped).includes(it.id)) return this.reject(c, "can't salvage");
-        g.items = g.items.filter((x) => x !== it);
-        this.addMat({}, regionAt(it.region).material, T.salvage[it.rarity] * (this.has(N.salvager) ? 1.5 : 1));
-        return;
-      }
-      case "craft": {
-        let base: string, cost: Record<string, number>;
-        if (c.recipe.startsWith("basic:")) {
-          base = c.recipe.slice(6);
-          if (BASES[base]?.slot !== "tool" || !g.items.some((i) => i.base === base)) return this.reject(c, "unknown tool");
-          cost = { [this.mat()]: 10, twine: 2 };
-        } else {
-          const rec = RECIPES[c.recipe];
-          if (!rec || g.region < rec.region) return this.reject(c, "recipe locked");
-          base = rec.base; cost = rec.cost;
-        }
-        for (const [k, n] of Object.entries(cost)) if (this.matHave(k) < n) return this.reject(c, "can't afford");
-        for (const [k, n] of Object.entries(cost)) g.materials[k] -= n;
-        this.addItem({ base, rarity: "common", from: "Made in the shed" }, `c-${c.id}`, c.at);
-        return;
-      }
       case "learn": {
         const info = nodeInfo(c.node);
         if (!info.node) return this.reject(c, "no node");
         if (info.node.later) return this.reject(c, "coming in a later update");
-        const inBranch = BRANCHES.find((b) => b.key === info.branch.key)!.nodes.filter((_, i) => g.learned.has(nodeId(info.branch.key, i))).length;
+        if (g.learned.has(c.node)) return this.reject(c, "already learned");
+        if (g.level < info.level) return this.reject(c, `opens at level ${info.level}`);
+        const inBranch = info.branch.nodes.filter((_, i) => g.learned.has(nodeId(info.branch.key, i))).length;
         if (inBranch !== info.index) return this.reject(c, "learn the one before first");
-        if (g.budsTotal - g.budsSpent < info.buds) return this.reject(c, "not enough buds");
-        const payN = info.nectar && !g.paidNectar.has(c.node) ? info.nectar : 0;
-        if (g.nectar + 1e-9 < payN) return this.reject(c, "not enough Nectar");
-        g.budsSpent += info.buds;
-        g.nectar -= payN;
-        if (payN) g.paidNectar.add(c.node);
+        if (g.nectar + 1e-9 < info.nectar) return this.reject(c, "not enough Nectar");
+        g.nectar -= info.nectar;
+        g.nectarSpent += info.nectar;
         g.learned.add(c.node);
-        if (c.node === N.greenhouse) this.updatePlots();
         if (c.node === N.pestWard) g.raiderEvery = 540;
-        if (c.node === N.trailMaps) g.exploreNeed = this.exploreNeed(g.region);
+        if (c.node === N.trailMaps || c.node === N.wayfinder) g.exploreNeed = this.exploreNeed(g.region);
         return;
       }
       case "resetTree": {
+        // every ability back, and every drop of Nectar spent on them
         g.learned.clear();
-        g.budsSpent = 0;
+        g.nectar += g.nectarSpent;
+        g.nectarSpent = 0;
         g.raiderEvery = T.raiderEveryMin;
         g.exploreNeed = this.exploreNeed(g.region);
-        this.updatePlots();
         return;
       }
       case "challenge": {
@@ -822,17 +800,10 @@ class Sim {
         if (!g.siege) g.forceRaider = true;
         return;
       }
+      default:
+        // choices from before 0.3 (harvests, crafting, upgrades...) no longer do anything
+        return;
     }
-  }
-
-  drawTrait(kind: "normal" | "golden", id: string): string | null {
-    const g = this.g;
-    let d = g.decks[kind];
-    if (d.pos >= d.order.length) d = g.decks[kind] = newDeck(kind, d.n + 1, this.has(N.keenEye) ? 1 : 0);
-    let rare = d.order[d.pos++];
-    const r = rng(`trait:${id}`);
-    if (!rare && this.has(N.sharpEyes) && r() < 0.03) rare = true;
-    return rare ? pick(r, RARE_TRAITS).key : null;
   }
 
   // ---------- after replay: things that depend on "now" ----------

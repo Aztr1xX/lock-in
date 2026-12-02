@@ -67,11 +67,12 @@ class Component extends DCLogic {
     else if (isCur) out.pStatus = 'You are here. ' + hrs(M.explored) + ' of ' + hrs(r.hours) + ' explored. ' + hrs(left) + ' more and the ' + r.guardian + ' appears at the gate.';
     else if (done) out.pStatus = 'Explored, and its guardian is beaten. Visit any time.';
     else out.pStatus = 'Opens when you beat the ' + R[sel - 1].guardian + '. Then ' + hrs(r.hours) + ' of focus to explore.';
-    out.pSpecies = (locked ? '4 new species: ' : M.found[sel] + ' of 4 species planted: ') + r.species.join(', ');
-    out.pPlots = r.plots;
-    out.pMaterial = 'New material: ' + r.material + ', for crafting tools';
+    const ns = r.species.length;
+    out.pSpecies = (locked ? ns + ' new plants: ' : M.found[sel] + ' of ' + ns + ' plants grown: ') + r.species.join(', ');
+    out.pPlots = r.gear ? 'New gear from its bosses: ' + r.gear : 'Its bosses drop the gear you already know, a little stronger';
+    out.pMaterial = '';
     out.pVisitor = 'New visitor: ' + r.visitor.toLowerCase();
-    out.pHasRecipe = !!r.recipe; out.pRecipe = 'New recipe: ' + (r.recipe || '').toLowerCase();
+    out.pHasRecipe = false; out.pRecipe = '';
     out.gMet = done || (isCur && (ready || fighting)); out.gUnmet = !out.gMet;
     out.gSvg = out.gMet ? M.guardianSvgs[sel] : ''; out.gBox = M.guardianBoxes[sel];
     out.gName = (locked && sel > cur + 1) ? 'Not met yet' : r.guardian;

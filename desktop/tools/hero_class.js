@@ -1,5 +1,5 @@
 class Component extends DCLogic {
-  // Hero: your gear (equip, upgrade, salvage, make) and the ability tree. props: game, helpers (H),
+  // Hero: your gear (gear only comes from bosses) and the ability tree, bought with Nectar. props: game, helpers (H),
   // heroSvg, seen, choose(kind, fields) -> error or null, markSeen(key), tab.
   constructor(props) {
     super(props);
@@ -12,15 +12,13 @@ class Component extends DCLogic {
     const RANK = { common: 0, uncommon: 1, rare: 2, heirloom: 3 };
     const FL = /*@FL*/;
     const choose = (kind, f, ok) => { const err = P.choose(kind, f); this.setState({ msg: err ? 'That didn\'t work: ' + err + '.' : ok, confirm: '' }); return err; };
-    const pts = g.budsTotal - g.budsSpent;
     const nectar = Math.floor(g.nectar + 1e-9);
     const SL = [['tool', 'Tool', 'Tools'], ['outfit', 'Outfit', 'Outfits'], ['charm', 'Charm', 'Charms'], ['hat', 'Hat', 'Hats']];
     const eqOf = (slot) => g.items.find((i) => i.id === g.equipped[slot]);
     const foe = g.siege || g.guardian || { family: H.region(g.region).raiders[0], the: 'the next raider' };
     const foeThe = foe.the || 'the next raider';
-    const mat = (k) => Math.floor((g.materials[k] || 0) + 1e-9);
     const out = {
-      lv: g.level, nectar, pts, hasPts: pts > 0, ptsText: pts === 1 ? '1 bud to spend' : pts + ' buds to spend',
+      lv: g.level, nectar,
       xp: Math.floor(g.xp), xpCost: g.xpCost, xpPct: Math.round(100 * g.xp / Math.max(1, g.xpCost)) + '%', xpText: Math.floor(g.xp) + ' / ' + g.xpCost + ' XP',
       tabGear: s.tab === 'gear', tabAbil: s.tab === 'abilities', gearSel: s.tab === 'gear' ? 'true' : 'false', abilSel: s.tab === 'abilities' ? 'true' : 'false',
       toGear: () => this.setState({ tab: 'gear', msg: '' }), toAbil: () => this.setState({ tab: 'abilities', msg: '' }),
@@ -35,15 +33,15 @@ class Component extends DCLogic {
       .sort((a, b) => (b.id === eq.id) - (a.id === eq.id) || H.itemPower(b) - H.itemPower(a) || RANK[b.rarity] - RANK[a.rarity] || b.got - a.got);
     const ownedBases = new Set(owned.map((i) => i.base));
     const locked = H.SLOT_BASES[s.slot].filter((b) => !ownedBases.has(b));
-    const fake = (b) => ({ id: 'lock-' + b, base: b, slot: s.slot, rarity: 'common', region: g.region, upgrade: 0, traits: [], from: '', got: 0 });
+    const fake = (b) => ({ id: 'lock-' + b, base: b, slot: s.slot, rarity: 'common', region: g.region, traits: [], from: '', got: 0 });
     const sel = owned.find((i) => i.id === s.sel) || (s.sel && s.sel.startsWith('lock-') ? fake(s.sel.slice(5)) : eq);
     const isLocked = sel.id.startsWith('lock-');
-    const line = (it) => (H.BASES[it.base].slot === 'tool' ? 'Power ' + H.fmtPower(H.itemPower(it)) + ' · ' : '') + H.itemPerk(it) + (it.upgrade ? ' · +' + it.upgrade : '');
+    const line = (it) => (H.BASES[it.base].slot === 'tool' ? 'Power ' + H.fmtPower(H.itemPower(it)) + ' · ' : '') + H.itemPerk(it);
     out.items = owned.map((it) => {
       const rc = R[it.rarity][1], on = sel.id === it.id;
       const fresh = !/starter/i.test(it.from) && !(P.seen || {})['item:' + it.id];
       return {
-        name: H.itemName(it) + (it.upgrade ? ' +' + it.upgrade : ''), rn: R[it.rarity][0], rc, line: line(it),
+        name: H.itemName(it), rn: R[it.rarity][0], rc, line: line(it),
         isNew: fresh, eq: it.id === eq.id, sel: on ? 'true' : 'false',
         border: on ? '#E9C25A' : rc, bg: on ? 'rgba(241,231,210,0.12)' : 'rgba(20,17,12,0.18)', op: 1,
         svg: H.gearSvg(it), dot: rc,
@@ -68,7 +66,7 @@ class Component extends DCLogic {
       out.cmpLine1 = line(sel);
       out.cmpLine2 = isTool ? 'A Clean round against ' + foeThe + ': ' + dmg(sel) + ' damage.' : sel.from;
     } else if (isLocked) {
-      out.cmpTitle = H.cap(H.BASES[sel.base].name) + ' is locked';
+      out.cmpTitle = 'No ' + H.BASES[sel.base].name + ' yet';
       out.cmpLine1 = H.itemPerk(sel);
       out.cmpLine2 = 'How to get it: ' + H.BASES[sel.base].how + '.';
     } else {
@@ -78,48 +76,18 @@ class Component extends DCLogic {
     }
     out.equip = () => choose('equip', { item: sel.id }, 'Equipped. Your gardener uses it next round.');
 
-    // upgrade (tools only)
-    const up = !isLocked && isTool ? H.upgradeCost(sel, g.learned.has(H.N.toolCare)) : null;
-    out.canUpgrade = !!up;
-    if (up) {
-      const afford = mat(up.material) >= up.amount && nectar >= up.nectar;
-      out.upgradeLabel = 'Upgrade to +' + (sel.upgrade + 1) + ': ' + up.amount + ' ' + up.material + (up.nectar ? ', ' + up.nectar + ' Nectar' : '');
-      out.upgradeOff = !afford;
-      out.upgrade = () => afford ? choose('upgrade', { item: sel.id }, 'Upgraded to +' + (sel.upgrade + 1) + '. +3% Power.') : this.setState({ msg: 'You need ' + up.amount + ' ' + up.material + (up.nectar ? ' and ' + up.nectar + ' Nectar' : '') + '. You have ' + mat(up.material) + ' ' + up.material + (up.nectar ? ' and ' + nectar + ' Nectar' : '') + '.' });
-    }
-    // salvage (anything not worn), with a second tap to be sure
-    out.canSalvage = !isLocked && sel.id !== eq.id;
-    if (out.canSalvage) {
-      const m = H.region(sel.region).material, n = H.T.salvage[sel.rarity];
-      const sure = s.confirm === 'salvage:' + sel.id;
-      out.salvageLabel = sure ? 'Tap again to salvage' : 'Salvage for ' + n + ' ' + m;
-      out.salvage = () => sure ? (choose('salvage', { item: sel.id }, 'Salvaged. +' + n + ' ' + m + '.'), this.setState({ sel: null })) : this.setState({ confirm: 'salvage:' + sel.id });
-    }
-    // make: a recipe for a locked item, or a tool in this region's material
-    let recipe = null;
-    if (isLocked) {
-      const key = Object.keys(H.RECIPES).find((k) => H.RECIPES[k].base === sel.base);
-      if (key && g.region >= H.RECIPES[key].region) recipe = { id: key, cost: H.RECIPES[key].cost, label: 'Make it' };
-    } else if (isTool && sel.region < g.region) {
-      const m = H.region(g.region).material;
-      recipe = { id: 'basic:' + sel.base, cost: { [m]: 10, twine: 2 }, label: 'Make a ' + m + ' ' + H.BASES[sel.base].name };
-    }
-    out.canCraft = !!recipe;
-    if (recipe) {
-      const costText = Object.entries(recipe.cost).map(([k, n]) => n + ' ' + k).join(', ');
-      const afford = Object.entries(recipe.cost).every(([k, n]) => mat(k) >= n);
-      out.craftLabel = recipe.label + ': ' + costText;
-      out.craftOff = !afford;
-      out.craft = () => afford ? choose('craft', { recipe: recipe.id }, 'Made. It\'s in your shed.') : this.setState({ msg: 'You need ' + costText + '.' });
-    }
-    const shed = Object.entries(g.materials).filter(([, n]) => n >= 1).map(([k, n]) => Math.floor(n + 1e-9) + ' ' + k);
-    out.shedText = shed.length ? shed.join(', ') : 'nothing yet';
-    out.shedHint = 'Beaten raiders and harvests bring materials. Upgrade a tool for +3% Power a step, up to +' + H.T.maxUpgrade + '.';
+    out.shedText = g.items.length + ' ' + (g.items.length === 1 ? 'piece' : 'pieces');
+    out.shedHint = 'Gear only comes from bosses: raiders drop something about 1 time in 3, guardians always do. Later regions drop stronger gear.';
 
     // ---------- abilities ----------
-    const B = H.BRANCHES, BC = H.T.budCost, NC = H.T.nodeNectar;
+    // 5 rows of 3 per branch: a row opens at a level, and each ability in it costs that row's Nectar
+    const B = H.BRANCHES, AN = H.T.abilityNectar, RL = H.T.rowLevel;
+    const rowOf = (i) => Math.floor(i / 3);
     const have = (key, i) => g.learned.has(H.nodeId(key, i));
     const count = (key) => { let n = 0; while (n < 15 && have(key, n)) n++; return n; };
+    const canLearn = (key, i) => i === count(key) && g.level >= RL[rowOf(i)] && nectar >= AN[rowOf(i)];
+    const ready = B.filter((b) => count(b.key) < 15 && canLearn(b.key, count(b.key))).length;
+    out.pts = ready; out.hasPts = ready > 0;
     const node = s.node || (() => { for (const b of B) { const n = count(b.key); if (n < 15 && !b.nodes[n].later) return [b.key, n]; } return ['grower', 0]; })();
     B.forEach((b) => {
       const own = count(b.key);
@@ -127,44 +95,43 @@ class Component extends DCLogic {
       out['prog_' + b.key] = Math.max(0, own - 1);
       b.nodes.forEach((n, i) => {
         const has = i < own, next = i === own && !n.later;
-        const cost = NC[i + 1] && !g.paidNectar.has(H.nodeId(b.key, i)) ? NC[i + 1] : 0;
-        const afford = pts >= BC[i] && nectar >= cost;
+        const cost = AN[rowOf(i)], open = g.level >= RL[rowOf(i)];
         const selected = node[0] === b.key && node[1] === i;
         out['n_' + b.key + '_' + i] = {
-          cls: next && afford ? 'hs-avail' : '',
+          cls: next && canLearn(b.key, i) ? 'hs-avail' : '',
           sel: selected ? 'true' : 'false',
-          aria: b.name + ' ' + (i + 1) + ': ' + n.name + (has ? ', learned' : n.later ? ', coming later' : ', costs ' + BC[i] + (BC[i] === 1 ? ' bud' : ' buds') + (next ? '' : ', locked')),
+          aria: b.name + ' ' + (i + 1) + ': ' + n.name + (has ? ', learned' : n.later ? ', coming later' : ', costs ' + cost + ' Nectar' + (open ? '' : ', opens at level ' + RL[rowOf(i)]) + (next ? '' : ', locked')),
           bd: has || next ? b.color : 'rgba(241,231,210,0.22)',
           bg: has ? FL + ' center / 26px no-repeat, ' + b.color : next ? 'rgba(20,17,12,0.55)' : 'rgba(20,17,12,0.4)',
-          fg: has ? '#1E1A14' : next ? '#F1E7D2' : 'rgba(241,231,210,0.45)',
-          txt: has ? '' : n.later ? '…' : String(BC[i]), notHas: !has,
+          fg: has ? '#1E1A14' : next && open ? '#F1E7D2' : 'rgba(241,231,210,0.45)',
+          txt: has ? '' : n.later ? '…' : String(cost), notHas: !has,
           pick: () => this.setState({ node: [b.key, i], msg: '' })
         };
       });
     });
     const [bk, bi] = node;
     const br = B.find((b) => b.key === bk), nd = br.nodes[bi];
-    const own = count(bk), buds = BC[bi];
-    const cost = NC[bi + 1] && !g.paidNectar.has(H.nodeId(bk, bi)) ? NC[bi + 1] : 0;
-    out.selCostText = buds === 1 ? '1 bud' : buds + ' buds';
+    const own = count(bk), cost = AN[rowOf(bi)], lvl = RL[rowOf(bi)];
     const has = bi < own, next = bi === own;
     out.selColor = br.color;
-    out.selWhere = br.name.toUpperCase() + ' · NODE ' + (bi + 1) + ' OF 15';
+    out.selWhere = br.name.toUpperCase() + ' · ROW ' + (rowOf(bi) + 1) + ' OF 5';
     out.selName = nd.name; out.selText = nd.rule;
-    out.selHasNectar = cost > 0; out.selNectar = cost;
+    out.selNectar = cost;
+    out.selRowText = g.level >= lvl ? 'Row ' + (rowOf(bi) + 1) + ' is open' : 'Opens at level ' + lvl;
     let st, sc = '#D2C8B0';
     if (has) { st = 'Learned.'; sc = '#C4E08A'; }
     else if (nd.later) st = 'Coming in a later update.';
-    else if (!next) st = 'Learn the ' + (bi - own) + ' before it in this branch first.';
-    else if (pts < buds) st = 'Needs ' + buds + ' buds. You have ' + pts + '. Your next level brings ' + (g.level + 1) + '.';
+    else if (g.level < lvl) st = 'This row opens at level ' + lvl + '. You are level ' + g.level + '.';
+    else if (!next) st = 'Learn the ' + (bi - own === 1 ? 'one' : bi - own) + ' before it in this branch first.';
     else if (nectar < cost) st = 'Needs ' + cost + ' Nectar. You have ' + nectar + '. Clean rounds earn it.';
     else { st = 'Ready to learn.'; sc = '#F2D98A'; }
     out.selState = st; out.selStateColor = sc;
-    out.selCanLearn = next && !nd.later && pts >= buds && nectar >= cost;
+    out.selCanLearn = next && !nd.later && g.level >= lvl && nectar >= cost;
     out.learn = () => { if (!choose('learn', { node: H.nodeId(bk, bi) }, nd.name + ' learned.')) this.setState({ node: null }); };
     const sureRespec = s.confirm === 'respec';
-    out.respecLabel = sureRespec ? 'Tap again to take them all back' : 'Take all buds back (free)';
-    out.respec = () => sureRespec ? choose('resetTree', {}, 'All buds are back. Nectar you paid stays paid, so relearning those is free.') : this.setState({ confirm: 'respec' });
+    const spent = Math.round(g.nectarSpent);
+    out.respecLabel = sureRespec ? 'Tap again to take them all back' : 'Take all abilities back' + (spent ? ' (+' + spent + ' Nectar)' : '');
+    out.respec = () => sureRespec ? choose('resetTree', {}, 'All abilities are back, and ' + spent + ' Nectar with them.') : this.setState({ confirm: 'respec' });
     return out;
   }
 }

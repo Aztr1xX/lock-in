@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The strip at the bottom of Home: whatever matters most right now. Styles follow the siege
+  // The strip under the round setup on Home: a raider, storm or gate when there is one, nothing on a calm day. Styles follow the siege
   // and exam storm mockups.
   import Raider from "../art/Raider.svelte";
   let { strip, glass, onaction }: { strip: any; glass: string; onaction?: (a: string, arg?: string) => void } = $props();
@@ -7,6 +7,7 @@
   const hm = (m: number) => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ` ${r} min` : ""}` : `${r} min`; };
 </script>
 
+{#if strip.kind !== "none"}
 <section class="strip" style="background: {glass}" aria-label="What's happening in your garden">
   {#if strip.kind === "warn"}
     <div class="row">
@@ -73,7 +74,7 @@
       </div>
       <button type="button" class="btn" onclick={() => onaction?.("storm", strip.id)}>See the storm</button>
     </div>
-  {:else}
+  {:else if strip.kind === "explore"}
     <div class="row">
       <div class="col" style="flex: 1; min-width: 0">
         <div class="row" style="gap: 10px">
@@ -87,9 +88,10 @@
     </div>
   {/if}
 </section>
+{/if}
 
 <style>
-  .strip { margin-top: auto; width: 100%; max-width: 720px; box-sizing: border-box; padding: 10px 16px; border-radius: 18px; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); color: #F1E7D2; position: relative; z-index: 2; }
+  .strip { margin-top: 4px; width: 100%; max-width: 720px; box-sizing: border-box; padding: 10px 16px; border-radius: 18px; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); color: #F1E7D2; position: relative; z-index: 2; }
   .row { display: flex; gap: 12px; align-items: center; }
   .col { display: flex; flex-direction: column; gap: 3px; }
   .t { font-size: 15px; font-weight: 700; }

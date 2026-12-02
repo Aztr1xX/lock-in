@@ -26,21 +26,18 @@ export interface RoundRecord {
 }
 
 export type Choice =
-  | { id: string; at: number; kind: "plant"; plot: number; species: string; golden: boolean }
-  | { id: string; at: number; kind: "harvest"; plot: number }
-  | { id: string; at: number; kind: "clear"; plot: number }
-  | { id: string; at: number; kind: "compost" }
-  | { id: string; at: number; kind: "buyGolden" }
-  | { id: string; at: number; kind: "swapSeeds" }
+  | { id: string; at: number; kind: "grow"; species: string } // pick (or change) the plant you grow
+  | { id: string; at: number; kind: "rename"; plant: string; name: string } // nickname a finished plant ("" clears it)
+  | { id: string; at: number; kind: "move"; plant: string; spot: number } // move a finished plant in the garden
   | { id: string; at: number; kind: "equip"; item: string }
-  | { id: string; at: number; kind: "upgrade"; item: string }
-  | { id: string; at: number; kind: "salvage"; item: string }
-  | { id: string; at: number; kind: "craft"; recipe: string } // "can", "cloak", or "basic:<base>"
   | { id: string; at: number; kind: "learn"; node: string }
   | { id: string; at: number; kind: "resetTree" }
   | { id: string; at: number; kind: "challenge" }
   | { id: string; at: number; kind: "devExplore"; minutes: number } // Dev: fill region hours
-  | { id: string; at: number; kind: "devRaider" }; // Dev: make the next raider due now
+  | { id: string; at: number; kind: "devRaider" } // Dev: make the next raider due now
+  // From before 0.3 (seeds and plots). Only kept so old gardens can move into the new one.
+  | { id: string; at: number; kind: "plant"; plot: number; species: string; golden: boolean }
+  | { id: string; at: number; kind: "clear"; plot: number };
 
 export interface Exam {
   id: string;
@@ -69,23 +66,45 @@ export interface Item {
   base: string;
   slot: Slot;
   rarity: Rarity;
-  region: number; // material region
-  upgrade: number;
+  region: number; // the region it dropped in (sets its power)
   traits: string[];
   from: string; // "Your starter tool", "Dropped by the garden slug"
   got: number; // ms
 }
 
-export interface Plant {
+/** A round as a plant remembers it: its best round. */
+export interface BestRound { score: number; minutes: number; at: number; subject: string }
+
+/** The plant you are growing now. */
+export interface Growing {
+  id: string; // the garden id it gets when it finishes
+  species: string;
+  started: number; // ms, when you picked it
+  grown: number; // growth minutes so far
+  need: number; // growth minutes to finish
+  rounds: number; // rounds that grew it
+  focusMin: number; // focused minutes in those rounds
+  cleanMin: number; // ...of which in Clean rounds
+  subjects: Record<string, number>; // focused minutes by subject
+  best: BestRound | null;
+}
+
+/** A finished plant, in the garden for good. */
+export interface GardenPlant {
+  id: string;
   species: string;
   region: number;
-  trait: string | null;
+  started: number;
+  finished: number;
+  rounds: number;
+  focusMin: number;
+  subjects: Record<string, number>;
+  best: BestRound | null;
   golden: boolean;
-  planted: number;
-  grown: number; // minutes of growth
-  nextBloomAt: number; // grown value at which it blooms (again)
-  harvests: number;
-  secondBloom: boolean; // Second Bloom used
+  trait: string | null; // a rare look
+  nickname: string;
+  spot: number; // its place in the garden (lower first)
+  legacy?: boolean; // moved over from the old plots
 }
 
 export interface Boss {
@@ -107,10 +126,8 @@ export interface Boss {
 }
 
 export interface Held {
-  normal: number;
-  golden: number;
   nectar: number;
-  growth: number; // focused growth minutes missed
+  growth: number; // growth minutes missed
 }
 
 export interface DamageReport {
@@ -128,9 +145,19 @@ export interface DamageReport {
 
 export interface LevelGain {
   level: number;
-  buds: number;
-  unlock: string | null; // "shears", "hoe", "stone"
-  plot: boolean;
+  row: number | null; // the ability row this level opens (0-based), if any
+}
+
+/** What a round did for your plant. */
+export interface GrowthReport {
+  species: string | null; // the plant growing when the round ended (null: none picked)
+  added: number; // growth minutes from this round
+  held: boolean; // a siege held them back
+  before: number;
+  after: number;
+  need: number;
+  finished: GardenPlant | null;
+  banked: number; // minutes saved for the next plant
 }
 
 export interface ExamHit {
@@ -140,6 +167,7 @@ export interface ExamHit {
   after: number;
   beaten: boolean;
   nectar: number;
+  grew: number; // growth minutes the storm's rainbow gave your plant (or saved)
 }
 
 export interface RoundOutcome {
@@ -156,17 +184,17 @@ export interface RoundOutcome {
   costAfter: number;
   levels: LevelGain[];
   nectar: number; // earned this round (may be held)
-  seeds: { normal: number; golden: number };
-  held: boolean; // a siege held this round's seeds and Nectar
+  growth: GrowthReport | null;
+  held: boolean; // a siege held this round's Nectar and growth
   arrived: Boss | null; // a raider arrived at the start of this round
   damage: DamageReport | null;
-  win: { boss: Boss; nectar: number; normal: number; golden: number; growth: number; materials: Record<string, number> } | null;
+  win: { boss: Boss; nectar: number; growth: number; finished: GardenPlant | null } | null;
   drop: Item | null;
-  gift: { normal: number; materials: Record<string, number> } | null;
+  drop2: Item | null; // Magpie: a guardian's second item
   regionOpened: number | null;
   exams: ExamHit[];
   todayMin: number;
-  perks: string[]; // short lines: "Acorn: +1 seed"
+  perks: string[]; // short lines: "River stone: +1 Nectar"
 }
 
 export interface StreakInfo {

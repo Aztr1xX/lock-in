@@ -13,24 +13,17 @@ class Component extends DCLogic {
   replay() { clearTimeout(this.t); this.setState({ rs: true }); this.t = setTimeout(() => this.setState({ rs: false }), 40); }
   renderVals() {
     const d = this.props.L || {};
-    const UN = {
-      shears: ['Shears unlocked', 'Strong against bramble raiders. Find them in your gear.'],
-      hoe: ['Hoe and wool beanie unlocked', 'The hoe is good against everything. The beanie is yours to wear.'],
-      stone: ['River stone unlocked', 'A charm that finds Nectar on your first Clean round of the week.']
-    };
-    const u = d.unlock ? UN[d.unlock] : ['', ''];
-    const plot = d.plot ? (d.unlock ? ', plus a new plot' : 'A new plot') : '';
     return {
       rootCls: this.state.rs ? 'lv-skip' : '',
       lv: d.lv, nextLv: d.lv + 1,
       xpText: d.after + ' / ' + d.costAfter + ' XP',
       after: d.after, costAfter: d.costAfter,
       aPct: 100, bPct: Math.round(100 * d.after / Math.max(1, d.costAfter)),
-      budTitle: '+' + d.buds + ' buds',
-      ptsLine: 'Each level grows as many buds as its number. Spend them to open abilities on your branches.',
-      spendLabel: 'Spend your buds',
-      hasUnlock: !!(d.unlock || d.plot), un_shears: d.unlock === 'shears', un_hoe: d.unlock === 'hoe',
-      unlockTitle: (u[0] || '') + plot, unlockLine: u[1] || 'Plant something new in it from the garden.',
+      budTitle: d.nectar + ' Nectar to spend',
+      ptsLine: d.ready ? 'Enough for ' + (d.ready === 1 ? 'an ability' : d.ready + ' abilities') + ' in Hero.' : 'Clean rounds earn 3 every 25 minutes. Abilities cost Nectar.',
+      spendLabel: 'See abilities',
+      hasUnlock: d.row !== null && d.row !== undefined, un_shears: false, un_hoe: false,
+      unlockTitle: 'Row ' + ((d.row || 0) + 1) + ' of abilities is open', unlockLine: 'New abilities on all three branches, ' + (d.rowCost || 0) + ' Nectar each.',
       gainLine: d.gainLine || '',
       nextLine: d.nextLine || '',
       heroSvg: d.heroSvg || '',
@@ -143,12 +136,13 @@ class Component extends DCLogic {
     </div>
     <div style="width: 100%; display: flex; flex-direction: column; gap: 8px">
       <div class="lv-row" style="display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(241,231,210,0.08)">
-        <span aria-hidden="true" class="lv-glow" style="flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(20,17,12,0.45); display: grid; place-items: center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 20 20"><path d="M10 19 V12" stroke="#4F6B3A" stroke-width="2" stroke-linecap="round"></path><path d="M10 2.5 C14.5 6 15 10.5 10 13.5 C5 10.5 5.5 6 10 2.5 Z" fill="#E8A0AE" stroke="#2A2418" stroke-width="1.2"></path><path d="M10 13.5 C6.5 13.5 4.5 11.5 4.5 9 C7 10 8.5 11 10 13.5 Z M10 13.5 C13.5 13.5 15.5 11.5 15.5 9 C13 10 11.5 11 10 13.5 Z" fill="#9DBB6A" stroke="#2A2418" stroke-width="1.1" stroke-linejoin="round"></path></svg></span>
+        <span aria-hidden="true" class="lv-glow" style="flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(20,17,12,0.45); display: grid; place-items: center"><svg aria-hidden="true" width="24" height="27" viewBox="0 0 14 16"><path d="M7 1 C10 6 13 8.5 13 11 C13 14 10 15.5 7 15.5 C4 15.5 1 14 1 11 C1 8.5 4 6 7 1 Z" fill="#E3B341" stroke="#2A2418" stroke-width="1.1"></path><path d="M4.5 10.5 q0 2.5 2.5 3" stroke="#FBE7A6" stroke-width="1.2" fill="none" stroke-linecap="round"></path></svg></span>
         <div style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">{v.budTitle}</span><span style="font-size: 13px; color: #D2C8B0">{v.ptsLine}</span></div>
       </div>
       {#if v.hasUnlock}
         <div class="lv-row" style="display: flex; gap: 12px; align-items: center; padding: 8px 14px; border-radius: 14px; background: rgba(157,187,106,0.18); border: 1px solid rgba(157,187,106,0.45)">
           <span aria-hidden="true" style="flex: none; width: 40px; height: 40px; border-radius: 12px; background: rgba(20,17,12,0.45); display: grid; place-items: center; overflow: hidden">
+            <svg aria-hidden="true" viewBox="0 0 40 16" width="34" height="14"><path d="M8 8 H32" stroke="#9DBB6A" stroke-width="2" stroke-dasharray="3 3"></path><circle cx="6" cy="8" r="5" fill="#9DBB6A" stroke="#2A2418" stroke-width="1.2"></circle><circle cx="20" cy="8" r="5" fill="#9DBB6A" stroke="#2A2418" stroke-width="1.2"></circle><circle cx="34" cy="8" r="5" fill="#9DBB6A" stroke="#2A2418" stroke-width="1.2"></circle></svg>
             {#if v.un_shears}<svg aria-hidden="true" viewBox="-38 -38 76 76" width="44" height="44" style="overflow: visible"><g transform="rotate(-30) scale(0.92) translate(0 -48)"><path d="M-5 10 C-12 14 -10 26 -3 26 M5 10 C12 14 10 26 3 26" stroke="#B65A4A" stroke-width="4.5" fill="none" stroke-linecap="round"></path>
 <path d="M-5 10 C-12 14 -10 26 -3 26 M5 10 C12 14 10 26 3 26" stroke="#2A2418" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.6"></path>
 <g class="t-bl1"><path d="M-2 30 L-9 86 L2 38 Z" fill="#B8BDB2" stroke="#2A2418" stroke-width="1.7" stroke-linejoin="round"></path></g>
