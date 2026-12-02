@@ -47,6 +47,13 @@ src = src[:i] + ('    {#if v.hasBubble}<g class="hm-bubble">' + bubble +
   '\n<text x="520" y="475" text-anchor="middle" font-family="Figtree, sans-serif" font-size="14" font-weight="600" fill="#2A2418">{v.bub1}</text>'
   '\n<text x="520" y="495" text-anchor="middle" font-family="Figtree, sans-serif" font-size="14" fill="#4A4032">{v.bub2}</text></g>{/if}') + src[j:]
 
+# exam storms over the hills, and the rainbow on the day one is weathered (from ExamHome)
+cloud_end = '<ellipse cx="800" cy="230" rx="62" ry="12"></ellipse><ellipse cx="832" cy="220" rx="34" ry="14"></ellipse>\n    </g>\n'
+if src.count(cloud_end) != 1: sys.exit('clouds not found')
+src = src.replace(cloud_end, cloud_end + """    <g opacity={v.bowOp}>{@html v.rainbow}</g>
+    {#each v.skyStorms as st (st.id)}<g class="ex-slot" opacity={st.op}><g transform={st.tf}><g class="st-bob {st.cls}" style="--sb: {st.col}; animation-delay: {st.delay}">{@html st.svg}</g></g></g>{/each}
+""")
+
 # the main nav lives in the app shell now
 src = cut(src, '    <nav aria-label="Main"', '    </nav>\n', '')
 

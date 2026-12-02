@@ -109,12 +109,11 @@
 
   <div class="row">
     <section class="card chart" aria-label="Focused time on each of the last 14 days">
-      <div class="head"><h2>Last 14 days</h2><span class="s">Hover a day for its subjects</span></div>
+      <div class="head"><h2>Last 14 days</h2><span class="s"><span class="gk" aria-hidden="true"></span>Your {hm(st.goalMin)} goal · hover a day for its subjects</span></div>
       <div class="plot">
         <svg viewBox="0 0 {CW} {CH}" width={CW} height={CH} role="img" aria-label="Bar chart of focused minutes per day">
           {#each ticks as t}<line x1={PADL} x2={CW} y1={yOf(t)} y2={yOf(t)} stroke="rgba(241,231,210,0.1)" /><text x={PADL - 6} y={yOf(t) + 4} text-anchor="end" class="ax">{t / 60} h</text>{/each}
           <line x1={PADL} x2={CW} y1={yOf(st.goalMin)} y2={yOf(st.goalMin)} stroke="#E3B341" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.8" />
-          <text x={CW} y={yOf(st.goalMin) - 5} text-anchor="end" class="ax goal">Goal {hm(st.goalMin)}</text>
           <line x1={PADL} x2={CW} y1={CH - PADB} y2={CH - PADB} stroke="rgba(241,231,210,0.3)" />
           {#each bars as b, i}
             {@const x = PADL + slot * i + (slot - bw) / 2}
@@ -197,7 +196,7 @@
   .chart { flex: 0 0 648px; }
   .plot { position: relative; }
   .ax { font: 11px Figtree, sans-serif; fill: #D2C8B0; }
-  .ax.goal { fill: #E3B341; font-weight: 700; }
+  .gk { display: inline-block; width: 18px; height: 0; border-top: 2px dashed #E3B341; vertical-align: middle; margin-right: 6px; }
   .tip { position: absolute; width: 190px; transform: translateY(-100%); display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: #F6EEDC; color: #2A2418; font-size: 13px; box-shadow: 0 4px 14px rgba(20,17,12,0.35); pointer-events: none; z-index: 2; }
   .tip .tr { display: flex; align-items: center; gap: 6px; }
   .tip em { margin-left: auto; font-style: normal; font-variant-numeric: tabular-nums; }

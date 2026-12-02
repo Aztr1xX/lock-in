@@ -4,6 +4,8 @@
   import { store } from "../game/store.svelte";
   import { heroSvg } from "../art/hero";
   import { foeSvg } from "../art/guardians";
+  import { stormCloud, RAINBOW } from "../art/skystorm";
+  import { dayKey } from "../game/engine";
   import { plantSvg, soilSvg } from "../art/plants";
   import * as V from "../game/view";
   import { loadSites, blockedHosts } from "../lib/sites";
@@ -22,6 +24,7 @@
     plotSvg: (p: any) => (p ? plantSvg(p) : ""),
     soilSvg: () => soilSvg(32, 8),
     raiderSvg: (k: string, f: string) => foeSvg(k, f, "homeraider"),
+    stormCloud, rainbow: RAINBOW, dayKey: (t: number) => dayKey(t),
     toScreen: (x: number, y: number) => {
       const s = Math.max(stageW / 1280, stageH / 800);
       return { left: (x - 640) * s + stageW / 2, top: stageH - (800 - y) * s };

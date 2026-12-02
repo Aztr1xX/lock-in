@@ -134,6 +134,25 @@ class Component extends DCLogic {
     if (!selMins) selNoteText = selKey > g.today ? (selEx ? (selEx.title || selEx.subject) + ' is on this day.' : 'Nothing planned yet.') : (selKey === g.today ? 'Nothing yet today. Your first round shows up here.' : 'No study logged this day.');
     else if (selEx) selNoteText = (selEx.title || selEx.subject) + ' is on this day.';
 
+    // storms in the sky: nearest on the right, next on the left, third low in the middle; within
+    // 3 weeks; they grow as the day nears and leave once weathered (layout from ExamHome)
+    const SLOT = [{ x: 822, hill: 452, cap: 0.62 }, { x: 132, hill: 470, cap: 0.6 }, { x: 512, hill: 452, cap: 0.4 }];
+    const skyStorms = g.exams.filter((x) => x.daysLeft <= 21).slice(0, 3).map((x, i) => {
+      const sl = SLOT[i], days = x.daysLeft, goal = x.exam.goalMin;
+      const pctLeft = 100 * Math.max(0, goal - x.progress) / goal;
+      const hpCls = pctLeft < 25 ? 'hp-low' : pctLeft < 50 || x.size === 'shower' ? 'hp-mid' : 'hp-full';
+      const face = days > 7 ? '' : pctLeft < 25 ? 'fc-worry' : 'fc-grump';
+      const sc = days === 0 ? 0.7 : Math.max(0.3, Math.min(sl.cap, 0.62 - (days - 1) * 0.022));
+      const by = days === 0 ? sl.hill - 18 : sl.hill + 12 - (sc - 0.3) * 120;
+      const cx = days === 0 ? sl.x - 90 : sl.x;
+      return {
+        id: x.exam.id, op: days > 14 ? 0.6 : days > 7 ? 0.82 : 1, delay: (-1.3 * i).toFixed(1) + 's',
+        tf: 'translate(' + (cx - 150 * sc).toFixed(1) + ' ' + (by - 172 * sc).toFixed(1) + ') scale(' + sc.toFixed(3) + ')',
+        cls: hpCls + ' ' + face + (x.size === 'shower' ? ' sz-shower' : '') + ' st-blink', col: colorOf(x.exam.subject),
+        svg: H.stormCloud('hsky' + i),
+      };
+    });
+    const bowOp = g.jars.some((x) => x.beaten && x.beatenAt && H.dayKey(x.beatenAt) === g.today) ? 1 : 0;
     const examsList = g.exams.slice(0, 4).map((x) => ({
       name: x.exam.title || x.exam.subject, color: colorOf(x.exam.subject),
       dateText: new Date(x.exam.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
@@ -251,7 +270,7 @@ class Component extends DCLogic {
       cells, monthTotal: fmt(monthMin), monthDays: String(monthDays),
       selTitle, selTotal: selMins ? fmt(selMins) : '', selParts, selNote: !!selNoteText, selNoteText,
 
-      exams: examsList,
+      exams: examsList, skyStorms, bowOp, rainbow: H.rainbow,
       addingExam: s.addingExam, notAddingExam: !s.addingExam,
       openAddExam: () => this.setState({ addingExam: true, examError: false }),
       exName: s.exName, exDate: s.exDate,
