@@ -20,7 +20,8 @@
   import StormPage from "./screens/StormPage.svelte";
   import StatsPage from "./screens/StatsPage.svelte";
   import SettingsPage from "./screens/SettingsPage.svelte";
-  import OnboardHero from "./dc/OnboardHero.svelte";
+  import OnboardHero from "./screens/Onboard.svelte";
+  import Tour, { STEPS } from "./ui/Tour.svelte";
   import RoundScreen from "./round/RoundScreen.svelte";
   import { run, savedCamera, saveCamera } from "./round/run.svelte";
   import AfterRound from "./moments/AfterRound.svelte";
@@ -135,6 +136,11 @@
 
   // the window can be dragged by any empty spot above the first row of panels (96 design px)
   const dragBand = () => 96 * scale;
+  // Shrubert's tour: after first launch, and again from Settings. Each step opens its screen.
+  let tourAt = $state<number | null>(null);
+  function tourTo(i: number) { tourAt = i; go(STEPS[i].screen); }
+  function endTour() { tourAt = null; go("home"); }
+  devBus.startTour = () => tourTo(0);
   const go = (t: Tab) => { if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; screen = t; };
   // ---------- rounds ----------
   const inRound = $derived(run.phase !== "idle");
@@ -212,7 +218,8 @@
       {:else if !store.data.profile.onboarded}
         <div class="screen"><OnboardHero look={store.data.profile.look} name={store.data.profile.name}
           onsave={(p: { name: string; look: any }) => store.setProfile(p)}
-          onstart={() => { store.setProfile({ onboarded: true }); screen = "home"; startRound(); }} /></div>
+          onstart={() => { store.setProfile({ onboarded: true }); tourTo(0); }}
+          onskip={() => { store.setProfile({ onboarded: true }); screen = "home"; }} /></div>
       {:else}
         {#if inRound}
           <div class="screen"><RoundScreen onleave={leaveRound} />
@@ -226,7 +233,7 @@
           {:else if screen === "garden"}<GardenPage {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage preview={devReveal} onpreviewdone={() => (devReveal = false)} />
-          {:else if screen === "settings"}<SettingsPage {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} />
+          {:else if screen === "settings"}<SettingsPage {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} ontour={() => tourTo(0)} />
           {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} />
           {/if}
           </div>
@@ -235,6 +242,7 @@
         {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} onspend={() => { devOutcome = null; heroTab = "abilities"; screen = "hero"; }} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
+        {#if tourAt !== null && !inRound}<Tour at={tourAt} {scale} {stageW} {stageH} onnext={() => tourTo(Math.min(STEPS.length - 1, tourAt! + 1))} onback={() => tourTo(Math.max(0, tourAt! - 1))} onclose={endTour} onstart={() => { endTour(); startRound(); }} />{/if}
       {/if}
       {#if showControls}<div class="wc-slot"><WindowControls /></div>{/if}
     </div>

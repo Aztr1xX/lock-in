@@ -41,6 +41,8 @@ s = rep(s, ">The exam is done. You put in 7 h of your 10 h, and that's what the 
 s = rep(s, '<span style="flex: none; margin-top: 4px; padding: 5px 12px; border-radius: 999px; background: {v.whenBg}; color: {v.whenFg}; font-size: 13px; font-weight: 700">{v.whenText}</span>',
   '<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px"><span style="margin-top: 4px; padding: 5px 12px; border-radius: 999px; background: {v.whenBg}; color: {v.whenFg}; font-size: 13px; font-weight: 700">{v.whenText}</span>'
   '<button type="button" class="ex-ghost" onclick={v.close} style="height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 12px Figtree, sans-serif; cursor: pointer; white-space: nowrap">Back to the garden</button></span>')
+# the gardener stands about 1.15 times Shrubert's height, the same in every scene
+s = s.replace('viewBox="0 0 176 200" width="190" height="216"', 'viewBox="0 0 176 200" width="150" height="170"')
 open('src/moments/Storm.svelte', 'w').write(s)
 left = [m for m in re.findall(r'Maths[^<"]{0,30}', s[s.index('</script>'):])]
 print('ok', left[:5])

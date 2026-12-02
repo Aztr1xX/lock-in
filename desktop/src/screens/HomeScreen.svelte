@@ -2,7 +2,7 @@
   // Feeds Home with the game, your gardener and the actions it can take.
   import Home from "./Home.svelte";
   import { store } from "../game/store.svelte";
-  import { heroSvg } from "../art/hero";
+  import { heroSvg, heroSideSvg } from "../art/hero";
   import { foeSvg } from "../art/guardians";
   import { stormCloud, RAINBOW } from "../art/skystorm";
   import { dayKey, weekKey, addDays, speciesOf, growStage } from "../game/engine";
@@ -15,7 +15,8 @@
       onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: (i: number) => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void } = $props();
 
   const g = $derived(store.game);
-  const hero = $derived(heroSvg(store.data.profile.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
+  // the gardener faces you, and turns side-on toward a raider while one is on its way or camped
+  const hero = $derived((g.siege || g.raiderDue || siegeAnim ? heroSideSvg : heroSvg)(store.data.profile.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
   let siteCount = $state(0);
   try { siteCount = blockedHosts(loadSites()).length; } catch { siteCount = 0; }
 

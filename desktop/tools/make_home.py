@@ -28,7 +28,7 @@ src = cut(src, '    <g class="sg-plants"', '<path d="M66 540 L58 518 M312 584 L3
 # the hero -> your gardener
 i = src.index('    <g class="sg-herohop">')
 j = src.index('</g></g></g></g>', i) + len('</g></g></g></g>')
-src = src[:i] + '    <g class="sg-herohop"><g class="sg-hero" transform="translate(632 542) scale(0.78)"><g class={v.heroFace}>{@html v.heroSvg}</g></g></g>' + src[j:]
+src = src[:i] + '    <g class="sg-herohop"><g class="sg-hero" transform="translate(623 519) scale(0.9)"><g class={v.heroFace}>{@html v.heroSvg}</g></g></g>' + src[j:]
 
 # the raider -> whichever raider is camped
 i = src.index('    <g class="sg-raider">')

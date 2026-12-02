@@ -6,4 +6,5 @@ export const devBus = $state<{
   playOutcome: ((roundId: string) => void) | null;
   showMoment: ((name: string) => void) | null;
   openLab: (() => void) | null;
-}>({ finishRound: null, skipBreak: null, playOutcome: null, showMoment: null, openLab: null });
+  startTour: (() => void) | null;
+}>({ finishRound: null, skipBreak: null, playOutcome: null, showMoment: null, openLab: null, startTour: null });

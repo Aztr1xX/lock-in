@@ -65,6 +65,8 @@ s = swap_hero(s, 'lv')
 s = rep(s, "That round's 50 XP took you to level {v.lv}.", '{v.gainLine}')
 s = rep(s, '''cursor: pointer">Continue</button>''', '''cursor: pointer" onclick={v.next}>Continue</button>''')
 s = rep(s, '''<button type="button" class="lv-btn" style=''', '''<button type="button" class="lv-btn" onclick={v.spend} style=''')
+# the gardener stands about 1.15 times Shrubert's height, the same in every scene
+s = s.replace('viewBox="0 0 176 200" width="210" height="239"', 'viewBox="0 0 176 200" width="166" height="189"')
 open('src/moments/LevelUp.svelte', 'w').write(s)
 # Nectar buys abilities now: a drop instead of the bud, and a row of three abilities for a new row
 import re as _re
@@ -91,5 +93,7 @@ s = s[:g0] + grid + '\n          {#each v.rows as row}<span>{row.label}</span><s
 s = rep(s, 'Same as the trowel you have. Salvage it for copper, which goes toward upgrades.', '{v.dupeText}')
 m = re.search(r'<button type="button" class="lt-ghost" onclick=\{v\.reset\}[^>]*>Start over</button>', s)
 s = s[:m.start()] + m.group(0).replace('onclick={v.reset}', 'onclick={v.next}').replace('Start over', 'Carry on') + s[m.end():]
+# the gardener stands about 1.15 times Shrubert's height, the same in every scene
+s = s.replace('viewBox="0 0 176 200" width="190" height="216"', 'viewBox="0 0 176 200" width="150" height="170"')
 open('src/moments/Loot.svelte', 'w').write(s)
 print('ok')

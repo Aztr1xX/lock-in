@@ -11,8 +11,8 @@
   import { buildRows, type AppRow, type InstalledApp } from "../lib/apps";
   import { invoke } from "@tauri-apps/api/core";
 
-  let { cameras = [], camId = "", guard = "ok", onpickcam, onsetupguard }:
-    { cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; onpickcam?: (id: string) => void; onsetupguard?: () => void } = $props();
+  let { cameras = [], camId = "", guard = "ok", onpickcam, onsetupguard, ontour }:
+    { cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void } = $props();
 
   type Section = "focus" | "rounds" | "blocking" | "camera";
   let section = $state<Section>("focus");
@@ -99,16 +99,20 @@
             <span class="stepper"><button type="button" aria-label="5 minutes less" onclick={() => step("roundMin", -5, T.minRoundMin, T.maxSetRoundMin)}>−</button><output aria-live="polite">{st.roundMin} min</output><button type="button" aria-label="5 minutes more" onclick={() => step("roundMin", 5, T.minRoundMin, T.maxSetRoundMin)}>+</button></span></div>
           <div class="line"><span><b>Break length</b><small>Sites open and the camera rests.</small></span>
             <span class="stepper"><button type="button" aria-label="1 minute less" onclick={() => step("breakMin", -1, 1, 30)}>−</button><output aria-live="polite">{st.breakMin} min</output><button type="button" aria-label="1 minute more" onclick={() => step("breakMin", 1, 1, 30)}>+</button></span></div>
-          <div class="line"><span><b>Daily goal</b><small>The ring on the garden fills up to this. XP is doubled until 2 h each day.</small></span>
+          <div class="line"><span><b>Daily goal</b><small>The ring on Home fills up to this. XP is doubled until 2 h each day.</small></span>
             <span class="stepper"><button type="button" aria-label="15 minutes less" onclick={() => step("goalMin", -15, 15, 720)}>−</button><output aria-live="polite">{hm(st.goalMin)}</output><button type="button" aria-label="15 minutes more" onclick={() => step("goalMin", 15, 15, 720)}>+</button></span></div>
         </section>
         <section class="card">
-          <b>Subjects</b><small>Pick one before a round from the garden. Exams and the Stats page use them.</small>
+          <b>Subjects</b><small>Pick one before a round on Home. Exams and the Stats page use them.</small>
           <ul class="chips">
             {#each st.subjects as n (n)}<li><i style="background: {subjectColor(n, st.subjects)}"></i>{n}{#if n !== "General"}<button type="button" aria-label="Remove {n}" onclick={() => removeSubject(n)}>×</button>{/if}</li>{/each}
           </ul>
           <form class="add" onsubmit={addSubject}><input bind:value={newSubject} maxlength="40" placeholder="Add a subject" aria-label="New subject" /><button type="submit">Add</button></form>
           {#if subjectMsg}<p class="msg" role="status">{subjectMsg}</p>{/if}
+        </section>
+        <section class="card">
+          <div class="line"><span><b>Shrubert's tour</b><small>A minute's walk round the app, the same as on first launch.</small></span>
+            <button type="button" class="btn" onclick={() => ontour?.()}>Take the tour again</button></div>
         </section>
       {:else if section === "blocking"}
         <section class="card">
@@ -147,18 +151,19 @@
 {/if}
 
 <style>
-  .frame { position: absolute; inset: 0; overflow-y: auto; background: #1A1612; }
+  .frame { position: absolute; inset: 0; overflow-y: auto; }
+  /* Rounds, Blocking and Camera sit on the shared sky with glass cards; the Focus screen keeps its live preview */
   .page { color: #F1E7D2; font-family: Figtree, "Segoe UI", sans-serif;
     --ink: #F1E7D2; --muted: #C9BEA6; --line: rgba(241,231,210,0.12); --moss: #9DBB6A; }
   .col { width: 640px; margin: 72px 0 64px 40px; display: flex; flex-direction: column; gap: 16px; }
   .head { display: flex; flex-direction: column; gap: 4px; }
-  h1 { margin: 0; font: 600 30px Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
-  .sub { font-size: 15px; color: #D2C8B0; }
-  .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 10px; align-self: flex-start; border-radius: 999px; background: #2A241D; }
+  h1 { margin: 0; text-shadow: 0 2px 10px rgba(0,0,0,0.35); font: 600 30px Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
+  .sub { font-size: 15px; color: #E9DFC4; text-shadow: 0 1px 6px rgba(0,0,0,0.45); }
+  .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 10px; align-self: flex-start; border-radius: 999px; background: var(--glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-line); }
   .tabs button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer; }
   .tabs button:hover { background: rgba(241,231,210,0.1); }
   .tabs button.on { background: #F1E7D2; color: #1E1A14; }
-  .card { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px; background: #2A241D; }
+  .card { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: var(--r-card); background: var(--glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-line); }
   .card b { font-size: 15px; }
   small { display: block; font-size: 13px; color: #C9BEA6; }
   .line { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; }

@@ -20,7 +20,7 @@
       <span class="lbl">Growing now</span>
       <span class="nm">{speciesOf(growing.species).name}</span>
       <span class="bar" aria-hidden="true"><span style="width: {pct}%"></span></span>
-      <span class="sub">{held > 0 ? "Paused until the raider is beaten" : `About ${hm(left)} of focus to go`}</span>
+      <span class="sub">{held > 0 ? "Paused until the raider is beaten" : compact ? `About ${hm(left)} to go` : `About ${hm(left)} of focus to go`}</span>
     </span>
   </button>
 {:else}

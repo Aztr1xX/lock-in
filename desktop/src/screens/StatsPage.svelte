@@ -162,7 +162,7 @@
             </button></li>
           {/each}
         </ul>
-      {:else}<p class="s">No exams on the calendar. Add one from the Garden, under Coming up.</p>{/if}
+      {:else}<p class="s">No exams on the calendar. Add one from Home, under Coming up.</p>{/if}
     </section>
     <section class="card jars" aria-label="Storm jars">
       <div class="jarart" aria-hidden="true">
@@ -177,14 +177,14 @@
 {/if}
 
 <style>
-  .scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; background: #C4AE82; }
+  /* sits on the shared sky (the app's Backdrop), with glass cards like the Garden */
+  .scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; }
   .scroll > :global(.dc-root) { flex: 1 0 auto; display: flex; flex-direction: column; }
   .scroll > :global(.dc-root > div:first-child) { flex: 1 0 auto; }
-  .page { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 26px 32px 64px; color: #2A2418; font-family: Figtree, "Segoe UI", sans-serif;
-    background: radial-gradient(ellipse at 40% 50%, rgba(58,46,28,0) 55%, rgba(58,46,28,0.3) 100%); min-height: 100%; box-sizing: border-box; }
-  header h1 { margin: 0; font: 600 34px Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
-  header p { margin: 2px 0 0; font-size: 14px; color: #4A3E2A; }
-  .card { background: #333926; border: 2px solid #2A2418; border-radius: 20px; box-shadow: 0 5px 0 rgba(42,36,24,0.3); color: #F1E7D2; padding: 16px 20px; box-sizing: border-box; }
+  .page { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 26px 32px 64px; color: #F1E7D2; font-family: Figtree, "Segoe UI", sans-serif; min-height: 100%; box-sizing: border-box; }
+  header h1 { margin: 0; text-shadow: 0 2px 10px rgba(0,0,0,0.35); font: 600 34px Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+  header p { margin: 2px 0 0; font-size: 14px; color: #E9DFC4; text-shadow: 0 1px 6px rgba(0,0,0,0.45); }
+  .card { background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-line); border-radius: var(--r-panel, 20px); color: #F1E7D2; padding: 16px 20px; box-sizing: border-box; }
   h2 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #F2D98A; }
   .s { font-size: 13px; color: #D2C8B0; }
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
@@ -206,10 +206,10 @@
   .subj li, .ex { display: grid; grid-template-columns: 150px 1fr 76px; align-items: center; gap: 12px; font-size: 14px; }
   .nm { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nm em { font-style: normal; color: #E3B341; font-weight: 700; font-size: 12px; }
-  .bar { height: 10px; border-radius: 999px; background: #272C1D; border: 1.5px solid rgba(241,231,210,0.16); overflow: hidden; }
+  .bar { height: 10px; border-radius: 999px; background: rgba(20,17,12,0.45); overflow: hidden; }
   .bar span { display: block; height: 100%; border-radius: 999px; }
   .v { text-align: right; font-variant-numeric: tabular-nums; color: #E9DCBC; }
-  .seg { display: flex; padding: 3px; border-radius: 999px; background: #272C1D; }
+  .seg { display: flex; padding: 3px; border-radius: 999px; background: rgba(20,17,12,0.4); }
   .seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer; }
   .seg button.on { background: #F1E7D2; color: #1E1A14; }
   .exams { flex: 0 0 648px; }

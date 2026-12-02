@@ -1,5 +1,6 @@
 // Builds the gardener SVG from the generated parts, the same way the mockups' art.hero() does.
 import { PARTS, SKIN, HAIRC } from "./parts";
+import { FRONT } from "./front";
 import type { Look } from "../game/types";
 
 export const SHIRTS = {
@@ -36,9 +37,41 @@ export function toolSvg(kind: ToolKind, rarity: Rarity = "common"): string {
   return PARTS.tool[kind][rarity];
 }
 
-/** The full gardener in a 140 x 200 box (feet at y 197, facing right). armClass is the class
- *  on the tool arm, which the strike and idle animations move. */
+/** The gardener facing you, both arms in front, in a 140 x 200 box (feet at y 197). This is how
+ *  they stand everywhere except a fight, where heroSideSvg turns them toward the foe. armClass is
+ *  the class on the tool arm, which the idle animation moves. */
 export function heroSvg(look: Look, gear: HeroGear, fid = uniqueId(), opts: { armClass?: string; shadow?: boolean } = {}): string {
+  const hat: HatKind = gear.hat === "straw" && !look.hat ? "none" : gear.hat;
+  const hair = (look.hair in FRONT.hair ? look.hair : "short") as keyof typeof FRONT.hair;
+  const p = [
+    `<defs>${PARTS.wob}</defs>`,
+    opts.shadow === false ? "" : '<ellipse class="h-shadow" cx="72" cy="197" rx="36" ry="5.5" fill="#14110C" opacity="0.28"></ellipse>',
+    '<g class="h-body">',
+    FRONT.legs,
+    PARTS.torso[gear.outfit],
+    PARTS.charm[gear.charm],
+    '<g class="h-head">',
+    FRONT.hairBack[hair],
+    FRONT.ears,
+    PARTS.head,
+    FRONT.hair[hair],
+    FRONT.face,
+    hat === "none" ? "" : PARTS.hat[hat],
+    "</g>",
+    // arms after the head, so long hair falls behind them
+    `<g transform="translate(52 134) rotate(8)">${FRONT.leftArm[gear.outfit]}</g>`,
+    `<g transform="translate(92 134)"><g class="${opts.armClass ?? "h-arm"}">`,
+    PARTS.tool[gear.tool][gear.toolRarity],
+    FRONT.rightSleeve[gear.outfit],
+    "</g></g>",
+    "</g>",
+  ];
+  return fill(p.join("\n"), fid, look);
+}
+
+/** The gardener side-on, facing right, for fights. 140 x 200 box, feet at y 197. armClass is the class
+ *  on the tool arm, which the strike and idle animations move. */
+export function heroSideSvg(look: Look, gear: HeroGear, fid = uniqueId(), opts: { armClass?: string; shadow?: boolean } = {}): string {
   const hat: HatKind = gear.hat === "straw" && !look.hat ? "none" : gear.hat;
   const p = [
     `<defs>${PARTS.wob}</defs>`,
@@ -81,7 +114,7 @@ export function strikeHeroSvg(look: Look, gear: HeroGear, fid = uniqueId("sk")):
   const glow = `<g transform="translate(${gx} ${gy})"><circle class="sk-glow sk-anim" cx="0" cy="0" r="40" fill="url(#ob-glow)"></circle></g>`;
   const tool = PARTS.tool[gear.tool][gear.toolRarity];
   const held = gear.tool === "can" ? `<g class="t-wrist sk-anim">${glow}${tool}</g>` : glow + tool;
-  let s = heroSvg(look, gear, fid, { armClass: "h-arm sk-anim" });
+  let s = heroSideSvg(look, gear, fid, { armClass: "h-arm sk-anim" });
   s = s.replace(tool, held);
   return s.replace(/class="([^"]*)"/g, (m, c: string) => (c.split(" ").some((k) => STRIKE_PARTS.includes(k)) ? `class="${c} sk-anim"` : m));
 }

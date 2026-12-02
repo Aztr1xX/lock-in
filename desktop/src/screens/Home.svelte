@@ -550,7 +550,7 @@ class Component extends DCLogic {
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-home-night)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g transform="translate(138 18)"><g class="p-z1"><path d="M0 0 h6.4 l-6.4 7.2 h6.4" stroke="#E9DFC4" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g transform="translate(138 18)"><g class="p-z2"><path d="M0 0 h8.0 l-8.0 9.0 h8.0" stroke="#E9DFC4" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g transform="translate(138 18)"><g class="p-z3"><path d="M0 0 h9.6 l-9.6 10.799999999999999 h9.6" stroke="#E9DFC4" stroke-width="2.9" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></g></g></g></g>
     </g>
-    <g class="sg-herohop"><g class="sg-hero" transform="translate(632 542) scale(0.78)"><g class={v.heroFace}>{@html v.heroSvg}</g></g></g>
+    <g class="sg-herohop"><g class="sg-hero" transform="translate(623 519) scale(0.9)"><g class={v.heroFace}>{@html v.heroSvg}</g></g></g>
     <g class="sg-raider"><g class="sg-ghost"><g transform="translate(772 600) scale(0.82)">{@html v.raiderSvg}</g></g></g>
     <g class="sg-hp">
       <rect x="788" y="578" width="124" height="12" rx="6" fill="#1E1A14" opacity="0.7"></rect>

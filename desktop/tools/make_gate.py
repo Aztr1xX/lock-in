@@ -46,5 +46,7 @@ s = s[:m.start()] + '{#if v.hasRecipe}' + m.group(0).replace('>Watering can reci
 s = rep(s, '>Challenge the Great Thistle<', '>{v.challengeLabel}<')
 s = rep(s, 'onclick={v.reset} style="margin-left: auto; height: 32px; padding: 0 12px;', 'onclick={v.close} style="margin-left: auto; flex: none; white-space: nowrap; height: 36px; padding: 0 14px;')
 s = rep(s, '>Start over<', '>Back to the map<')
+# the gardener stands about 1.15 times Shrubert's height, the same in every scene
+s = s.replace('viewBox="0 0 176 200" width="190" height="216"', 'viewBox="0 0 176 200" width="150" height="170"')
 open('src/moments/Gate.svelte', 'w').write(s)
 print('ok')

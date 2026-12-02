@@ -67,7 +67,7 @@ class Component extends DCLogic {
 </svg>
 <span style="position: absolute; left: 718px; top: 512px; width: 124px; text-align: center; font: 700 12px Figtree, sans-serif; color: #2A2418">{v.toText}</span>
 <div class="gg-th" style="position: absolute; left: 842px; bottom: 126px"><svg aria-hidden="true" viewBox="0 0 200 260" width="236" height="307" style="overflow: visible">{@html v.guardianSvg}</svg></div>
-<div style="position: absolute; left: 420px; bottom: 40px" class={v.heroWrap}><svg aria-hidden="true" viewBox="0 0 176 200" width="190" height="216" style="overflow: visible"><g transform="translate(14 -6)"><g class="hi-idle"><g class={v.heroFace}>{@html v.heroSvg}</g></g></g></svg></div>
+<div style="position: absolute; left: 420px; bottom: 40px" class={v.heroWrap}><svg aria-hidden="true" viewBox="0 0 176 200" width="150" height="170" style="overflow: visible"><g transform="translate(14 -6)"><g class="hi-idle"><g class={v.heroFace}>{@html v.heroSvg}</g></g></g></svg></div>
 <div style="position: absolute; left: 150px; bottom: 60px"><svg aria-hidden="true" viewBox="0 0 140 170" width="130" height="158" style="overflow: visible"><g class="shr sh-idle"><defs>
 <filter id="wob-ggs" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>
 <filter id="blur-ggs" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="2.2"></feGaussianBlur></filter>

@@ -12,6 +12,7 @@
   import RoundNook from "../screens/round/RoundNook.svelte";
   import RoundGreenhouse from "../screens/round/RoundGreenhouse.svelte";
   import CameraPip from "./CameraPip.svelte";
+  import GrowingCard from "../garden/GrowingCard.svelte";
   import { postureHere } from "../lib/live";
 
   let { onleave }: { onleave?: () => void } = $props();
@@ -102,6 +103,15 @@
       : "That was under a minute, so nothing was saved.",
   });
 
+  // the plant you're growing, creeping along as you focus (at the Good-round pace until the
+  // round is graded; the saved number takes over when it ends)
+  const growLive = $derived.by(() => {
+    const gw = g.growing;
+    if (!gw) return null;
+    if (run.phase !== "focus" || g.held.growth > 0 || g.siege) return gw;
+    return { ...gw, grown: Math.min(gw.need * 0.999, gw.grown + (run.focusedSecs / 60) * 1.5) };
+  });
+
   const A = {
     togglePause: () => run.togglePause(),
     endEarly: () => run.finish("early"),
@@ -135,7 +145,15 @@
 {:else if st.scene === "nook"}<RoundNook {R} {A} />
 {:else if st.scene === "greenhouse"}<RoundGreenhouse {R} {A} />
 {:else}<RoundGarden {R} {A} />{/if}
+{#if run.phase === "focus" || run.phase === "break"}
+  <div class="rd-grow ui-glass"><GrowingCard growing={growLive} bank={g.bank} held={g.held.growth} compact /></div>
+{/if}
 {#if run.pip && run.camOn && run.phase === "focus"}
   <CameraPip picture={run.picture && run.viewOn ? "data:image/jpeg;base64," + run.picture : ""}
     note={run.camStatus === "starting" ? "Starting the camera..." : "Checking. No picture yet."} onclose={() => run.setPip(false)} />
 {/if}
+
+<style>
+  .rd-grow { position: absolute; left: 28px; top: 96px; width: 280px; z-index: 3; padding: 4px; border-radius: calc(var(--r-card) + 4px); }
+  .rd-grow :global(.gc) { background: transparent; border-color: transparent; }
+</style>
