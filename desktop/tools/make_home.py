@@ -66,6 +66,18 @@ src = src.replace('\n  <header style="position: relative;', '''
     {#each v.plotHits as p (p.i)}<button type="button" class="hm-plot" style="left: {p.left}px; top: {p.top}px" aria-label={p.aria} onclick={p.pick}></button>{/each}
   </div>
   <header style="position: relative;''', 1)
+# Coming up rows open their storm
+old_li = """            <li style="display: flex; gap: 10px; align-items: center; min-height: 34px; font-size: 14px">
+              <span style="flex: none; width: 9px; height: 9px; border-radius: 50%; background: {ex.color}"></span>
+              <span style="flex: 1; min-width: 0">{ex.name} <span style="color: #D2C8B0">{ex.dateText}</span></span>
+              <span style="flex: none; font-weight: 700; color: #E3B341; font-variant-numeric: tabular-nums">{ex.inText}</span>
+            </li>"""
+if old_li not in src: sys.exit('coming up row not found')
+src = src.replace(old_li, """            <li><button type="button" class="hm-row" onclick={ex.open} aria-label={ex.aria}>
+              <span style="flex: none; width: 9px; height: 9px; border-radius: 50%; background: {ex.color}"></span>
+              <span style="flex: 1; min-width: 0">{ex.name} <span style="color: #D2C8B0">{ex.dateText}</span></span>
+              <span style="flex: none; font-weight: 700; color: #E3B341; font-variant-numeric: tabular-nums">{ex.inText}</span>
+            </button></li>""")
 for bad in ['bub_warn_slug', 'raiderm_slug', 'v.panelAria']:
     if bad in src: sys.exit('leftover: ' + bad)
 open('src/screens/Home.svelte', 'w').write(src)
@@ -76,5 +88,8 @@ open('src/screens/Home.svelte', 'a').write('''
   .hm-plot { position: absolute; width: 96px; height: 96px; transform: translate(-50%, -50%); border: 0; border-radius: 18px; background: transparent; cursor: pointer; pointer-events: auto; }
   .hm-plot:hover { background: radial-gradient(closest-side, rgba(241,231,210,0.22), rgba(241,231,210,0)); }
   .hm-plot:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; }
+  .hm-row { display: flex; gap: 10px; align-items: center; width: calc(100% + 12px); min-height: 34px; padding: 0 6px; margin: 0 -6px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+  .hm-row:hover { background: rgba(241,231,210,0.1); }
+  .hm-row:focus-visible { outline: 3px solid #E3B341; outline-offset: 1px; }
 </style>
 ''')

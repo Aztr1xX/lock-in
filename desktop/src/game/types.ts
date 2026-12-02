@@ -51,6 +51,8 @@ export interface Exam {
   goalMin: number;
   created: number;
   test?: boolean;
+  how?: "Rough" | "Okay" | "Went well"; // asked after the exam
+  mark?: number; // 0 to 100, optional
 }
 
 export interface Look {

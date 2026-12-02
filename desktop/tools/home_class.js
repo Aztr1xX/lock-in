@@ -77,7 +77,7 @@ class Component extends DCLogic {
       if (ex) {
         const leftMin = Math.max(0, ex.exam.goalMin - ex.progress);
         const perDay = Math.ceil(leftMin / Math.max(1, ex.daysLeft));
-        strip = { kind: 'storm', name: ex.exam.title || ex.exam.subject, subject: ex.exam.subject, size: ex.size, when: ex.daysLeft === 0 ? 'today' : ex.daysLeft === 1 ? 'tomorrow' : 'in ' + ex.daysLeft + ' days, ' + new Date(ex.exam.date).toLocaleDateString('en-GB', { weekday: 'long' }), leftText: H.hm(leftMin) + ' left of ' + H.hm(ex.exam.goalMin), pct: Math.round(100 * leftMin / ex.exam.goalMin), hint: 'Every focused minute of ' + ex.exam.subject + ' takes 1 off. ' + H.hm(perDay) + ' a day breaks it in time.' };
+        strip = { kind: 'storm', id: ex.exam.id, name: ex.exam.title || ex.exam.subject, subject: ex.exam.subject, size: ex.size, when: ex.daysLeft === 0 ? 'today' : ex.daysLeft === 1 ? 'tomorrow' : 'in ' + ex.daysLeft + ' days, ' + new Date(ex.exam.date).toLocaleDateString('en-GB', { weekday: 'long' }), leftText: H.hm(leftMin) + ' left of ' + H.hm(ex.exam.goalMin), pct: Math.round(100 * leftMin / ex.exam.goalMin), hint: 'Every focused minute of ' + ex.exam.subject + ' takes 1 off. ' + H.hm(perDay) + ' a day breaks it in time.' };
       } else {
         strip = { kind: 'goal', region: H.regionAt(g.region).name, explored: g.explored, need: g.exploreNeed, level: g.level, xp: g.xp, cost: g.xpCost, raiderIn: g.nextRaiderIn, tutorialDone: g.tutorialDone };
       }
@@ -137,7 +137,8 @@ class Component extends DCLogic {
     const examsList = g.exams.slice(0, 4).map((x) => ({
       name: x.exam.title || x.exam.subject, color: colorOf(x.exam.subject),
       dateText: new Date(x.exam.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
-      inText: x.daysLeft === 0 ? 'Today' : x.daysLeft === 1 ? 'Tomorrow' : 'in ' + x.daysLeft + ' days'
+      inText: x.daysLeft === 0 ? 'Today' : x.daysLeft === 1 ? 'Tomorrow' : 'in ' + x.daysLeft + ' days',
+      open: () => P.onstrip?.('storm', x.exam.id), aria: 'Open the ' + (x.exam.title || x.exam.subject) + ' storm'
     }));
 
     // ---------- this week by subject ----------

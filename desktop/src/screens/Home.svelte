@@ -87,7 +87,7 @@ class Component extends DCLogic {
       if (ex) {
         const leftMin = Math.max(0, ex.exam.goalMin - ex.progress);
         const perDay = Math.ceil(leftMin / Math.max(1, ex.daysLeft));
-        strip = { kind: 'storm', name: ex.exam.title || ex.exam.subject, subject: ex.exam.subject, size: ex.size, when: ex.daysLeft === 0 ? 'today' : ex.daysLeft === 1 ? 'tomorrow' : 'in ' + ex.daysLeft + ' days, ' + new Date(ex.exam.date).toLocaleDateString('en-GB', { weekday: 'long' }), leftText: H.hm(leftMin) + ' left of ' + H.hm(ex.exam.goalMin), pct: Math.round(100 * leftMin / ex.exam.goalMin), hint: 'Every focused minute of ' + ex.exam.subject + ' takes 1 off. ' + H.hm(perDay) + ' a day breaks it in time.' };
+        strip = { kind: 'storm', id: ex.exam.id, name: ex.exam.title || ex.exam.subject, subject: ex.exam.subject, size: ex.size, when: ex.daysLeft === 0 ? 'today' : ex.daysLeft === 1 ? 'tomorrow' : 'in ' + ex.daysLeft + ' days, ' + new Date(ex.exam.date).toLocaleDateString('en-GB', { weekday: 'long' }), leftText: H.hm(leftMin) + ' left of ' + H.hm(ex.exam.goalMin), pct: Math.round(100 * leftMin / ex.exam.goalMin), hint: 'Every focused minute of ' + ex.exam.subject + ' takes 1 off. ' + H.hm(perDay) + ' a day breaks it in time.' };
       } else {
         strip = { kind: 'goal', region: H.regionAt(g.region).name, explored: g.explored, need: g.exploreNeed, level: g.level, xp: g.xp, cost: g.xpCost, raiderIn: g.nextRaiderIn, tutorialDone: g.tutorialDone };
       }
@@ -147,7 +147,8 @@ class Component extends DCLogic {
     const examsList = g.exams.slice(0, 4).map((x) => ({
       name: x.exam.title || x.exam.subject, color: colorOf(x.exam.subject),
       dateText: new Date(x.exam.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
-      inText: x.daysLeft === 0 ? 'Today' : x.daysLeft === 1 ? 'Tomorrow' : 'in ' + x.daysLeft + ' days'
+      inText: x.daysLeft === 0 ? 'Today' : x.daysLeft === 1 ? 'Tomorrow' : 'in ' + x.daysLeft + ' days',
+      open: () => P.onstrip?.('storm', x.exam.id), aria: 'Open the ' + (x.exam.title || x.exam.subject) + ' storm'
     }));
 
     // ---------- this week by subject ----------
@@ -688,11 +689,11 @@ class Component extends DCLogic {
         <h2 style="margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #D2C8B0">Coming up</h2>
         <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
           {#each v.exams as ex}
-            <li style="display: flex; gap: 10px; align-items: center; min-height: 34px; font-size: 14px">
+            <li><button type="button" class="hm-row" onclick={ex.open} aria-label={ex.aria}>
               <span style="flex: none; width: 9px; height: 9px; border-radius: 50%; background: {ex.color}"></span>
               <span style="flex: 1; min-width: 0">{ex.name} <span style="color: #D2C8B0">{ex.dateText}</span></span>
               <span style="flex: none; font-weight: 700; color: #E3B341; font-variant-numeric: tabular-nums">{ex.inText}</span>
-            </li>
+            </button></li>
           {/each}
         </ul>
         {#if v.notAddingExam}
@@ -719,4 +720,7 @@ class Component extends DCLogic {
   .hm-plot { position: absolute; width: 96px; height: 96px; transform: translate(-50%, -50%); border: 0; border-radius: 18px; background: transparent; cursor: pointer; pointer-events: auto; }
   .hm-plot:hover { background: radial-gradient(closest-side, rgba(241,231,210,0.22), rgba(241,231,210,0)); }
   .hm-plot:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; }
+  .hm-row { display: flex; gap: 10px; align-items: center; width: calc(100% + 12px); min-height: 34px; padding: 0 6px; margin: 0 -6px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+  .hm-row:hover { background: rgba(241,231,210,0.1); }
+  .hm-row:focus-visible { outline: 3px solid #E3B341; outline-offset: 1px; }
 </style>

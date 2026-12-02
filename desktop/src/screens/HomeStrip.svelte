@@ -71,6 +71,7 @@
         <div class="bar thin"><div style="width: {strip.pct}%; background: #9FB4C8"></div></div>
         <span class="s">{strip.hint}</span>
       </div>
+      <button type="button" class="btn" onclick={() => onaction?.("storm", strip.id)}>See the storm</button>
     </div>
   {:else}
     <div class="row">

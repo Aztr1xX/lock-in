@@ -127,6 +127,8 @@ function cleanExam(x: unknown): Exam | null {
     goalMin: num(e.goalMin, 30, 6000, 600),
     created: num(e.created, EARLIEST, 8.64e15, date - 30 * DAY),
     test: bool(e.test, false) || undefined,
+    how: e.how === undefined ? undefined : oneOf(e.how, ["Rough", "Okay", "Went well"] as const, "Okay"),
+    mark: e.mark === undefined ? undefined : num(e.mark, 0, 100, 0) | 0,
   };
 }
 
@@ -267,6 +269,23 @@ class Store {
   addExam(e: Omit<Exam, "id" | "created">) {
     const clean = cleanExam({ ...e, id: uid(), created: this.now });
     if (clean) this.set({ ...this.data, exams: [...this.data.exams, clean] });
+  }
+  /** Change an exam's goal (whole hours, never below what is already revised plus one minute), or
+   *  how it went and the mark afterwards. */
+  updateExam(id: string, patch: { goalMin?: number; how?: Exam["how"]; mark?: number | null }) {
+    const e = this.data.exams.find((x) => x.id === id);
+    if (!e) return;
+    const next: Record<string, unknown> = { ...e };
+    if (patch.goalMin !== undefined) {
+      const live = this.game.exams.find((x) => x.exam.id === id);
+      if (!live) return; // weathered or past: the goal is settled
+      const done = live.progress;
+      next.goalMin = Math.max(patch.goalMin, Math.ceil((done + 1) / 60) * 60);
+    }
+    if (patch.how !== undefined) next.how = patch.how;
+    if (patch.mark !== undefined) { if (patch.mark === null) delete next.mark; else next.mark = patch.mark; }
+    const clean = cleanExam(next);
+    if (clean) this.set({ ...this.data, exams: this.data.exams.map((x) => (x.id === id ? clean : x)) });
   }
   removeExam(id: string) { this.set({ ...this.data, exams: this.data.exams.filter((e) => e.id !== id) }); }
 

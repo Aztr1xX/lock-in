@@ -13,7 +13,9 @@
   import GardenPanel from "./screens/GardenPanel.svelte";
   import HeroPage from "./screens/HeroPage.svelte";
   import MapPage from "./screens/MapPage.svelte";
-  import SettingsFocus from "./dc/SettingsFocus.svelte";
+  import StormPage from "./screens/StormPage.svelte";
+  import StatsPage from "./screens/StatsPage.svelte";
+  import SettingsPage from "./screens/SettingsPage.svelte";
   import OnboardHero from "./dc/OnboardHero.svelte";
   import RoundScreen from "./round/RoundScreen.svelte";
   import { run, savedCamera, saveCamera } from "./round/run.svelte";
@@ -30,7 +32,16 @@
   function onStrip(a: string, arg?: string) {
     if (a === "map") screen = "map";
     if (a === "equip" && arg) store.choose("equip", { item: arg });
+    if (a === "storm" && arg) stormId = arg;
   }
+  let stormId = $state<string | null>(null);
+  // the first time you open the app after an exam, Shrubert asks how it went (within a week of it)
+  $effect(() => {
+    if (!store.loaded || inRound || screen !== "home" || stormId) return;
+    const g = store.game;
+    const j = g.jars.find((x) => x.passed && x.daysLeft >= -7 && !x.exam.how && !store.data.seen[`after:${x.exam.id}`]);
+    if (j) { store.markSeen(`after:${j.exam.id}`); stormId = j.exam.id; }
+  });
 
   // ---------- scaling ----------
   // Every screen is laid out at 800 px tall and at least 1180 px wide, then scaled to the window.
@@ -72,6 +83,14 @@
         }
         return;
       }
+      if (k === "storm") {
+        // weather the nearest storm with real (test) rounds of its subject, then show it
+        const g = store.game, jar = g.jars.find((j) => j.beaten);
+        const ex = g.exams[0];
+        if (ex) { store.devRounds(Array.from({ length: Math.ceil((ex.exam.goalMin - ex.progress) / 25) }, () => ({ grade: "good" as const, minutes: 25, subject: ex.exam.subject }))); stormId = ex.exam.id; }
+        else if (jar) stormId = jar.exam.id;
+        return;
+      }
       const o = sampleOutcome(k, store.game, store.now); if (o) devOutcome = o;
     };
     devBus.playOutcome = (id: string) => { const o = store.game.outcomes.get(id); if (o && !inRound) devOutcome = o; };
@@ -85,7 +104,7 @@
     return () => { window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
   });
 
-  const go = (t: Tab) => { if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; screen = t; };
+  const go = (t: Tab) => { if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; screen = t; };
   // ---------- rounds ----------
   const inRound = $derived(run.phase !== "idle");
   function startRound() { clearPending(); run.start(); }
@@ -138,6 +157,10 @@
     // a guardian just fell: the map plays the new region's reveal
     const opened = store.game.region > 0 && !store.data.seen[`map:${store.game.region}`];
     if (heroNext) { heroTab = "abilities"; screen = "hero"; } else screen = opened ? "map" : "home";
+    // a storm that just broke rains out over the garden
+    for (const r of store.data.rounds.slice(-3)) for (const h of store.game.outcomes.get(r.id)?.exams ?? []) {
+      if (h.beaten && !store.data.seen[`rain:${h.exam.id}`]) { store.markSeen(`rain:${h.exam.id}`); if (!heroNext && !opened) stormId = h.exam.id; }
+    }
     heroNext = false;
   }
   // Dev: "+ Clean round" and friends play the moments over Home
@@ -163,11 +186,12 @@
           {:else if screen === "home"}<HomeScreen {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage preview={devReveal} onpreviewdone={() => (devReveal = false)} />
-          {:else if screen === "settings"}<SettingsFocus />
-          {:else if screen === "stats"}<div class="placeholder"><h1>Stats</h1></div>
+          {:else if screen === "settings"}<SettingsPage {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} />
+          {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} />
           {/if}
         </div>
         {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} onspend={() => { devOutcome = null; heroTab = "abilities"; screen = "hero"; }} /></div>{/if}
+        {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if gardenAt !== null && screen === "home" && !inRound}<GardenPanel start={gardenAt} onclose={() => (gardenAt = null)} />{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
       {/if}
