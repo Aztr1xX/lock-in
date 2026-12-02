@@ -25,7 +25,11 @@ $failed = $false
 
 & $guard install
 if ($LASTEXITCODE -ne 0) { throw "install failed" }
-Start-Sleep -Seconds 2
+# The service writes its control key once it has started; a busy runner can take a few seconds.
+$keyFile = Join-Path $data "control.key"
+for ($i = 0; $i -lt 60 -and -not (Test-Path $keyFile); $i++) { Start-Sleep -Milliseconds 500 }
+if (-not (Test-Path $keyFile)) { throw "the Guard never wrote its control key" }
+Start-Sleep -Seconds 1
 Write-Host "      running as $(whoami)"
 $st = Guard @{ cmd = "status" }
 Check ($st.ok) "service answers (version $($st.version), sinkhole: $($st.sinkhole -join ' '))"
