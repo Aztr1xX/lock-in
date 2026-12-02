@@ -1,0 +1,128 @@
+<script lang="ts">
+  // The round and the break, in the scene picked in Settings. Turns the live round (run) and the
+  // saved outcome into the plain values the scene screens show.
+  import { onMount } from "svelte";
+  import { store } from "../game/store.svelte";
+  import { subjectColor } from "../game/content";
+  import { dayKey } from "../game/engine";
+  import { devBus } from "../ui/devbus.svelte";
+  import { run, type Flag } from "./run.svelte";
+  import RoundGarden from "../screens/round/RoundGarden.svelte";
+  import RoundSky from "../screens/round/RoundSky.svelte";
+  import RoundNook from "../screens/round/RoundNook.svelte";
+  import RoundGreenhouse from "../screens/round/RoundGreenhouse.svelte";
+
+  let { onleave }: { onleave?: () => void } = $props();
+
+  const st = $derived(store.data.settings);
+  const g = $derived(store.game);
+  const subjects = $derived(st.subjects);
+  const fmtClock = (ms: number) => new Date(ms).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true });
+  const fmtMin = (m: number) => { m = Math.floor(m); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
+  const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+  // the break started a moment ago; "now" moves with the store's clock plus the break's own tick
+  let wall = $state(Date.now());
+
+  const GRADE = {
+    clean: { word: "Clean round", color: "#9DBB6A" },
+    good: { word: "Good round", color: "#D9C27A" },
+    rough: { word: "Rough round", color: "#D98A5F" },
+  } as const;
+
+  function lineFor(flags: Flag[], camera: boolean): string {
+    const c = flags.filter((f) => f.counted);
+    if (!c.length) return camera ? "Nothing flagged. Your phone stayed down the whole time." : "Nothing flagged. Nice and steady.";
+    const parts: string[] = [];
+    const phone = c.filter((f) => f.kind === "phone");
+    if (phone.length) {
+      const secs = phone.reduce((a, f) => a + f.secs, 0);
+      parts.push(`your phone came out ${phone.length === 1 ? "once" : phone.length + " times"}${secs >= 60 ? `, about ${Math.round(secs / 60)} min in all` : ""}`);
+    }
+    const away = c.filter((f) => f.kind === "away");
+    if (away.length) parts.push(`you were away ${away.length === 1 ? "once" : away.length + " times"}`);
+    const site = c.filter((f) => f.kind === "site");
+    if (site.length) parts.push(`you tried ${site.length === 1 ? site[0].what : plural(site.length, "blocked site")}`);
+    const app = c.filter((f) => f.kind === "app");
+    if (app.length) parts.push(`you opened ${app.length === 1 ? app[0].what : plural(app.length, "blocked app")}`);
+    const s = parts.join(", ").replace(/, ([^,]*)$/, " and $1");
+    return s.charAt(0).toUpperCase() + s.slice(1) + ".";
+  }
+
+  const result = $derived.by(() => {
+    const o = run.outcome, rec = run.record;
+    if (!rec) return { gradeWord: "Round done", gradeColor: "#9DBB6A", gradeLine: "This round wasn't saved.", focusText: "", barEvents: [], xpText: "", nectarText: "", raiderText: "" };
+    const span = Math.max(1, rec.end - rec.start);
+    const barEvents = run.flags.filter((f) => f.counted).map((f) => ({
+      pos: Math.min(99, Math.max(0, ((f.at - rec.start) / span) * 100)).toFixed(1),
+      w: Math.max(1.2, (((f.secs || 20) * 1000) / span) * 100).toFixed(1),
+      color: f.kind === "phone" ? "#E3B341" : f.kind === "away" ? "#D9C27A" : "#D98A5F",
+    }));
+    const counted = !!o?.counted;
+    const gr = GRADE[o?.grade ?? "rough"];
+    let raider = "";
+    if (o?.damage) raider = `${o.damage.dmg} damage to ${o.damage.boss.the}${o.damage.beaten ? ", beaten" : ""}`;
+    const nectar = o && o.nectar > 0 ? `+${o.nectar} Nectar${o.held ? " (held)" : ""}` : "";
+    return {
+      gradeWord: counted ? gr.word : "Short round",
+      gradeColor: counted ? gr.color : "#B9AE95",
+      gradeLine: counted ? lineFor(run.flags, rec.camera) : "Under 10 minutes, so it doesn't earn anything. It still counts toward today.",
+      focusText: `Focused ${Math.floor(rec.focused)} of ${rec.planned} min`,
+      barEvents,
+      xpText: o && o.xp ? `+${o.xp} XP${o.xpDoubled ? " (double)" : ""}` : "",
+      nectarText: nectar,
+      raiderText: raider,
+    };
+  });
+
+  const today = $derived(g.days.get(dayKey(store.now)));
+  const roundNo = $derived(run.record ? Math.max(1, today?.rounds ?? 1) : (today?.rounds ?? 0) + 1);
+
+  const R = $derived({
+    phase: run.phase,
+    scene: st.scene === "greenhouse" ? "green" : st.scene,
+    timer: st.timer, numbers: st.numbers, shrubert: st.shrubert,
+    now: store.now + (wall - store.tick),
+    subject: run.subject, subjColor: subjectColor(run.subject, subjects),
+    planned: run.planned, focusedSecs: run.focusedSecs, paused: run.paused, away: run.away,
+    toast: run.toast, startAt: run.startAt, flags: run.flags,
+    camOn: run.camOn, camStatus: run.camStatus, camProblem: run.camProblem, camState: run.camState, picture: run.picture, viewOn: run.viewOn,
+    todayMin: g.todayMin, goalMin: st.goalMin,
+    roundNo, roundsGoal: Math.max(roundNo, Math.ceil(st.goalMin / st.roundMin)),
+    result,
+    breakLeft: run.breakLeft, breakSecs: run.breakSecs, extended: run.extended,
+    nextSubject: run.nextSubject, nextColor: subjectColor(run.nextSubject, subjects),
+    breakNote: [st.blocking ? `Sites open until ${fmtClock(store.now + (wall - store.tick) + run.breakLeft * 1000)}` : `Break until ${fmtClock(store.now + (wall - store.tick) + run.breakLeft * 1000)}`, run.record?.camera ? "Camera resting" : ""].filter(Boolean).join(" · "),
+    endedLine: run.record
+      ? `${fmtMin(run.record.focused)} of ${run.subject} still ${Math.floor(run.record.focused) === 1 ? "counts" : "count"} toward today.${st.blocking ? " Blocking is off until your next round." : ""}`
+      : "That was under a minute, so nothing was saved.",
+  });
+
+  const A = {
+    togglePause: () => run.togglePause(),
+    endEarly: () => run.finish("early"),
+    dismissToast: () => run.dismissToast(),
+    toggleShrub: () => store.setSettings({ shrubert: !store.data.settings.shrubert }),
+    setView: (on: boolean) => run.setView(on),
+    startNext: () => run.start(run.nextSubject),
+    extend: () => run.extend(),
+    cycleSubject: () => run.cycleSubject(),
+    leave: () => { run.leave(); onleave?.(); },
+  };
+
+  onMount(() => {
+    const t = window.setInterval(() => (wall = Date.now()), 1000);
+    devBus.finishRound = () => run.devFinish();
+    devBus.skipBreak = () => run.devSkipBreak();
+    return () => { clearInterval(t); devBus.finishRound = null; devBus.skipBreak = null; };
+  });
+  // Dev buttons are only live in the phase they work in
+  $effect(() => {
+    devBus.finishRound = run.phase === "focus" ? () => run.devFinish() : null;
+    devBus.skipBreak = run.phase === "break" ? () => run.devSkipBreak() : null;
+  });
+</script>
+
+{#if st.scene === "sky"}<RoundSky {R} {A} />
+{:else if st.scene === "nook"}<RoundNook {R} {A} />
+{:else if st.scene === "greenhouse"}<RoundGreenhouse {R} {A} />
+{:else}<RoundGarden {R} {A} />{/if}

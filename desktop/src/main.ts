@@ -17,3 +17,9 @@ if (import.meta.env.DEV && q.has("art")) {
 } else {
   import("./Root.svelte").then((m) => mount(m.default, { target }));
 }
+
+// The Vite dev server only (never in a built app): lets test scripts reach the store.
+if (import.meta.env.DEV) {
+  import("./game/store.svelte").then((m) => ((window as any).__store = m.store));
+  import("./round/run.svelte").then((m) => ((window as any).__run = m.run));
+}

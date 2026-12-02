@@ -39,6 +39,8 @@ describe("scoring and XP", () => {
     expect(g.level).toBe(1);
     expect(g.seeds.normal + g.seeds.golden).toBe(0);
     expect([...g.outcomes.values()][0].counted).toBe(false);
+    // ...but it is still time studied today
+    expect(g.days.get(dayKey(BASE))?.min).toBe(9);
   });
   it("level costs follow 40 + 20 per level", () => {
     expect(T.levelCost(1)).toBe(40);

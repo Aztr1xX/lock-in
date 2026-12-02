@@ -313,7 +313,8 @@ class Sim {
       regionOpened: null, exams: [], todayMin: todayBefore, perks: [],
     };
     g.outcomes.set(r.id, out);
-    if (!counted) return;
+    // a short round earns nothing, but it is still time studied today
+    if (!counted) return this.book(r, out, day, dayRec, fm);
 
     // a raider arrives at the start of the round, never in the middle
     if (this.due() && !this.examNear(r.start)) {
@@ -394,7 +395,7 @@ class Sim {
     out.exams = this.examHits(r, fm);
 
     // daily gift at 120 focused minutes
-    if (todayBefore < T.dailyGiftMin && todayBefore + fm >= T.dailyGiftMin && !g.giftDays.has(day)) {
+    if (todayBefore + fm >= T.dailyGiftMin && !g.giftDays.has(day)) {
       g.giftDays.add(day);
       const m: Record<string, number> = {};
       this.addMat(m, this.mat(), 2);
@@ -403,7 +404,18 @@ class Sim {
       out.gift = { normal: 1, materials: m };
     }
 
-    // bookkeeping
+    this.book(r, out, day, dayRec, fm);
+
+    // the flower crown for a 30 day streak
+    if (!g.items.some((i) => i.base === "crown")) {
+      const s = this.streakAsOf(day);
+      if (s.current >= 30) this.addItem({ base: "crown", rarity: "common", from: "A 30 day streak" }, `u-crown`, r.end);
+    }
+  }
+
+  /** Time studied: the day, the subject and the total. */
+  book(r: RoundRecord, out: RoundOutcome, day: string, dayRec: { min: number; rounds: number; subjects: Record<string, number> }, fm: number) {
+    const g = this.g;
     dayRec.min += fm; dayRec.rounds++;
     const subj = r.subject || "General";
     dayRec.subjects[subj] = (dayRec.subjects[subj] ?? 0) + fm;
@@ -412,12 +424,6 @@ class Sim {
     g.lastStudied[subj] = r.end;
     g.totalMin += fm;
     out.todayMin = dayRec.min;
-
-    // the flower crown for a 30 day streak
-    if (!g.items.some((i) => i.base === "crown")) {
-      const s = this.streakAsOf(day);
-      if (s.current >= 30) this.addItem({ base: "crown", rarity: "common", from: "A 30 day streak" }, `u-crown`, r.end);
-    }
   }
 
   give(normal: number, golden: number, nectar: number) {

@@ -15,6 +15,11 @@
   import RegionMap from "./dc/RegionMap.svelte";
   import SettingsFocus from "./dc/SettingsFocus.svelte";
   import OnboardHero from "./dc/OnboardHero.svelte";
+  import RoundScreen from "./round/RoundScreen.svelte";
+  import { run, savedCamera, saveCamera } from "./round/run.svelte";
+  import { guardStatus } from "./round/guard";
+  import { listCameras, preferred } from "./lib/live";
+  import { invoke } from "@tauri-apps/api/core";
 
   type Screen = Tab | "lab";
   let screen = $state<Screen>("home");
@@ -48,6 +53,7 @@
     const flush = () => store.flush();
     window.addEventListener("beforeunload", flush);
     devBus.openLab = () => (screen = "lab");
+    loadDevices();
     let u = 0;
     if (inTauri) {
       const check = () => checkAndDownload((s) => (upd = s));
@@ -58,8 +64,30 @@
   });
 
   const go = (t: Tab) => (screen = t);
-  // the round screen arrives with piece 6
-  function startRound() {}
+  // ---------- rounds ----------
+  const inRound = $derived(run.phase !== "idle");
+  function startRound() { run.start(); }
+
+  // cameras and the Guard, for the pills on Home
+  let cameras = $state<{ id: string; name: string }[]>([]);
+  let camId = $state(savedCamera());
+  let guard = $state<"ok" | "missing" | "unknown">(inTauri ? "unknown" : "missing");
+  async function loadDevices() {
+    if (!inTauri) return;
+    try {
+      const list = await listCameras();
+      cameras = list.map((c) => ({ id: c.id, name: c.name }));
+      camId = preferred(list, savedCamera())?.id ?? "";
+    } catch { cameras = []; }
+    guard = (await guardStatus()) ? "ok" : "missing";
+  }
+  function pickCamera(id: string) { camId = id; saveCamera(id); }
+  async function setupGuard() {
+    try { await invoke("guard_setup", { action: "install" }); } catch { /* Windows said no; the pill keeps offering */ }
+    setTimeout(loadDevices, 1500);
+  }
+  // after the round: the strike, level up and loot moments come here (piece 7), then the break
+  $effect(() => { if (run.phase === "after") run.startBreak(); });
 </script>
 
 {#if screen === "lab"}
@@ -75,15 +103,16 @@
           onstart={() => { store.setProfile({ onboarded: true }); screen = "home"; startRound(); }} /></div>
       {:else}
         <div class="screen">
-          {#if screen === "home"}<HomeScreen {stageW} {stageH} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
+          {#if inRound}<RoundScreen onleave={() => (screen = "home")} />
+          {:else if screen === "home"}<HomeScreen {stageW} {stageH} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
           {:else if screen === "hero"}<HeroScreen />
           {:else if screen === "map"}<RegionMap />
           {:else if screen === "settings"}<SettingsFocus />
           {:else if screen === "stats"}<div class="placeholder"><h1>Stats</h1></div>
           {/if}
         </div>
-        {#if gardenAt !== null && screen === "home"}<GardenPanel start={gardenAt} onclose={() => (gardenAt = null)} />{/if}
-        <div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>
+        {#if gardenAt !== null && screen === "home" && !inRound}<GardenPanel start={gardenAt} onclose={() => (gardenAt = null)} />{/if}
+        {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
       {/if}
     </div>
   </div>
