@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The strip under the round setup on Home: a raider, storm or gate when there is one, nothing on a calm day. Styles follow the siege
+  // The strip along the bottom of Home, under the scene: a raider, storm or gate when there is one, nothing on a calm day. Styles follow the siege
   // and exam storm mockups.
   import Raider from "../art/Raider.svelte";
   let { strip, glass, onaction }: { strip: any; glass: string; onaction?: (a: string, arg?: string) => void } = $props();
@@ -91,7 +91,7 @@
 {/if}
 
 <style>
-  .strip { margin-top: 4px; width: 100%; max-width: 720px; box-sizing: border-box; padding: 10px 16px; border-radius: 18px; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); color: #F1E7D2; position: relative; z-index: 2; }
+  .strip { margin-top: auto; width: 100%; max-width: 720px; box-sizing: border-box; padding: 10px 16px; border-radius: 18px; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); color: #F1E7D2; position: relative; z-index: 2; }
   .row { display: flex; gap: 12px; align-items: center; }
   .col { display: flex; flex-direction: column; gap: 3px; }
   .t { font-size: 15px; font-weight: 700; }

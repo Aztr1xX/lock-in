@@ -68,9 +68,9 @@ class Component extends DCLogic {
     // ---------- the bottom strip ----------
     let strip = { kind: 'none' };
     if (mode === 'warn') strip = { kind: 'warn' };
-    else if (mode === 'arrive' || mode === 'siege') strip = { kind: 'fight', name: boss.name, fam: cap(H.famName(boss.family)), hp: boss.hp, max: boss.max, art, family: boss.family, rounds: mode === 'arrive' ? 'About ' + roundsLeft + ' Good rounds' : roundsText, held: heldN === 0 && heldGrow < 1 ? 'nothing yet' : heldN + ' Nectar' + (heldGrow >= 1 ? ' and ' + H.hm(heldGrow) + ' of growth' : ''), canReplay: mode === 'arrive', mechanics: boss.mechanics.map((m) => H.mechanicName(m)) };
+    else if (mode === 'arrive' || mode === 'siege') strip = { kind: 'fight', name: boss.name, fam: cap(H.famName(boss.family)), hp: boss.hp, max: boss.max, art, family: boss.family, rounds: mode === 'arrive' ? (roundsLeft === 1 ? 'One Good round does it' : 'About ' + roundsLeft + ' Good rounds') : roundsText, held: heldN === 0 && heldGrow < 1 ? 'nothing yet' : heldN + ' Nectar' + (heldGrow >= 1 ? ' and ' + H.hm(heldGrow) + ' of growth' : ''), canReplay: mode === 'arrive', mechanics: boss.mechanics.map((m) => H.mechanicName(m)) };
     else if (mode === 'win') strip = { kind: 'win', name: boss.name, grew: win.growth >= 1 ? H.hm(win.growth) + ' of growth' : '', finished: win.finished ? H.plantName(win.finished) : '', nectar: Math.floor(win.nectar) + ' Nectar', loot: P.lastDrop ? H.itemName(P.lastDrop) : '', dropId: P.lastDrop?.id, canEquip: P.lastDrop && !Object.values(g.equipped).includes(P.lastDrop.id) };
-    else if (g.guardian) strip = { kind: 'guardian', name: g.guardian.name, hp: g.guardian.hp, max: g.guardian.max, rounds: 'About ' + Math.max(1, Math.ceil(g.guardian.hp / Math.max(1, H.previewDamage(g.guardian, tool, 'good')))) + ' Good rounds' };
+    else if (g.guardian) strip = { kind: 'guardian', name: g.guardian.name, hp: g.guardian.hp, max: g.guardian.max, rounds: ((n) => n === 1 ? 'One Good round does it' : 'About ' + n + ' Good rounds')(Math.max(1, Math.ceil(g.guardian.hp / Math.max(1, H.previewDamage(g.guardian, tool, 'good'))))) };
     else if (g.guardianReady) strip = { kind: 'gate', name: H.regionAt(g.region).guardian.name, region: H.regionAt(g.region + 1).name };
     else {
       const ex = g.exams.find((e) => e.visible);

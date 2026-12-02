@@ -4,7 +4,7 @@
   import { onMount } from "svelte";
   import { store } from "../game/store.svelte";
   import { subjectColor } from "../game/content";
-  import { dayKey } from "../game/engine";
+  import { dayKey, speciesOf } from "../game/engine";
   import { devBus } from "../ui/devbus.svelte";
   import { run, type Flag } from "./run.svelte";
   import RoundGarden from "../screens/round/RoundGarden.svelte";
@@ -67,6 +67,13 @@
     const gr = GRADE[o?.grade ?? "rough"];
     let raider = "";
     if (o?.damage) raider = `${o.damage.dmg} damage to ${o.damage.boss.the}${o.damage.beaten ? ", beaten" : ""}`;
+    // what the round did for the plant you're growing (shares the raider's chip when there was no fight)
+    const gw = o?.growth;
+    const grow = !gw || gw.added < 1 ? ""
+      : gw.finished ? `Your ${speciesOf(gw.finished.species).name.toLowerCase()} is fully grown`
+      : gw.held ? `${fmtMin(gw.added)} of growth held`
+      : gw.species ? `${speciesOf(gw.species).name} +${fmtMin(gw.added)}` : `${fmtMin(gw.added)} of growth saved`;
+    if (!raider) raider = grow;
     const nectar = o && o.nectar > 0 ? `+${o.nectar} Nectar${o.held && !o.win ? " (held)" : ""}` : "";
     return {
       gradeWord: counted ? gr.word : "Short round",

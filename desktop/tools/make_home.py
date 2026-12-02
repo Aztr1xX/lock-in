@@ -67,6 +67,11 @@ _lab = '    <g font-family="Figtree, sans-serif" font-size="12" fill={v.labelFil
 if src.count(_lab) != 1: sys.exit('shrubert caption not found')
 src = src.replace(_lab, '')
 
+# the right column is only as tall as what's in it, so the scene shows below it
+_as = '<aside aria-label="Calendar" style="flex: 1 1 320px;'
+if src.count(_as) != 1: sys.exit('aside not found')
+src = src.replace(_as, '<aside aria-label="Calendar" style="align-self: flex-start; flex: 1 1 320px;')
+
 # the length popover: offer 25, 50 and your own length
 src = src.replace('>21 November 2026<', '>{v.todayLong}<')
 src = src.replace('{v.monthDays}</strong> days studied', '{v.monthDays}</strong> {v.monthDays === "1" ? "day" : "days"} studied')
