@@ -36,6 +36,9 @@ for name, out in SCENES:
     # the window buttons sit in the top-right corner, so the header's right side makes room for them
     s = rep(s, 'justify-content: space-between; align-items: flex-start; padding: 24px 28px 0', 'justify-content: space-between; align-items: flex-start; padding: 24px 178px 0 28px')
 
+    # under the camera card's switches: pop the camera out into a floating window, and reset posture
+    s = rep(s, 'What it sees</button></div>\n  </div>\n', 'What it sees</button></div>\n  </div>\n  {#if v.camExtra}<div style="display: flex; gap: 6px; margin-top: 8px"><button type="button" class="rd-btn" onclick={v.popOut} style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.28); background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer">{v.popLabel}</button><button type="button" class="rd-btn" onclick={v.postureReset} disabled={v.postureOff} title={v.postureOff ? "Posture is checked once the camera can see you" : "Take how you sit now as sitting well"} style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.28); background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer; opacity: {v.postureOff ? 0.5 : 1}; color: {v.postureDone ? \'#9DBB6A\' : \'#F1E7D2\'}">{v.postureLabel}</button></div>{/if}\n')
+
     # the strike plays as its own moment after the round (piece 7)
     a = s.index('  {#if v.isStrike}')
     b = s.index('  {#if v.ended}', a)
@@ -51,7 +54,8 @@ for name, out in SCENES:
     s = rep(s, '>No camera this round</text>', '>{v.camOffText}</text>')
     a = s.index('{#if v.camView}<svg role="img" aria-label={v.previewAria}')
     b = s.index('</svg>{/if}', a)
-    s = s[:a] + '{#if v.camView}{#if v.picture}<img src={v.picture} alt="What the camera sees" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #2A231C" />{:else}' + s[a + len('{#if v.camView}'):b] + '</svg>{/if}{/if}' + s[b + len('</svg>{/if}'):]
+    # (while the camera floats in its own window, the card drops its picture)
+    s = s[:a] + '{#if v.camView && !v.pipOn}{#if v.picture}<img src={v.picture} alt="What the camera sees" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #2A231C" />{:else}' + s[a + len('{#if v.camView}'):b] + '</svg>{/if}{/if}' + s[b + len('</svg>{/if}'):]
 
     # the raider chip only when there was a raider or guardian to hit
     m = re.search(r'<span [^>]*>\{v\.raiderText\}</span>', s)

@@ -24,6 +24,10 @@ pub struct Stream {
 impl Stream {
     /// Opens the camera with this id on a new thread and starts reading it.
     pub fn open(id: &str, width: u32, height: u32) -> Result<Stream, CaptureError> {
+        if crate::page::is_page(id) {
+            let id = id.to_string();
+            return Stream::start(move || crate::page::open(&id));
+        }
         let id = id.to_string();
         Stream::start(move || {
             let cam = crate::Camera::open(&id, width, height)?;
@@ -95,6 +99,13 @@ impl Stream {
             return Err(self.failed.lock().unwrap().clone().unwrap_or(CaptureError::Other("the camera was closed".into())));
         }
         match rx.recv_timeout(timeout) {
+            Ok(Ok(mut f)) => {
+                let (h, v) = crate::flip_now();
+                if h || v {
+                    f.flip(h, v);
+                }
+                Ok(f)
+            }
             Ok(r) => r,
             Err(RecvTimeoutError::Timeout) => Err(CaptureError::Frozen),
             Err(RecvTimeoutError::Disconnected) => Err(self.failed.lock().unwrap().clone().unwrap_or(CaptureError::Frozen)),

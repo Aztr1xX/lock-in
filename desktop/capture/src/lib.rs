@@ -29,6 +29,31 @@ impl Frame {
         if n == 0 { 0.0 } else { sum as f32 / n as f32 }
     }
 
+    /// Mirrors the picture left to right and/or top to bottom, in place.
+    pub fn flip(&mut self, horizontal: bool, vertical: bool) {
+        let (w, h) = (self.width as usize, self.height as usize);
+        if self.rgb.len() != w * h * 3 {
+            return;
+        }
+        let row = w * 3;
+        if horizontal {
+            for r in self.rgb.chunks_exact_mut(row) {
+                for x in 0..w / 2 {
+                    let (a, b) = (x * 3, (w - 1 - x) * 3);
+                    for c in 0..3 {
+                        r.swap(a + c, b + c);
+                    }
+                }
+            }
+        }
+        if vertical {
+            for y in 0..h / 2 {
+                let (top, rest) = self.rgb.split_at_mut((h - 1 - y) * row);
+                top[y * row..(y + 1) * row].swap_with_slice(&mut rest[..row]);
+            }
+        }
+    }
+
     /// How different two frames are, 0 (identical) to 255. Used to tell a frozen picture.
     pub fn difference(&self, other: &Frame) -> f32 {
         if self.rgb.len() != other.rgb.len() {
@@ -77,6 +102,19 @@ pub trait Stopper: Send {
 mod stream;
 pub use stream::Stream;
 
+pub mod page;
+
+/// Flips every camera's pictures, for a camera mounted upside down or one that mirrors.
+/// Bit 0 flips left to right, bit 1 top to bottom. Applies to every stream, at once.
+static FLIP: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+pub fn set_flip(horizontal: bool, vertical: bool) {
+    FLIP.store(horizontal as u8 | (vertical as u8) << 1, std::sync::atomic::Ordering::Relaxed);
+}
+pub(crate) fn flip_now() -> (bool, bool) {
+    let f = FLIP.load(std::sync::atomic::Ordering::Relaxed);
+    (f & 1 != 0, f & 2 != 0)
+}
+
 pub mod yuv;
 
 #[cfg(windows)]
@@ -117,6 +155,17 @@ pub use other::{list, Camera};
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flips_both_ways() {
+        // 2 x 2: pixels 1 2 / 3 4 (one byte each channel)
+        let px = |v: u8| [v, v, v];
+        let mut f = Frame { width: 2, height: 2, rgb: [px(1), px(2), px(3), px(4)].concat() };
+        f.flip(true, false);
+        assert_eq!(f.rgb, [px(2), px(1), px(4), px(3)].concat());
+        f.flip(false, true);
+        assert_eq!(f.rgb, [px(4), px(3), px(2), px(1)].concat());
+    }
 
     #[test]
     fn brightness_and_difference() {

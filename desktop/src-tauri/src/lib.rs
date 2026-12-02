@@ -20,6 +20,40 @@ use tauri::{Manager, WindowEvent};
 
 mod seal;
 
+/// Lets the app's own page see camera names without opening a camera first. Chromium only names
+/// cameras once the page has camera permission, and asking for any camera to get it could open the
+/// webcam under NVIDIA Broadcast and knock Broadcast off it. So the permission is saved for the
+/// app's own origin up front (WebView2 profile setting), for the camera only.
+#[cfg(windows)]
+fn allow_camera_for_page(w: &tauri::WebviewWindow) {
+    let origin = match w.url() {
+        Ok(u) => u.origin().ascii_serialization(),
+        Err(_) => return,
+    };
+    let _ = w.with_webview(move |pw| {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2Profile4, ICoreWebView2_13, COREWEBVIEW2_PERMISSION_KIND_CAMERA,
+            COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+        };
+        use webview2_com::SetPermissionStateCompletedHandler;
+        use windows::core::{Interface, HSTRING};
+        // SAFETY: WebView2 calls on the window's own thread, which with_webview runs us on.
+        unsafe {
+            let Ok(core) = pw.controller().CoreWebView2() else { return };
+            let Ok(c13) = core.cast::<ICoreWebView2_13>() else { return };
+            let Ok(profile) = c13.Profile() else { return };
+            let Ok(p4) = profile.cast::<ICoreWebView2Profile4>() else { return };
+            let done = SetPermissionStateCompletedHandler::create(Box::new(|_| Ok(())));
+            let _ = p4.SetPermissionState(
+                COREWEBVIEW2_PERMISSION_KIND_CAMERA,
+                &HSTRING::from(origin.as_str()),
+                COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+                &done,
+            );
+        }
+    });
+}
+
 const GUARD_ADDR: &str = "127.0.0.1:47822";
 
 /// What the page may ask the Guard to do. Anything else is refused here, before it leaves the app.
@@ -476,7 +510,11 @@ mod live {
         check: Option<String>,
     ) -> Result<(), String> {
         let all = lockin_capture::list().map_err(|e| e.to_string())?;
-        let cams: Vec<CameraInfo> = all.into_iter().filter(|c| ids.contains(&c.id)).collect();
+        let mut cams: Vec<CameraInfo> = all.into_iter().filter(|c| ids.contains(&c.id)).collect();
+        // one camera seen only by the web view (it can hand over one camera at a time)
+        if let Some(id) = ids.iter().find(|i| lockin_capture::page::is_page(i)) {
+            cams.push(CameraInfo { name: String::new(), id: id.clone() });
+        }
         let worker = match (paths(&app), check) {
             (Ok((w, m)), Some(c)) => Some((w, m, c)),
             _ => None,
@@ -501,6 +539,35 @@ mod live {
         })
         .await
         .map_err(|e| e.to_string())
+    }
+
+    /// A frame from a camera only the web view can see (NVIDIA Broadcast and other DirectShow
+    /// cameras). The body is the raw frame: width, height, then RGB rows (lockin_capture::page).
+    #[tauri::command]
+    pub fn camera_page_frame(request: tauri::ipc::Request<'_>) -> Result<(), String> {
+        match request.body() {
+            tauri::ipc::InvokeBody::Raw(b) => lockin_capture::page::push(b),
+            _ => Err("expected a raw frame".into()),
+        }
+    }
+
+    /// The web view couldn't open the camera it was asked for.
+    #[tauri::command]
+    pub fn camera_page_failed(message: String) {
+        lockin_capture::page::fail(&message);
+    }
+
+    /// Flip every camera's pictures left to right and/or upside down (Settings > Camera).
+    #[tauri::command]
+    pub fn camera_set_flip(horizontal: bool, vertical: bool) {
+        lockin_capture::set_flip(horizontal, vertical);
+    }
+
+    /// Tells the window which page camera to open (Some) or to stop (None).
+    pub fn page_camera_requests(app: tauri::AppHandle) {
+        lockin_capture::page::set_requester(move |id| {
+            let _ = app.emit("page-camera", json!({ "id": id }));
+        });
     }
 
     /// Stops the live check and the picker, so something else can open the camera.
@@ -1112,6 +1179,9 @@ pub fn run() {
             timelapse::timelapse_delete,
             live::camera_peek_start,
             live::camera_peek_stop,
+            live::camera_page_frame,
+            live::camera_page_failed,
+            live::camera_set_flip,
             clips::clips_list,
             clips::clip_record,
             clips::clips_stop,
@@ -1119,6 +1189,11 @@ pub fn run() {
             clips::clips_score
         ])
         .setup(|app| {
+            live::page_camera_requests(app.handle().clone());
+            #[cfg(windows)]
+            if let Some(w) = app.get_webview_window("main") {
+                allow_camera_for_page(&w);
+            }
             let show = MenuItem::with_id(app, "show", "Open Lock In", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;

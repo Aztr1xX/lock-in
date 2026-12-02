@@ -19,6 +19,9 @@ export function saveCamera(id: string) {
   try { localStorage.setItem(CAMERA_KEY, id); } catch { /* not remembered */ }
 }
 
+const PIP_KEY = "lockin.pip.on";
+function readPip() { try { return localStorage.getItem(PIP_KEY) === "1"; } catch { return false; } }
+
 export type Phase = "idle" | "focus" | "ended" | "after" | "break";
 /** Something flagged during the round, for the timeline and the result. */
 export interface Flag { kind: Deduction["kind"]; at: number; secs: number; what: string; counted: boolean }
@@ -44,6 +47,8 @@ class Run {
   camState = $state<CamState | null>(null);
   picture = $state(""); // latest preview frame (jpeg, base64)
   viewOn = $state(true);
+  /** The camera shows in a floating window instead of its card (remembered on this PC). */
+  pip = $state(readPip());
   // blocking
   blockOn = $state(false);
   blockProblem = $state("");
@@ -248,6 +253,12 @@ class Run {
     this.paused = !this.paused;
     if (this.camOn) await pauseRound(this.paused).catch(() => {});
   }
+  setPip(on: boolean) {
+    this.pip = on;
+    try { localStorage.setItem(PIP_KEY, on ? "1" : "0"); } catch { /* not remembered */ }
+    if (on && !this.viewOn) this.setView(true);
+  }
+
   setView(on: boolean) {
     this.viewOn = on;
     if (this.camOn) setPreview(on);

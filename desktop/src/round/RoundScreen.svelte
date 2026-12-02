@@ -11,6 +11,8 @@
   import RoundSky from "../screens/round/RoundSky.svelte";
   import RoundNook from "../screens/round/RoundNook.svelte";
   import RoundGreenhouse from "../screens/round/RoundGreenhouse.svelte";
+  import CameraPip from "./CameraPip.svelte";
+  import { postureHere } from "../lib/live";
 
   let { onleave }: { onleave?: () => void } = $props();
 
@@ -22,6 +24,9 @@
   const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
   // the break started a moment ago; "now" moves with the store's clock plus the break's own tick
   let wall = $state(Date.now());
+  // "Reset posture" says so for a few seconds after it's pressed
+  let postureDone = $state(false);
+  let postureT = 0;
 
   const GRADE = {
     clean: { word: "Clean round", color: "#9DBB6A" },
@@ -85,7 +90,7 @@
     subject: run.subject, subjColor: subjectColor(run.subject, subjects),
     planned: run.planned, focusedSecs: run.focusedSecs, paused: run.paused, away: run.away,
     toast: run.toast, startAt: run.startAt, flags: run.flags,
-    camOn: run.camOn, camStatus: run.camStatus, camProblem: run.camProblem, camState: run.camState, picture: run.picture, viewOn: run.viewOn,
+    camOn: run.camOn, camStatus: run.camStatus, camProblem: run.camProblem, camState: run.camState, picture: run.picture, viewOn: run.viewOn, pip: run.pip, postureDone,
     todayMin: g.todayMin, goalMin: st.goalMin,
     roundNo, roundsGoal: Math.max(roundNo, Math.ceil(st.goalMin / st.roundMin)),
     result,
@@ -103,6 +108,10 @@
     dismissToast: () => run.dismissToast(),
     toggleShrub: () => store.setSettings({ shrubert: !store.data.settings.shrubert }),
     setView: (on: boolean) => run.setView(on),
+    setPip: (on: boolean) => run.setPip(on),
+    postureHere: () => {
+      postureHere().then(() => { postureDone = true; clearTimeout(postureT); postureT = window.setTimeout(() => (postureDone = false), 4000); }).catch(() => {});
+    },
     startNext: () => run.start(run.nextSubject),
     extend: () => run.extend(),
     cycleSubject: () => run.cycleSubject(),
@@ -126,3 +135,7 @@
 {:else if st.scene === "nook"}<RoundNook {R} {A} />
 {:else if st.scene === "greenhouse"}<RoundGreenhouse {R} {A} />
 {:else}<RoundGarden {R} {A} />{/if}
+{#if run.pip && run.camOn && run.phase === "focus"}
+  <CameraPip picture={run.picture && run.viewOn ? "data:image/jpeg;base64," + run.picture : ""}
+    note={run.camStatus === "starting" ? "Starting the camera..." : "Checking. No picture yet."} onclose={() => run.setPip(false)} />
+{/if}

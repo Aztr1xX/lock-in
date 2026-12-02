@@ -3,6 +3,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { pageOnlyCameras } from "./pagecam";
 
 export interface Camera {
   name: string;
@@ -122,7 +123,19 @@ export type Tile =
   | { type: "sees"; id: string; person: boolean }
   | { type: "problem"; id: string; message: string };
 
-export const listCameras = () => invoke<Camera[]>("camera_list");
+/**
+ * Every camera: the ones Windows lists natively, plus the ones only the web view can see (like
+ * NVIDIA Broadcast, see pagecam.ts). While a Broadcast camera is present, only Broadcast is safe to
+ * open without asking, since opening the webcam under it knocks Broadcast off.
+ */
+export async function listCameras(): Promise<Camera[]> {
+  const native = await invoke<Camera[]>("camera_list");
+  const page = (await pageOnlyCameras(native.map((c) => c.name))).map((c) => ({ ...c, broadcast: isBroadcast(c.name), auto: true }));
+  const all = [...native, ...page];
+  const hasBroadcast = all.some((c) => c.broadcast);
+  return all.map((c) => ({ ...c, auto: hasBroadcast ? c.broadcast : c.auto }));
+}
+const isBroadcast = (name: string) => name.toLowerCase().includes("nvidia broadcast");
 export const listChecks = () => invoke<string[]>("camera_checks");
 
 /**
@@ -202,8 +215,18 @@ export const onTile = (f: (t: Tile) => void): Promise<UnlistenFn> => listen<Tile
 
 /** Default camera: the one picked before, else NVIDIA Broadcast, else the first. */
 export function preferred(cams: Camera[], saved: string): Camera | null {
-  return cams.find((c) => c.id === saved) ?? cams.find((c) => c.broadcast) ?? cams[0] ?? null;
+  const bc = cams.find((c) => c.broadcast);
+  // The first time a Broadcast camera shows up (before 0.2.2 it was never listed), switch to it
+  // once, since the webcam can't be used while Broadcast is running anyway.
+  if (bc && !seenBroadcast()) {
+    markBroadcast();
+    if (!cams.find((c) => c.id === saved)?.broadcast) return bc;
+  }
+  return cams.find((c) => c.id === saved) ?? bc ?? cams[0] ?? null;
 }
+const BC_KEY = "lockin.camera.broadcastSeen";
+function seenBroadcast() { try { return localStorage.getItem(BC_KEY) === "1"; } catch { return true; } }
+function markBroadcast() { try { localStorage.setItem(BC_KEY, "1"); } catch { /* ignore */ } }
 
 /**
  * The detector the app uses unless you pick another: Lock In's own, NanoDet-Plus retrained on

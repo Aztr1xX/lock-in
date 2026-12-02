@@ -75,10 +75,13 @@ class Component extends DCLogic {
       camViewOn: camView ? 'true' : 'false', camViewOnBg: camView ? '#6E8E48' : '#8F846E', camViewOnKnob: camView ? 'translateX(12px)' : 'none',
       camInfoOn: camInfo ? 'true' : 'false', camInfoOnBg: camInfo ? '#6E8E48' : '#8F846E', camInfoOnKnob: camInfo ? 'translateX(12px)' : 'none',
       toggleView: () => A.setView && A.setView(!camView), toggleInfo: () => this.setState({ camInfo: !camInfo }),
-      picture: cam && camView && R.picture ? 'data:image/jpeg;base64,' + R.picture : '',
+      picture: cam && camView && R.picture && !R.pip ? 'data:image/jpeg;base64,' + R.picture : '',
+      pipOn: !!R.pip && cam && R.phase === 'focus', camExtra: cam && R.phase === 'focus', popOut: () => A.setPip && A.setPip(!R.pip), popLabel: R.pip ? 'Back in this card' : 'Pop out',
+      postureReset: () => A.postureHere && A.postureHere(), postureLabel: R.postureDone ? 'Posture reset' : 'Reset posture',
+      postureOff: !cs || !cs.posture, postureDone: !!R.postureDone,
       previewAria: cam ? 'What the camera sees' : 'No camera this round',
       personOp: 0, phoneOp: 0, camOffOp: 1, hiddenOp: 0,
-      camOffText: cam ? (R.camStatus === 'starting' ? 'Starting the camera...' : 'Checking. No picture yet.') : R.camProblem ? 'The camera could not start' : 'No camera this round',
+      camOffText: cam ? (R.pip ? 'Showing in the floating window' : R.camStatus === 'starting' ? 'Starting the camera...' : 'Checking. No picture yet.') : R.camProblem ? 'The camera could not start' : 'No camera this round',
       camShort: cam ? (R.camStatus === 'starting' ? 'Starting...' : 'Camera on') : 'No camera', nowRows, events, noEvents: events.length === 0,
       focusSummary: 'Focused ' + focusedM + ' of ' + Math.max(focusedM, Math.round(span / 60000)) + ' min',
       timelineAria: 'This round so far, with ' + events.length + ' moments flagged',
@@ -669,7 +672,7 @@ class Component extends DCLogic {
       {/if}
     </div>
     <div style="padding-top: 16px">{#if v.focusUI}<div style="width: 340px; box-sizing: border-box; padding: 12px; border-radius: 20px; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); display: flex; flex-direction: column; gap: 12px">
-  {#if v.camView}{#if v.picture}<img src={v.picture} alt="What the camera sees" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #2A231C" />{:else}<svg role="img" aria-label={v.previewAria} width="100%" viewBox="0 0 320 180" style="display: block; border-radius: 12px; background: #2A231C">
+  {#if v.camView && !v.pipOn}{#if v.picture}<img src={v.picture} alt="What the camera sees" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #2A231C" />{:else}<svg role="img" aria-label={v.previewAria} width="100%" viewBox="0 0 320 180" style="display: block; border-radius: 12px; background: #2A231C">
   <defs><radialGradient id="cam-lamp" cx="0.82" cy="0.2" r="0.6"><stop offset="0" stop-color="#E9B871" stop-opacity="0.55"></stop><stop offset="1" stop-color="#E9B871" stop-opacity="0"></stop></radialGradient>
   <filter id="cam-blur"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter></defs>
   <g filter="url(#cam-blur)"><rect width="320" height="180" fill="#3A3027"></rect><rect x="20" y="20" width="90" height="70" rx="6" fill="#4A4034"></rect><rect x="230" y="10" width="70" height="110" fill="#43382D"></rect></g>
@@ -695,6 +698,7 @@ class Component extends DCLogic {
   <span aria-hidden="true" style="position: relative; width: 30px; height: 18px; border-radius: 999px; background: {v.camViewOnBg}"><span style="position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #F1E7D2; transform: {v.camViewOnKnob}; transition: transform 160ms ease-out"></span></span>View</button><button type="button" class="rd-btn" role="switch" aria-checked={v.camInfoOn} onclick={v.toggleInfo} style="display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 6px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.28); background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer">
   <span aria-hidden="true" style="position: relative; width: 30px; height: 18px; border-radius: 999px; background: {v.camInfoOnBg}"><span style="position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #F1E7D2; transform: {v.camInfoOnKnob}; transition: transform 160ms ease-out"></span></span>What it sees</button></div>
   </div>
+  {#if v.camExtra}<div style="display: flex; gap: 6px; margin-top: 8px"><button type="button" class="rd-btn" onclick={v.popOut} style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.28); background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer">{v.popLabel}</button><button type="button" class="rd-btn" onclick={v.postureReset} disabled={v.postureOff} title={v.postureOff ? "Posture is checked once the camera can see you" : "Take how you sit now as sitting well"} style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.28); background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer; opacity: {v.postureOff ? 0.5 : 1}; color: {v.postureDone ? '#9DBB6A' : '#F1E7D2'}">{v.postureLabel}</button></div>{/if}
   {#if v.camInfo}<div style="padding-top: 14px; border-top: 1px solid rgba(241,231,210,0.16)"><section aria-label="What the camera sees" style="display: flex; flex-direction: column; gap: 12px">
   <div style="display: flex; flex-direction: column; gap: 8px">
     <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #D2C8B0">RIGHT NOW</span>

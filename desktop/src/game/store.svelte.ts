@@ -28,6 +28,11 @@ export interface Settings {
   subject: string;
   blocking: boolean;
   camera: boolean;
+  /** Mirror the camera left to right / turn it upside down (a camera mounted that way). */
+  flipH: boolean;
+  flipV: boolean;
+  /** Rounds count up from zero with no set length (Flowtime); the break is a fifth of the focus. */
+  countUp: boolean;
 }
 
 export interface SaveData {
@@ -45,7 +50,7 @@ export const DEFAULT_LOOK: Look = { skin: "warm", hair: "short", hairColor: "bro
 export const DEFAULT_SETTINGS: Settings = {
   roundMin: 25, breakMin: 5, goalMin: 120, scene: "garden", timer: "stem", numbers: true, shrubert: true,
   subjects: ["General", "Maths", "Physical Sciences", "Life Sciences", "English"], subject: "General",
-  blocking: true, camera: true,
+  blocking: true, camera: true, flipH: false, flipV: false, countUp: false,
 };
 
 export function freshSave(now = Date.now()): SaveData {
@@ -181,6 +186,9 @@ export function cleanSave(raw: unknown, now = Date.now()): SaveData {
       subject: str(st.subject, 40, "General") || "General",
       blocking: bool(st.blocking, true),
       camera: bool(st.camera, true),
+      flipH: bool(st.flipH, false),
+      flipV: bool(st.flipV, false),
+      countUp: bool(st.countUp, false),
     },
     seen,
     // the Dev clock only exists in builds with the Dev panel

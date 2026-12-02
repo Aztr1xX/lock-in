@@ -27,6 +27,7 @@
   import type { RoundOutcome } from "./game/types";
   import { guardStatus } from "./round/guard";
   import { listCameras, preferred } from "./lib/live";
+  import { initPageCamera } from "./lib/pagecam";
   import { invoke } from "@tauri-apps/api/core";
 
   type Screen = Tab | "lab";
@@ -49,6 +50,13 @@
     const g = store.game;
     const j = g.jars.find((x) => x.passed && x.daysLeft >= -7 && !x.exam.how && !store.data.seen[`after:${x.exam.id}`]);
     if (j) { store.markSeen(`after:${j.exam.id}`); stormId = j.exam.id; }
+  });
+
+  // the camera flip lives in the save; the camera reader needs it once the save is loaded
+  $effect(() => {
+    if (!inTauri || !store.loaded) return;
+    const st = store.data.settings;
+    invoke("camera_set_flip", { horizontal: st.flipH, vertical: st.flipV }).catch(() => {});
   });
 
   // ---------- scaling ----------
@@ -108,12 +116,20 @@
     devBus.playOutcome = (id: string) => { const o = store.game.outcomes.get(id); if (o && !inRound) devOutcome = o; };
     loadDevices();
     let u = 0;
+    let relist = 0;
+    const onDevices = () => loadDevices();
+    if (inTauri) {
+      initPageCamera();
+      // camera names from the web view appear once its permission is in place, a moment after start
+      relist = window.setTimeout(loadDevices, 2000);
+      navigator.mediaDevices?.addEventListener("devicechange", onDevices);
+    }
     if (inTauri) {
       const check = () => checkAndDownload((s) => (upd = s));
       check();
       u = window.setInterval(check, CHECK_EVERY_MS);
     }
-    return () => { window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
+    return () => { clearTimeout(relist); navigator.mediaDevices?.removeEventListener("devicechange", onDevices); window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
   });
 
   // the window can be dragged by any empty spot above the first row of panels (96 design px)
@@ -155,7 +171,9 @@
     try {
       const list = await listCameras();
       cameras = list.map((c) => ({ id: c.id, name: c.name }));
-      camId = preferred(list, savedCamera())?.id ?? "";
+      const p = preferred(list, savedCamera());
+      camId = p?.id ?? "";
+      if (p?.broadcast && p.id !== savedCamera()) saveCamera(p.id);
     } catch { cameras = []; }
     guard = (await guardStatus()) ? "ok" : "missing";
   }

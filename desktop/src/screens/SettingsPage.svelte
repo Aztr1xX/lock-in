@@ -52,6 +52,12 @@
     store.setSettings({ subjects: st.subjects.filter((s) => s !== n), subject: st.subject === n ? "General" : st.subject });
   }
 
+  // ---------- camera ----------
+  function setFlip(h: boolean, v: boolean) {
+    store.setSettings({ flipH: h, flipV: v });
+    if (inTauri) invoke("camera_set_flip", { horizontal: h, vertical: v }).catch(() => {});
+  }
+
   // ---------- blocking ----------
   let sites = $state(loadSites());
   let installed = $state<InstalledApp[]>([]);
@@ -128,6 +134,13 @@
             </div>
           {:else}<p class="msg">{inTauri ? "No camera found. Plug one in and come back to this page." : "Cameras show up in the installed app."}</p>{/if}
         </section>
+        <section class="card">
+          <b>Picture</b><small>For a camera that shows you mirrored or upside down. The detector and the preview both use the flipped picture.</small>
+          <button type="button" class="sw" role="switch" aria-checked={st.flipH} onclick={() => setFlip(!st.flipH, st.flipV)}>
+            <span>Flip left to right</span><span class="knob" class:on={st.flipH}><span></span></span></button>
+          <button type="button" class="sw" role="switch" aria-checked={st.flipV} onclick={() => setFlip(st.flipH, !st.flipV)}>
+            <span>Flip upside down</span><span class="knob" class:on={st.flipV}><span></span></span></button>
+        </section>
       {/if}
     </div>
   </div>
@@ -163,7 +176,7 @@
   .add input { flex: 1; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: #1F1A15; color: #F1E7D2; font: 15px Figtree, sans-serif; }
   .add button, .btn { height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: #4F6B3A; color: #F6EEDC; font: 600 14px Figtree, sans-serif; cursor: pointer; }
   .msg { margin: 4px 0 0; font-size: 13px; color: #E9DCBC; }
-  .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .knob { flex: none; width: 40px; height: 24px; border-radius: 999px; background: #8F846E; position: relative; transition: background-color 140ms; }
   .knob span { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #F6EEDC; transition: transform 140ms; }
   .knob.on { background: #6E8E48; }
