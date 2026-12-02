@@ -18,7 +18,7 @@
     </div>
   {:else if strip.kind === "fight"}
     <div class="row">
-      <span class="ico" aria-hidden="true"><Raider kind={strip.art} width={46} /></span>
+      <span class="ico" aria-hidden="true"><Raider kind={strip.art} family={strip.family} width={46} /></span>
       <span class="t nm">{strip.name} <small>{strip.fam} raider</small></span>
       <div class="bar" role="progressbar" aria-label="{strip.name} health" aria-valuemin="0" aria-valuemax={strip.max} aria-valuenow={strip.hp}><div style="width: {pct(strip.hp, strip.max)}%; background: #D9705A"></div></div>
       <span class="num">{strip.hp} / {strip.max}</span>

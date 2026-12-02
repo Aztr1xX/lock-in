@@ -6,7 +6,8 @@
   import { BASES, TRAITS, region as regionAt } from "../game/content";
   import { itemName, itemPerk, itemPower, fmtPower, previewDamage } from "../game/engine";
   import { gearOf } from "../game/view";
-  import { heroSvg, strikeHeroSvg, raiderSvg, gearSvg, type HeroGear } from "../art/hero";
+  import { heroSvg, strikeHeroSvg, gearSvg, type HeroGear } from "../art/hero";
+  import { foeSvg, guardianSvg } from "../art/guardians";
   import type { Item, RoundOutcome } from "../game/types";
   import Strike from "./Strike.svelte";
   import LevelUp from "./LevelUp.svelte";
@@ -16,7 +17,7 @@
 
   const g = $derived(store.game);
   const look = $derived(store.data.profile.look);
-  const RAIDER_ART: Record<string, "slug" | "aphids" | "bindweed"> = { rot: "slug", swarms: "aphids", brambles: "bindweed", birds: "slug", weather: "slug" };
+  const STAR_SPOT: Record<string, string> = { rot: "slug", swarms: "aphids", brambles: "bindweed", birds: "slug", weather: "slug" };
   const RANK = { common: 0, uncommon: 1, rare: 2, heirloom: 3 } as const;
   const num = (x: number) => String(Math.round(x * 100) / 100);
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -35,15 +36,18 @@
     const d = outcome.damage;
     if (!d) return null;
     const gear: HeroGear = { ...gearOf(g), tool: d.tool.base as HeroGear["tool"], toolRarity: d.tool.rarity };
-    const art = ["slug", "aphids", "bindweed"].includes(d.boss.key) ? (d.boss.key as "slug") : RAIDER_ART[d.boss.family] ?? "slug";
+    // guardians stand taller than raiders: scaled to stand on the same spot in the raider box
+    const foe = d.boss.kind === "guardian"
+      ? `<g transform="translate(25.3 -57) scale(0.647)">${guardianSvg(d.boss.key, "skg")}</g>`
+      : foeSvg(d.boss.key, d.boss.family, "skr");
     const prod = d.bonuses.reduce((a, b) => a * b.x, 1);
     return {
-      title, grade: outcome.grade, tool: d.tool.base, raider: art, beaten: d.beaten,
+      title, grade: outcome.grade, tool: d.tool.base, raider: STAR_SPOT[d.boss.family] ?? "slug", beaten: d.beaten,
       dmg: d.dmg, before: d.before, after: d.after, max: d.boss.max, name: d.boss.name, the: d.boss.the,
       minutes: d.minutes, power: fmtPower(d.power), mult: num(T.grades[outcome.grade].mult),
       bonus: !d.bonuses.length ? "" : d.bonuses.length === 1 ? `× ${num(d.bonuses[0].x)} ${d.bonuses[0].label}` : `× ${num(prod)} bonuses`,
       loot: outcome.drop ? itemName(outcome.drop) : "",
-      heroSvg: strikeHeroSvg(look, gear, "skh"), raiderSvg: raiderSvg(art, "skr"),
+      heroSvg: strikeHeroSvg(look, gear, "skh"), raiderSvg: foe,
       shrubert: store.data.settings.shrubert,
     };
   });

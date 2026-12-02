@@ -284,7 +284,7 @@ class Sim {
     if (kind === "tutorial") {
       family = "rot"; key = "slug"; name = "Garden slug"; the = "the garden slug"; max = T.tutorialHp;
     } else if (kind === "guardian") {
-      family = R.guardian.family; key = R.guardian.key; name = R.guardian.name; the = R.guardian.name; mechanics = [...R.guardian.mechanics];
+      family = R.guardian.family; key = R.guardian.key; name = R.guardian.name; the = /^the /i.test(R.guardian.name) ? R.guardian.name : `the ${R.guardian.name}`; mechanics = [...R.guardian.mechanics];
       max = T.guardianHp(g.region) * (mechanics.length ? T.mechanicHpShare : 1);
     } else {
       family = pick(r, R.raiders);

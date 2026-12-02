@@ -12,7 +12,7 @@
   import HomeScreen from "./screens/HomeScreen.svelte";
   import GardenPanel from "./screens/GardenPanel.svelte";
   import HeroPage from "./screens/HeroPage.svelte";
-  import RegionMap from "./dc/RegionMap.svelte";
+  import MapPage from "./screens/MapPage.svelte";
   import SettingsFocus from "./dc/SettingsFocus.svelte";
   import OnboardHero from "./dc/OnboardHero.svelte";
   import RoundScreen from "./round/RoundScreen.svelte";
@@ -56,7 +56,24 @@
     const flush = () => store.flush();
     window.addEventListener("beforeunload", flush);
     devBus.openLab = () => (screen = "lab");
-    devBus.showMoment = (k: string) => { const o = sampleOutcome(k, store.game, store.now); if (o && !inRound) devOutcome = o; };
+    devBus.showMoment = (k: string) => {
+      if (inRound) return;
+      if (k === "reveal") { devReveal = true; screen = "map"; return; }
+      if (k === "arrival") {
+        // a real raider: called in, then one Good round so it arrives (a test round, removable)
+        if (!store.game.siege) { store.devChoice("devRaider"); store.devRounds([{ grade: "good", minutes: 25 }]); }
+        else devAnim = { anim: "arrive", win: null, drop: null };
+        screen = "home"; return;
+      }
+      if (k === "win") {
+        for (const r of [...store.data.rounds].reverse()) {
+          const o = store.game.outcomes.get(r.id);
+          if (o?.win) { devAnim = { anim: "win", win: o.win, drop: o.drop }; screen = "home"; return; }
+        }
+        return;
+      }
+      const o = sampleOutcome(k, store.game, store.now); if (o) devOutcome = o;
+    };
     devBus.playOutcome = (id: string) => { const o = store.game.outcomes.get(id); if (o && !inRound) devOutcome = o; };
     loadDevices();
     let u = 0;
@@ -68,10 +85,33 @@
     return () => { window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
   });
 
-  const go = (t: Tab) => { if (t === "hero") heroTab = "gear"; screen = t; };
+  const go = (t: Tab) => { if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; screen = t; };
   // ---------- rounds ----------
   const inRound = $derived(run.phase !== "idle");
-  function startRound() { run.start(); }
+  function startRound() { clearPending(); run.start(); }
+
+  // a raider that arrived or was beaten in the last rounds plays its moment on Home once
+  const pending = $derived.by(() => {
+    const g = store.game, seen = store.data.seen;
+    for (const r of store.data.rounds.slice(-6).reverse()) {
+      const o = g.outcomes.get(r.id);
+      if (!o) continue;
+      if (o.win) {
+        const key = `win:${o.win.boss.started}`;
+        if (!seen[key]) return { anim: "win" as const, key, win: o.win, drop: o.drop };
+      }
+      if (o.arrived && g.siege && g.siege.started === o.arrived.started) {
+        const key = `arrive:${o.arrived.started}`;
+        if (!seen[key]) return { anim: "arrive" as const, key, win: null, drop: null };
+      }
+    }
+    return null;
+  });
+  function clearPending() { if (pending) store.markSeen(pending.key); devAnim = null; }
+  // Dev: replay a siege moment on Home, or preview a region reveal on the map
+  let devAnim = $state<{ anim: "arrive" | "win"; win: any; drop: any } | null>(null);
+  let devReveal = $state(false);
+  const homeAnim = $derived(devAnim ?? pending);
 
   // cameras and the Guard, for the pills on Home
   let cameras = $state<{ id: string; name: string }[]>([]);
@@ -94,7 +134,12 @@
   // after the round: the strike, level up and loot moments, then the break
   let heroNext = false; // "Spend your buds": open Hero once the round flow is over
   let heroTab = $state<"gear" | "abilities">("gear");
-  function leaveRound() { if (heroNext) { heroTab = "abilities"; screen = "hero"; } else screen = "home"; heroNext = false; }
+  function leaveRound() {
+    // a guardian just fell: the map plays the new region's reveal
+    const opened = store.game.region > 0 && !store.data.seen[`map:${store.game.region}`];
+    if (heroNext) { heroTab = "abilities"; screen = "hero"; } else screen = opened ? "map" : "home";
+    heroNext = false;
+  }
   // Dev: "+ Clean round" and friends play the moments over Home
   let devOutcome = $state<RoundOutcome | null>(null);
   $effect(() => { if (run.phase === "after" && !run.outcome) run.startBreak(); });
@@ -115,9 +160,9 @@
         <div class="screen">
           {#if inRound}<RoundScreen onleave={leaveRound} />
             {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} onspend={() => (heroNext = true)} />{/if}
-          {:else if screen === "home"}<HomeScreen {stageW} {stageH} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
+          {:else if screen === "home"}<HomeScreen {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
-          {:else if screen === "map"}<RegionMap />
+          {:else if screen === "map"}<MapPage preview={devReveal} onpreviewdone={() => (devReveal = false)} />
           {:else if screen === "settings"}<SettingsFocus />
           {:else if screen === "stats"}<div class="placeholder"><h1>Stats</h1></div>
           {/if}

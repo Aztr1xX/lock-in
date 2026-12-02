@@ -43,7 +43,7 @@ class Component extends DCLogic {
     else if (anim === 'win' && win) mode = 'win';
     else if (g.raiderDue) mode = 'warn';
     const boss = mode === 'win' ? win.boss : g.siege;
-    const art = boss ? (['slug', 'aphids', 'bindweed'].includes(boss.key) ? boss.key : 'slug') : 'slug';
+    const art = boss ? boss.key : 'slug';
     const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
     const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
     const tool = g.items.find((i) => i.id === g.equipped.tool);
@@ -68,7 +68,7 @@ class Component extends DCLogic {
     // ---------- the bottom strip ----------
     let strip = { kind: 'goal' };
     if (mode === 'warn') strip = { kind: 'warn' };
-    else if (mode === 'arrive' || mode === 'siege') strip = { kind: 'fight', name: boss.name, fam: cap(H.famName(boss.family)), hp: boss.hp, max: boss.max, art, rounds: mode === 'arrive' ? 'About ' + roundsLeft + ' Good rounds' : roundsText, held: heldSeeds === 0 && heldN === 0 ? 'nothing yet' : plural(heldSeeds, 'seed') + ' and ' + heldN + ' Nectar', canReplay: mode === 'arrive', mechanics: boss.mechanics.map((m) => H.mechanicName(m)) };
+    else if (mode === 'arrive' || mode === 'siege') strip = { kind: 'fight', name: boss.name, fam: cap(H.famName(boss.family)), hp: boss.hp, max: boss.max, art, family: boss.family, rounds: mode === 'arrive' ? 'About ' + roundsLeft + ' Good rounds' : roundsText, held: heldSeeds === 0 && heldN === 0 ? 'nothing yet' : plural(heldSeeds, 'seed') + ' and ' + heldN + ' Nectar', canReplay: mode === 'arrive', mechanics: boss.mechanics.map((m) => H.mechanicName(m)) };
     else if (mode === 'win') strip = { kind: 'win', name: boss.name, seeds: plural(win.normal + win.golden, 'seed'), nectar: Math.floor(win.nectar) + ' Nectar', loot: P.lastDrop ? H.itemName(P.lastDrop) : '', dropId: P.lastDrop?.id, canEquip: P.lastDrop && !Object.values(g.equipped).includes(P.lastDrop.id) };
     else if (g.guardian) strip = { kind: 'guardian', name: g.guardian.name, hp: g.guardian.hp, max: g.guardian.max, rounds: 'About ' + Math.max(1, Math.ceil(g.guardian.hp / Math.max(1, H.previewDamage(g.guardian, tool, 'good')))) + ' Good rounds' };
     else if (g.guardianReady) strip = { kind: 'gate', name: H.regionAt(g.region).guardian.name, region: H.regionAt(g.region + 1).name };
@@ -172,7 +172,7 @@ class Component extends DCLogic {
       sgCls: 'sg-' + mode + (s.sgRs ? ' sg-skip' : ''),
       heroFace: { calm: 'hx-calm hi-idle', warn: 'hx-alert', arrive: 'hx-arr', siege: 'hx-determined', win: 'hx-win' }[mode],
       shrubMode: mode === 'warn' ? 'sh-alert' : mode === 'win' ? 'sh-cheer' : (mode === 'siege' || mode === 'arrive') ? 'sh-worry' : 'sh-idle',
-      heroSvg: P.heroSvg, raiderSvg: boss ? H.raiderSvg(art) : '', raiderPeek: mode === 'warn',
+      heroSvg: P.heroSvg, raiderSvg: boss ? H.raiderSvg(boss.key, boss.family) : '', raiderPeek: mode === 'warn',
       raider_slug: true, raider_aphids: false, raider_bindweed: false,
       hpW: boss ? Math.max(4, Math.round(120 * boss.hp / boss.max)) : 0,
       hasBubble: !!bub1, bub1, bub2,

@@ -3,7 +3,7 @@
   import Home from "./Home.svelte";
   import { store } from "../game/store.svelte";
   import { heroSvg } from "../art/hero";
-  import { raiderSvg } from "../art/hero";
+  import { foeSvg } from "../art/guardians";
   import { plantSvg, soilSvg } from "../art/plants";
   import * as V from "../game/view";
   import { loadSites, blockedHosts } from "../lib/sites";
@@ -21,7 +21,7 @@
     ...V,
     plotSvg: (p: any) => (p ? plantSvg(p) : ""),
     soilSvg: () => soilSvg(32, 8),
-    raiderSvg: (k: any) => raiderSvg(k, "homeraider"),
+    raiderSvg: (k: string, f: string) => foeSvg(k, f, "homeraider"),
     toScreen: (x: number, y: number) => {
       const s = Math.max(stageW / 1280, stageH / 800);
       return { left: (x - 640) * s + stageW / 2, top: stageH - (800 - y) * s };
