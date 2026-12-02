@@ -54,9 +54,9 @@ export interface Exam {
 }
 
 export interface Look {
-  skin: number;
+  skin: string; // light, warm, tan, deep, darker
   hair: string;
-  hairColor: number;
+  hairColor: string; // black, brown, light brown, auburn, ginger, blonde, grey
   shirt: string;
   hat: boolean;
 }

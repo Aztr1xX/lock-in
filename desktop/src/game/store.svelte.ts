@@ -41,7 +41,7 @@ export interface SaveData {
   dev: { clock: number; speed: number };
 }
 
-export const DEFAULT_LOOK: Look = { skin: 1, hair: "short", hairColor: 1, shirt: "sage", hat: true };
+export const DEFAULT_LOOK: Look = { skin: "warm", hair: "short", hairColor: "brown", shirt: "sage", hat: true };
 export const DEFAULT_SETTINGS: Settings = {
   roundMin: 25, breakMin: 5, goalMin: 120, scene: "garden", timer: "stem", numbers: true, shrubert: true,
   subjects: ["General", "Maths", "Physical Sciences", "Life Sciences", "English"], subject: "General",
@@ -149,9 +149,9 @@ export function cleanSave(raw: unknown, now = Date.now()): SaveData {
       onboarded: bool(p.onboarded, false),
       created: num(p.created, EARLIEST, 8.64e15, now),
       look: {
-        skin: num(l.skin, 0, 4, 1) | 0,
+        skin: oneOf(l.skin, ["light", "warm", "tan", "deep", "darker"] as const, "warm"),
         hair: oneOf(l.hair, ["short", "crop", "bob", "curls", "pony", "long"] as const, "short"),
-        hairColor: num(l.hairColor, 0, 6, 1) | 0,
+        hairColor: oneOf(l.hairColor, ["black", "brown", "light brown", "auburn", "ginger", "blonde", "grey"] as const, "brown"),
         shirt: oneOf(l.shirt, ["sage", "sky", "rust", "mustard", "plum", "oat"] as const, "sage"),
         hat: bool(l.hat, true),
       },
