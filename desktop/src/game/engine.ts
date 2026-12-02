@@ -749,6 +749,7 @@ class Sim {
       case "upgrade": {
         const it = this.item(c.item);
         if (!it) return this.reject(c, "no item");
+        if (BASES[it.base].slot !== "tool") return this.reject(c, "only tools have power to upgrade");
         const cost = upgradeCost(it, this.has(N.toolCare));
         if (!cost) return this.reject(c, "maxed");
         if (this.matHave(cost.material) < cost.amount || g.nectar + 1e-9 < cost.nectar) return this.reject(c, "can't afford");
@@ -783,6 +784,7 @@ class Sim {
       case "learn": {
         const info = nodeInfo(c.node);
         if (!info.node) return this.reject(c, "no node");
+        if (info.node.later) return this.reject(c, "coming in a later update");
         const inBranch = BRANCHES.find((b) => b.key === info.branch.key)!.nodes.filter((_, i) => g.learned.has(nodeId(info.branch.key, i))).length;
         if (inBranch !== info.index) return this.reject(c, "learn the one before first");
         if (g.budsTotal - g.budsSpent < info.buds) return this.reject(c, "not enough buds");

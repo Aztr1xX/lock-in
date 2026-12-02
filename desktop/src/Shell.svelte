@@ -11,7 +11,7 @@
   import CameraLab from "./lab/CameraLab.svelte";
   import HomeScreen from "./screens/HomeScreen.svelte";
   import GardenPanel from "./screens/GardenPanel.svelte";
-  import HeroScreen from "./dc/HeroScreen.svelte";
+  import HeroPage from "./screens/HeroPage.svelte";
   import RegionMap from "./dc/RegionMap.svelte";
   import SettingsFocus from "./dc/SettingsFocus.svelte";
   import OnboardHero from "./dc/OnboardHero.svelte";
@@ -68,7 +68,7 @@
     return () => { window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
   });
 
-  const go = (t: Tab) => (screen = t);
+  const go = (t: Tab) => { if (t === "hero") heroTab = "gear"; screen = t; };
   // ---------- rounds ----------
   const inRound = $derived(run.phase !== "idle");
   function startRound() { run.start(); }
@@ -93,7 +93,8 @@
   }
   // after the round: the strike, level up and loot moments, then the break
   let heroNext = false; // "Spend your buds": open Hero once the round flow is over
-  function leaveRound() { screen = heroNext ? "hero" : "home"; heroNext = false; }
+  let heroTab = $state<"gear" | "abilities">("gear");
+  function leaveRound() { if (heroNext) { heroTab = "abilities"; screen = "hero"; } else screen = "home"; heroNext = false; }
   // Dev: "+ Clean round" and friends play the moments over Home
   let devOutcome = $state<RoundOutcome | null>(null);
   $effect(() => { if (run.phase === "after" && !run.outcome) run.startBreak(); });
@@ -115,13 +116,13 @@
           {#if inRound}<RoundScreen onleave={leaveRound} />
             {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} onspend={() => (heroNext = true)} />{/if}
           {:else if screen === "home"}<HomeScreen {stageW} {stageH} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
-          {:else if screen === "hero"}<HeroScreen />
+          {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<RegionMap />
           {:else if screen === "settings"}<SettingsFocus />
           {:else if screen === "stats"}<div class="placeholder"><h1>Stats</h1></div>
           {/if}
         </div>
-        {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} onspend={() => { devOutcome = null; screen = "hero"; }} /></div>{/if}
+        {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} onspend={() => { devOutcome = null; heroTab = "abilities"; screen = "hero"; }} /></div>{/if}
         {#if gardenAt !== null && screen === "home" && !inRound}<GardenPanel start={gardenAt} onclose={() => (gardenAt = null)} />{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
       {/if}
