@@ -70,3 +70,30 @@ export type RaiderArt = keyof typeof PARTS.raider;
 export function raiderSvg(kind: RaiderArt, fid = uniqueId("r")): string {
   return PARTS.raider[kind].replaceAll("FIDX", fid);
 }
+
+// The strike moment animates parts of the gardener; these classes get the strike's timing.
+const STRIKE_PARTS = ["h-body", "h-eyes", "h-eyez", "h-smile", "h-squint", "h-shout", "h-bdet", "h-grit", "h-grin", "h-bwor", "h-wob", "h-sweat", "t-bl1", "t-bl2"];
+const GLOW: Record<ToolKind, [number, number]> = { trowel: [0, 64], shears: [0, 60], hoe: [8, 78], can: [5, 44] };
+
+/** The gardener for the strike moment: the tool arm swings, with a glow at the tool's head. */
+export function strikeHeroSvg(look: Look, gear: HeroGear, fid = uniqueId("sk")): string {
+  const [gx, gy] = GLOW[gear.tool] ?? GLOW.trowel;
+  const glow = `<g transform="translate(${gx} ${gy})"><circle class="sk-glow sk-anim" cx="0" cy="0" r="40" fill="url(#ob-glow)"></circle></g>`;
+  const tool = PARTS.tool[gear.tool][gear.toolRarity];
+  const held = gear.tool === "can" ? `<g class="t-wrist sk-anim">${glow}${tool}</g>` : glow + tool;
+  let s = heroSvg(look, gear, fid, { armClass: "h-arm sk-anim" });
+  s = s.replace(tool, held);
+  return s.replace(/class="([^"]*)"/g, (m, c: string) => (c.split(" ").some((k) => STRIKE_PARTS.includes(k)) ? `class="${c} sk-anim"` : m));
+}
+
+/** One piece of gear on its own, for cards (outfits, charms and hats are drawn where they sit on
+ *  the gardener, so show them in an svg that fits its viewBox to the drawing). */
+export function gearSvg(slot: "tool" | "outfit" | "charm" | "hat", art: string, rarity: Rarity, look: Look, fid = uniqueId("g")): string {
+  const P = PARTS as unknown as Record<string, Record<string, unknown>>;
+  let s = "";
+  if (slot === "tool") s = `<g transform="rotate(-30)">${PARTS.tool[art as ToolKind]?.[rarity] ?? PARTS.tool.trowel.common}</g>`;
+  else if (slot === "outfit") s = String(P.torso[art] ?? "");
+  else if (slot === "charm") s = String(P.charm[art] ?? "");
+  else s = String(P.hat[art] ?? "");
+  return fill(`<defs>${PARTS.wob}</defs>${s}`, fid, look);
+}

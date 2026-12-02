@@ -61,7 +61,7 @@
     const gr = GRADE[o?.grade ?? "rough"];
     let raider = "";
     if (o?.damage) raider = `${o.damage.dmg} damage to ${o.damage.boss.the}${o.damage.beaten ? ", beaten" : ""}`;
-    const nectar = o && o.nectar > 0 ? `+${o.nectar} Nectar${o.held ? " (held)" : ""}` : "";
+    const nectar = o && o.nectar > 0 ? `+${o.nectar} Nectar${o.held && !o.win ? " (held)" : ""}` : "";
     return {
       gradeWord: counted ? gr.word : "Short round",
       gradeColor: counted ? gr.color : "#B9AE95",

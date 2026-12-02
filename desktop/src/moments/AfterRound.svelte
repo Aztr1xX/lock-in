@@ -1,0 +1,118 @@
+<script lang="ts">
+  // The moments after a round, in order: the strike (when there was a raider or guardian to
+  // hit), level up, then the loot pouch. Each can be skipped; ondone runs after the last.
+  import { store } from "../game/store.svelte";
+  import { T } from "../game/tuning";
+  import { BASES, TRAITS, region as regionAt } from "../game/content";
+  import { itemName, itemPerk, itemPower, fmtPower, previewDamage } from "../game/engine";
+  import { gearOf } from "../game/view";
+  import { heroSvg, strikeHeroSvg, raiderSvg, gearSvg, type HeroGear } from "../art/hero";
+  import type { Item, RoundOutcome } from "../game/types";
+  import Strike from "./Strike.svelte";
+  import LevelUp from "./LevelUp.svelte";
+  import Loot from "./Loot.svelte";
+
+  let { outcome, title = "Round done", ondone, onspend }: { outcome: RoundOutcome; title?: string; ondone?: () => void; onspend?: () => void } = $props();
+
+  const g = $derived(store.game);
+  const look = $derived(store.data.profile.look);
+  const RAIDER_ART: Record<string, "slug" | "aphids" | "bindweed"> = { rot: "slug", swarms: "aphids", brambles: "bindweed", birds: "slug", weather: "slug" };
+  const RANK = { common: 0, uncommon: 1, rare: 2, heirloom: 3 } as const;
+  const num = (x: number) => String(Math.round(x * 100) / 100);
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  // which moments this outcome has (worked out once, when it arrives)
+  const steps = $derived([outcome.damage ? "strike" : "", outcome.levels.length ? "level" : "", outcome.drop ? "loot" : ""].filter(Boolean));
+  let at = $state(0);
+  const step = $derived(steps[at]);
+  function next() {
+    if (at + 1 < steps.length) at++;
+    else ondone?.();
+  }
+  $effect(() => { if (!steps.length) ondone?.(); });
+
+  const S = $derived.by(() => {
+    const d = outcome.damage;
+    if (!d) return null;
+    const gear: HeroGear = { ...gearOf(g), tool: d.tool.base as HeroGear["tool"], toolRarity: d.tool.rarity };
+    const art = ["slug", "aphids", "bindweed"].includes(d.boss.key) ? (d.boss.key as "slug") : RAIDER_ART[d.boss.family] ?? "slug";
+    const prod = d.bonuses.reduce((a, b) => a * b.x, 1);
+    return {
+      title, grade: outcome.grade, tool: d.tool.base, raider: art, beaten: d.beaten,
+      dmg: d.dmg, before: d.before, after: d.after, max: d.boss.max, name: d.boss.name, the: d.boss.the,
+      minutes: d.minutes, power: fmtPower(d.power), mult: num(T.grades[outcome.grade].mult),
+      bonus: !d.bonuses.length ? "" : d.bonuses.length === 1 ? `× ${num(d.bonuses[0].x)} ${d.bonuses[0].label}` : `× ${num(prod)} bonuses`,
+      loot: outcome.drop ? itemName(outcome.drop) : "",
+      heroSvg: strikeHeroSvg(look, gear, "skh"), raiderSvg: raiderSvg(art, "skr"),
+      shrubert: store.data.settings.shrubert,
+    };
+  });
+
+  const L = $derived.by(() => {
+    if (!outcome.levels.length) return null;
+    const last = outcome.levels[outcome.levels.length - 1];
+    const buds = outcome.levels.reduce((a, l) => a + l.buds, 0);
+    const unlock = [...outcome.levels].reverse().find((l) => l.unlock)?.unlock ?? null;
+    const left = Math.max(0, outcome.costAfter - outcome.xpAfter);
+    const rm = store.data.settings.roundMin;
+    const per = outcome.todayMin < T.xpDoubleUntilMin ? rm * 2 : rm;
+    const n = Math.max(1, Math.ceil(left / per));
+    return {
+      lv: last.level, buds, unlock, plot: outcome.levels.some((l) => l.plot),
+      after: outcome.xpAfter, costAfter: outcome.costAfter,
+      gainLine: outcome.levels.length > 1 ? `That round's ${outcome.xp} XP took you up ${outcome.levels.length} levels, to level ${last.level}.` : `That round's ${outcome.xp} XP took you to level ${last.level}.`,
+      nextLine: `${left} XP to go, about ${n} ${n === 1 ? "round" : "rounds"}${per > rm ? " at today's double XP" : ""}.`,
+      heroSvg: heroSvg(look, gearOf(g), "lvh"),
+    };
+  });
+
+  const I = $derived.by(() => {
+    const it = outcome.drop;
+    if (!it) return null;
+    const b = BASES[it.base];
+    const eq = g.items.find((x) => x.id === g.equipped[b.slot]) as Item | undefined;
+    const better = (a: number, c: number) => (a > c ? "#C4E08A" : "#F1E7D2");
+    const rows: { label: string; old: string; now: string; color: string }[] = [];
+    const foe = g.siege ?? g.guardian ?? { family: regionAt(g.region).raiders[0] };
+    if (b.slot === "tool" && eq) {
+      const p0 = itemPower(eq), p1 = itemPower(it);
+      rows.push({ label: "Power", old: fmtPower(p0), now: fmtPower(p1), color: better(p1, p0) });
+      rows.push({ label: "Perk", old: itemPerk(eq), now: itemPerk(it), color: better(RANK[it.rarity], RANK[eq.rarity]) });
+      const d0 = previewDamage(foe, eq, "clean"), d1 = previewDamage(foe, it, "clean");
+      rows.push({ label: "A Clean round", old: String(d0), now: String(d1), color: better(d1, d0) });
+    } else if (eq) {
+      rows.push({ label: "Perk", old: itemPerk(eq), now: itemPerk(it), color: eq.base === it.base ? better(RANK[it.rarity], RANK[eq.rarity]) : "#F1E7D2" });
+    }
+    const dupe = !!eq && eq.base === it.base && RANK[it.rarity] <= RANK[eq.rarity] && it.region <= eq.region;
+    const mat = regionAt(it.region).material;
+    return {
+      rarity: it.rarity, name: itemName(it), from: it.from, heroSvg: heroSvg(look, gearOf(g), "lth"),
+      slotName: `${cap(b.slot)} · ${itemPerk(it)}`,
+      svg: gearSvg(b.slot, b.art, it.rarity, look, "lti"),
+      compareText: eq ? `Compared with your ${itemName(eq).toLowerCase()}` : "",
+      rows,
+      traits: it.traits.map((t) => [t, traitRule(t)]),
+      dupe, dupeText: `Same as the ${b.name} you have. Salvage it for ${mat}, which goes toward upgrades.`,
+      salvage: `${T.salvage[it.rarity]} ${mat}`,
+      pityLine: RANK[it.rarity] >= 2 ? "Lucky. Your Rare-or-better guarantee starts counting again." : `${Math.max(1, T.pityAfter - g.pity)} more drops below Rare and the next one is Rare or better, guaranteed.`,
+    };
+  });
+  function traitRule(t: string): string {
+    return TRAITS.heirloom.find((x) => x.name === t)?.rule ?? "";
+  }
+</script>
+
+<div class="moment">
+  {#if step === "strike" && S}<Strike {S} onnext={next} />
+  {:else if step === "level" && L}<LevelUp {L} onnext={next} onspend={() => { onspend?.(); }} />
+  {:else if step === "loot" && I && outcome.drop}<Loot {I} onnext={next}
+      onequip={() => store.choose("equip", { item: outcome.drop!.id })}
+      onsalvage={() => store.choose("salvage", { item: outcome.drop!.id })} />
+  {/if}
+</div>
+
+<style>
+  .moment { position: absolute; inset: 0; z-index: 30; }
+  .moment > :global(.dc-root) { width: 100%; height: 100%; }
+  .moment > :global(.dc-root > div:first-child) { min-height: 100% !important; height: 100%; }
+</style>

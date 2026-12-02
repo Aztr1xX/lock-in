@@ -17,6 +17,9 @@
   import OnboardHero from "./dc/OnboardHero.svelte";
   import RoundScreen from "./round/RoundScreen.svelte";
   import { run, savedCamera, saveCamera } from "./round/run.svelte";
+  import AfterRound from "./moments/AfterRound.svelte";
+  import { sampleOutcome } from "./moments/samples";
+  import type { RoundOutcome } from "./game/types";
   import { guardStatus } from "./round/guard";
   import { listCameras, preferred } from "./lib/live";
   import { invoke } from "@tauri-apps/api/core";
@@ -53,6 +56,8 @@
     const flush = () => store.flush();
     window.addEventListener("beforeunload", flush);
     devBus.openLab = () => (screen = "lab");
+    devBus.showMoment = (k: string) => { const o = sampleOutcome(k, store.game, store.now); if (o && !inRound) devOutcome = o; };
+    devBus.playOutcome = (id: string) => { const o = store.game.outcomes.get(id); if (o && !inRound) devOutcome = o; };
     loadDevices();
     let u = 0;
     if (inTauri) {
@@ -60,7 +65,7 @@
       check();
       u = window.setInterval(check, CHECK_EVERY_MS);
     }
-    return () => { window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; };
+    return () => { window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
   });
 
   const go = (t: Tab) => (screen = t);
@@ -86,8 +91,12 @@
     try { await invoke("guard_setup", { action: "install" }); } catch { /* Windows said no; the pill keeps offering */ }
     setTimeout(loadDevices, 1500);
   }
-  // after the round: the strike, level up and loot moments come here (piece 7), then the break
-  $effect(() => { if (run.phase === "after") run.startBreak(); });
+  // after the round: the strike, level up and loot moments, then the break
+  let heroNext = false; // "Spend your buds": open Hero once the round flow is over
+  function leaveRound() { screen = heroNext ? "hero" : "home"; heroNext = false; }
+  // Dev: "+ Clean round" and friends play the moments over Home
+  let devOutcome = $state<RoundOutcome | null>(null);
+  $effect(() => { if (run.phase === "after" && !run.outcome) run.startBreak(); });
 </script>
 
 {#if screen === "lab"}
@@ -103,7 +112,8 @@
           onstart={() => { store.setProfile({ onboarded: true }); screen = "home"; startRound(); }} /></div>
       {:else}
         <div class="screen">
-          {#if inRound}<RoundScreen onleave={() => (screen = "home")} />
+          {#if inRound}<RoundScreen onleave={leaveRound} />
+            {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} onspend={() => (heroNext = true)} />{/if}
           {:else if screen === "home"}<HomeScreen {stageW} {stageH} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={(i: number) => (gardenAt = i)} onstrip={onStrip} />
           {:else if screen === "hero"}<HeroScreen />
           {:else if screen === "map"}<RegionMap />
@@ -111,6 +121,7 @@
           {:else if screen === "stats"}<div class="placeholder"><h1>Stats</h1></div>
           {/if}
         </div>
+        {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} onspend={() => { devOutcome = null; screen = "hero"; }} /></div>{/if}
         {#if gardenAt !== null && screen === "home" && !inRound}<GardenPanel start={gardenAt} onclose={() => (gardenAt = null)} />{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
       {/if}
