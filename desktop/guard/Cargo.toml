@@ -19,8 +19,9 @@ socket2 = "0.6"
 sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 flate2 = "1.1.11"
 brotli-decompressor = "6.3.2"
+ring = "0.17"
 
 [target.'cfg(windows)'.dependencies]
 windows-service = "0.8"
 winreg = "0.56"
-windows-sys = { version = "0.61", features = ["Win32_NetworkManagement_IpHelper", "Win32_Foundation", "Win32_Networking_WinSock", "Win32_System_LibraryLoader"] }
+windows-sys = { version = "0.61", features = ["Win32_NetworkManagement_IpHelper", "Win32_Foundation", "Win32_Networking_WinSock", "Win32_System_LibraryLoader", "Win32_Security", "Win32_System_Threading"] }

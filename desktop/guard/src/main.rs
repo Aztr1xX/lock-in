@@ -5,8 +5,15 @@
 //!      Blocked names point back at the Guard, so it can see each attempt and tell the app.
 //!   2. Closes games, including ones a normal app isn't allowed to touch.
 //!
-//! The app talks to it with one JSON line per connection on 127.0.0.1:47822.
+//! The app talks to it with one JSON line per connection on 127.0.0.1:47822. Every request must
+//! carry the control key, a fresh random secret the Guard writes into its data folder each time it
+//! starts (see `control_key`), so other programs and web pages can't drive it.
 //! Blocking always ends on time on its own, even if the app is closed or crashes.
+//!
+//! The Guard runs as SYSTEM, so everything it is asked to do is checked first: site names must be
+//! plain domain names, program names must be plain .exe names, and Windows' own programs, services
+//! and Lock In itself can never be closed (see `protected`). Its data folder lives under Program
+//! Files, where only admins can write, so nobody can plant links there or edit a block.
 //!
 //! Usage:
 //!   lockin-guard install     copy to Program Files, register and start the service (needs admin)
@@ -42,6 +49,9 @@ pub const CONTROL_ADDR: &str = "127.0.0.1:47822";
 /// No single block can last longer than this, so a bad request can never lock you out for long.
 const MAX_BLOCK_MIN: f64 = 240.0;
 const MAX_ATTEMPTS: usize = 200;
+/// The most sites and programs one request may name.
+const MAX_SITES: usize = 300;
+const MAX_APPS: usize = 64;
 
 // ---------- state ----------
 
@@ -91,13 +101,154 @@ fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
-fn data_dir() -> PathBuf {
-    let base = std::env::var_os("LOCKIN_GUARD_DIR")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("ProgramData").map(|p| PathBuf::from(p).join("LockIn")))
-        .unwrap_or_else(|| std::env::temp_dir().join("LockIn"));
+/// Where the Guard keeps its log, its saved block and the control key. On Windows that is
+/// "Program Files\Lock In Guard\data": only admins and SYSTEM can write there, so a normal program
+/// can't plant a link that tricks the Guard into overwriting or deleting some other file, or edit
+/// guard.json to change a block. People can still read it, which is how the app gets the key.
+pub fn data_dir() -> PathBuf {
+    let base = std::env::var_os("LOCKIN_GUARD_DIR").map(PathBuf::from).unwrap_or_else(default_data_dir);
     let _ = std::fs::create_dir_all(&base);
     base
+}
+
+#[cfg(windows)]
+fn default_data_dir() -> PathBuf {
+    std::env::var_os("ProgramFiles")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("C:\\Program Files"))
+        .join("Lock In Guard")
+        .join("data")
+}
+
+#[cfg(not(windows))]
+fn default_data_dir() -> PathBuf {
+    std::env::temp_dir().join("LockIn")
+}
+
+// ---------- control key ----------
+
+fn key_slot() -> &'static Mutex<String> {
+    static K: OnceLock<Mutex<String>> = OnceLock::new();
+    K.get_or_init(|| Mutex::new(String::new()))
+}
+
+/// Makes a new control key and writes it where the app can read it. A new one every start, so a
+/// key copied out earlier stops working after a restart.
+fn new_control_key() {
+    use ring::rand::SecureRandom;
+    let mut bytes = [0u8; 32];
+    if ring::rand::SystemRandom::new().fill(&mut bytes).is_err() {
+        log("could not make a control key; refusing all requests");
+        return;
+    }
+    let key: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    let path = data_dir().join("control.key");
+    let tmp = data_dir().join("control.key.tmp");
+    if std::fs::write(&tmp, &key).and_then(|_| std::fs::rename(&tmp, &path)).is_err() {
+        log("could not write the control key; refusing all requests");
+        return;
+    }
+    *key_slot().lock().unwrap() = key;
+}
+
+/// Compares in constant time, so the reply time doesn't leak how much of a guess was right.
+fn key_ok(given: &str) -> bool {
+    let want = key_slot().lock().unwrap().clone();
+    if want.is_empty() || given.len() != want.len() {
+        return false;
+    }
+    given.bytes().zip(want.bytes()).fold(0u8, |acc, (a, b)| acc | (a ^ b)) == 0
+}
+
+// ---------- checking what we are asked ----------
+
+/// A plain program file name, like "VALORANT-Win64-Shipping.exe". No folders, no wildcards.
+fn valid_exe(name: &str) -> bool {
+    let n = name.trim();
+    n.len() > 4
+        && n.len() <= 100
+        && n.to_ascii_lowercase().ends_with(".exe")
+        && n.chars().all(|c| c.is_ascii_alphanumeric() || " ._-()+&'!,[]".contains(c))
+        && !n.starts_with('.')
+}
+
+/// Windows' own programs and Lock In's, which are never closed whatever the request says.
+const NEVER_CLOSE: &[&str] = &[
+    "system", "registry", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe", "services.exe", "lsass.exe",
+    "lsaiso.exe", "svchost.exe", "fontdrvhost.exe", "dwm.exe", "explorer.exe", "sihost.exe", "taskhostw.exe",
+    "ctfmon.exe", "runtimebroker.exe", "searchhost.exe", "startmenuexperiencehost.exe", "shellexperiencehost.exe",
+    "textinputhost.exe", "securityhealthservice.exe", "securityhealthsystray.exe", "msmpeng.exe", "nissrv.exe",
+    "mpdefendercoreservice.exe", "smartscreen.exe", "audiodg.exe", "spoolsv.exe", "wudfhost.exe", "conhost.exe",
+    "dllhost.exe", "taskmgr.exe", "logonui.exe", "userinit.exe", "lockapp.exe", "consent.exe", "msedgewebview2.exe",
+    "lock-in.exe", "lockin-guard.exe", "lockin-camera.exe", "lockin-sandbox.exe",
+];
+
+fn never_close(name: &str) -> bool {
+    NEVER_CLOSE.contains(&name.trim().to_ascii_lowercase().as_str())
+}
+
+/// The program names a request may close: plain .exe names that aren't on the never list.
+fn closable_names(names: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = vec![];
+    for n in names.iter().take(MAX_APPS) {
+        let n = n.trim();
+        if valid_exe(n) && !never_close(n) && !out.iter().any(|o| o.eq_ignore_ascii_case(n)) {
+            out.push(n.to_string());
+        }
+    }
+    out
+}
+
+/// True for processes the Guard must leave alone even when the name matches: anything it can't
+/// see the file of, anything inside the Windows folder, and anything running as one of Windows'
+/// service accounts (SYSTEM, LocalService, NetworkService).
+#[cfg(windows)]
+fn protected(pid: u32, exe: Option<&std::path::Path>) -> bool {
+    let Some(exe) = exe else { return true };
+    let low = exe.to_string_lossy().to_ascii_lowercase();
+    let windir = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into()).to_ascii_lowercase();
+    if low.starts_with(&format!("{}\\", windir.trim_end_matches('\\'))) {
+        return true;
+    }
+    service_account(pid).unwrap_or(true)
+}
+
+#[cfg(not(windows))]
+fn protected(_pid: u32, exe: Option<&std::path::Path>) -> bool {
+    exe.is_none()
+}
+
+/// Whether the process runs as SYSTEM, LocalService or NetworkService. None if we can't tell.
+#[cfg(windows)]
+fn service_account(pid: u32) -> Option<bool> {
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::Security::{
+        GetTokenInformation, IsWellKnownSid, TokenUser, WinLocalServiceSid, WinLocalSystemSid, WinNetworkServiceSid,
+        TOKEN_QUERY, TOKEN_USER,
+    };
+    use windows_sys::Win32::System::Threading::{OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION};
+    unsafe {
+        let proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if proc.is_null() {
+            return None;
+        }
+        let mut tok: HANDLE = std::ptr::null_mut();
+        let opened = OpenProcessToken(proc, TOKEN_QUERY, &mut tok) != 0;
+        CloseHandle(proc);
+        if !opened {
+            return None;
+        }
+        // TOKEN_USER plus the SID it points at; 256 bytes is far more than any SID needs.
+        let mut buf = [0u64; 32];
+        let mut len = 0u32;
+        let got = GetTokenInformation(tok, TokenUser, buf.as_mut_ptr().cast(), std::mem::size_of_val(&buf) as u32, &mut len) != 0;
+        CloseHandle(tok);
+        if !got {
+            return None;
+        }
+        let sid = (*(buf.as_ptr() as *const TOKEN_USER)).User.Sid;
+        Some([WinLocalSystemSid, WinLocalServiceSid, WinNetworkServiceSid].iter().any(|&k| IsWellKnownSid(sid, k) != 0))
+    }
 }
 
 pub fn log(msg: &str) {
@@ -130,6 +281,12 @@ fn load() -> Saved {
 // ---------- blocking ----------
 
 fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved, String> {
+    if names.len() > MAX_SITES {
+        return Err(format!("too many sites (at most {MAX_SITES})"));
+    }
+    if !minutes.is_finite() {
+        return Err("bad length".into());
+    }
     let list = hosts::expand(names);
     if list.is_empty() {
         return Err("no valid site names".into());
@@ -148,7 +305,7 @@ fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved
         layers.push("Page".into());
     }
     let mut st = state().lock().unwrap();
-    let close: Vec<String> = close.iter().map(|a| a.trim().to_string()).filter(|a| a.to_lowercase().ends_with(".exe")).collect();
+    let close = closable_names(close);
     st.saved = Saved { hosts: list, until: now() + (minutes * 60.0).round() as u64, touched, layers, apps: close };
     save(&st.saved);
     log(&format!("block {} names for {minutes} min, layers: hosts {}", st.saved.hosts.len(), st.saved.layers.join(" ")));
@@ -280,12 +437,15 @@ fn running_games() -> Vec<Proc> {
 }
 
 fn kill_by_name(names: &[String]) -> Vec<Proc> {
-    let want: Vec<String> = names.iter().map(|n| n.trim().to_lowercase()).filter(|n| !n.is_empty()).collect();
+    let want: Vec<String> = closable_names(names).iter().map(|n| n.to_lowercase()).collect();
+    if want.is_empty() {
+        return vec![];
+    }
     let sys = processes();
     let mut killed = vec![];
     for (pid, p) in sys.processes() {
         let name = p.name().to_string_lossy().to_string();
-        if want.contains(&name.to_lowercase()) && p.kill() {
+        if want.contains(&name.to_lowercase()) && !protected(pid.as_u32(), p.exe()) && p.kill() {
             killed.push(Proc {
                 pid: pid.as_u32(),
                 name,
@@ -360,12 +520,26 @@ fn serve_control(stream: TcpStream) {
     if reader.by_ref().take(64 * 1024).read_line(&mut line).is_err() || !line.trim_start().starts_with('{') {
         return;
     }
-    let reply = match serde_json::from_str::<Req>(line.trim()) {
-        Ok(req) => handle(req),
-        Err(e) => serde_json::json!({ "ok": false, "error": format!("bad request: {e}") }),
-    };
+    let reply = reply_to(line.trim());
     let mut out = stream;
     let _ = writeln!(out, "{reply}");
+}
+
+/// Checks the key, then does what was asked. Without the right key the only answer is the
+/// version, so the app can still tell an out-of-date Guard apart from one it can't talk to.
+fn reply_to(line: &str) -> serde_json::Value {
+    use serde_json::json;
+    let Ok(mut v) = serde_json::from_str::<serde_json::Value>(line) else {
+        return json!({ "ok": false, "error": "bad request" });
+    };
+    let key = v.as_object_mut().and_then(|o| o.remove("key"));
+    if !key.as_ref().and_then(|k| k.as_str()).is_some_and(key_ok) {
+        return json!({ "ok": false, "error": "not allowed", "version": VERSION });
+    }
+    match serde_json::from_value::<Req>(v) {
+        Ok(req) => handle(req),
+        Err(e) => json!({ "ok": false, "error": format!("bad request: {e}") }),
+    }
 }
 
 fn control_server() {
@@ -438,6 +612,7 @@ pub fn start_workers() -> Arc<AtomicBool> {
         state().lock().unwrap().saved = saved;
         stop_block("startup clean");
     }
+    new_control_key();
     let stop = Arc::new(AtomicBool::new(false));
     let s2 = stop.clone();
     thread::spawn(move || ticker(s2));
@@ -637,5 +812,44 @@ mod service {
         hosts::flush_dns();
         println!("Lock In Guard removed.");
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn program_names_are_checked() {
+        assert!(valid_exe("VALORANT-Win64-Shipping.exe"));
+        assert!(valid_exe("Discord.exe"));
+        assert!(!valid_exe("..\\evil.exe"));
+        assert!(!valid_exe("C:/Windows/notepad.exe"));
+        assert!(!valid_exe("*.exe"));
+        assert!(!valid_exe("notepad"));
+        let ok = closable_names(&["Discord.exe".into(), "lsass.exe".into(), "SVCHOST.EXE".into(), "discord.exe".into(), "explorer.exe".into(), "lock-in.exe".into()]);
+        assert_eq!(ok, vec!["Discord.exe".to_string()]);
+    }
+
+    #[test]
+    fn requests_need_the_key() {
+        *key_slot().lock().unwrap() = "ab".repeat(32);
+        let r = reply_to(r#"{"cmd":"games"}"#);
+        assert_eq!(r["ok"], false);
+        assert_eq!(r["error"], "not allowed");
+        let r = reply_to(r#"{"cmd":"games","key":"nope"}"#);
+        assert_eq!(r["error"], "not allowed");
+        let r = reply_to(&format!(r#"{{"cmd":"games","key":"{}"}}"#, "ab".repeat(32)));
+        assert_eq!(r["ok"], true);
+        // no key at all (it could not be made) refuses everything, even an empty guess
+        *key_slot().lock().unwrap() = String::new();
+        assert_eq!(reply_to(r#"{"cmd":"games","key":""}"#)["error"], "not allowed");
+    }
+
+    #[test]
+    fn huge_or_odd_blocks_are_refused() {
+        let many: Vec<String> = (0..MAX_SITES + 1).map(|i| format!("site{i}.com")).collect();
+        assert!(start_block(&many, 25.0, &[]).is_err());
+        assert!(start_block(&["example.com".into()], f64::NAN, &[]).is_err());
     }
 }

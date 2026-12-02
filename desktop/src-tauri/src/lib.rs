@@ -18,11 +18,34 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{Manager, WindowEvent};
 
+mod seal;
+
 const GUARD_ADDR: &str = "127.0.0.1:47822";
+
+/// What the page may ask the Guard to do. Anything else is refused here, before it leaves the app.
+const GUARD_CMDS: &[&str] = &["status", "block", "unblock", "apps", "games"];
+
+/// The Guard's control key: a random secret it writes into its admin-only data folder each time it
+/// starts. Read fresh for every request, and added here so the page itself never sees it.
+fn guard_key() -> Option<String> {
+    let base = std::env::var_os("ProgramFiles")?;
+    let p = std::path::PathBuf::from(base).join("Lock In Guard").join("data").join("control.key");
+    let k = std::fs::read_to_string(p).ok()?.trim().to_string();
+    (k.len() == 64 && k.bytes().all(|b| b.is_ascii_hexdigit())).then_some(k)
+}
 
 /// Sends one request to the Guard and returns its reply.
 #[tauri::command]
-fn guard(req: Value) -> Result<Value, String> {
+fn guard(mut req: Value) -> Result<Value, String> {
+    let obj = req.as_object_mut().ok_or("bad request")?;
+    match obj.get("cmd").and_then(|c| c.as_str()) {
+        Some(c) if GUARD_CMDS.contains(&c) => {}
+        _ => return Err("not allowed".into()),
+    }
+    obj.remove("key");
+    if let Some(k) = guard_key() {
+        obj.insert("key".into(), Value::String(k));
+    }
     let addr: SocketAddr = GUARD_ADDR.parse().unwrap();
     let mut s = TcpStream::connect_timeout(&addr, Duration::from_millis(800))
         .map_err(|_| "not running".to_string())?;
@@ -60,10 +83,22 @@ async fn guard_setup(action: String) -> Result<String, String> {
 }
 
 /// Your saved game: one JSON file in the app's own data folder, written safely (to a temporary
-/// file first, then swapped in) with the previous version kept as a backup.
+/// file first, then swapped in) with the previous version kept as a backup. Every write is sealed
+/// (see seal.rs), and a file that was edited by hand is moved aside instead of loaded.
 mod save {
+    use crate::seal::Sealer;
     use std::path::PathBuf;
+    use std::sync::OnceLock;
     use tauri::Manager;
+
+    fn sealer(app: &tauri::AppHandle) -> Result<&'static Sealer, String> {
+        static S: OnceLock<Sealer> = OnceLock::new();
+        if let Some(s) = S.get() {
+            return Ok(s);
+        }
+        let s = Sealer::load(&dir(app)?)?;
+        Ok(S.get_or_init(|| s))
+    }
 
     const MAX: usize = 32 * 1024 * 1024;
 
@@ -77,20 +112,40 @@ mod save {
         Ok(d)
     }
 
-    fn read_valid(p: &PathBuf) -> Option<String> {
+    fn read_valid(p: &PathBuf, seal: &Sealer) -> Option<String> {
         let s = std::fs::read_to_string(p).ok()?;
-        if s.len() > MAX {
+        if s.len() > MAX + 128 {
             return None;
         }
-        serde_json::from_str::<serde_json::Value>(&s).ok()?.as_object()?;
-        Some(s)
+        let body = seal.open(&s)?;
+        serde_json::from_str::<serde_json::Value>(body).ok()?.as_object()?;
+        Some(body.to_string())
     }
 
-    /// The saved game, or the backup if the main file is missing or damaged.
+    /// Keeps a file that didn't pass, instead of letting a fresh save overwrite it.
+    fn set_aside(p: &PathBuf) {
+        if p.exists() {
+            let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+            let name = format!("{}.rejected-{t}", p.file_name().and_then(|n| n.to_str()).unwrap_or("save"));
+            let _ = std::fs::rename(p, p.with_file_name(name));
+        }
+    }
+
+    /// The saved game, or the backup if the main file is missing, damaged or was edited.
     #[tauri::command]
     pub fn save_read(app: tauri::AppHandle) -> Result<Option<String>, String> {
         let d = dir(&app)?;
-        Ok(read_valid(&d.join("save.json")).or_else(|| read_valid(&d.join("save.bak"))))
+        let seal = sealer(&app)?;
+        let (main, bak) = (d.join("save.json"), d.join("save.bak"));
+        if let Some(s) = read_valid(&main, seal) {
+            return Ok(Some(s));
+        }
+        set_aside(&main);
+        let b = read_valid(&bak, seal);
+        if b.is_none() {
+            set_aside(&bak);
+        }
+        Ok(b)
     }
 
     #[tauri::command]
@@ -103,10 +158,11 @@ mod save {
             _ => return Err("not a save".into()),
         }
         let d = dir(&app)?;
+        let seal = sealer(&app)?;
         let main = d.join("save.json");
         let tmp = d.join("save.tmp");
-        std::fs::write(&tmp, data.as_bytes()).map_err(|e| e.to_string())?;
-        if read_valid(&main).is_some() {
+        std::fs::write(&tmp, seal.seal(&data).as_bytes()).map_err(|e| e.to_string())?;
+        if read_valid(&main, seal).is_some() {
             let _ = std::fs::copy(&main, d.join("save.bak"));
         }
         std::fs::rename(&tmp, &main).map_err(|e| e.to_string())
@@ -967,7 +1023,7 @@ mod elevated {
                 Ok(format!("{arg} done"))
             } else {
                 Err(format!(
-                    "{arg} failed (code {code}). Details are in C:\\ProgramData\\LockIn\\guard.log"
+                    "{arg} failed (code {code}). Details are in C:\\Program Files\\Lock In Guard\\data\\guard.log"
                 ))
             }
         }
@@ -1006,6 +1062,19 @@ fn bring_forward(app: tauri::AppHandle) {
 }
 
 pub fn run() {
+    // Release builds ignore the WebView2 variables that switch on remote debugging or swap the
+    // browser, so nobody can attach dev tools to the page and change the game from inside it.
+    #[cfg(not(debug_assertions))]
+    for v in [
+        "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+        "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER",
+        "WEBVIEW2_USER_DATA_FOLDER",
+        "WEBVIEW2_RELEASE_CHANNEL_PREFERENCE",
+        "WEBVIEW2_PIPE_FOR_SCRIPT_DEBUGGER",
+        "WEBVIEW2_WAIT_FOR_SCRIPT_DEBUGGER",
+    ] {
+        std::env::remove_var(v);
+    }
     tauri::Builder::default()
         // Updates: the app checks GitHub for a newer signed version and installs it itself.
         .plugin(tauri_plugin_updater::Builder::new().build())

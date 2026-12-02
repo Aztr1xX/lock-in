@@ -4,7 +4,10 @@
 $ErrorActionPreference = "Stop"
 $guard = Resolve-Path "target/release/lockin-guard.exe"
 
-function Guard($obj) {
+$data = Join-Path $env:ProgramFiles "Lock In Guard\data"
+# Every request carries the control key the Guard writes when it starts (like the app does).
+function Guard($obj, [switch]$NoKey) {
+  if (-not $NoKey) { $obj.key = (Get-Content (Join-Path $data "control.key") -Raw).Trim() }
   $c = [System.Net.Sockets.TcpClient]::new("127.0.0.1", 47822)
   $c.ReceiveTimeout = 45000
   $s = $c.GetStream()
@@ -23,13 +26,28 @@ $failed = $false
 & $guard install
 if ($LASTEXITCODE -ne 0) { throw "install failed" }
 Start-Sleep -Seconds 2
+Write-Host "      running as $(whoami)"
 $st = Guard @{ cmd = "status" }
 Check ($st.ok) "service answers (version $($st.version), sinkhole: $($st.sinkhole -join ' '))"
 
+$nk = Guard @{ cmd = "status" } -NoKey
+Check (-not $nk.ok -and $nk.error -eq "not allowed" -and $nk.version) "a request without the control key is refused (still says its version)"
+$bad = Guard @{ cmd = "status"; key = ("0" * 64) } -NoKey
+Check (-not $bad.ok) "a request with a wrong key is refused"
+$acl = (Get-Acl $data).Access | Where-Object { $_.IdentityReference -match "Users" -and $_.FileSystemRights -match "Write|Modify|FullControl" }
+Check (@($acl).Count -eq 0) "people can't write to the Guard's data folder"
+$sys = Guard @{ cmd = "kill"; names = @("winlogon.exe", "lsass.exe", "csrss.exe", "services.exe", "C:\Windows\explorer.exe") }
+Check ($sys.ok -and @($sys.killed).Count -eq 0) "Windows' own programs are never closed"
+# A test "game": a copy of node.exe outside the Windows folder, like a real game in Program Files.
+$gameDir = Join-Path $env:TEMP "lockin-game"
+New-Item -ItemType Directory -Force $gameDir | Out-Null
+$game = Join-Path $gameDir "LockInTestGame.exe"
+Copy-Item (Get-Command node).Source $game -Force
+function StartGame { Start-Process $game -ArgumentList "-e", "setInterval(()=>{},1000)" -PassThru -WindowStyle Hidden }
 $a = Guard @{ cmd = "apps" }
 Write-Host "      installed apps found: $(@($a.apps).Count) ($((@($a.apps) | Select-Object -First 6 | ForEach-Object { "$($_.name) [$($_.kind)]" }) -join ', '))"
 Check ($a.ok) "the Guard lists installed apps"
-$r = Guard @{ cmd = "block"; hosts = @("example.com", "example.org", "wikipedia.org", "youtube.com"); minutes = 1.5; apps = @("notepad.exe") }
+$r = Guard @{ cmd = "block"; hosts = @("example.com", "example.org", "wikipedia.org", "youtube.com"); minutes = 1.5; apps = @("LockInTestGame.exe", "notepad.exe", "lsass.exe") }
 Check ($r.ok -and $r.hosts -contains "www.example.com") "block accepted ($($r.hosts -join ', '))"
 $st = Guard @{ cmd = "status" }
 Check ($st.hostsOk) "hosts section still in place"
@@ -137,24 +155,28 @@ $st = Guard @{ cmd = "status" }
 $seen = $st.attempts | ForEach-Object { $_.host }
 Check ($seen -contains "example.com") "HTTPS attempt was seen through SNI ($($seen -join ', '))"
 
-# Notepad stands in for a game: it's on the round's list, so opening it gets it closed again.
-$np = Start-Process notepad -PassThru
+# The test game is on the round's list, so opening it gets it closed again. Notepad is on the
+# list too, but it lives in the Windows folder, so the Guard leaves it alone.
+$np = StartGame
+$win = Start-Process notepad -PassThru
 Start-Sleep -Seconds 6
 Check ($np.HasExited) "an app on the round's list is closed again when it's opened"
+Check (-not $win.HasExited) "a program in the Windows folder is left alone even when it's on the list"
+Stop-Process -Id $win.Id -ErrorAction SilentlyContinue
 $closedNames = @((Guard @{ cmd = "status" }).closed | ForEach-Object { $_.name })
-Check ($closedNames -contains "notepad.exe") "the Guard tells the app what it closed ($($closedNames -join ', '))"
+Check ($closedNames -contains "LockInTestGame.exe") "the Guard tells the app what it closed ($($closedNames -join ', '))"
 
 Write-Host "Waiting for the block to end on its own..."
 do { Start-Sleep -Seconds 2; $st = Guard @{ cmd = "status" } } while ($st.blocking)
 Start-Sleep -Seconds 2
 $hosts = Get-Content "$env:SystemRoot\System32\drivers\etc\hosts" -Raw
 Check (-not ($hosts -match "Lock In")) "block ended on time and the hosts file is clean"
-$np = Start-Process notepad -PassThru
+$np = StartGame
 Start-Sleep -Seconds 5
 Check (-not $np.HasExited) "apps can open again after the round"
-$k = Guard @{ cmd = "kill"; names = @("notepad.exe") }
+$k = Guard @{ cmd = "kill"; names = @("LockInTestGame.exe") }
 Start-Sleep -Seconds 1
-Check ($k.killed.Count -ge 1 -and $np.HasExited) "Notepad closed through the Guard on request"
+Check ($k.killed.Count -ge 1 -and $np.HasExited) "the test game closed through the Guard on request"
 $doh = Get-ItemProperty "HKLM:\SOFTWARE\Policies\Google\Chrome" -Name DnsOverHttpsMode -ErrorAction SilentlyContinue
 Check (-not $doh) "Chrome secure DNS setting removed"
 for ($i = 0; $i -lt 15; $i++) {
@@ -176,5 +198,5 @@ if ($hasChrome) {
 
 & $guard uninstall
 Check ($LASTEXITCODE -eq 0) "uninstall"
-Get-Content "$env:ProgramData\LockIn\guard.log" -ErrorAction SilentlyContinue | Select-Object -Last 15
+Get-Content (Join-Path $data "guard.log") -ErrorAction SilentlyContinue | Select-Object -Last 15
 if ($failed) { exit 1 }

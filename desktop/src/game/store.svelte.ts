@@ -70,6 +70,14 @@ const obj = (x: unknown): Record<string, unknown> => (x && typeof x === "object"
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const EARLIEST = Date.UTC(2025, 0, 1);
 
+/** Rounds can't overlap: two rounds at once means the PC clock was moved back to log time twice. */
+const CLOCK_SLACK = MIN;
+function noOverlap(rounds: RoundRecord[]): RoundRecord[] {
+  const out: RoundRecord[] = [];
+  for (const r of rounds) if (!out.length || r.start >= out[out.length - 1].end - CLOCK_SLACK) out.push(r);
+  return out;
+}
+
 function cleanRound(x: unknown): RoundRecord | null {
   const r = obj(x);
   const id = str(r.id, 64);
@@ -158,7 +166,7 @@ export function cleanSave(raw: unknown, now = Date.now()): SaveData {
         hat: bool(l.hat, true),
       },
     },
-    rounds: uniq(arr(s.rounds, 50_000).map(cleanRound)).sort((a, b) => a.start - b.start),
+    rounds: noOverlap(uniq(arr(s.rounds, 50_000).map(cleanRound)).sort((a, b) => a.start - b.start)),
     choices: uniq(arr(s.choices, 100_000).map(cleanChoice)),
     exams: uniq(arr(s.exams, 500).map(cleanExam)),
     settings: {
@@ -238,6 +246,8 @@ class Store {
   addRound(r: Omit<RoundRecord, "id"> & { id?: string }): RoundRecord {
     const clean = cleanRound({ ...r, id: r.id ?? uid() });
     if (!clean) throw new Error("That round doesn't add up.");
+    const last = this.data.rounds.at(-1);
+    if (last && clean.start < last.end - CLOCK_SLACK) throw new Error("Your PC's clock looks like it moved back, so this round can't be logged.");
     this.set({ ...this.data, rounds: [...this.data.rounds, clean] });
     return clean;
   }

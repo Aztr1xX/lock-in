@@ -32,7 +32,7 @@ jobs:
         timeout-minutes: 12
         run: |
           Copy-Item guard/windivert/WinDivert.dll, guard/windivert/WinDivert64.sys target/release/
-          try { ./scripts/smoke.ps1 } finally { Get-Content "$env:ProgramData\LockIn\guard.log" -ErrorAction SilentlyContinue | Select-Object -Last 30 }
+          try { ./scripts/smoke.ps1 } finally { Get-Content "$env:ProgramFiles\Lock In Guard\data\guard.log" -ErrorAction SilentlyContinue | Select-Object -Last 30 }
       - name: Bundle the Guard with the app
         shell: pwsh
         run: Copy-Item target/release/lockin-guard.exe src-tauri/binaries/lockin-guard-x86_64-pc-windows-msvc.exe
