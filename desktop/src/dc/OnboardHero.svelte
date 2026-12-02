@@ -10,7 +10,9 @@
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { step: this.props.step || 'welcome', skin: 'warm', hairs: 'short', hairc: 'brown', shirt: 'sage', hat: 'straw', name: '', last: '', flip: 0 };
+    // Wired to the app: starts from the saved look (so "Restart first launch" keeps it).
+    const l = this.props.look || {};
+    this.state = { step: this.props.step || 'welcome', skin: l.skin || 'warm', hairs: l.hair || 'short', hairc: l.hairColor || 'brown', shirt: l.shirt || 'sage', hat: l.hat === false ? 'none' : 'straw', name: this.props.name || '', last: '', flip: 0 };
   }
   componentDidUpdate(pp) { if (pp.step !== this.props.step) this.setState({ step: this.props.step || 'welcome' }); }
   renderVals() {
@@ -27,7 +29,8 @@ class Component extends DCLogic {
     const out = {
       s_welcome: s.step === 'welcome', s_maker: s.step === 'maker', s_ready: s.step === 'ready',
       scrim: s.step === 'maker' ? 0.28 : 0.04,
-      toMaker: () => this.setState({ step: 'maker' }), toReady: () => this.setState({ step: 'ready' }),
+      toMaker: () => this.setState({ step: 'maker' }), toReady: () => { this.props.onsave?.({ name: s.name.trim().slice(0, 24), look: { skin: s.skin, hair: s.hairs, hairColor: s.hairc, shirt: s.shirt, hat: s.hat === 'straw' } }); this.setState({ step: 'ready' }); },
+      start: () => this.props.onstart?.(),
       hkSkin: sk[0], hkSkinS: sk[1], hkBlush: sk[2], hkHand: sk[0], hkHair: hc[0], hkHairS: hc[1], hkShirt: sh[0], hkShirtS: sh[1],
       hkFace: '', hkOutfit_apron: true, hkOutfit_bee: false, hkOutfit_cloak: false,
       hkCharm_acorn: true, hkCharm_stone: false, hkCharm_sundial: false,
@@ -35,7 +38,7 @@ class Component extends DCLogic {
       hkTool_trowel: true, hkTool_shears: false, hkTool_hoe: false, hkTool_can: false,
       hopCls: s.flip === 0 ? '' : (s.flip % 2 ? 'ob-hopA' : 'ob-hopB'),
       faceCls: s.flip === 0 || s.last === 'name' ? '' : (s.flip % 2 ? 'ob-fA' : 'ob-fB'),
-      name: s.name, typeName: (e) => this.setState({ name: e.target.value, last: 'name' }),
+      name: s.name, typeName: (e) => this.setState({ name: e.target.value.slice(0, 24), last: 'name' }),
       displayName: s.name.trim() || 'gardener',
       shLine,
       heroAria: 'Your gardener: ' + s.skin + ' skin, ' + HS.find((h) => h[0] === s.hairs)[1].toLowerCase() + ' ' + s.hairc + ' hair, ' + s.shirt + ' shirt' + (s.hat === 'straw' ? ', straw hat' : ''),
@@ -504,7 +507,7 @@ class Component extends DCLogic {
     <div style="position: absolute; left: 0; right: 0; top: 50px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center">
       <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: #F2D98A">STEP 2 OF 2</span>
       <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 38px; color: #F6EEDC; text-shadow: 0 2px 0 rgba(20,17,12,0.35)">Plant your first seed</h1>
-      <button type="button" class="ob-btn" style="height: 54px; padding: 0 30px; border-radius: 999px; border: 0; background: #4F6B3A; color: #F6EEDC; font: 600 18px Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 #2B3B20">Start your first round</button>
+      <button type="button" class="ob-btn" onclick={v.start} style="height: 54px; padding: 0 30px; border-radius: 999px; border: 0; background: #4F6B3A; color: #F6EEDC; font: 600 18px Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 #2B3B20">Start your first round</button>
       <span style="font-size: 15px; font-weight: 500; color: #F6EEDC; text-shadow: 0 1px 2px rgba(20,17,12,0.6)">25 minutes, then a 5 minute break. Change it any time in Settings.</span>
       <button type="button" class="ob-ghost" onclick={v.toMaker} style="height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: #EDE3CC; font: 600 13px Figtree, sans-serif; cursor: pointer; text-decoration: underline; text-underline-offset: 3px">Back to my look</button>
     </div>

@@ -52,6 +52,8 @@
   });
 
   const go = (t: Tab) => (screen = t);
+  // the round screen arrives with piece 6
+  function startRound() {}
 </script>
 
 {#if screen === "lab"}
@@ -62,8 +64,9 @@
       {#if !store.loaded}
         <div class="loading" aria-busy="true"></div>
       {:else if !store.data.profile.onboarded}
-        <div class="screen"><OnboardHero /></div>
-        <button class="tmp-done" onclick={() => store.setProfile({ onboarded: true })}>Skip (temporary)</button>
+        <div class="screen"><OnboardHero look={store.data.profile.look} name={store.data.profile.name}
+          onsave={(p: { name: string; look: any }) => store.setProfile(p)}
+          onstart={() => { store.setProfile({ onboarded: true }); screen = "home"; startRound(); }} /></div>
       {:else}
         <div class="screen">
           {#if screen === "home"}<GardenV4 />
@@ -96,5 +99,4 @@
   .placeholder { position: absolute; inset: 0; display: grid; place-items: center; background: #2a241b; }
   .placeholder h1 { font: 500 48px Fraunces, serif; }
   .update { position: fixed; right: 16px; bottom: 16px; z-index: 80; height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #f1e7d2; color: #1e1a14; font: 600 14px Figtree, sans-serif; cursor: pointer; }
-  .tmp-done { position: fixed; right: 12px; bottom: 12px; z-index: 95; }
 </style>
