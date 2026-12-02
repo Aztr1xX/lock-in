@@ -33,6 +33,9 @@ class Run {
   phase = $state<Phase>("idle");
   subject = $state("General");
   planned = $state(25); // minutes
+  /** No set length: the clock counts up and you finish when you're ready (Flowtime). */
+  countUp = $state(false);
+  private lastCountUpMin = 0; // how long the last counted-up round was, for its break
   startAt = $state(0); // store.now when it started
   focusedSecs = $state(0);
   paused = $state(false);
@@ -97,7 +100,8 @@ class Run {
     this.stopBreak();
     const st = store.data.settings;
     this.subject = subject || st.subject || st.subjects[0] || "General";
-    this.planned = st.roundMin;
+    this.countUp = st.countUp;
+    this.planned = st.countUp ? T.maxRoundMin : st.roundMin;
     this.startAt = store.now;
     this.focusedSecs = 0;
     this.paused = false;
@@ -268,7 +272,8 @@ class Run {
   /** Dev: the rest of the round, all focused. */
   devFinish() {
     if (this.phase !== "focus") return;
-    this.focusedSecs = this.plannedSecs;
+    // a counted-up round has no end of its own, so the shortcut finishes it as a 25 minute round
+    this.focusedSecs = this.countUp ? Math.max(this.focusedSecs, 25 * 60) : this.plannedSecs;
     this.devFinished = true;
     this.finish("done");
   }
@@ -289,6 +294,9 @@ class Run {
     if (this.blockOn) { await this.pollGuard(); guardUnblock(); this.blockOn = false; }
 
     const focused = Math.min(this.planned, this.focusedSecs / 60);
+    // with no set length, finishing whenever you like is the normal end of the round
+    if (this.countUp && focused >= 1) how = "done";
+    this.lastCountUpMin = this.countUp ? focused : 0;
     const now = Math.max(store.now, this.startAt + 1000);
     // fast Dev rounds take seconds, so log them as if they took their real time
     const devTime = this.speed > 1 || this.devFinished;
@@ -298,7 +306,7 @@ class Run {
     if (focused >= 1) {
       try {
         rec = store.addRound({
-          start, end, planned: this.planned, focused, subject: this.subject, camera: this.camStatus === "on" || !!this.camSummary,
+          start, end, planned: this.countUp ? Math.max(1, Math.ceil(focused)) : this.planned, focused, subject: this.subject, camera: this.camStatus === "on" || !!this.camSummary,
           ended: how, deductions: this.deductions.map((d) => ({ ...d, at: Math.min(end, Math.max(start, d.at)) })),
           test: devTime || undefined,
         });
@@ -321,7 +329,10 @@ class Run {
   // ---------- break ----------
   startBreak() {
     const st = store.data.settings;
-    this.breakSecs = st.breakMin * 60;
+    const cu = T.countUpBreak;
+    this.breakSecs = this.lastCountUpMin > 0
+      ? Math.round(Math.min(cu.max, Math.max(cu.min, this.lastCountUpMin * cu.share))) * 60
+      : st.breakMin * 60;
     this.breakLeft = this.breakSecs;
     this.breakStart = store.now;
     this.extended = false;

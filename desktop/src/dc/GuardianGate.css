@@ -1,3 +1,4 @@
+/* gf-calm */
 .dc-GuardianGate{
 
 *,*::before,*::after{box-sizing:border-box}
@@ -98,7 +99,7 @@ svg path.t-glint{transform-box:fill-box;transform-origin:center;animation:t-glin
 @media (prefers-reduced-motion: reduce){.gg-root *{animation:none !important}}
 
 
-.gf-f{transform-box:fill-box;transform-origin:50% 100%;animation:gf-gust__GuardianGate 13s linear infinite}@media (prefers-reduced-motion: reduce){.gf-f{animation:none}}
+.gf-f{transform-box:fill-box;transform-origin:50% 100%;animation:gf-gust__GuardianGate 12s linear infinite}@media (prefers-reduced-motion: reduce){.gf-f{animation:none}}
 }
 @keyframes sh-breathe__GuardianGate{0%,100%{transform:scale(1,1)}50%{transform:scale(0.992,1.028)}}
 @keyframes sh-sway__GuardianGate{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
@@ -130,4 +131,4 @@ svg path.t-glint{transform-box:fill-box;transform-origin:center;animation:t-glin
 @keyframes gg-blink__GuardianGate{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(0.1)}}
 @keyframes gg-rise__GuardianGate{from{transform:translateY(120px) scale(0.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes gg-in__GuardianGate{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes gf-gust__GuardianGate{0.0%{transform:rotate(0deg)}2.31%{transform:rotate(4deg)}5.0%{transform:rotate(-2deg)}6.92%{transform:rotate(1deg)}9.23%{transform:rotate(0deg)}23.08%{transform:rotate(0deg)}25.38%{transform:rotate(4deg)}28.08%{transform:rotate(-2deg)}30.0%{transform:rotate(1deg)}32.31%{transform:rotate(0deg)}42.31%{transform:rotate(0deg)}44.62%{transform:rotate(4deg)}47.31%{transform:rotate(-2deg)}49.23%{transform:rotate(1deg)}51.54%{transform:rotate(0deg)}76.92%{transform:rotate(0deg)}79.23%{transform:rotate(4deg)}81.92%{transform:rotate(-2deg)}83.85%{transform:rotate(1deg)}86.15%{transform:rotate(0deg)}100%{transform:rotate(0deg)}}
+@keyframes gf-gust__GuardianGate{0%{transform:rotate(0deg);animation-timing-function:ease-in-out}17%{transform:rotate(3deg);animation-timing-function:ease-in-out}31%{transform:rotate(-0.8deg);animation-timing-function:ease-in-out}38%,100%{transform:rotate(0deg)}}

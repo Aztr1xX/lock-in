@@ -20,7 +20,7 @@ class Component extends DCLogic {
 
     const fmtClock = (d) => d.toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });
     const fmt = (m) => { m = Math.floor(m); return m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm'; };
-    const mmss = (secs) => { const x = Math.ceil(secs - 1e-6); const mm = Math.floor(x / 60), ss = x % 60; return mm + ':' + (ss < 10 ? '0' : '') + ss; };
+    const mmss = (secs) => { const x = Math.max(0, Math.ceil(secs - 1e-6)); const hh = Math.floor(x / 3600), mm = Math.floor(x / 60) % 60, ss = x % 60; return (hh ? hh + ':' + (mm < 10 ? '0' : '') : '') + mm + ':' + (ss < 10 ? '0' : '') + ss; };
 
     const phase = R.phase || 'focus';
     const inFocus = phase === 'focus';
@@ -29,8 +29,9 @@ class Component extends DCLogic {
     const paused = !!R.paused || !!R.away;
     const total = Math.max(60, (R.planned || 25) * 60);
     const remain = Math.max(0, total - (R.focusedSecs || 0));
-    const timeText = mmss(remain);
-    const prog = (total - remain) / total;
+    // counting up: the clock shows time focused, and the visual timer fills toward each 25 minutes
+    const timeText = R.countUp ? mmss(R.focusedSecs || 0) : mmss(remain);
+    const prog = R.countUp ? ((R.focusedSecs || 0) % 1500) / 1500 : (total - remain) / total;
     const toast = inFocus && R.toast ? R.toast : null;
     const nudging = !!toast && toast.kind === 'phone';
     const cam = !!R.camOn;
@@ -144,6 +145,7 @@ class Component extends DCLogic {
       togglePause: () => A.togglePause && A.togglePause(),
       nudging: !!toast, toastText: toast ? toast.text : '', dismissNudge: () => A.dismissToast && A.dismissToast(),
       holdStart, holdEnd, holdKey: (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); holdStart(); } },
+      holdIdle: R.countUp ? 'Hold to finish' : 'Hold to end', endNow: () => A.endEarly && A.endEarly(),
       holdScale: s0.holding ? 1 : 0, holdDur: s0.holding ? '2s' : '0.2s', holdLabel: s0.holding ? 'Keep holding' : 'Hold to end',
       endedLine: R.endedLine || '', restart: () => A.leave && A.leave(),
 

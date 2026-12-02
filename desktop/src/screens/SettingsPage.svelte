@@ -96,7 +96,7 @@
       {#if section === "rounds"}
         <section class="card">
           <div class="line"><span><b>Round length</b><small>How long each focus round runs.</small></span>
-            <span class="stepper"><button type="button" aria-label="5 minutes less" onclick={() => step("roundMin", -5, T.minRoundMin, T.maxRoundMin)}>−</button><output aria-live="polite">{st.roundMin} min</output><button type="button" aria-label="5 minutes more" onclick={() => step("roundMin", 5, T.minRoundMin, T.maxRoundMin)}>+</button></span></div>
+            <span class="stepper"><button type="button" aria-label="5 minutes less" onclick={() => step("roundMin", -5, T.minRoundMin, T.maxSetRoundMin)}>−</button><output aria-live="polite">{st.roundMin} min</output><button type="button" aria-label="5 minutes more" onclick={() => step("roundMin", 5, T.minRoundMin, T.maxSetRoundMin)}>+</button></span></div>
           <div class="line"><span><b>Break length</b><small>Sites open and the camera rests.</small></span>
             <span class="stepper"><button type="button" aria-label="1 minute less" onclick={() => step("breakMin", -1, 1, 30)}>−</button><output aria-live="polite">{st.breakMin} min</output><button type="button" aria-label="1 minute more" onclick={() => step("breakMin", 1, 1, 30)}>+</button></span></div>
           <div class="line"><span><b>Daily goal</b><small>The ring on the garden fills up to this. XP is doubled until 2 h each day.</small></span>

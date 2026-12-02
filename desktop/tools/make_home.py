@@ -87,6 +87,11 @@ src = src.replace(old_li, """            <li><button type="button" class="hm-row
             </button></li>""")
 for bad in ['bub_warn_slug', 'raiderm_slug', 'v.panelAria']:
     if bad in src: sys.exit('leftover: ' + bad)
+
+# count up: a third choice in the length picker, with no set length
+_long = '50 min focus <span style="color: #D2C8B0">10 break</span></button>'
+if _long not in src: sys.exit('marker not found: long length option')
+src = src.replace(_long, _long + '\n              <button type="button" role="radio" class="g2-opt" aria-checked={v.upPressed} onclick={v.pickUp} style="display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: {v.upBg}; color: #F1E7D2; font: 500 15px Figtree, sans-serif; cursor: pointer">Count up <span style="color: #D2C8B0">break 1/5</span></button>', 1)
 open('src/screens/Home.svelte', 'w').write(src)
 print('ok', len(src))
 open('src/screens/Home.svelte', 'a').write('''

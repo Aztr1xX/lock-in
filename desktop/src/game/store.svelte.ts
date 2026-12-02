@@ -175,7 +175,7 @@ export function cleanSave(raw: unknown, now = Date.now()): SaveData {
     choices: uniq(arr(s.choices, 100_000).map(cleanChoice)),
     exams: uniq(arr(s.exams, 500).map(cleanExam)),
     settings: {
-      roundMin: num(st.roundMin, T.minRoundMin, T.maxRoundMin, 25) | 0,
+      roundMin: num(st.roundMin, T.minRoundMin, T.maxSetRoundMin, 25) | 0,
       breakMin: num(st.breakMin, 1, 30, 5) | 0,
       goalMin: num(st.goalMin, 15, 720, 120) | 0,
       scene: oneOf(st.scene, ["garden", "sky", "nook", "greenhouse"] as const, "garden"),

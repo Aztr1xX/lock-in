@@ -4,7 +4,9 @@
 export const T = {
   // ---------- rounds and focus ----------
   minRoundMin: 10, // under this, a round earns nothing
-  maxRoundMin: 90,
+  maxRoundMin: 180, // a counted-up round can run this long
+  maxSetRoundMin: 90, // the longest set round length in Settings
+  countUpBreak: { share: 0.2, min: 5, max: 30 }, // break after a counted-up round: a fifth of it
   dayStartsHour: 4, // the day rolls over at 4 AM
   score: { start: 100, site: 10, app: 10, phone: 10, away: 5, awayMinMin: 2 },
   grades: {

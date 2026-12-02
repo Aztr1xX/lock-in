@@ -228,7 +228,7 @@ class Component extends DCLogic {
       ringColor: todayMin >= goal ? '#E3B341' : '#9DBB6A',
       ringLabel: fmt(todayMin) + ' of a ' + fmt(goal) + ' goal today',
 
-      startLabel, startSub: set.subject + ', ' + len + ' min' + against, startAria: startLabel + ': ' + set.subject + ', ' + len + ' minutes' + against,
+      startLabel, startSub: set.subject + ', ' + (set.countUp ? 'counting up' : len + ' min') + against, startAria: startLabel + ': ' + set.subject + ', ' + (set.countUp ? 'counting up' : len + ' minutes') + against,
       idle: s.count === 0, counting: s.count > 0, count: s.count,
       start: () => {
         if (this.state.count > 0) return;
@@ -247,11 +247,13 @@ class Component extends DCLogic {
       toggleCam: () => this.setState({ open: this.state.open === 'camera' ? null : 'camera' }),
       popKey: (e) => { if (e.key === 'Escape') this.setState({ open: null }); },
       subject: set.subject, subjColor: colorOf(set.subject),
-      lenText: len + ' min focus',
+      lenText: set.countUp ? 'Count up' : len + ' min focus',
       lens: lens.map((m) => ({ text: m + ' min', pressed: m === len ? 'true' : 'false', bg: m === len ? 'rgba(241,231,210,0.14)' : 'transparent', pick: () => { P.setSettings({ roundMin: m }); this.setState({ open: null }); } })),
-      shortBg: len === 25 ? 'rgba(241,231,210,0.14)' : 'transparent', longBg: len === 50 ? 'rgba(241,231,210,0.14)' : 'transparent',
-      shortPressed: len === 25 ? 'true' : 'false', longPressed: len === 50 ? 'true' : 'false',
-      pickShort: () => { P.setSettings({ roundMin: 25 }); this.setState({ open: null }); }, pickLong: () => { P.setSettings({ roundMin: 50 }); this.setState({ open: null }); },
+      shortBg: !set.countUp && len === 25 ? 'rgba(241,231,210,0.14)' : 'transparent', longBg: !set.countUp && len === 50 ? 'rgba(241,231,210,0.14)' : 'transparent',
+      shortPressed: !set.countUp && len === 25 ? 'true' : 'false', longPressed: !set.countUp && len === 50 ? 'true' : 'false',
+      upBg: set.countUp ? 'rgba(241,231,210,0.14)' : 'transparent', upPressed: set.countUp ? 'true' : 'false',
+      pickShort: () => { P.setSettings({ roundMin: 25, breakMin: 5, countUp: false }); this.setState({ open: null }); }, pickLong: () => { P.setSettings({ roundMin: 50, breakMin: 10, countUp: false }); this.setState({ open: null }); },
+      pickUp: () => { P.setSettings({ countUp: true }); this.setState({ open: null }); },
       camText: camName,
       cams: cams.map((c) => ({ name: c.name, checked: camOn && c.id === P.camId ? 'true' : 'false', bg: camOn && c.id === P.camId ? 'rgba(241,231,210,0.14)' : 'transparent', pick: () => { P.onpickcam?.(c.id); P.setSettings({ camera: true }); this.setState({ open: null }); } }))
         .concat([{ name: 'No camera this round', checked: !camOn ? 'true' : 'false', bg: !camOn ? 'rgba(241,231,210,0.14)' : 'transparent', pick: () => { P.setSettings({ camera: false }); this.setState({ open: null }); } }]),
@@ -471,7 +473,7 @@ class Component extends DCLogic {
 <path d="M84 118 L107 118 L98.5 160 L80 160 Z" fill="#A9573A" opacity="0.75"></path>
 <path d="M41 121 L50 121 L53 157 L46.5 157 Z" fill="#DC8C5F" opacity="0.7"></path>
 <path d="M36 120 L104 120 L102.6 127 L37.4 127 Z" fill="#8E4A2F" opacity="0.45"></path>
-<path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
+<path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path><g class="pot-name" font-family="Figtree, sans-serif" font-weight="800" font-size="8.6" letter-spacing="1.3" text-anchor="middle" aria-hidden="true"><text x="70.6" y="143.2" fill="#EDAE82" opacity="0.55">SHRUBERT</text><text x="70" y="142.4" fill="#7E3F27" opacity="0.85">SHRUBERT</text></g>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
 <path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path>
@@ -524,7 +526,7 @@ class Component extends DCLogic {
 <path d="M84 118 L107 118 L98.5 160 L80 160 Z" fill="#A9573A" opacity="0.75"></path>
 <path d="M41 121 L50 121 L53 157 L46.5 157 Z" fill="#DC8C5F" opacity="0.7"></path>
 <path d="M36 120 L104 120 L102.6 127 L37.4 127 Z" fill="#8E4A2F" opacity="0.45"></path>
-<path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
+<path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path><g class="pot-name" font-family="Figtree, sans-serif" font-weight="800" font-size="8.6" letter-spacing="1.3" text-anchor="middle" aria-hidden="true"><text x="70.6" y="143.2" fill="#EDAE82" opacity="0.55">SHRUBERT</text><text x="70" y="142.4" fill="#7E3F27" opacity="0.85">SHRUBERT</text></g>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
 <path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path>
@@ -624,6 +626,7 @@ class Component extends DCLogic {
             <div role="dialog" aria-label="Round length" onkeydown={v.popKey} style="position: absolute; top: calc(100% + 8px); left: 0; width: 210px; padding: 8px; border-radius: 16px; background: rgba(22,19,14,0.9); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(241,231,210,0.22); box-shadow: 0 18px 40px -16px rgba(0,0,0,0.7); display: flex; flex-direction: column; gap: 2px">
               <button type="button" role="radio" class="g2-opt" aria-checked={v.shortPressed} onclick={v.pickShort} style="display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: {v.shortBg}; color: #F1E7D2; font: 500 15px Figtree, sans-serif; cursor: pointer">25 min focus <span style="color: #D2C8B0">5 break</span></button>
               <button type="button" role="radio" class="g2-opt" aria-checked={v.longPressed} onclick={v.pickLong} style="display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: {v.longBg}; color: #F1E7D2; font: 500 15px Figtree, sans-serif; cursor: pointer">50 min focus <span style="color: #D2C8B0">10 break</span></button>
+              <button type="button" role="radio" class="g2-opt" aria-checked={v.upPressed} onclick={v.pickUp} style="display: flex; justify-content: space-between; align-items: center; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: {v.upBg}; color: #F1E7D2; font: 500 15px Figtree, sans-serif; cursor: pointer">Count up <span style="color: #D2C8B0">break 1/5</span></button>
             </div>
           {/if}
         </div>

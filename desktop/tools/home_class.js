@@ -218,7 +218,7 @@ class Component extends DCLogic {
       ringColor: todayMin >= goal ? '#E3B341' : '#9DBB6A',
       ringLabel: fmt(todayMin) + ' of a ' + fmt(goal) + ' goal today',
 
-      startLabel, startSub: set.subject + ', ' + len + ' min' + against, startAria: startLabel + ': ' + set.subject + ', ' + len + ' minutes' + against,
+      startLabel, startSub: set.subject + ', ' + (set.countUp ? 'counting up' : len + ' min') + against, startAria: startLabel + ': ' + set.subject + ', ' + (set.countUp ? 'counting up' : len + ' minutes') + against,
       idle: s.count === 0, counting: s.count > 0, count: s.count,
       start: () => {
         if (this.state.count > 0) return;
@@ -237,11 +237,13 @@ class Component extends DCLogic {
       toggleCam: () => this.setState({ open: this.state.open === 'camera' ? null : 'camera' }),
       popKey: (e) => { if (e.key === 'Escape') this.setState({ open: null }); },
       subject: set.subject, subjColor: colorOf(set.subject),
-      lenText: len + ' min focus',
+      lenText: set.countUp ? 'Count up' : len + ' min focus',
       lens: lens.map((m) => ({ text: m + ' min', pressed: m === len ? 'true' : 'false', bg: m === len ? 'rgba(241,231,210,0.14)' : 'transparent', pick: () => { P.setSettings({ roundMin: m }); this.setState({ open: null }); } })),
-      shortBg: len === 25 ? 'rgba(241,231,210,0.14)' : 'transparent', longBg: len === 50 ? 'rgba(241,231,210,0.14)' : 'transparent',
-      shortPressed: len === 25 ? 'true' : 'false', longPressed: len === 50 ? 'true' : 'false',
-      pickShort: () => { P.setSettings({ roundMin: 25 }); this.setState({ open: null }); }, pickLong: () => { P.setSettings({ roundMin: 50 }); this.setState({ open: null }); },
+      shortBg: !set.countUp && len === 25 ? 'rgba(241,231,210,0.14)' : 'transparent', longBg: !set.countUp && len === 50 ? 'rgba(241,231,210,0.14)' : 'transparent',
+      shortPressed: !set.countUp && len === 25 ? 'true' : 'false', longPressed: !set.countUp && len === 50 ? 'true' : 'false',
+      upBg: set.countUp ? 'rgba(241,231,210,0.14)' : 'transparent', upPressed: set.countUp ? 'true' : 'false',
+      pickShort: () => { P.setSettings({ roundMin: 25, breakMin: 5, countUp: false }); this.setState({ open: null }); }, pickLong: () => { P.setSettings({ roundMin: 50, breakMin: 10, countUp: false }); this.setState({ open: null }); },
+      pickUp: () => { P.setSettings({ countUp: true }); this.setState({ open: null }); },
       camText: camName,
       cams: cams.map((c) => ({ name: c.name, checked: camOn && c.id === P.camId ? 'true' : 'false', bg: camOn && c.id === P.camId ? 'rgba(241,231,210,0.14)' : 'transparent', pick: () => { P.onpickcam?.(c.id); P.setSettings({ camera: true }); this.setState({ open: null }); } }))
         .concat([{ name: 'No camera this round', checked: !camOn ? 'true' : 'false', bg: !camOn ? 'rgba(241,231,210,0.14)' : 'transparent', pick: () => { P.setSettings({ camera: false }); this.setState({ open: null }); } }]),

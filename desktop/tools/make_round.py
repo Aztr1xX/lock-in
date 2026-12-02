@@ -39,6 +39,12 @@ for name, out in SCENES:
     # under the camera card's switches: pop the camera out into a floating window, and reset posture
     s = rep(s, 'What it sees</button></div>\n  </div>\n', 'What it sees</button></div>\n  </div>\n  {#if v.camExtra}<div style="display: flex; gap: 6px; margin-top: 8px"><button type="button" class="rd-btn" onclick={v.popOut} style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.28); background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer">{v.popLabel}</button><button type="button" class="rd-btn" onclick={v.postureReset} disabled={v.postureOff} title={v.postureOff ? "Posture is checked once the camera can see you" : "Take how you sit now as sitting well"} style="height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.28); background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer; opacity: {v.postureOff ? 0.5 : 1}; color: {v.postureDone ? \'#9DBB6A\' : \'#F1E7D2\'}">{v.postureLabel}</button></div>{/if}\n')
 
+    # hold to end: its own component, with the build-up and the petal burst
+    a = s.index('<button type="button" class="rd-hold"')
+    b = s.index('</button>', a) + len('</button>')
+    s = s[:a] + '<HoldToEnd label={v.holdIdle} glass={v.glass} onend={v.endNow} />' + s[b:]
+    s = rep(s, 'from "../../lib/dc.svelte.js";', 'from "../../lib/dc.svelte.js";\n  import HoldToEnd from "../../round/HoldToEnd.svelte";')
+
     # the strike plays as its own moment after the round (piece 7)
     a = s.index('  {#if v.isStrike}')
     b = s.index('  {#if v.ended}', a)
