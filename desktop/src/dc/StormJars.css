@@ -1,0 +1,72 @@
+.dc-StormJars{
+
+*,*::before,*::after{box-sizing:border-box}
+a{color:#C4E08A}a:hover{color:#E9DFC4}
+.shr *{transform-box:view-box}
+.shr .p-fig{transform-origin:70px 160px}
+.shr .p-body{transform-origin:70px 118px}
+.shr .p-shadow{transform-origin:70px 163px}
+.shr .p-blink{transform-origin:70px 78px}
+.shr .p-eyesz{transform-origin:70px 78px}
+.shr .p-larm,.shr .p-rarm{transform-origin:0 0}
+.shr .p-sprout{transform-origin:70px 32px}
+.shr .p-ec,.shr .p-eh,.shr .p-mo,.shr .p-my,.shr .p-mf,.shr .p-bd,.shr .p-br,.shr .p-lines{opacity:0}
+
+
+
+
+
+
+
+.sh-idle .p-body{animation:sh-breathe__StormJars 3.4s ease-in-out infinite}
+.sh-idle .p-sprout{animation:sh-sway__StormJars 3.8s ease-in-out infinite}
+.sh-idle .p-larm,.sh-idle .p-rarm{animation:sh-armsway__StormJars 3.4s ease-in-out infinite}
+.sh-idle .p-blink{animation:sh-blink__StormJars 4.6s linear infinite}
+
+
+.sh-cheer .p-fig{animation:sh-hop2__StormJars 3.6s ease-in-out infinite}
+
+.sh-cheer .p-body{animation:sh-squash2__StormJars 3.6s ease-in-out infinite}
+
+.sh-cheer .p-shadow{animation:sh-hop2sh__StormJars 3.6s ease-in-out infinite}
+
+.sh-cheer .p-larm,.sh-cheer .p-rarm{animation:sh-armsup__StormJars 3.6s ease-in-out infinite}
+
+.sh-cheer .p-eh,.sh-cheer .p-mo{animation:sh-cheeron__StormJars 3.6s step-end infinite}
+.sh-cheer .p-blink,.sh-cheer .p-ms{animation:sh-cheeroff__StormJars 3.6s step-end infinite}
+
+
+.sh-cheer .p-cf{animation:sh-confetti__StormJars 3.6s ease-out infinite}
+.sh-cheer .p-cf1{animation-delay:0.04s}.sh-cheer .p-cf2{animation-delay:0.08s}.sh-cheer .p-cf3{animation-delay:0.03s}.sh-cheer .p-cf4{animation-delay:0.06s}
+
+.sh-cheer .p-sprout{animation:sh-sprbounce2__StormJars 3.6s ease-out infinite}
+
+
+
+.ex-btn{transition:background-color 140ms}.ex-btn:hover{background:#5A7942 !important}
+.ex-ghost{transition:background-color 140ms}.ex-ghost:hover{background:rgba(241,231,210,0.14) !important}
+.ex-btn:focus-visible,.ex-ghost:focus-visible,.ex-pick:focus-visible,.ex-in:focus-visible{outline:3px solid #E3B341;outline-offset:2px}
+.ex-pick{transition:background-color 140ms,color 140ms;background:transparent;color:#F1E7D2}
+.ex-pick:hover{background:rgba(241,231,210,0.14)}
+.ex-pick[aria-checked="true"],.ex-pick[aria-pressed="true"]{background:#F1E7D2;color:#1E1A14}
+
+.jr-jar{transition:transform 160ms ease-out}
+.jr-jar:hover{transform:translateY(-4px)}
+.jr-jar:focus-visible{outline:3px solid #E3B341;outline-offset:4px}
+.jr-lab{background:#F1E3C2;transition:background-color 140ms}.jr-jar:hover .jr-lab{background:#F8EDD2}.jr-jar[aria-pressed="true"] .jr-lab{background:#F2D98A}
+
+
+
+}
+@keyframes sh-breathe__StormJars{0%,100%{transform:scale(1,1)}50%{transform:scale(0.992,1.028)}}
+@keyframes sh-sway__StormJars{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes sh-armsway__StormJars{0%,100%{transform:rotate(0deg)}50%{transform:rotate(5deg)}}
+@keyframes sh-blink__StormJars{0%,90%,96%,100%{transform:scaleY(1)}93%{transform:scaleY(0.1)}}
+@keyframes sh-hop2__StormJars{0%,6%{transform:translateY(0)}20%{transform:translateY(-24px)}32%{transform:translateY(0)}44%{transform:translateY(-14px)}54%,100%{transform:translateY(0)}}
+@keyframes sh-squash2__StormJars{0%{transform:scale(1,1)}6%{transform:scale(1.06,0.9)}13%{transform:scale(0.96,1.07)}28%{transform:scale(1,1)}33%{transform:scale(1.05,0.93)}39%{transform:scale(0.98,1.04)}50%{transform:scale(1,1)}55%{transform:scale(1.03,0.96)}60%,100%{transform:scale(1,1)}}
+@keyframes sh-hop2sh__StormJars{0%,6%{transform:scale(1)}20%{transform:scale(0.7)}32%{transform:scale(1)}44%{transform:scale(0.82)}54%,100%{transform:scale(1)}}
+@keyframes sh-armsup__StormJars{0%,4%{transform:rotate(0)}12%{transform:rotate(24deg)}24%{transform:rotate(14deg)}36%{transform:rotate(24deg)}48%{transform:rotate(14deg)}62%,100%{transform:rotate(0)}}
+@keyframes sh-cheeron__StormJars{0%{opacity:0}6%{opacity:1}68%{opacity:0}}
+@keyframes sh-cheeroff__StormJars{0%{opacity:1}6%{opacity:0}68%{opacity:1}}
+@keyframes sh-confetti__StormJars{0%,10%{opacity:0;transform:translate(0,0) rotate(0)}14%{opacity:1}30%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(160deg)}48%{opacity:0;transform:translate(calc(var(--dx) * 1.3),calc(var(--dy) + 40px)) rotate(300deg)}100%{opacity:0}}
+@keyframes sh-sprbounce2__StormJars{0%,20%{transform:rotate(0)}26%{transform:rotate(10deg)}34%{transform:rotate(-8deg)}44%{transform:rotate(6deg)}54%{transform:rotate(-4deg)}62%,100%{transform:rotate(0)}}

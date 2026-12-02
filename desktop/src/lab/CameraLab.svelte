@@ -1,18 +1,21 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { CHECK_EVERY_MS, checkAndDownload, installNow, type UpdateState } from "./lib/updates";
-  import SiteList from "./lib/SiteList.svelte";
-  import { blockedHosts, loadSites } from "./lib/sites";
-  import AppList from "./lib/AppList.svelte";
-  import CaughtCard from "./lib/CaughtCard.svelte";
-  import UpdatingCard from "./lib/UpdatingCard.svelte";
-  import { buildRows, closedExes, type AppRow, type InstalledApp } from "./lib/apps";
-  import { CamTest, coreShare, listCameras, openCamera, preferredCamera, type CamStats } from "./lib/camtest";
-  import CameraBench from "./lib/CameraBench.svelte";
-  import LiveCamera from "./lib/LiveCamera.svelte";
-  import TestClips from "./lib/TestClips.svelte";
-  import CameraRound from "./lib/CameraRound.svelte";
+  import { CHECK_EVERY_MS, checkAndDownload, installNow, type UpdateState } from "../lib/updates";
+  import SiteList from "../lib/SiteList.svelte";
+  import { blockedHosts, loadSites } from "../lib/sites";
+  import AppList from "../lib/AppList.svelte";
+  import CaughtCard from "../lib/CaughtCard.svelte";
+  import UpdatingCard from "../lib/UpdatingCard.svelte";
+  import { buildRows, closedExes, type AppRow, type InstalledApp } from "../lib/apps";
+  import { CamTest, coreShare, listCameras, openCamera, preferredCamera, type CamStats } from "../lib/camtest";
+  import CameraBench from "../lib/CameraBench.svelte";
+  import LiveCamera from "../lib/LiveCamera.svelte";
+  import TestClips from "../lib/TestClips.svelte";
+  import CameraRound from "../lib/CameraRound.svelte";
+  import "./lab.css";
+
+  let { onback }: { onback?: () => void } = $props();
 
   type Mark = "pass" | "fail" | "";
   const inTauri = "__TAURI_INTERNALS__" in window;
@@ -350,6 +353,7 @@
   });
 </script>
 
+<div class="lab">
 <main>
   {#if upd.kind === "ready"}
     <div class="update">
@@ -358,7 +362,8 @@
     </div>
   {/if}
   <header>
-    <p class="eyebrow">Test build {about.app}</p>
+    {#if onback}<button class="link" onclick={onback}>Back to Lock In</button>{/if}
+    <p class="eyebrow">Camera lab, build {about.app}</p>
     <h1>The new camera engine</h1>
     <p class="lede">The camera plan, all in one place. Try a camera round (section 3) with the time-lapse on, and leave the live check running while you study. Tap the checks at the bottom and copy your results into the chat.</p>
   </header>
@@ -539,6 +544,7 @@
     </p>
   </footer>
 </main>
+</div>
 
 {#if updating}<UpdatingCard version={updating.version} error={updating.error} onclose={() => (updating = null)} />{/if}
 

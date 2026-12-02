@@ -1,5 +1,17 @@
 import { mount } from "svelte";
-import Root from "./Root.svelte";
+import "./assets/fonts/fonts.css";
 import "./app.css";
 
-export default mount(Root, { target: document.getElementById("app")! });
+const target = document.getElementById("app")!;
+const q = new URLSearchParams(location.search);
+const mock = import.meta.env.DEV ? q.get("mock") : null;
+
+if (mock) {
+  const props: Record<string, unknown> = {};
+  q.forEach((v, k) => {
+    if (k !== "mock") props[k] = v === "true" ? true : v === "false" ? false : v;
+  });
+  import("./MockPreview.svelte").then((m) => mount(m.default, { target, props: { name: mock, props } }));
+} else {
+  import("./Root.svelte").then((m) => mount(m.default, { target }));
+}
