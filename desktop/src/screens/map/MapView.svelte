@@ -10,7 +10,7 @@
   let { M, A, L }: { M: any; A: any; L: Light } = $props();
 
   // ---------- geometry (map units, viewBox 860 x 660) ----------
-  const P: [number, number][] = [[132, 548], [322, 566], [512, 524], [690, 548], [722, 300], [530, 246], [338, 268], [146, 168]];
+  const P: [number, number][] = [[136, 500], [326, 520], [514, 486], [690, 508], [716, 276], [528, 214], [338, 240], [148, 150]];
   const BLOB = 88;
   type Pt = [number, number];
   const ext = (a: Pt, b: Pt): Pt => [2 * a[0] - b[0], 2 * a[1] - b[1]];
@@ -152,16 +152,6 @@
           {#each Array.from({ length: 30 }, (_, k) => [40 + rnd(9, k) * 760, 30 + rnd(11, k) * 600]) as [x, y]}<path d="M{x} {y} l2 -5 M{x + 4} {y} l1 -4"></path>{/each}
         </g>
 
-        <!-- the trail: faint dots all the way, darker dots where you have walked -->
-        {#each Array.from({ length: 7 }) as _, i}
-          <path d={segD(i)} fill="none" stroke="#8a6a44" stroke-width="3" stroke-dasharray="0.1 9" stroke-linecap="round" opacity="0.55"></path>
-          {#if i < cur}<path d={segD(i)} fill="none" stroke="#a0462c" stroke-width="3.6" stroke-dasharray="0.1 9" stroke-linecap="round"></path>{/if}
-          {#if i === cur}<path d={segD(i)} pathLength="100" fill="none" stroke="#a0462c" stroke-width="3.6" stroke-dasharray="0.1 9" stroke-linecap="round" mask="url(#mv-walk)"></path>{/if}
-        {/each}
-        {#if cur < 7}
-          <mask id="mv-walk"><path d={segD(cur)} pathLength="1" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="{Math.max(0.03, (ready || fighting ? 0.9 : frac) * (GATE_T - 0.1))} 2"></path></mask>
-        {/if}
-
         <!-- the regions -->
         {#each P as [cx, cy], i}
           {@const locked = i > cur}
@@ -169,7 +159,7 @@
             <path d={wob(cx, cy, BLOB, i)} fill={GROUND[i]}></path>
             <path d={wob(cx, cy, BLOB, i)} fill="none" stroke="#7d6644" stroke-width="1.4" stroke-dasharray="2 5" stroke-linecap="round" opacity="0.7"></path>
           </g>
-          <g class="art" aria-hidden="true">
+          <g class="art" class:sketch={i > cur} aria-hidden="true">
             {#if i === 0}
               <!-- Meadow: your cottage, a fence and flowers -->
               {#each scatter(i, 34) as [x, y], k}<circle cx={x} cy={y} r="2.4" fill={["#e88aa8", "#f2d36a", "#fbf4e4", "#b48ad6"][k % 4]}></circle>{/each}
@@ -221,6 +211,21 @@
               <g transform="translate({cx + 22} {cy + 44})"><path d="M0 14 V2 L12 -6 L24 2 V14 Z" fill="#e3efe6" stroke="#3a4a3e" stroke-width="1.3" stroke-linejoin="round"></path><path d="M8 -3 V14 M16 -3 V14 M0 7 H24" stroke="#3a4a3e" stroke-width="1"></path></g>
             {/if}
           </g>
+        {/each}
+
+        <!-- the trail: faint dots all the way, darker dots where you have walked -->
+        {#each Array.from({ length: 7 }) as _, i}
+          <path d={segD(i)} fill="none" stroke="#8a6a44" stroke-width="4" stroke-dasharray="0.1 10" stroke-linecap="round" opacity="0.55"></path>
+          {#if i < cur}<path d={segD(i)} fill="none" stroke="#a0462c" stroke-width="4.6" stroke-dasharray="0.1 10" stroke-linecap="round"></path>{/if}
+          {#if i === cur}<path d={segD(i)} pathLength="100" fill="none" stroke="#a0462c" stroke-width="4.6" stroke-dasharray="0.1 10" stroke-linecap="round" mask="url(#mv-walk)"></path>{/if}
+        {/each}
+        {#if cur < 7}
+          <mask id="mv-walk"><path d={segD(cur)} pathLength="1" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="{Math.max(0.03, (ready || fighting ? 0.9 : frac) * (GATE_T - 0.1))} 2"></path></mask>
+        {/if}
+
+        <!-- fog over the lands not opened yet; the art shows through, faint, like an unfinished sketch -->
+        {#each P as _, i}
+          {@const locked = i > cur}
           {#if locked}
             <g class="fog" class:near={i === cur + 1} aria-hidden="true">
               <g fill="#8a7656">{#each fogPuffs(i) as f}<circle cx={f.x} cy={f.y} r={f.r + 1.6}></circle>{/each}</g>
@@ -245,7 +250,7 @@
         {/each}
 
         <!-- the compass -->
-        <g transform="translate(770 590)" aria-hidden="true" opacity="0.85">
+        <g transform="translate(722 92)" aria-hidden="true" opacity="0.85">
           <circle r="26" fill="none" stroke="#7d6644" stroke-width="1.2"></circle><circle r="20" fill="none" stroke="#7d6644" stroke-width="0.8" stroke-dasharray="1 3"></circle>
           <path d="M0 -30 L6 0 L0 30 L-6 0 Z" fill="#efe4c6" stroke="#5a442a" stroke-width="1.2"></path><path d="M0 -30 L6 0 L-6 0 Z" fill="#b8553a"></path>
           <path d="M-30 0 L0 5 L30 0 L0 -5 Z" fill="#efe4c6" stroke="#5a442a" stroke-width="1" opacity="0.8"></path>
@@ -347,7 +352,9 @@
   .sheet { width: 100%; height: 100%; display: block; filter: var(--dim); }
   .region { transition: opacity 400ms; }
   .fog { transition: opacity 600ms; }
-  .fog.near { opacity: 0.86; }
+  .fog { opacity: 0.62; }
+  .fog.near { opacity: 0.45; }
+  .art.sketch, .region.locked { filter: grayscale(0.85) sepia(0.35); opacity: 0.7; }
   .fog.clearing { animation: clear 2.6s 0.5s ease-out forwards; }
   @keyframes clear { to { opacity: 0; transform: translateY(-8px); } }
   .pick { cursor: pointer; outline: none; }
