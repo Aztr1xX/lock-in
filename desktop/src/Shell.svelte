@@ -233,6 +233,7 @@
       {#if !store.loaded}
         <div class="loading" aria-busy="true"></div>
       {:else if !store.data.profile.onboarded}
+        <World L={light} width={stageW} height={stageH} />
         <div class="screen"><OnboardHero look={store.data.profile.look} name={store.data.profile.name}
           onsave={(p: { name: string; look: any }) => store.setProfile(p)}
           onstart={() => { store.setProfile({ onboarded: true }); tourTo(0); }}
