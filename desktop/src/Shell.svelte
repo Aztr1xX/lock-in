@@ -16,6 +16,7 @@
   import GardenPage from "./garden/GardenPage.svelte";
   import World from "./ui/World.svelte";
   import { lightAt, lightVars } from "./ui/daylight";
+  import { stage } from "./ui/stage.svelte";
   import HeroPage from "./screens/HeroPage.svelte";
   import MapPage from "./screens/MapPage.svelte";
   import StormPage from "./screens/StormPage.svelte";
@@ -74,6 +75,7 @@
   const showControls = inTauri || import.meta.env.DEV;
   // the light of the day, shared by the world behind every tab and every panel on it
   const light = $derived(lightAt(store.now, devBus.hour ?? (import.meta.env.DEV ? devHourParam() : undefined)));
+  $effect(() => { stage.L = light; stage.w = stageW; stage.h = stageH; });
   function devHourParam() { const v = new URLSearchParams(location.search).get("hour"); return v === null ? undefined : Number(v); }
   const labDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 

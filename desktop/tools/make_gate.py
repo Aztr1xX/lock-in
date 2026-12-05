@@ -50,3 +50,10 @@ s = rep(s, '>Start over<', '>Back to the map<')
 s = s.replace('viewBox="0 0 176 200" width="190" height="216"', 'viewBox="0 0 176 200" width="150" height="170"')
 open('src/moments/Gate.svelte', 'w').write(s)
 print('ok')
+
+# 0.4: the moments sit on the shared paper-garden world (tools/theme_pass.py)
+import sys as _sys; _sys.path.insert(0, 'tools'); from theme_pass import world_moment
+for _n in ['Gate',]:
+    _p = f'src/moments/{_n}.svelte'
+    _t = world_moment(open(_p).read())
+    open(_p, 'w').write(_t)

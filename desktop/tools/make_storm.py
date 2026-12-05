@@ -46,3 +46,10 @@ s = s.replace('viewBox="0 0 176 200" width="190" height="216"', 'viewBox="0 0 17
 open('src/moments/Storm.svelte', 'w').write(s)
 left = [m for m in re.findall(r'Maths[^<"]{0,30}', s[s.index('</script>'):])]
 print('ok', left[:5])
+
+# 0.4: the moments sit on the shared paper-garden world (tools/theme_pass.py)
+import sys as _sys; _sys.path.insert(0, 'tools'); from theme_pass import world_moment
+for _n in ['Storm',]:
+    _p = f'src/moments/{_n}.svelte'
+    _t = world_moment(open(_p).read())
+    open(_p, 'w').write(_t)

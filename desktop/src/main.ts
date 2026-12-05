@@ -25,4 +25,5 @@ if (import.meta.env.DEV && q.has("world")) {
 if (import.meta.env.DEV) {
   import("./game/store.svelte").then((m) => ((window as any).__store = m.store));
   import("./round/run.svelte").then((m) => ((window as any).__run = m.run));
+  import("./ui/devbus.svelte").then((m) => ((window as any).__dev = m.devBus));
 }
