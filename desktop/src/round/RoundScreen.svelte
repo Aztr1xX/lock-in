@@ -150,14 +150,16 @@
     devBus.finishRound = run.phase === "focus" ? () => run.devFinish() : null;
     devBus.skipBreak = run.phase === "break" ? () => run.devSkipBreak() : null;
   });
+  // the study nook's right curtain ends at x 748 of the 1280 x 800 scene; its clock starts just past it
+  const nookX = $derived.by(() => { const k = Math.max(stageW / 1280, stageH / 800); return Math.round((stageW - 1280 * k) / 2 + 784 * k); });
 </script>
 
 {#if st.scene === "sky"}<World {L} width={stageW} height={stageH} variant="sky" /><div class="over"><RoundSky {R} {A} /></div>
-{:else if st.scene === "nook"}<World {L} width={stageW} height={stageH} /><NookScene {L} width={stageW} height={stageH} /><div class="over"><RoundNook {R} {A} /></div>
+{:else if st.scene === "nook"}<World {L} width={stageW} height={stageH} /><NookScene {L} width={stageW} height={stageH} /><div class="over" style="--nook-x: {nookX}px"><RoundNook {R} {A} /></div>
 {:else if st.scene === "greenhouse"}<World {L} width={stageW} height={stageH} /><GreenhouseScene {L} width={stageW} height={stageH} /><div class="over"><RoundGreenhouse {R} {A} /></div>
 {:else}<World {L} width={stageW} height={stageH} /><div class="over"><RoundGarden {R} {A} /></div>{/if}
 {#if run.phase === "focus" || run.phase === "break"}
-  <div class="rd-grow ui-glass sc-{st.scene}"><GrowingCard growing={growLive} bank={g.bank} held={g.held.growth} compact /></div>
+  <div class="rd-grow ui-glass sc-{st.scene}" style="--nook-x: {nookX}px"><GrowingCard growing={growLive} bank={g.bank} held={g.held.growth} compact /></div>
 {/if}
 {#if run.pip && run.camOn && run.phase === "focus"}
   <CameraPip picture={run.picture && run.viewOn ? "data:image/jpeg;base64," + run.picture : ""}
@@ -169,6 +171,6 @@
   .rd-grow { position: absolute; left: 28px; top: 96px; width: 280px; z-index: 3; padding: 4px; border-radius: calc(var(--r-card) + 4px); }
   /* clear of each scene's own timer: under the camera in Quiet sky, beside the window in the nook */
   .rd-grow.sc-sky { top: 330px; left: auto; right: 28px; }
-  .rd-grow.sc-nook { top: 420px; left: 692px; }
+  .rd-grow.sc-nook { top: 420px; left: var(--nook-x, 784px); }
   .rd-grow :global(.gc) { background: transparent; border-color: transparent; }
 </style>

@@ -220,7 +220,7 @@ class Component extends DCLogic {
       }, 50);
       this.setState({ playing: true });
     };
-    const POS = { garden: 'left: 0; right: 0; top: 130px; align-items: center', sky: 'left: 72px; top: 150px; align-items: flex-start', nook: 'left: 700px; top: 110px; align-items: flex-start', green: 'left: 0; right: 0; top: 96px; align-items: center' };
+    const POS = { garden: 'left: 0; right: 0; top: 130px; align-items: center', sky: 'left: 72px; top: 150px; align-items: flex-start', nook: 'left: 784px; top: 110px; align-items: flex-start', green: 'left: 0; right: 0; top: 96px; align-items: center' };
     const brk = kind === 'break';
     const mine = {
       ...o, ...seg('focus'), ...seg('break'),

@@ -80,5 +80,7 @@ for key, inner in THUMB.items():
     s = s[:t0] + '<span class="sc-thumb">' + inner + '</span>' + s[t1:]
 s = rep(s, 'import World from "../ui/World.svelte";', 'import World from "../ui/World.svelte";\n  import NookScene from "./round/scenes/NookScene.svelte";\n  import GreenhouseScene from "./round/scenes/GreenhouseScene.svelte";\n  import { lightAt } from "../ui/daylight";')
 s = s.rstrip() + '\n\n<style>\n  .sc-thumb { position: relative; display: block; width: 106px; height: 66px; border-radius: 9px; overflow: hidden; isolation: isolate; }\n</style>\n'
+# the nook's clock starts on the wall past the right curtain, as in the round
+s = rep(s, "nook: 'left: 700px; top: 110px;", "nook: 'left: 784px; top: 110px;")
 open('src/screens/SettingsFocusLive.svelte', 'w').write(s)
 print('ok')
