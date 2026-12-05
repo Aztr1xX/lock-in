@@ -12,10 +12,12 @@
   import RoundNook from "../screens/round/RoundNook.svelte";
   import RoundGreenhouse from "../screens/round/RoundGreenhouse.svelte";
   import CameraPip from "./CameraPip.svelte";
+  import World from "../ui/World.svelte";
+  import type { Light } from "../ui/daylight";
   import GrowingCard from "../garden/GrowingCard.svelte";
   import { postureHere } from "../lib/live";
 
-  let { onleave }: { onleave?: () => void } = $props();
+  let { onleave, L, stageW, stageH }: { onleave?: () => void; L: Light; stageW: number; stageH: number } = $props();
 
   const st = $derived(store.data.settings);
   const g = $derived(store.game);
@@ -151,7 +153,7 @@
 {#if st.scene === "sky"}<RoundSky {R} {A} />
 {:else if st.scene === "nook"}<RoundNook {R} {A} />
 {:else if st.scene === "greenhouse"}<RoundGreenhouse {R} {A} />
-{:else}<RoundGarden {R} {A} />{/if}
+{:else}<World {L} width={stageW} height={stageH} /><div class="over"><RoundGarden {R} {A} /></div>{/if}
 {#if run.phase === "focus" || run.phase === "break"}
   <div class="rd-grow ui-glass"><GrowingCard growing={growLive} bank={g.bank} held={g.held.growth} compact /></div>
 {/if}
@@ -161,6 +163,7 @@
 {/if}
 
 <style>
+  .over { position: absolute; inset: 0; }
   .rd-grow { position: absolute; left: 28px; top: 96px; width: 280px; z-index: 3; padding: 4px; border-radius: calc(var(--r-card) + 4px); }
   .rd-grow :global(.gc) { background: transparent; border-color: transparent; }
 </style>

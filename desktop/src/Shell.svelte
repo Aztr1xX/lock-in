@@ -239,7 +239,7 @@
           onskip={() => { store.setProfile({ onboarded: true }); screen = "home"; }} /></div>
       {:else}
         {#if inRound}
-          <div class="screen"><RoundScreen onleave={leaveRound} />
+          <div class="screen"><RoundScreen L={light} {stageW} {stageH} onleave={leaveRound} />
             {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} onspend={() => (heroNext = true)} />{/if}
           </div>
         {:else}
@@ -250,7 +250,7 @@
           {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage L={light} preview={devReveal} onpreviewdone={() => (devReveal = false)} />
-          {:else if screen === "settings"}<SettingsPage {cameras} {camId} {guard} {upd} oncheckupdates={() => checkUpdatesNow()} oninstallupdate={installUpdate} onpickcam={pickCamera} onsetupguard={setupGuard} ontour={() => tourTo(0)} />
+          {:else if screen === "settings"}<SettingsPage L={light} {cameras} {camId} {guard} {upd} oncheckupdates={() => checkUpdatesNow()} oninstallupdate={installUpdate} onpickcam={pickCamera} onsetupguard={setupGuard} ontour={() => tourTo(0)} />
           {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} />
           {/if}
           </div>

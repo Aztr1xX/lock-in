@@ -75,5 +75,17 @@ for name, out in SCENES:
     style = re.search(r'style="([^"]*)"', btn).group(1)
     s = s[:b] + f'<button type="button" class="rd-btn" onclick={{v.leave}} style="{style}">Done for now</button>' + s[b:]
 
+    # 0.4: the Garden scene is the same paper-garden world as the rest of the app (RoundScreen draws
+    # src/ui/World.svelte behind it, live with the hour). Only Shrubert is kept from the mockup's
+    # scenery, standing on the grass beside the path.
+    if out == 'RoundGarden':
+        a = s.index('    <rect width="1280" height="800" fill="url(#g2-sky)"></rect>')
+        b = s.index('    <g transform="translate(452 548) scale(0.95)" opacity={v.shrubVis}>')
+        s = s[:a] + s[b:].replace('<g transform="translate(452 548) scale(0.95)" opacity={v.shrubVis}>', '<g transform="translate(300 556) scale(0.9)" opacity={v.shrubVis}>', 1)
+        c = s.index('    <g stroke={v.inkSoft} stroke-width="1.8"')
+        d = s.index('  </svg>', c)
+        s = s[:c] + s[d:]
+        s = rep(s, "min-height: 800px; overflow: hidden; background: {v.skyTop};", "min-height: 800px; overflow: hidden; background: transparent;")
+
     open(f'src/screens/round/{out}.svelte', 'w').write(s)
     print('wrote', out)

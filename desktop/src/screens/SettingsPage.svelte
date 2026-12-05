@@ -2,6 +2,7 @@
   // Settings: the Focus screen (from the approved mockup), then Rounds, Blocking and Camera in the
   // same dark style. Everything saves as it changes.
   import SettingsFocusLive from "./SettingsFocusLive.svelte";
+  import type { Light } from "../ui/daylight";
   import SiteList from "../lib/SiteList.svelte";
   import AppList from "../lib/AppList.svelte";
   import { store, inTauri } from "../game/store.svelte";
@@ -12,8 +13,8 @@
   import { invoke } from "@tauri-apps/api/core";
   import type { UpdateState } from "../lib/updates";
 
-  let { cameras = [], camId = "", guard = "ok", upd = { kind: "idle" }, onpickcam, onsetupguard, ontour, oncheckupdates, oninstallupdate }:
-    { cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; upd?: UpdateState; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void; oncheckupdates?: () => void; oninstallupdate?: () => void } = $props();
+  let { cameras = [], camId = "", guard = "ok", upd = { kind: "idle" }, onpickcam, onsetupguard, ontour, oncheckupdates, oninstallupdate, L }:
+    { L: Light; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; upd?: UpdateState; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void; oncheckupdates?: () => void; oninstallupdate?: () => void } = $props();
 
   // the version you're running, for the Updates card
   let version = $state("");
@@ -96,7 +97,7 @@
 {/snippet}
 
 {#if section === "focus"}
-  <div class="frame"><SettingsFocusLive {init} {onset} {tabs} /></div>
+  <div class="frame"><SettingsFocusLive {init} {onset} {tabs} {L} /></div>
 {:else}
   <div class="frame page">
     <div class="col">

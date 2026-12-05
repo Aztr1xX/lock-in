@@ -236,7 +236,7 @@ class Component extends DCLogic {
 </script>
 
 <div class="dc-Flow1Garden dc-root">
-<div style="position: relative; width: 100%; min-height: 800px; overflow: hidden; background: {v.skyTop}; color: #F1E7D2; font-family: Figtree, 'Segoe UI', sans-serif; display: flex; flex-direction: column">
+<div style="position: relative; width: 100%; min-height: 800px; overflow: hidden; background: transparent; color: #F1E7D2; font-family: Figtree, 'Segoe UI', sans-serif; display: flex; flex-direction: column">
   <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
     <defs>
       <linearGradient id="g2-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={v.skyTop}></stop><stop offset="0.45" stop-color={v.skyMid}></stop><stop offset="0.7" stop-color={v.skyLow}></stop></linearGradient>
@@ -244,67 +244,7 @@ class Component extends DCLogic {
       <filter id="g2-ink"><feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="2.2"></feDisplacementMap></filter>
       <filter id="g2-grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9"></feTurbulence><feColorMatrix values="0 0 0 0 0.12  0 0 0 0 0.10  0 0 0 0 0.08  0 0 0 0.22 0"></feColorMatrix></filter>
     </defs>
-    <rect width="1280" height="800" fill="url(#g2-sky)"></rect>
-    <g fill="#F1E7D2" opacity={v.starOpacity}>
-      <circle cx="90" cy="120" r="1.6"></circle><circle cx="180" cy="70" r="1.2"></circle><circle cx="260" cy="160" r="1.8"></circle><circle cx="340" cy="96" r="1.2"></circle><circle cx="420" cy="200" r="1.4"></circle><circle cx="470" cy="60" r="1.8"></circle><circle cx="560" cy="130" r="1.2"></circle><circle cx="640" cy="230" r="1.4"></circle><circle cx="700" cy="84" r="1.2"></circle><circle cx="820" cy="170" r="1.6"></circle><circle cx="880" cy="60" r="1.2"></circle><circle cx="40" cy="260" r="1.2"></circle><circle cx="300" cy="300" r="1.2"></circle><circle cx="520" cy="320" r="1.4"></circle>
-    </g>
-    <circle cx={v.sunX} cy={v.sunY} r={v.sunR} fill={v.sunFill} filter="url(#g2-wob)"></circle>
-    <circle cx={v.craterX} cy={v.craterY} r="7" fill="#D6CBAE" opacity={v.starOpacity}></circle>
-    <g fill={v.cloud} opacity="0.7" filter="url(#g2-wob)">
-      <ellipse cx="110" cy="200" rx="80" ry="16"></ellipse><ellipse cx="160" cy="188" rx="44" ry="18"></ellipse>
-      <ellipse cx="800" cy="230" rx="62" ry="12"></ellipse><ellipse cx="832" cy="220" rx="34" ry="14"></ellipse>
-    </g>
-    <path d="M0 500 C160 450 300 470 450 455 C620 436 760 465 900 446 C1040 428 1160 446 1280 434 L1280 800 L0 800 Z" fill={v.hill1} filter="url(#g2-wob)"></path>
-    <path d="M0 548 C200 518 420 536 640 522 C860 508 1080 530 1280 512 L1280 800 L0 800 Z" fill={v.hill2} filter="url(#g2-wob)"></path>
-
-    <g fill={v.treeFar} opacity="0.85" filter="url(#g2-wob)">
-      <circle cx="30" cy="478" r="22"></circle><circle cx="62" cy="470" r="28"></circle><circle cx="96" cy="482" r="18"></circle>
-      <circle cx="300" cy="462" r="16"></circle><circle cx="324" cy="456" r="22"></circle><circle cx="350" cy="466" r="14"></circle>
-      <circle cx="560" cy="446" r="18"></circle><circle cx="588" cy="440" r="24"></circle><circle cx="616" cy="450" r="16"></circle>
-      <circle cx="1010" cy="426" r="20"></circle><circle cx="1040" cy="420" r="26"></circle><circle cx="1180" cy="430" r="18"></circle><circle cx="1210" cy="424" r="22"></circle>
-    </g>
-    <g transform="translate(748 452)">
-      <ellipse cx="26" cy="41" rx="34" ry="5" fill="#14110C" opacity="0.18"></ellipse>
-      <path d="M0 40 L0 16 L26 0 L52 16 L52 40 Z" fill="#E9E2CC" fill-opacity="0.45"></path>
-      <path d="M2 38 L50 38 L50 18 L26 2 L2 18 Z" fill="#F2C76A" opacity={v.glow}></path>
-      <path d="M0 40 L0 16 L26 0 L52 16 L52 40 Z" fill="none" stroke={v.inkSoft} stroke-width="1.4" stroke-linejoin="round"></path>
-      <path d="M26 0 L26 40 M0 26 L52 26 M13 8 L13 40 M39 8 L39 40" stroke={v.inkSoft} stroke-width="1"></path>
-    </g>
-    <g stroke="#7A5A3E" stroke-width="3" stroke-linecap="round" opacity="0.9" filter="url(#g2-wob)">
-      <path d="M150 548 L150 520 M180 546 L180 518 M210 545 L210 517 M240 545 L240 517 M144 528 L246 525 M144 540 L246 537"></path>
-    </g>
-    <path d="M0 612 C240 590 520 606 800 592 C1000 582 1160 590 1280 582 L1280 800 L0 800 Z" fill={v.hill3} filter="url(#g2-wob)"></path>
-    <path d="M380 800 C430 730 520 684 640 648 C780 610 920 606 1060 608 C1160 610 1230 600 1310 594" stroke={v.pathColor} stroke-width="54" fill="none" stroke-linecap="round" filter="url(#g2-wob)"></path>
-    <path d="M0 704 C300 686 700 704 1280 680 L1280 800 L0 800 Z" fill={v.hill4} filter="url(#g2-wob)"></path>
-
-
-    <g fill="#3A2A18" opacity="0.16" filter="url(#g2-wob)"><ellipse cx="470" cy="742" rx="16" ry="6"></ellipse><ellipse cx="545" cy="694" rx="14" ry="5"></ellipse><ellipse cx="640" cy="660" rx="13" ry="5"></ellipse><ellipse cx="740" cy="632" rx="12" ry="4.5"></ellipse></g>
-    <g fill={v.dotFlower}><circle cx="420" cy="612" r="2.4"></circle><circle cx="446" cy="606" r="2"></circle><circle cx="760" cy="600" r="2.4"></circle><circle cx="800" cy="596" r="2"></circle><circle cx="240" cy="616" r="2.2"></circle><circle cx="30" cy="622" r="2.2"></circle></g>
-    <g stroke={v.tuft} stroke-width="2" fill="none" stroke-linecap="round"><path d="M20 712 l4 -10 l3 9 l4 -12 l3 13 M60 724 l3 -8 l3 7 l4 -10 l2 11 M840 704 l4 -10 l3 9 l4 -12 l3 13 M880 716 l3 -8 l3 7 l4 -10 l2 11 M716 690 l3 -8 l3 7 l4 -10 l2 11"></path></g>
-    <g filter="url(#g2-wob)">
-      <ellipse cx="130" cy="660" rx="100" ry="20" fill="#4A3828"></ellipse>
-      <ellipse cx="330" cy="676" rx="80" ry="17" fill="#4A3828"></ellipse>
-    </g>
-    <path d="M100 660 C94 616 82 586 60 560 M100 660 C106 612 122 586 148 564 M100 660 C100 620 102 594 104 568" stroke="#3E5A2E" stroke-width="5" fill="none" stroke-linecap="round"></path>
-    <g fill={v.leaf} filter="url(#g2-wob)">
-      <ellipse cx="58" cy="556" rx="20" ry="11"></ellipse><ellipse cx="150" cy="560" rx="20" ry="11"></ellipse><ellipse cx="104" cy="560" rx="14" ry="20"></ellipse>
-      <ellipse cx="74" cy="594" rx="16" ry="9"></ellipse><ellipse cx="130" cy="592" rx="16" ry="9"></ellipse>
-    </g>
-    <path d="M178 660 L178 582 M202 662 L202 604" stroke="#3E5A2E" stroke-width="5" stroke-linecap="round"></path>
-    <g filter="url(#g2-wob)"><circle cx="178" cy="572" r="20" fill="#9C3B4F"></circle><circle cx="202" cy="596" r="15" fill="#B5653C"></circle></g>
-    <circle cx="178" cy="572" r="7" fill="#E3B341"></circle><circle cx="202" cy="596" r="5" fill="#E3B341"></circle>
-    <path d="M300 676 L296 616 M318 678 L320 606 M336 678 L336 612 M354 678 L360 618" stroke="#3E5A2E" stroke-width="4" stroke-linecap="round"></path>
-    <g fill="#8C76B8" filter="url(#g2-wob)">
-      <ellipse cx="296" cy="610" rx="6" ry="16"></ellipse><ellipse cx="320" cy="598" rx="6" ry="18"></ellipse><ellipse cx="336" cy="604" rx="6" ry="16"></ellipse><ellipse cx="360" cy="610" rx="6" ry="16"></ellipse>
-    </g>
-    <g fill="none" stroke="#1E1A14" stroke-width="1.6" stroke-linecap="round" opacity="0.7" filter="url(#g2-ink)">
-      <path d="M38 556 c8 -10 30 -12 40 0 c-10 8 -30 8 -40 0z M130 560 c10 -10 32 -10 40 0 c-10 8 -30 8 -40 0z"></path>
-      <circle cx="178" cy="572" r="20"></circle><circle cx="202" cy="596" r="15"></circle>
-      <path d="M30 660 c40 -8 160 -8 200 0 M250 676 c40 -8 120 -8 160 0"></path>
-    </g>
-
-
-    <g transform="translate(452 548) scale(0.95)" opacity={v.shrubVis}>
+    <g transform="translate(300 556) scale(0.9)" opacity={v.shrubVis}>
       <g opacity={v.readOp}><g class="shr sh-focus"><defs>
 <filter id="wob-f1-r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>
 <filter id="blur-f1-r" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="2.2"></feGaussianBlur></filter>
@@ -615,12 +555,6 @@ class Component extends DCLogic {
     
 
 
-    <g stroke={v.inkSoft} stroke-width="1.8" fill="none" stroke-linecap="round" opacity={v.birdOpacity}><path d="M250 112 q6 -6 12 0 q6 -6 12 0 M282 96 q5 -5 10 0 q5 -5 10 0"></path></g>
-    <g transform="translate(238 548)" opacity={v.birdOpacity}><path d="M0 0 C-8 -10 -14 -4 -8 2 Z M0 0 C8 -10 14 -4 8 2 Z" fill="#E8A0AE" stroke={v.inkSoft} stroke-width="1"></path><path d="M0 -4 L0 4" stroke={v.inkSoft} stroke-width="1.4"></path></g>
-    <g fill="#F2D98A" opacity={v.starOpacity}>
-      <circle class="g2-fly" cx="240" cy="560" r="2.6"></circle><circle class="g2-fly" cx="420" cy="600" r="2.2"></circle><circle class="g2-fly" cx="760" cy="580" r="2.6"></circle><circle class="g2-fly" cx="90" cy="610" r="2.2"></circle>
-    </g>
-    <rect width="1280" height="800" filter="url(#g2-grain)"></rect>
   </svg>
   <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 55% 50% at {v.veilAt}, {v.veilIn} 0%, {v.veilOut} 100%)"></div>
   <header style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 178px 0 28px">

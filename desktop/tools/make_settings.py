@@ -34,5 +34,15 @@ s = rep(s, '<div style="position: absolute; left: 640px; top: 138px; width: 600p
         '<div class="panel" style="position: absolute; left: 616px; top: 88px; width: 640px; box-sizing: border-box; padding: 16px 20px 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 14px">')
 s = s.replace('background: rgba(241,231,210,0.08)"><button type="button" class="rd-btn"', f'background: {WELL}"><button type="button" class="rd-btn"')
 s = s.replace('box-shadow: 0 0 0 1px rgba(241,231,210,0.16), 0 12px 32px rgba(0,0,0,0.35)', 'box-shadow: 0 0 0 1px rgba(241,231,210,0.16), 0 8px 20px rgba(0,0,0,0.3)')
+
+# the Garden scene's preview is the live world too, like the round itself (see make_round.py)
+a = s.index('    <rect width="1280" height="800" fill="url(#g2-sky)"></rect>')
+b = s.index('    <g transform="translate(452 548) scale(0.95)" opacity={v.shrubVis}>')
+s = s[:a] + s[b:].replace('<g transform="translate(452 548) scale(0.95)" opacity={v.shrubVis}>', '<g transform="translate(300 556) scale(0.9)" opacity={v.shrubVis}>', 1)
+c = s.index('    <g stroke={v.inkSoft} stroke-width="1.8"')
+d = s.index('  </svg>', c)
+s = s[:c] + s[d:]
+s = rep(s, '{#if v.sc_garden}  <svg', '{#if v.sc_garden}<World L={props.L} width={1280} height={800} />  <svg')
+s = rep(s, 'import "../dc/SettingsFocus.css";', 'import "../dc/SettingsFocus.css";\n  import World from "../ui/World.svelte";')
 open('src/screens/SettingsFocusLive.svelte', 'w').write(s)
 print('ok')
