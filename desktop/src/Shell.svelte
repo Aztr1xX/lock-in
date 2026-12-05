@@ -247,7 +247,7 @@
           {#key screen}
           <div class="screen" in:tabIn={{ dir }} out:tabOut={{ dir }}>
           {#if screen === "home"}<HomeScreen L={light} touring={tourAt !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} />
-          {:else if screen === "garden"}<GardenPage {stageW} {stageH} />
+          {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage preview={devReveal} onpreviewdone={() => (devReveal = false)} />
           {:else if screen === "settings"}<SettingsPage {cameras} {camId} {guard} {upd} oncheckupdates={() => checkUpdatesNow()} oninstallupdate={installUpdate} onpickcam={pickCamera} onsetupguard={setupGuard} ontour={() => tourTo(0)} />
