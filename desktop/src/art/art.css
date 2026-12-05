@@ -1,0 +1,33 @@
+/* Gardener expressions and idle moves, from the mockups (art.FACE_CSS + levelloot.HERO_ANIM). */
+svg.hero-art *{transform-box:view-box}
+.h-face .hx{opacity:0}
+svg .h-face .h-eyez{transform-box:fill-box;transform-origin:center}
+svg .h-face .h-look{transform-box:fill-box}
+.hx-alert .h-bup,.hx-alert .h-flat{opacity:1}.hx-alert .h-smile{opacity:0}.hx-alert .h-look{transform:translateX(-2.5px)}
+.hx-surprised .h-bup,.hx-surprised .h-mo{opacity:1}.hx-surprised .h-bup{transform:translateY(-3px)}.hx-surprised .h-smile{opacity:0}.hx-surprised .h-eyez{transform:scale(1.18)}
+.hx-determined .h-bdet,.hx-determined .h-grit{opacity:1}.hx-determined .h-smile{opacity:0}.hx-determined .h-eyez{transform:scaleY(0.8)}
+.hx-worried .h-bwor,.hx-worried .h-wob,.hx-worried .h-sweat{opacity:1}.hx-worried .h-smile{opacity:0}
+.hx-happy .h-eyes,.hx-happy .h-smile{opacity:0}.hx-happy .h-squint,.hx-happy .h-grin{opacity:1}
+svg path.t-glint{transform-box:fill-box;transform-origin:center;animation:t-glint 2.4s ease-in-out infinite}
+@keyframes t-glint{0%,100%{opacity:0.15;transform:scale(0.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+.hi-cheer .h-body{transform-origin:74px 197px;animation:hi-hop 2.4s ease-in-out infinite}
+@keyframes hi-hop{0%,52%,100%{transform:translateY(0) scale(1,1)}60%{transform:translateY(0) scale(1.05,0.93)}71%{transform:translateY(-13px) scale(0.98,1.03)}82%{transform:translateY(0) scale(1.05,0.94)}90%{transform:translateY(0) scale(1,1)}}
+.hi-cheer .h-shadow{transform-origin:74px 197px;animation:hi-shadow 2.4s ease-in-out infinite}
+@keyframes hi-shadow{0%,60%,82%,100%{transform:scale(1)}71%{transform:scale(0.72)}}
+.hi-cheer .h-arm{animation:hi-wave 0.6s ease-in-out infinite alternate}
+@keyframes hi-wave{from{transform:rotate(-104deg)}to{transform:rotate(-136deg)}}
+.hi-cheer .h-head{transform-origin:80px 124px;animation:hi-tilt 1.2s ease-in-out infinite alternate}
+@keyframes hi-tilt{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.hi-idle .h-body{transform-origin:74px 197px;animation:hi-breathe 3.6s ease-in-out infinite}
+@keyframes hi-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,0.984)}}
+.hi-idle .h-head{transform-origin:80px 124px;animation:hi-look 8s ease-in-out infinite}
+@keyframes hi-look{0%,12%,82%,100%{transform:rotate(0)}22%,38%{transform:rotate(3deg)}54%,70%{transform:rotate(-2.5deg)}}
+.hi-idle .h-look{animation:hi-eyes 8s ease-in-out infinite}
+@keyframes hi-eyes{0%,12%,82%,100%{transform:translateX(0)}22%,38%{transform:translateX(2.2px)}54%,70%{transform:translateX(-2.2px)}}
+.hi-idle .h-eyez{animation:hi-blink 4.3s linear infinite}
+@keyframes hi-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(0.1)}}
+.hi-idle .h-arm{animation:hi-sway 3.6s ease-in-out infinite}
+@keyframes hi-sway{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+.hi-pop{animation:hi-pop 0.5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes hi-pop{from{transform:translateY(8px) scale(0.94)}to{transform:none}}
+@media (prefers-reduced-motion: reduce){.hi-cheer *,.hi-idle *,.hi-pop,svg path.t-glint{animation:none !important}}

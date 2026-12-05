@@ -1,0 +1,5 @@
+/* Global basics only. Each screen brings its own look (see src/ui/tokens.css). */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: #1E1A14; color: #F1E7D2; font-family: Figtree, "Segoe UI", sans-serif; overflow: hidden; }
+#app { height: 100%; }

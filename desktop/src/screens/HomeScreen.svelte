@@ -1,0 +1,212 @@
+<script lang="ts">
+  // Home. The paper garden (drawn behind every tab) with Shrubert, your gardener and the plant
+  // you're growing standing in it; the Start button in the middle; your month on the left; your
+  // plant and anything happening in the garden on the right. Siege, storm and win moments play
+  // in the scene (their animation comes from the approved SiegeHome mockup's stylesheet).
+  import "../dc/SiegeHome.css";
+  import { store } from "../game/store.svelte";
+  import { heroSvg, heroSideSvg } from "../art/hero";
+  import { foeSvg } from "../art/guardians";
+  import { stormCloud, RAINBOW } from "../art/skystorm";
+  import { dayKey, speciesOf, growStage } from "../game/engine";
+  import { plantSvg } from "../art/plants";
+  import { shrubAwake, shrubAsleep } from "../art/shrubert-home";
+  import { BLIGHT } from "../art/blight-home";
+  import * as V from "../game/view";
+  import type { Light } from "../ui/daylight";
+  import { mix } from "../ui/daylight";
+  import MonthPanel from "./home/MonthPanel.svelte";
+  import StartBlock from "./home/StartBlock.svelte";
+  import EventCard from "./home/EventCard.svelte";
+  import GrowingCard from "../garden/GrowingCard.svelte";
+
+  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", touring = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard }:
+    { L: Light; stageW: number; stageH: number; siegeAnim?: "arrive" | "win" | null; lastWin?: any; lastDrop?: any; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; touring?: boolean;
+      onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: () => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void } = $props();
+
+  const g = $derived(store.game);
+  const set = $derived(store.data.settings);
+  const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+  const fmtLeft = (m: number) => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
+
+  // ---------- what's going on: calm, a raider on its way, arriving, camped, or just beaten ----------
+  const mode = $derived(siegeAnim === "arrive" && g.siege ? "arrive" : g.siege ? "siege" : siegeAnim === "win" && lastWin ? "win" : g.raiderDue ? "warn" : "calm");
+  const boss = $derived(mode === "win" ? lastWin.boss : g.siege);
+  const tool = $derived(g.items.find((i) => i.id === g.equipped.tool)!);
+  const roundsLeft = $derived(boss ? Math.max(1, Math.ceil(boss.hp / Math.max(1, V.previewDamage(boss, tool, "good")))) : 0);
+
+  // Shrubert's speech bubble in the scene
+  const bubble = $derived.by(() => {
+    if (mode === "warn") return [g.tutorialDone ? "Something's rustling by the fence." : "Something's sliding past the fence.", "It'll be here next round."];
+    if (mode === "arrive") return [cap(boss.the) + "! It's after the beds.", V.tip(boss, tool)];
+    if (mode === "siege") return roundsLeft === 1 ? ["It's nearly done for.", "One more Good round does it."] : [V.tip(boss, tool), `About ${roundsLeft} Good rounds to go.`];
+    if (mode === "win") return [g.growing ? "We did it! Your plant's growing again." : "We did it! The garden's ours again.", "Your Nectar came back with extra."];
+    return null;
+  });
+
+  // the one quiet line above Start
+  const line = $derived.by(() => {
+    const greet = { dawn: "Good morning.", day: L.oy < 0.3 && new Date(store.now).getHours() >= 12 ? "Good afternoon." : "Good morning.", golden: "Good afternoon.", dusk: "Good evening.", night: "Late one tonight." }[L.phase];
+    if (mode === "warn") return `${greet} A raider arrives next round.`;
+    if (mode === "arrive") return `${cap(boss.the)} has moved into your garden.`;
+    if (mode === "siege") return `${cap(boss.the)} is camped in your garden.`;
+    if (mode === "win") return `You beat ${boss.the}!`;
+    const today = g.days.get(g.today)?.min ?? 0, left = set.goalMin - today;
+    return today === 0 ? `${greet} Ready when you are.` : left > 0 ? `${greet} ${fmtLeft(left)} to go today.` : `${greet} Goal met. Anything more is extra.`;
+  });
+
+  // what the round will hit, said on the Start button for screen readers
+  const against = $derived(mode === "siege" || mode === "arrive" ? `, against ${boss.the}` : g.guardian ? `, against ${g.guardian.name}` : "");
+
+  // ---------- the right column's event card ----------
+  const strip = $derived.by(() => {
+    const heldN = Math.floor(g.held.nectar), heldGrow = g.held.growth;
+    const rText = (n: number) => (n === 1 ? "One Good round does it" : `About ${n} Good rounds`);
+    if (mode === "warn") return { kind: "warn" };
+    if (mode === "arrive" || mode === "siege")
+      return { kind: "fight", name: boss.name, fam: cap(V.famName(boss.family)), hp: boss.hp, max: boss.max, art: boss.key, family: boss.family, rounds: rText(roundsLeft),
+        held: heldN === 0 && heldGrow < 1 ? "nothing yet" : `${heldN} Nectar${heldGrow >= 1 ? " and " + V.hm(heldGrow) + " of growth" : ""}`, mechanics: boss.mechanics.map((m: any) => V.mechanicName(m)), growing: !!g.growing };
+    if (mode === "win")
+      return { kind: "win", name: boss.name, grew: lastWin.growth >= 1 ? V.hm(lastWin.growth) + " of growth" : "", finished: lastWin.finished ? V.plantName(lastWin.finished) : "", nectar: Math.floor(lastWin.nectar) + " Nectar",
+        loot: lastDrop ? V.itemName(lastDrop) : "", dropId: lastDrop?.id, canEquip: !!lastDrop && !Object.values(g.equipped).includes(lastDrop.id) };
+    if (g.guardian) return { kind: "guardian", name: g.guardian.name, hp: g.guardian.hp, max: g.guardian.max, rounds: rText(Math.max(1, Math.ceil(g.guardian.hp / Math.max(1, V.previewDamage(g.guardian, tool, "good"))))) };
+    if (g.guardianReady) return { kind: "gate", name: V.regionAt(g.region).guardian.name, region: V.regionAt(g.region + 1).name };
+    const ex = g.exams.find((e) => e.visible);
+    if (ex) {
+      const leftMin = Math.max(0, ex.exam.goalMin - ex.progress), perDay = Math.ceil(leftMin / Math.max(1, ex.daysLeft));
+      return { kind: "storm", id: ex.exam.id, name: ex.exam.title || ex.exam.subject, size: ex.size,
+        when: ex.daysLeft === 0 ? "Today" : ex.daysLeft === 1 ? "Tomorrow" : `In ${ex.daysLeft} days`, leftText: `${V.hm(leftMin)} left of ${V.hm(ex.exam.goalMin)}`,
+        pct: Math.round((100 * leftMin) / ex.exam.goalMin), hint: `Every focused minute of ${ex.exam.subject} takes one off. ${V.hm(perDay)} a day breaks it in time.` };
+    }
+    return { kind: "none" };
+  });
+
+  // ---------- the scene ----------
+  const night = $derived(L.phase === "night");
+  const asleep = $derived(night && mode === "calm");
+  const shrubMode = $derived(mode === "warn" ? "sh-alert" : mode === "win" ? "sh-cheer" : mode === "siege" || mode === "arrive" ? "sh-worry" : "sh-idle");
+  const shrubC = $derived({ hi: mix("#c4e08a", L.sky0, L.phase === "dusk" ? 0.18 : 0), body: mix("#9bc65e", L.sky0, L.phase === "dusk" ? 0.18 : 0), shade: mix("#739f45", L.sky0, L.phase === "dusk" ? 0.18 : 0) });
+  const shrub = $derived(asleep ? shrubAsleep() : shrubAwake(shrubMode, shrubC));
+  const heroFace = $derived({ calm: "hx-calm hi-idle", warn: "hx-alert", arrive: "hx-arr", siege: "hx-determined", win: "hx-win" }[mode]);
+  const hero = $derived((g.siege || g.raiderDue || siegeAnim ? heroSideSvg : heroSvg)(store.data.profile.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
+  const raider = $derived(boss ? foeSvg(boss.key, boss.family, "homeraider") : "");
+  const hpW = $derived(boss ? Math.max(4, Math.round((120 * boss.hp) / boss.max)) : 0);
+  const gw = $derived(g.growing);
+  const growArt = $derived(gw ? plantSvg({ species: gw.species }, Math.max(1, growStage(gw.grown, gw.need))) : plantSvg({ species: "daisy" }, 0));
+  const growAria = $derived(gw ? `Growing now: ${speciesOf(gw.species).name}. Open your garden` : "Nothing growing. Open your garden to pick a plant");
+
+  // exam storms gather in the sky as their day nears (layout from the ExamHome mockup)
+  const SLOT = [{ x: 1020, hill: 392, cap: 0.5 }, { x: 140, hill: 410, cap: 0.48 }, { x: 900, hill: 380, cap: 0.36 }];
+  const skyStorms = $derived(g.exams.filter((x) => x.daysLeft <= 21).slice(0, 3).map((x, i) => {
+    const sl = SLOT[i], days = x.daysLeft, goal = x.exam.goalMin;
+    const pctLeft = (100 * Math.max(0, goal - x.progress)) / goal;
+    const hpCls = pctLeft < 25 ? "hp-low" : pctLeft < 50 || x.size === "shower" ? "hp-mid" : "hp-full";
+    const face = days > 7 ? "" : pctLeft < 25 ? "fc-worry" : "fc-grump";
+    const sc = days === 0 ? 0.56 : Math.max(0.26, Math.min(sl.cap, 0.5 - (days - 1) * 0.018));
+    const by = sl.hill + 12 - (sc - 0.3) * 120;
+    return { id: x.exam.id, op: days > 14 ? 0.6 : days > 7 ? 0.82 : 1, delay: `${(-1.3 * i).toFixed(1)}s`,
+      tf: `translate(${(sl.x - 150 * sc).toFixed(1)} ${(by - 172 * sc).toFixed(1)}) scale(${sc.toFixed(3)})`,
+      cls: `${hpCls} ${face}${x.size === "shower" ? " sz-shower" : ""} st-blink`, col: V.subjectColor(x.exam.subject, set.subjects), svg: stormCloud(`hsky${i}`) };
+  }));
+  const rainbow = $derived(g.jars.some((x) => x.beaten && x.beatenAt && dayKey(x.beatenAt) === g.today));
+
+  // replay the siege animation whenever a new one starts
+  let skip = $state(false);
+  let lastAnim: string | null = null;
+  $effect(() => { if (siegeAnim !== lastAnim) { lastAnim = siegeAnim; if (siegeAnim) { skip = true; setTimeout(() => (skip = false), 40); } } });
+
+  // where the plant's click target sits on screen (the scene is 1280 x 800, covering the stage from the bottom middle)
+  const sc = $derived(Math.max(stageW / 1280, stageH / 800));
+  const toScreen = (x: number, y: number) => ({ left: (x - 640) * sc + stageW / 2, top: stageH - (800 - y) * sc });
+  const plotHit = $derived(toScreen(452, 650));
+</script>
+
+<div class="home dc-SiegeHome">
+  <div class="sg-root sg-{mode}" class:sg-skip={skip}>
+    <svg class="scene" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      {#if rainbow}<g opacity="0.9">{@html RAINBOW}</g>{/if}
+      {#each skyStorms as st (st.id)}<g class="ex-slot" opacity={st.op}><g transform={st.tf}><g class="st-bob {st.cls}" style="--sb: {st.col}; animation-delay: {st.delay}">{@html st.svg}</g></g></g>{/each}
+
+      <g class="sg-peek"></g>
+      <g class="sg-rustle" stroke="#f4ecda" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0"><path d="M136 556 l-8 -6 M134 570 l-10 0 M254 554 l8 -6 M256 568 l10 0"></path></g>
+
+      <!-- the plant you're growing, in its bed beside Shrubert -->
+      <g class="sg-plants" style="transform-origin: 370px 700px">
+        <g transform="translate(370 700) scale(1.6)">
+          <!-- a little dug bed in the grass beside the path: soft earth, tufts of grass over its rim -->
+          <ellipse cx="1" cy="1.5" rx="24" ry="6" fill="#3a2c1c" opacity="0.22"></ellipse>
+          <ellipse cx="0" cy="0" rx="21" ry="5" fill="#6e5138"></ellipse>
+          <ellipse cx="-1" cy="-0.8" rx="15" ry="3.2" fill="#82603f"></ellipse>
+          <path d="M-9 -0.5 q2.5 -2 5 0 M3 0.5 q2.5 -2 5 0" stroke="#5a412c" stroke-width="1" fill="none" stroke-linecap="round"></path>
+          {@html growArt}
+          <path d="M-23 3 q1 -5 3 -7 q0 4 1 7 Z M-18 4 q2 -4 5 -5 q-2 3 -2 5 Z M17 4 q1 -5 4 -7 q-1 4 0 7 Z M12 5 q1 -3 3 -4 q-1 2 -1 4 Z M-4 6 q1 -3 2 -4 q0 2 1 4 Z" fill={L.tuft}></path>
+        </g>
+      </g>
+
+      {@html BLIGHT}
+{#if g.growing}
+      <g class="sg-paused">
+        <g transform="translate(452 600)"><circle r="9" fill="#4a4258" stroke="#e9dfc4" stroke-width="1.5"></circle><path d="M-2.6 -4 v8 M2.6 -4 v8" stroke="#e9dfc4" stroke-width="2.2" stroke-linecap="round"></path></g>
+      </g>
+      {/if}
+
+      <!-- Shrubert (a small shrub in a pot) and your gardener, who stands a head taller -->
+      <g class="shrubert" class:away={touring} transform="translate(520 600) scale(0.68)">{@html shrub}</g>
+      <g class="sg-herohop"><g class="sg-hero" transform="translate(616 488) scale(1.08)"><g class={heroFace}>{@html hero}</g></g></g>
+
+      <g class="sg-raider"><g class="sg-ghost"><g transform="translate(772 600) scale(0.82)">{@html raider}</g></g></g>
+      <g class="sg-hp">
+        <rect x="788" y="578" width="124" height="12" rx="6" fill="#1e1a14" opacity="0.7"></rect>
+        <g class="sg-hpfill"><rect x="790" y="580" width={hpW} height="8" rx="4" fill="#d9705a"></rect></g>
+      </g>
+      <g class="sg-poof" fill="#efe5cf" stroke="#2a2418" stroke-width="1.6">
+        <circle cx="820" cy="668" r="22"></circle><circle cx="850" cy="652" r="26"></circle><circle cx="880" cy="670" r="20"></circle><circle cx="846" cy="684" r="22"></circle>
+      </g>
+      <g class="sg-loot"><g transform="translate(846 692)">
+        <ellipse cx="0" cy="2" rx="30" ry="5" fill="#14110c" opacity="0.28"></ellipse>
+        <path d="M-22 0 C-28 -20 -18 -38 -8 -42 L8 -42 C18 -38 28 -20 22 0 Z" fill="#b88a52" stroke="#2a2418" stroke-width="2" stroke-linejoin="round"></path>
+        <path d="M-10 -42 C-14 -50 -6 -54 0 -48 C6 -54 14 -50 10 -42" fill="#9c7244" stroke="#2a2418" stroke-width="1.8" stroke-linejoin="round"></path>
+        <path d="M-11 -41 L11 -41" stroke="#e3b341" stroke-width="3" stroke-linecap="round"></path>
+        <g class="sg-spark" fill="#f2d98a" stroke="#2a2418" stroke-width="1"><path d="M-36 -40 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 z"></path><path d="M30 -54 l2 -6 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 z"></path></g>
+      </g></g>
+
+      {#if bubble}
+        <g class="hm-bubble">
+          <path d="M410 520 H690 Q700 520 700 530 V566 Q700 576 690 576 H572 L556 592 L550 576 H410 Q400 576 400 566 V530 Q400 520 410 520 Z" fill="#f6eedc" stroke="#2a2418" stroke-width="2"></path>
+          <text x="550" y="543" text-anchor="middle" font-family="Figtree, sans-serif" font-size="14" font-weight="600" fill="#2a2418">{bubble[0]}</text>
+          <text x="550" y="563" text-anchor="middle" font-family="Figtree, sans-serif" font-size="14" fill="#4a4032">{bubble[1]}</text>
+        </g>
+      {/if}
+    </svg>
+
+    <button type="button" class="plot" style="left: {plotHit.left}px; top: {plotHit.top}px; width: {80 * sc}px; height: {90 * sc}px" aria-label={growAria} onclick={() => onplot?.()}></button>
+
+    <div class="cols">
+      <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} /></aside>
+      <main class="mid">
+        <StartBlock {line} {against} {cameras} {camId} {guard} {onstart} {onpress} {oncancel} {onpickcam} {onsetupguard} />
+      </main>
+      <aside class="right">
+        <div class="panel grow"><GrowingCard growing={g.growing} bank={g.bank} held={g.siege ? 1 : 0} onpick={() => onplot?.()} onopen={() => onplot?.()} /></div>
+        <EventCard {strip} onaction={(a, arg) => onstrip?.(a, arg)} />
+      </aside>
+    </div>
+  </div>
+</div>
+
+<style>
+  .home { position: absolute; inset: 0; color: var(--ink-on-panel); font-family: var(--font-body); }
+  .sg-root { position: absolute; inset: 0; }
+  .scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .shrubert { transition: opacity 300ms; }
+  .shrubert.away { opacity: 0; }
+  .plot { position: absolute; transform: translate(-50%, -50%); border: 0; border-radius: 40%; background: transparent; cursor: pointer; z-index: 2; }
+  .plot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template-columns: 320px 1fr 320px; gap: 24px; align-items: start; pointer-events: none; }
+  .cols > * { pointer-events: auto; }
+  .mid { padding-top: 56px; display: flex; justify-content: center; pointer-events: none; }
+  .mid > :global(*) { pointer-events: auto; }
+  .right { display: flex; flex-direction: column; gap: 14px; }
+  .grow { padding: 6px; }
+  .grow :global(.gc) { border: 0; background: transparent; }
+</style>

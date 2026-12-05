@@ -1,0 +1,319 @@
+.dc-ExamHome{
+
+a{color:#F1E7D2}a:hover{color:#D9E8B8}
+.g2-start{transition:transform 120ms ease-out, box-shadow 120ms ease-out, background-color 160ms}
+.g2-start:hover{background:#5A7942}
+.g2-start:active{transform:translateY(4px);box-shadow:0 1px 0 #2B3B20, 0 10px 18px -12px rgba(0,0,0,0.6)}
+.g2-seg,.g2-chip,.g2-nav,.g2-day,.g2-ghost{transition:background-color 140ms, color 140ms, border-color 140ms}
+.g2-seg:hover,.g2-chip:hover,.g2-nav:hover,.g2-ghost:hover{background:rgba(241,231,210,0.16)}
+.g2-seg[aria-pressed="true"],.g2-chip[aria-checked="true"]{background:#F1E7D2;color:#1E1A14}
+.g2-day:hover{border-color:#D2C8B0}
+.g2-pill{transition:background-color 140ms, border-color 140ms}
+.g2-pill:hover{border-color:rgba(241,231,210,0.5)}
+.g2-opt:hover{background:rgba(241,231,210,0.1)}
+.g2-pill:focus-visible,.g2-opt:focus-visible{outline:3px solid #E3B341;outline-offset:2px}
+.g2-knob{transition:transform 160ms ease-out}
+.g2-fly{animation:g2-blink__ExamHome 3.2s ease-in-out infinite}
+.g2-fly:nth-child(2){animation-delay:1.1s}.g2-fly:nth-child(3){animation-delay:2.1s}.g2-fly:nth-child(4){animation-delay:0.6s}
+
+.g2-start:focus-visible,.g2-seg:focus-visible,.g2-chip:focus-visible,.g2-nav:focus-visible,.g2-switch:focus-visible,.g2-ghost:focus-visible,.g2-day:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #E3B341;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.g2-start,.g2-seg,.g2-chip,.g2-nav,.g2-day,.g2-ghost,.g2-knob{transition:none}.g2-fly{animation:none;opacity:0.6}}
+
+.shr *{transform-box:view-box}
+.shr .p-fig{transform-origin:70px 160px}
+.shr .p-body{transform-origin:70px 118px}
+.shr .p-shadow{transform-origin:70px 163px}
+.shr .p-blink{transform-origin:70px 78px}
+.shr .p-eyesz{transform-origin:70px 78px}
+.shr .p-larm,.shr .p-rarm{transform-origin:0 0}
+.shr .p-sprout{transform-origin:70px 32px}
+.shr .p-flower{transform-origin:0 0}
+.shr .p-page{transform-origin:0 0}
+.shr .p-tail{transform-origin:64px 16px}
+.shr .p-ec,.shr .p-eh,.shr .p-mo,.shr .p-my,.shr .p-mf,.shr .p-bd,.shr .p-br,.shr .p-lines{opacity:0}
+.shr .p-sp,.shr .p-flower{transform:scale(0)}
+.shr .p-cf{opacity:0}
+
+
+
+
+
+
+
+
+.sh-idle .p-body{animation:sh-breathe__ExamHome 3.4s ease-in-out infinite}
+.sh-idle .p-sprout{animation:sh-sway__ExamHome 3.8s ease-in-out infinite}
+.sh-idle .p-larm,.sh-idle .p-rarm{animation:sh-armsway__ExamHome 3.4s ease-in-out infinite}
+.sh-idle .p-blink{animation:sh-blink__ExamHome 4.6s linear infinite}
+
+
+.sh-hello .p-rarm{animation:sh-wave__ExamHome 3.6s ease-in-out infinite}
+
+.sh-hello .p-body{animation:sh-tilt__ExamHome 3.6s ease-in-out infinite}
+
+.sh-hello .p-ms{animation:sh-hide__ExamHome 3.6s step-end infinite}
+.sh-hello .p-mo{animation:sh-show__ExamHome 3.6s step-end infinite}
+
+
+.sh-hello .p-sprout{animation:sh-sway__ExamHome 3.6s ease-in-out infinite}
+.sh-hello .p-blink{animation:sh-blink2__ExamHome 3.6s linear infinite}
+
+
+
+.sh-start .p-body{animation:sh-nod__ExamHome 4.4s ease-in-out infinite}
+
+.sh-start .p-fig{animation:sh-gohop__ExamHome 4.4s ease-in-out infinite}
+
+.sh-start .p-shadow{animation:sh-gohopsh__ExamHome 4.4s ease-in-out infinite}
+
+.sh-start .p-rarm{animation:sh-pump__ExamHome 4.4s ease-in-out infinite}
+
+.sh-start .p-bd{animation:sh-showlong__ExamHome 4.4s step-end infinite}
+
+.sh-start .p-ms{animation:sh-golips__ExamHome 4.4s step-end infinite}
+
+.sh-start .p-mf{animation:sh-flat__ExamHome 4.4s step-end infinite}
+
+.sh-start .p-mo{animation:sh-gomouth__ExamHome 4.4s step-end infinite}
+
+.sh-start .p-sprout{animation:sh-sprbounce__ExamHome 4.4s ease-out infinite}
+
+
+
+.sh-focus .p-larm,.sh-focus .p-rarm{opacity:0}
+.sh-focus .p-ms{opacity:0}
+.sh-focus .p-mf{opacity:1}
+.sh-focus .p-look{transform:translateY(3px)}
+.sh-focus .p-body{animation:sh-breathe__ExamHome 4.4s ease-in-out infinite}
+.sh-focus .p-sprout{animation:sh-sway__ExamHome 6s ease-in-out infinite}
+.sh-focus .p-blink{animation:sh-blink__ExamHome 5.2s linear infinite}
+.sh-focus .p-page{animation:sh-turn__ExamHome 8.8s ease-in-out infinite}
+
+.sh-focus .p-book{animation:none}
+
+
+.sh-nudge .p-body{animation:sh-lean__ExamHome 4s ease-in-out infinite}
+
+.sh-nudge .p-rarm{animation:sh-tap__ExamHome 4s ease-in-out infinite}
+
+.sh-nudge .p-br{animation:sh-nudgeon__ExamHome 4s step-end infinite}
+.sh-nudge .p-my{animation:sh-nudgeon__ExamHome 4s step-end infinite}
+.sh-nudge .p-ms{animation:sh-nudgeoff__ExamHome 4s step-end infinite}
+
+
+.sh-nudge .p-eyesz{animation:sh-wide__ExamHome 4s ease-out infinite}
+
+.sh-nudge .p-lines{animation:sh-lines__ExamHome 4s ease-out infinite}
+
+
+
+.sh-cheer .p-fig{animation:sh-hop2__ExamHome 3.6s ease-in-out infinite}
+
+.sh-cheer .p-body{animation:sh-squash2__ExamHome 3.6s ease-in-out infinite}
+
+.sh-cheer .p-shadow{animation:sh-hop2sh__ExamHome 3.6s ease-in-out infinite}
+
+.sh-cheer .p-larm,.sh-cheer .p-rarm{animation:sh-armsup__ExamHome 3.6s ease-in-out infinite}
+
+.sh-cheer .p-eh,.sh-cheer .p-mo{animation:sh-cheeron__ExamHome 3.6s step-end infinite}
+.sh-cheer .p-blink,.sh-cheer .p-ms{animation:sh-cheeroff__ExamHome 3.6s step-end infinite}
+
+
+.sh-cheer .p-cf{animation:sh-confetti__ExamHome 3.6s ease-out infinite}
+.sh-cheer .p-cf1{animation-delay:0.04s}.sh-cheer .p-cf2{animation-delay:0.08s}.sh-cheer .p-cf3{animation-delay:0.03s}.sh-cheer .p-cf4{animation-delay:0.06s}
+
+.sh-cheer .p-sprout{animation:sh-sprbounce2__ExamHome 3.6s ease-out infinite}
+
+
+
+.sh-break .p-body{animation:sh-stretch__ExamHome 6s ease-in-out infinite}
+
+.sh-break .p-larm,.sh-break .p-rarm{animation:sh-reach__ExamHome 6s ease-in-out infinite}
+
+.sh-break .p-ec,.sh-break .p-my{animation:sh-yawnon__ExamHome 6s step-end infinite}
+.sh-break .p-blink,.sh-break .p-ms{animation:sh-yawnoff__ExamHome 6s step-end infinite}
+
+
+.sh-break .p-my{transform-origin:70px 93px}
+.sh-break .p-sprout{animation:sh-sway__ExamHome 6s ease-in-out infinite}
+
+
+.sh-sleep .p-blink,.sh-sleep .p-ms{opacity:0}
+.sh-sleep .p-ec{opacity:1}
+.sh-sleep .p-my{opacity:1;transform:scale(0.7);transform-origin:70px 93px}
+.sh-sleep .p-body{animation:sh-snore__ExamHome 5s ease-in-out infinite}
+
+.sh-sleep .p-larm,.sh-sleep .p-rarm{transform:rotate(-38deg)}
+.sh-sleep .p-tail{animation:sh-tail__ExamHome 5s ease-in-out infinite}
+
+.sh-sleep .p-z1,.sh-sleep .p-z2,.sh-sleep .p-z3{opacity:0;animation:sh-z__ExamHome 5s ease-out infinite}
+.sh-sleep .p-z2{animation-delay:1.66s}.sh-sleep .p-z3{animation-delay:3.33s}
+
+
+
+.sh-bloom .p-flower{animation:sh-flower__ExamHome 6s ease-out infinite}
+
+.sh-bloom .p-sprout{animation:sh-sprgrow__ExamHome 6s ease-out infinite}
+
+.sh-bloom .p-fig{animation:sh-bloomhop__ExamHome 6s ease-in-out infinite}
+
+.sh-bloom .p-shadow{animation:sh-bloomsh__ExamHome 6s ease-in-out infinite}
+
+.sh-bloom .p-larm,.sh-bloom .p-rarm{animation:sh-bloomarms__ExamHome 6s ease-in-out infinite}
+
+.sh-bloom .p-eh,.sh-bloom .p-mo{animation:sh-bloomon__ExamHome 6s step-end infinite}
+.sh-bloom .p-blink,.sh-bloom .p-ms{animation:sh-bloomoff__ExamHome 6s step-end infinite}
+
+
+.sh-bloom .p-sp{animation:sh-spark__ExamHome 6s ease-out infinite}
+.sh-bloom .p-sp1{animation-delay:0.25s}.sh-bloom .p-sp2{animation-delay:0.5s}
+
+
+@media (prefers-reduced-motion: reduce){.shr *{animation:none !important}}
+
+.hp-full{--s1:#6E7684;--s2:#4C525E;--s3:#8D96A4}
+.hp-mid{--s1:#8F97A1;--s2:#6E757F;--s3:#B3BAC2}
+.hp-low{--s1:#C3C9CE;--s2:#A3AAB1;--s3:#E6E9EB}
+.hp-done{--s1:#F3F2EC;--s2:#DADDDC;--s3:#FFFFFF}
+.st-sun,.st-face,.st-bolt{display:none}
+.hp-low .st-sun,.hp-done .st-sun{display:inline}
+.hp-full .st-bolt{display:inline}
+.sz-shower .st-bolt{display:none}
+.fc-grump .st-f-grump,.fc-worry .st-f-worry,.fc-calm .st-f-calm{display:inline}
+.st-rain path{stroke-dasharray:14 16;animation:st-rain__ExamHome 0.55s linear infinite}
+.st-rain path:nth-child(2n){animation-delay:-0.2s}.st-rain path:nth-child(3n){animation-delay:-0.37s}
+
+.hp-mid .st-rain{opacity:0.75}
+.hp-low .st-rain{opacity:0.35}
+.hp-low .st-rain path{animation-duration:0.9s}
+.hp-done .st-rain{display:none}
+.st-bolt{animation:st-flash__ExamHome 3.4s linear infinite}
+
+.st-bob{animation:st-bob__ExamHome 4.5s ease-in-out infinite}
+
+.st-f-grump,.st-f-worry,.st-f-calm{transform-box:fill-box;transform-origin:50% 50%}
+.st-blink ellipse{transform-box:fill-box;transform-origin:50% 50%;animation:st-blink__ExamHome 5s linear infinite}
+
+@media (prefers-reduced-motion: reduce){.st-rain path,.st-bolt,.st-bob,.st-blink ellipse{animation:none}.st-bolt{opacity:1}}
+
+.h-face .hx{opacity:0}
+svg .h-face .h-eyez{transform-box:fill-box;transform-origin:center}
+svg .h-face .h-look{transform-box:fill-box}
+.hx-alert .h-bup,.hx-alert .h-flat{opacity:1}.hx-alert .h-smile{opacity:0}.hx-alert .h-look{transform:translateX(-2.5px)}
+.hx-surprised .h-bup,.hx-surprised .h-mo{opacity:1}.hx-surprised .h-bup{transform:translateY(-3px)}.hx-surprised .h-smile{opacity:0}.hx-surprised .h-eyez{transform:scale(1.18)}
+.hx-determined .h-bdet,.hx-determined .h-grit{opacity:1}.hx-determined .h-smile{opacity:0}.hx-determined .h-eyez{transform:scaleY(0.8)}
+.hx-worried .h-bwor,.hx-worried .h-wob,.hx-worried .h-sweat{opacity:1}.hx-worried .h-smile{opacity:0}
+.hx-happy .h-eyes,.hx-happy .h-smile{opacity:0}.hx-happy .h-squint,.hx-happy .h-grin{opacity:1}
+
+svg path.t-glint{transform-box:fill-box;transform-origin:center;animation:t-glint__ExamHome 2.4s ease-in-out infinite}
+
+.hi-cheer .h-body{transform-origin:74px 197px;animation:hi-hop__ExamHome 2.4s ease-in-out infinite}
+
+.hi-cheer .h-shadow{transform-origin:74px 197px;animation:hi-shadow__ExamHome 2.4s ease-in-out infinite}
+
+.hi-cheer .h-arm{animation:hi-wave__ExamHome 0.6s ease-in-out infinite alternate}
+
+.hi-cheer .h-head{transform-origin:80px 124px;animation:hi-tilt__ExamHome 1.2s ease-in-out infinite alternate}
+
+.hi-idle .h-body{transform-origin:74px 197px;animation:hi-breathe__ExamHome 3.6s ease-in-out infinite}
+
+.hi-idle .h-head{transform-origin:80px 124px;animation:hi-look__ExamHome 8s ease-in-out infinite}
+
+.hi-idle .h-look{animation:hi-eyes__ExamHome 8s ease-in-out infinite}
+
+.hi-idle .h-eyez{animation:hi-blink__ExamHome 4.3s linear infinite}
+
+.hi-idle .h-arm{animation:hi-sway__ExamHome 3.6s ease-in-out infinite}
+
+.hi-pop{animation:hi-pop__ExamHome 0.5s cubic-bezier(.3,1.6,.5,1) both}
+
+@media (prefers-reduced-motion: reduce){.hi-cheer *,.hi-idle *,.hi-pop,svg path.t-glint{animation:none !important}}
+
+
+.ex-slot{transition:opacity 300ms}
+.ex-row{transition:background-color 140ms}
+.ex-row:hover{background:rgba(241,231,210,0.08)}
+.ex-row:focus-visible,.ex-btn:focus-visible,.ex-chip:focus-visible,.ex-step:focus-visible,.ex-in:focus-visible{outline:3px solid #E3B341;outline-offset:2px}
+.ex-btn{transition:background-color 140ms}.ex-btn:hover{background:#5A7942}
+.ex-ghost{transition:background-color 140ms}.ex-ghost:hover{background:rgba(241,231,210,0.14)}
+.ex-chip,.ex-seg{color:#F1E7D2}.ex-chip,.ex-step,.ex-seg{background:transparent;transition:background-color 140ms,color 140ms}
+.ex-chip:hover,.ex-step:hover,.ex-seg:hover{background:rgba(241,231,210,0.14)}
+.ex-chip[aria-checked="true"],.ex-seg[aria-checked="true"]{background:#F1E7D2;color:#1E1A14}
+.ex-dim{animation:ex-fade__ExamHome 200ms ease-out both}
+.ex-dlg{animation:ex-pop__ExamHome 260ms cubic-bezier(.3,1.4,.5,1) both}
+
+
+.ex-bow{animation:ex-fade__ExamHome 1.6s ease-out both}
+@media (prefers-reduced-motion: reduce){.ex-dim,.ex-dlg,.ex-bow{animation:none}}
+
+
+}
+@keyframes g2-blink__ExamHome{0%,100%{opacity:0.15}50%{opacity:0.9}}
+@keyframes sh-breathe__ExamHome{0%,100%{transform:scale(1,1)}50%{transform:scale(0.992,1.028)}}
+@keyframes sh-sway__ExamHome{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes sh-armsway__ExamHome{0%,100%{transform:rotate(0deg)}50%{transform:rotate(5deg)}}
+@keyframes sh-blink__ExamHome{0%,90%,96%,100%{transform:scaleY(1)}93%{transform:scaleY(0.1)}}
+@keyframes sh-wave__ExamHome{0%,6%{transform:rotate(0)}14%{transform:rotate(26deg)}22%{transform:rotate(4deg)}30%{transform:rotate(26deg)}38%{transform:rotate(4deg)}46%{transform:rotate(26deg)}58%,100%{transform:rotate(0)}}
+@keyframes sh-tilt__ExamHome{0%,6%{transform:rotate(0)}16%,46%{transform:rotate(-5deg)}60%,100%{transform:rotate(0)}}
+@keyframes sh-hide__ExamHome{0%{opacity:1}10%{opacity:0}56%{opacity:1}}
+@keyframes sh-show__ExamHome{0%{opacity:0}10%{opacity:1}56%{opacity:0}}
+@keyframes sh-blink2__ExamHome{0%,72%,78%,100%{transform:scaleY(1)}75%{transform:scaleY(0.1)}}
+@keyframes sh-nod__ExamHome{0%{transform:scale(1,1)}4%{transform:scale(1.02,0.95)}9%{transform:scale(1,1)}
+23%{transform:scale(1,1)}27%{transform:scale(1.02,0.95)}32%{transform:scale(1,1)}
+45%{transform:scale(1,1)}50%{transform:scale(1.02,0.95)}55%{transform:scale(1,1)}
+66%{transform:scale(1.05,0.9)}72%{transform:scale(0.97,1.06)}80%,100%{transform:scale(1,1)}}
+@keyframes sh-gohop__ExamHome{0%,67%{transform:translateY(0)}74%{transform:translateY(-14px)}81%,100%{transform:translateY(0)}}
+@keyframes sh-gohopsh__ExamHome{0%,67%{transform:scale(1)}74%{transform:scale(0.78)}81%,100%{transform:scale(1)}}
+@keyframes sh-pump__ExamHome{0%,66%{transform:rotate(0)}72%{transform:rotate(28deg)}78%{transform:rotate(16deg)}84%{transform:rotate(28deg)}94%,100%{transform:rotate(0)}}
+@keyframes sh-showlong__ExamHome{0%{opacity:1}92%{opacity:0}}
+@keyframes sh-golips__ExamHome{0%{opacity:0}68%{opacity:0}92%{opacity:1}}
+@keyframes sh-flat__ExamHome{0%{opacity:1}66%{opacity:0}}
+@keyframes sh-gomouth__ExamHome{0%{opacity:0}66%{opacity:1}92%{opacity:0}}
+@keyframes sh-sprbounce__ExamHome{0%,72%{transform:rotate(0)}78%{transform:rotate(-9deg)}84%{transform:rotate(6deg)}90%{transform:rotate(-3deg)}96%,100%{transform:rotate(0)}}
+@keyframes sh-turn__ExamHome{0%,70%{transform:scaleX(1)}80%{transform:scaleX(-1)}80.01%,100%{transform:scaleX(1)}}
+@keyframes sh-lean__ExamHome{0%,4%{transform:rotate(0)}12%,56%{transform:rotate(-6deg)}66%,100%{transform:rotate(0)}}
+@keyframes sh-tap__ExamHome{0%,8%{transform:rotate(0)}14%{transform:rotate(26deg)}20%{transform:rotate(8deg)}26%{transform:rotate(26deg)}32%{transform:rotate(8deg)}38%{transform:rotate(26deg)}54%,100%{transform:rotate(0)}}
+@keyframes sh-nudgeon__ExamHome{0%{opacity:0}8%{opacity:1}60%{opacity:0}}
+@keyframes sh-nudgeoff__ExamHome{0%{opacity:1}8%{opacity:0}60%{opacity:1}}
+@keyframes sh-wide__ExamHome{0%,6%{transform:scale(1)}10%,56%{transform:scale(1.12)}62%,100%{transform:scale(1)}}
+@keyframes sh-lines__ExamHome{0%,10%{opacity:0;transform:translate(-4px,4px)}16%{opacity:1;transform:translate(0,0)}50%{opacity:1}58%,100%{opacity:0}}
+@keyframes sh-hop2__ExamHome{0%,6%{transform:translateY(0)}20%{transform:translateY(-24px)}32%{transform:translateY(0)}44%{transform:translateY(-14px)}54%,100%{transform:translateY(0)}}
+@keyframes sh-squash2__ExamHome{0%{transform:scale(1,1)}6%{transform:scale(1.06,0.9)}13%{transform:scale(0.96,1.07)}28%{transform:scale(1,1)}33%{transform:scale(1.05,0.93)}39%{transform:scale(0.98,1.04)}50%{transform:scale(1,1)}55%{transform:scale(1.03,0.96)}60%,100%{transform:scale(1,1)}}
+@keyframes sh-hop2sh__ExamHome{0%,6%{transform:scale(1)}20%{transform:scale(0.7)}32%{transform:scale(1)}44%{transform:scale(0.82)}54%,100%{transform:scale(1)}}
+@keyframes sh-armsup__ExamHome{0%,4%{transform:rotate(0)}12%{transform:rotate(24deg)}24%{transform:rotate(14deg)}36%{transform:rotate(24deg)}48%{transform:rotate(14deg)}62%,100%{transform:rotate(0)}}
+@keyframes sh-cheeron__ExamHome{0%{opacity:0}6%{opacity:1}68%{opacity:0}}
+@keyframes sh-cheeroff__ExamHome{0%{opacity:1}6%{opacity:0}68%{opacity:1}}
+@keyframes sh-confetti__ExamHome{0%,10%{opacity:0;transform:translate(0,0) rotate(0)}14%{opacity:1}30%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(160deg)}48%{opacity:0;transform:translate(calc(var(--dx) * 1.3),calc(var(--dy) + 40px)) rotate(300deg)}100%{opacity:0}}
+@keyframes sh-sprbounce2__ExamHome{0%,20%{transform:rotate(0)}26%{transform:rotate(10deg)}34%{transform:rotate(-8deg)}44%{transform:rotate(6deg)}54%{transform:rotate(-4deg)}62%,100%{transform:rotate(0)}}
+@keyframes sh-stretch__ExamHome{0%,6%{transform:scale(1,1) rotate(0)}22%{transform:scale(0.97,1.08) rotate(-2deg)}32%{transform:scale(0.97,1.08) rotate(2deg)}42%{transform:scale(0.98,1.06) rotate(0)}50%{transform:scale(1.03,0.96)}56%{transform:scale(1,1)}100%{transform:scale(1,1)}}
+@keyframes sh-reach__ExamHome{0%,6%{transform:rotate(0)}22%,40%{transform:rotate(26deg)}52%{transform:rotate(-12deg)}60%,100%{transform:rotate(0)}}
+@keyframes sh-yawnon__ExamHome{0%{opacity:0}12%{opacity:1}48%{opacity:0}}
+@keyframes sh-yawnoff__ExamHome{0%{opacity:1}12%{opacity:0}48%{opacity:1}}
+@keyframes sh-snore__ExamHome{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.04)}}
+@keyframes sh-tail__ExamHome{0%,100%{transform:rotate(0)}50%{transform:rotate(7deg)}}
+@keyframes sh-z__ExamHome{0%{opacity:0;transform:translate(0,0)}15%{opacity:0.9}70%{opacity:0.7}100%{opacity:0;transform:translate(18px,-40px)}}
+@keyframes sh-flower__ExamHome{0%,16%{transform:scale(0) rotate(-60deg)}26%{transform:scale(1.18) rotate(8deg)}31%{transform:scale(0.95) rotate(-2deg)}35%,86%{transform:scale(1) rotate(0)}94%,100%{transform:scale(0) rotate(0)}}
+@keyframes sh-sprgrow__ExamHome{0%,10%{transform:scale(1,1)}17%{transform:scale(0.96,1.1)}24%,100%{transform:scale(1,1)}}
+@keyframes sh-bloomhop__ExamHome{0%,24%{transform:translateY(0)}30%{transform:translateY(-10px)}36%,100%{transform:translateY(0)}}
+@keyframes sh-bloomsh__ExamHome{0%,24%{transform:scale(1)}30%{transform:scale(0.84)}36%,100%{transform:scale(1)}}
+@keyframes sh-bloomarms__ExamHome{0%,22%{transform:rotate(0)}30%,60%{transform:rotate(20deg)}72%,100%{transform:rotate(0)}}
+@keyframes sh-bloomon__ExamHome{0%{opacity:0}22%{opacity:1}66%{opacity:0}}
+@keyframes sh-bloomoff__ExamHome{0%{opacity:1}22%{opacity:0}66%{opacity:1}}
+@keyframes sh-spark__ExamHome{0%,24%{transform:scale(0) rotate(0)}30%{transform:scale(1.2) rotate(30deg)}40%{transform:scale(0.9) rotate(60deg)}48%,100%{transform:scale(0) rotate(90deg)}}
+@keyframes st-rain__ExamHome{from{stroke-dashoffset:0}to{stroke-dashoffset:-60}}
+@keyframes st-flash__ExamHome{0%,62%,70%,76%,100%{opacity:0}64%,68%,72%,74%{opacity:1}}
+@keyframes st-bob__ExamHome{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes st-blink__ExamHome{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(0.12)}}
+@keyframes t-glint__ExamHome{0%,100%{opacity:0.15;transform:scale(0.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes hi-hop__ExamHome{0%,52%,100%{transform:translateY(0) scale(1,1)}60%{transform:translateY(0) scale(1.05,0.93)}71%{transform:translateY(-13px) scale(0.98,1.03)}82%{transform:translateY(0) scale(1.05,0.94)}90%{transform:translateY(0) scale(1,1)}}
+@keyframes hi-shadow__ExamHome{0%,60%,82%,100%{transform:scale(1)}71%{transform:scale(0.72)}}
+@keyframes hi-wave__ExamHome{from{transform:rotate(-104deg)}to{transform:rotate(-136deg)}}
+@keyframes hi-tilt__ExamHome{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes hi-breathe__ExamHome{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,0.984)}}
+@keyframes hi-look__ExamHome{0%,12%,82%,100%{transform:rotate(0)}22%,38%{transform:rotate(3deg)}54%,70%{transform:rotate(-2.5deg)}}
+@keyframes hi-eyes__ExamHome{0%,12%,82%,100%{transform:translateX(0)}22%,38%{transform:translateX(2.2px)}54%,70%{transform:translateX(-2.2px)}}
+@keyframes hi-blink__ExamHome{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(0.1)}}
+@keyframes hi-sway__ExamHome{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+@keyframes hi-pop__ExamHome{from{transform:translateY(8px) scale(0.94)}to{transform:none}}
+@keyframes ex-fade__ExamHome{from{opacity:0}to{opacity:1}}
+@keyframes ex-pop__ExamHome{from{opacity:0;transform:translateY(12px) scale(0.98)}to{opacity:1;transform:none}}

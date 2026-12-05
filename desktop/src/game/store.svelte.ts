@@ -1,0 +1,359 @@
+// The one place the app's data lives. Rounds, choices, exams, settings and your gardener are
+// saved; everything else (levels, Nectar, the garden, bosses) is worked out from them by the
+// engine every time they change.
+//
+// In the app the save is a file in Lock In's data folder (written by the Rust side, with a
+// backup). In a plain browser, used for testing, it falls back to localStorage.
+
+import { invoke } from "@tauri-apps/api/core";
+import { replay, MIN, HOUR, DAY, type Game } from "./engine";
+import { T } from "./tuning";
+import type { Choice, Deduction, Exam, Look, RoundRecord } from "./types";
+
+export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+export const DEV_TOOLS = typeof __DEV_TOOLS__ === "undefined" ? true : __DEV_TOOLS__;
+
+export type Scene = "garden" | "sky" | "nook" | "greenhouse";
+export type TimerStyle = "stem" | "blocks" | "disc" | "ring" | "sun" | "bar" | "numbers";
+
+export interface Settings {
+  roundMin: number;
+  breakMin: number;
+  goalMin: number;
+  scene: Scene;
+  timer: TimerStyle;
+  numbers: boolean;
+  shrubert: boolean;
+  subjects: string[];
+  subject: string;
+  blocking: boolean;
+  camera: boolean;
+  /** Mirror the camera left to right / turn it upside down (a camera mounted that way). */
+  flipH: boolean;
+  flipV: boolean;
+  /** Rounds count up from zero with no set length (Flowtime); the break is a fifth of the focus. */
+  countUp: boolean;
+}
+
+export interface SaveData {
+  v: 1;
+  profile: { name: string; look: Look; onboarded: boolean; created: number };
+  rounds: RoundRecord[];
+  choices: Choice[];
+  exams: Exam[];
+  settings: Settings;
+  seen: Record<string, number>; // one-time moments and Shrubert lines: when they were shown
+  dev: { clock: number; speed: number };
+}
+
+export const DEFAULT_LOOK: Look = { skin: "warm", hair: "short", hairColor: "brown", shirt: "sage", hat: true };
+export const DEFAULT_SETTINGS: Settings = {
+  roundMin: 25, breakMin: 5, goalMin: 120, scene: "garden", timer: "stem", numbers: true, shrubert: true,
+  subjects: ["General", "Maths", "Physical Sciences", "Life Sciences", "English"], subject: "General",
+  blocking: true, camera: true, flipH: false, flipV: false, countUp: false,
+};
+
+export function freshSave(now = Date.now()): SaveData {
+  return {
+    v: 1,
+    profile: { name: "", look: { ...DEFAULT_LOOK }, onboarded: false, created: now },
+    rounds: [], choices: [], exams: [],
+    settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SETTINGS.subjects] },
+    seen: {}, dev: { clock: 0, speed: 1 },
+  };
+}
+
+// ---------- checking a save ----------
+// Whatever is on disk is treated as untrusted: anything malformed is dropped rather than
+// trusted, so a damaged or hand-edited file can't crash the app or create impossible rounds.
+const num = (x: unknown, lo: number, hi: number, d: number) => (typeof x === "number" && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
+const str = (x: unknown, max: number, d = "") => (typeof x === "string" ? x.slice(0, max) : d);
+const bool = (x: unknown, d: boolean) => (typeof x === "boolean" ? x : d);
+const oneOf = <K extends string>(x: unknown, list: readonly K[], d: K): K => (list.includes(x as K) ? (x as K) : d);
+const arr = (x: unknown, max: number): unknown[] => (Array.isArray(x) ? x.slice(-max) : []);
+const obj = (x: unknown): Record<string, unknown> => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
+const ID = /^[A-Za-z0-9_-]{1,64}$/;
+const EARLIEST = Date.UTC(2025, 0, 1);
+
+/** Rounds can't overlap: two rounds at once means the PC clock was moved back to log time twice. */
+const CLOCK_SLACK = MIN;
+function noOverlap(rounds: RoundRecord[]): RoundRecord[] {
+  const out: RoundRecord[] = [];
+  for (const r of rounds) if (!out.length || r.start >= out[out.length - 1].end - CLOCK_SLACK) out.push(r);
+  return out;
+}
+
+function cleanRound(x: unknown): RoundRecord | null {
+  const r = obj(x);
+  const id = str(r.id, 64);
+  const start = num(r.start, 0, 8.64e15, NaN);
+  const end = num(r.end, 0, 8.64e15, NaN);
+  if (!ID.test(id) || !(start >= EARLIEST) || !(end > start)) return null;
+  const span = (end - start) / MIN;
+  if (span > T.maxRoundMin * 4) return null; // a round can be paused, but not for hours on end
+  const focused = num(r.focused, 0, Math.min(T.maxRoundMin, span + 0.5), 0);
+  const deductions: Deduction[] = arr(r.deductions, 200).flatMap((d) => {
+    const o = obj(d);
+    const kind = oneOf(o.kind, ["site", "app", "phone", "away"] as const, "site");
+    if (!["site", "app", "phone", "away"].includes(o.kind as string)) return [];
+    return [{ kind, at: num(o.at, start, end, start), what: str(o.what, 120) || undefined, undone: bool(o.undone, false) || undefined }];
+  });
+  return {
+    id, start, end, focused, deductions,
+    planned: num(r.planned, 1, T.maxRoundMin, 25),
+    subject: str(r.subject, 40, "General") || "General",
+    camera: bool(r.camera, false),
+    ended: oneOf(r.ended, ["done", "early"] as const, "done"),
+    test: bool(r.test, false) || undefined,
+  };
+}
+
+const CHOICE_KINDS = ["grow", "rename", "move", "plant", "clear", "equip", "learn", "resetTree", "challenge", "devExplore", "devRaider"] as const;
+/** A nickname: letters, numbers, spaces and simple punctuation, nothing that could be markup. */
+const cleanName = (x: unknown) => str(x, 24).replace(/[^\p{L}\p{N} .,'!?&-]/gu, "").replace(/\s+/g, " ").trim();
+function cleanChoice(x: unknown): Choice | null {
+  const c = obj(x);
+  const id = str(c.id, 64);
+  const at = num(c.at, EARLIEST, 8.64e15, NaN);
+  const kind = c.kind as Choice["kind"];
+  // choices from before 0.3 that no longer mean anything (harvests, crafting...) are dropped here
+  if (!ID.test(id) || !(at >= EARLIEST) || !(CHOICE_KINDS as readonly string[]).includes(kind)) return null;
+  const base = { id, at };
+  switch (kind) {
+    case "grow": return { ...base, kind, species: str(c.species, 40) };
+    case "rename": return { ...base, kind, plant: str(c.plant, 80), name: cleanName(c.name) };
+    case "move": return { ...base, kind, plant: str(c.plant, 80), spot: num(c.spot, 0, 100_000, 0) | 0 };
+    case "plant": return { ...base, kind, plot: num(c.plot, 0, 99, 0) | 0, species: str(c.species, 40), golden: bool(c.golden, false) };
+    case "clear": return { ...base, kind, plot: num(c.plot, 0, 99, 0) | 0 };
+    case "equip": return { ...base, kind, item: str(c.item, 80) };
+    case "learn": return { ...base, kind, node: str(c.node, 20) };
+    case "devExplore": return { ...base, kind, minutes: num(c.minutes, 0, 2000, 0) };
+    default: return { ...base, kind } as Choice;
+  }
+}
+
+function cleanExam(x: unknown): Exam | null {
+  const e = obj(x);
+  const id = str(e.id, 64);
+  const date = num(e.date, EARLIEST, 8.64e15, NaN);
+  if (!ID.test(id) || !(date >= EARLIEST)) return null;
+  return {
+    id, date,
+    subject: str(e.subject, 40, "General") || "General",
+    kind: oneOf(e.kind, ["test", "exam"] as const, "exam"),
+    title: str(e.title, 60),
+    goalMin: num(e.goalMin, 30, 6000, 600),
+    created: num(e.created, EARLIEST, 8.64e15, date - 30 * DAY),
+    test: bool(e.test, false) || undefined,
+    how: e.how === undefined ? undefined : oneOf(e.how, ["Rough", "Okay", "Went well"] as const, "Okay"),
+    mark: e.mark === undefined ? undefined : num(e.mark, 0, 100, 0) | 0,
+  };
+}
+
+export function cleanSave(raw: unknown, now = Date.now()): SaveData {
+  const s = obj(raw);
+  const f = freshSave(now);
+  if (s.v !== 1) return f;
+  const p = obj(s.profile);
+  const l = obj(p.look);
+  const st = obj(s.settings);
+  const d = obj(s.dev);
+  const subjects = arr(st.subjects, 20).map((x) => str(x, 40)).filter(Boolean);
+  const seen: Record<string, number> = {};
+  for (const [k, v] of Object.entries(obj(s.seen)).slice(0, 2000)) if (typeof v === "number" && k.length <= 80) seen[k] = v;
+  const uniq = <X extends { id: string }>(xs: (X | null)[]) => { const ids = new Set<string>(); return xs.filter((x): x is X => !!x && !ids.has(x.id) && !!ids.add(x.id)); };
+  return {
+    v: 1,
+    profile: {
+      name: str(p.name, 24).trim(),
+      onboarded: bool(p.onboarded, false),
+      created: num(p.created, EARLIEST, 8.64e15, now),
+      look: {
+        skin: oneOf(l.skin, ["light", "warm", "tan", "deep", "darker"] as const, "warm"),
+        hair: oneOf(l.hair, ["short", "crop", "bob", "curls", "pony", "long"] as const, "short"),
+        hairColor: oneOf(l.hairColor, ["black", "brown", "light brown", "auburn", "ginger", "blonde", "grey"] as const, "brown"),
+        shirt: oneOf(l.shirt, ["sage", "sky", "rust", "mustard", "plum", "oat"] as const, "sage"),
+        hat: bool(l.hat, true),
+      },
+    },
+    rounds: noOverlap(uniq(arr(s.rounds, 50_000).map(cleanRound)).sort((a, b) => a.start - b.start)),
+    choices: uniq(arr(s.choices, 100_000).map(cleanChoice)),
+    exams: uniq(arr(s.exams, 500).map(cleanExam)),
+    settings: {
+      roundMin: num(st.roundMin, T.minRoundMin, T.maxSetRoundMin, 25) | 0,
+      breakMin: num(st.breakMin, 1, 30, 5) | 0,
+      goalMin: num(st.goalMin, 15, 720, 120) | 0,
+      scene: oneOf(st.scene, ["garden", "sky", "nook", "greenhouse"] as const, "garden"),
+      timer: oneOf(st.timer, ["stem", "blocks", "disc", "ring", "sun", "bar", "numbers"] as const, "stem"),
+      numbers: bool(st.numbers, true),
+      shrubert: bool(st.shrubert, true),
+      subjects: subjects.length ? [...new Set(subjects)] : [...DEFAULT_SETTINGS.subjects],
+      subject: str(st.subject, 40, "General") || "General",
+      blocking: bool(st.blocking, true),
+      camera: bool(st.camera, true),
+      flipH: bool(st.flipH, false),
+      flipV: bool(st.flipV, false),
+      countUp: bool(st.countUp, false),
+    },
+    seen,
+    // the Dev clock only exists in builds with the Dev panel
+    dev: DEV_TOOLS ? { clock: num(d.clock, 0, 3650 * DAY, 0), speed: num(d.speed, 1, 120, 1) } : { clock: 0, speed: 1 },
+  };
+}
+
+// ---------- the store ----------
+const LS_KEY = "lockin.save.v1";
+const uid = () => (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
+
+class Store {
+  data = $state.raw<SaveData>(freshSave());
+  loaded = $state(false);
+  saveError = $state("");
+  tick = $state(Date.now());
+  now = $derived(this.tick + this.data.dev.clock);
+  game: Game = $derived(replay({ rounds: this.data.rounds, choices: this.data.choices, exams: this.data.exams, created: this.data.profile.created }, this.now));
+  private timer = 0;
+  private ticker = 0;
+
+  async load() {
+    let raw: unknown = null;
+    try {
+      const text = inTauri ? ((await invoke("save_read")) as string | null) : localStorage.getItem(LS_KEY);
+      if (text) raw = JSON.parse(text);
+    } catch {
+      raw = null;
+    }
+    this.data = raw ? cleanSave(raw) : freshSave();
+    this.loaded = true;
+    clearInterval(this.ticker);
+    this.ticker = window.setInterval(() => (this.tick = Date.now()), 15_000);
+  }
+
+  private set(next: SaveData) {
+    this.data = next;
+    clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => this.flush(), 250);
+  }
+
+  async flush() {
+    clearTimeout(this.timer);
+    const text = JSON.stringify(this.data);
+    try {
+      if (inTauri) await invoke("save_write", { data: text });
+      else localStorage.setItem(LS_KEY, text);
+      this.saveError = "";
+    } catch (e) {
+      this.saveError = String(e);
+    }
+  }
+
+  refreshNow() { this.tick = Date.now(); }
+
+  // ---------- profile and settings ----------
+  setProfile(p: Partial<SaveData["profile"]>) { this.set({ ...this.data, profile: { ...this.data.profile, ...p } }); }
+  setLook(l: Partial<Look>) { this.setProfile({ look: { ...this.data.profile.look, ...l } }); }
+  setSettings(s: Partial<Settings>) { this.set({ ...this.data, settings: { ...this.data.settings, ...s } }); }
+  markSeen(key: string) { if (!this.data.seen[key]) this.set({ ...this.data, seen: { ...this.data.seen, [key]: this.now } }); }
+
+  // ---------- rounds ----------
+  addRound(r: Omit<RoundRecord, "id"> & { id?: string }): RoundRecord {
+    const clean = cleanRound({ ...r, id: r.id ?? uid() });
+    if (!clean) throw new Error("That round doesn't add up.");
+    const last = this.data.rounds.at(-1);
+    if (last && clean.start < last.end - CLOCK_SLACK) throw new Error("Your PC's clock looks like it moved back, so this round can't be logged.");
+    this.set({ ...this.data, rounds: [...this.data.rounds, clean] });
+    return clean;
+  }
+  /** "That wasn't me": undo one deduction. */
+  undoDeduction(roundId: string, index: number, undone = true) {
+    this.set({
+      ...this.data,
+      rounds: this.data.rounds.map((r) => (r.id !== roundId ? r : { ...r, deductions: r.deductions.map((d, i) => (i === index ? { ...d, undone: undone || undefined } : d)) })),
+    });
+  }
+
+  // ---------- choices ----------
+  choose<K extends Choice["kind"]>(kind: K, fields: Omit<Extract<Choice, { kind: K }>, "id" | "at" | "kind">): string | null {
+    const c = cleanChoice({ ...fields, kind, id: uid(), at: Math.max(this.now, (this.data.rounds.at(-1)?.end ?? 0) + 1) });
+    if (!c) return "That didn't work.";
+    const before = this.game.rejected.length;
+    this.set({ ...this.data, choices: [...this.data.choices, c] });
+    const after = this.game.rejected;
+    if (after.length > before) {
+      // the engine said no: take it back out so the log stays clean
+      const why = after[after.length - 1].why;
+      this.set({ ...this.data, choices: this.data.choices.filter((x) => x.id !== c.id) });
+      return why;
+    }
+    return null;
+  }
+
+  // ---------- exams ----------
+  addExam(e: Omit<Exam, "id" | "created">) {
+    const clean = cleanExam({ ...e, id: uid(), created: this.now });
+    if (clean) this.set({ ...this.data, exams: [...this.data.exams, clean] });
+  }
+  /** Change an exam's goal (whole hours, never below what is already revised plus one minute), or
+   *  how it went and the mark afterwards. */
+  updateExam(id: string, patch: { goalMin?: number; how?: Exam["how"]; mark?: number | null }) {
+    const e = this.data.exams.find((x) => x.id === id);
+    if (!e) return;
+    const next: Record<string, unknown> = { ...e };
+    if (patch.goalMin !== undefined) {
+      const live = this.game.exams.find((x) => x.exam.id === id);
+      if (!live) return; // weathered or past: the goal is settled
+      const done = live.progress;
+      next.goalMin = Math.max(patch.goalMin, Math.ceil((done + 1) / 60) * 60);
+    }
+    if (patch.how !== undefined) next.how = patch.how;
+    if (patch.mark !== undefined) { if (patch.mark === null) delete next.mark; else next.mark = patch.mark; }
+    const clean = cleanExam(next);
+    if (clean) this.set({ ...this.data, exams: this.data.exams.map((x) => (x.id === id ? clean : x)) });
+  }
+  removeExam(id: string) { this.set({ ...this.data, exams: this.data.exams.filter((e) => e.id !== id) }); }
+
+  // ---------- Dev shortcuts ----------
+  devClock(ms: number) { if (DEV_TOOLS) this.set({ ...this.data, dev: { ...this.data.dev, clock: Math.max(0, this.data.dev.clock + ms) } }); }
+  devSpeed(speed: number) { if (DEV_TOOLS) this.set({ ...this.data, dev: { ...this.data.dev, speed } }); }
+  /** Logs finished test rounds back to back from now, moving the Dev clock past them. */
+  devRounds(list: { grade: "clean" | "good" | "rough"; minutes: number; subject?: string }[]): RoundRecord[] {
+    if (!DEV_TOOLS) return [];
+    let t = Math.max(this.now, (this.data.rounds.at(-1)?.end ?? 0) + 1000);
+    const added: RoundRecord[] = [];
+    for (const x of list) {
+      const start = t;
+      const end = start + x.minutes * MIN;
+      const n = x.grade === "good" ? 2 : x.grade === "rough" ? 5 : 0;
+      const r = cleanRound({
+        id: uid(), start, end, planned: x.minutes, focused: x.minutes, subject: x.subject ?? this.data.settings.subject, camera: false, ended: "done", test: true,
+        deductions: Array.from({ length: n }, (_, i) => ({ kind: "site", at: start + (i + 1) * MIN, what: "youtube.com" })),
+      });
+      if (r) added.push(r);
+      t = end + 1000;
+    }
+    const clock = this.data.dev.clock + Math.max(0, t - this.now);
+    this.set({ ...this.data, rounds: [...this.data.rounds, ...added], dev: { ...this.data.dev, clock } });
+    this.tick = Date.now();
+    return added;
+  }
+  devChoice(kind: "devExplore" | "devRaider", minutes = 0) {
+    if (!DEV_TOOLS) return;
+    const c = cleanChoice({ id: uid(), at: Math.max(this.now, (this.data.rounds.at(-1)?.end ?? 0) + 1), kind, minutes });
+    if (c) this.set({ ...this.data, choices: [...this.data.choices, c] });
+  }
+  devRemoveTests() {
+    this.set({ ...this.data, rounds: this.data.rounds.filter((r) => !r.test), exams: this.data.exams.filter((e) => !e.test), choices: this.data.choices.filter((c) => c.kind !== "devExplore" && c.kind !== "devRaider"), dev: { clock: 0, speed: 1 } });
+  }
+  devRestartOnboarding() { this.setProfile({ onboarded: false }); }
+  devReset() { this.set(freshSave()); }
+  devAddExam(daysAhead: number) {
+    if (!DEV_TOOLS) return;
+    const d = new Date(this.now + daysAhead * DAY);
+    d.setHours(0, 0, 0, 0);
+    const clean = cleanExam({ id: uid(), subject: "Maths", kind: "test", title: "Maths test", date: d.getTime(), goalMin: T.defaultGoalMin.test, created: this.now, test: true });
+    if (clean) this.set({ ...this.data, exams: [...this.data.exams, clean] });
+  }
+}
+
+export const store = new Store();
+export { HOUR, MIN, DAY };
