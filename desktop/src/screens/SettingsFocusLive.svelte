@@ -3,6 +3,9 @@
   import { dcMount, DCLogic } from "../lib/dc.svelte.js";
   import "../dc/SettingsFocus.css";
   import World from "../ui/World.svelte";
+  import NookScene from "./round/scenes/NookScene.svelte";
+  import GreenhouseScene from "./round/scenes/GreenhouseScene.svelte";
+  import { lightAt } from "../ui/daylight";
 
   const DEFAULTS = {"time": "your clock"};
   let props = $props();
@@ -295,16 +298,16 @@ class Component extends DCLogic {
     <section aria-label="Scene" style="display: flex; flex-direction: column; gap: 10px">
       <h2 style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #D2C8B0">SCENE</h2>
       <div style="display: flex; gap: 10px"><button type="button" class="st-opt" onclick={v.pick_sc_garden} aria-pressed={v.on_sc_garden} style="display: flex; flex-direction: column; gap: 8px; padding: 6px 6px 10px; border-radius: 14px; border: 0; background: rgba(12,10,8,0.26); box-shadow: {v.ring_sc_garden}; color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer; text-align: left">
-  <svg aria-hidden="true" width="120" height="75" viewBox="0 0 120 75" style="display: block; width: 106px; height: 66px; border-radius: 9px"><rect width="120" height="75" fill="#93A98F"></rect><circle cx="96" cy="18" r="8" fill="#EBC45E"></circle><path d="M0 44 C30 38 70 46 120 40 L120 75 L0 75 Z" fill="#86995A"></path><path d="M0 58 C40 54 80 60 120 56 L120 75 L0 75 Z" fill="#688246"></path><circle cx="20" cy="54" r="3" fill="#B65A4A"></circle><circle cx="28" cy="56" r="3" fill="#E3B341"></circle><path d="M54 62 L66 62 L65 70 L55 70 Z" fill="#C46A40"></path><circle cx="60" cy="56" r="7" fill="#9BC65E"></circle></svg>
+  <span class="sc-thumb"><World L={props.L} width={106} height={66} /></span>
   <span style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">Garden{#if v.sel_sc_garden}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#E3B341"></circle><path d="M4.5 8.2 L7 10.6 L11.5 5.6" fill="none" stroke="#1E1A14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>{/if}</span>
 </button><button type="button" class="st-opt" onclick={v.pick_sc_sky} aria-pressed={v.on_sc_sky} style="display: flex; flex-direction: column; gap: 8px; padding: 6px 6px 10px; border-radius: 14px; border: 0; background: rgba(12,10,8,0.26); box-shadow: {v.ring_sc_sky}; color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer; text-align: left">
-  <svg aria-hidden="true" width="120" height="75" viewBox="0 0 120 75" style="display: block; width: 106px; height: 66px; border-radius: 9px"><rect width="120" height="75" fill="#A9BBB4"></rect><circle cx="64" cy="24" r="10" fill="#EBC45E"></circle><path d="M0 50 C40 44 80 50 120 46 L120 75 L0 75 Z" fill="#A3AE76"></path><path d="M52 46 L52 40 L57 36 L62 40 L62 46 Z" fill="#6B5444"></path><path d="M0 62 C40 58 80 64 120 60 L120 75 L0 75 Z" fill="#86995A"></path></svg>
+  <span class="sc-thumb"><World L={props.L} width={106} height={66} variant="sky" /></span>
   <span style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">Quiet sky{#if v.sel_sc_sky}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#E3B341"></circle><path d="M4.5 8.2 L7 10.6 L11.5 5.6" fill="none" stroke="#1E1A14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>{/if}</span>
 </button><button type="button" class="st-opt" onclick={v.pick_sc_nook} aria-pressed={v.on_sc_nook} style="display: flex; flex-direction: column; gap: 8px; padding: 6px 6px 10px; border-radius: 14px; border: 0; background: rgba(12,10,8,0.26); box-shadow: {v.ring_sc_nook}; color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer; text-align: left">
-  <svg aria-hidden="true" width="120" height="75" viewBox="0 0 120 75" style="display: block; width: 106px; height: 66px; border-radius: 9px"><rect width="120" height="75" fill="#5A4A3C"></rect><rect x="12" y="10" width="54" height="42" fill="#8FB0AE"></rect><path d="M12 40 C30 36 48 40 66 37 L66 52 L12 52 Z" fill="#86995A"></path><path d="M12 10 H66 V52 H12 Z M39 10 V52 M12 31 H66" fill="none" stroke="#3E3028" stroke-width="3"></path><rect x="8" y="52" width="62" height="4" fill="#7A5E48"></rect><rect x="0" y="64" width="120" height="11" fill="#7A5E48"></rect><circle cx="40" cy="47" r="5" fill="#9BC65E"></circle></svg>
+  <span class="sc-thumb"><World L={props.L} width={106} height={66} /><NookScene L={props.L ?? lightAt(Date.now())} width={106} height={66} /></span>
   <span style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">Study nook{#if v.sel_sc_nook}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#E3B341"></circle><path d="M4.5 8.2 L7 10.6 L11.5 5.6" fill="none" stroke="#1E1A14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>{/if}</span>
 </button><button type="button" class="st-opt" onclick={v.pick_sc_green} aria-pressed={v.on_sc_green} style="display: flex; flex-direction: column; gap: 8px; padding: 6px 6px 10px; border-radius: 14px; border: 0; background: rgba(12,10,8,0.26); box-shadow: {v.ring_sc_green}; color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer; text-align: left">
-  <svg aria-hidden="true" width="120" height="75" viewBox="0 0 120 75" style="display: block; width: 106px; height: 66px; border-radius: 9px"><rect width="120" height="75" fill="#9DB9AE"></rect><path d="M0 14 L60 4 L120 14 M15 12 V62 M30 9 V62 M45 7 V62 M60 4 V62 M75 7 V62 M90 9 V62 M105 12 V62 M0 34 H120" fill="none" stroke="#F1E7D2" stroke-opacity="0.85" stroke-width="1.6"></path><rect x="0" y="62" width="120" height="13" fill="#4A3A2E"></rect><path d="M82 54 L94 54 L93 62 L83 62 Z M98 54 L110 54 L109 62 L99 62 Z" fill="#C46A40"></path><circle cx="88" cy="50" r="5" fill="#7FA35A"></circle><circle cx="104" cy="50" r="5" fill="#9BC65E"></circle></svg>
+  <span class="sc-thumb"><World L={props.L} width={106} height={66} /><GreenhouseScene L={props.L ?? lightAt(Date.now())} width={106} height={66} /></span>
   <span style="display: flex; align-items: center; justify-content: space-between; padding: 0 4px">Greenhouse{#if v.sel_sc_green}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#E3B341"></circle><path d="M4.5 8.2 L7 10.6 L11.5 5.6" fill="none" stroke="#1E1A14" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>{/if}</span>
 </button></div>
     </section>
@@ -651,29 +654,14 @@ class Component extends DCLogic {
     
 
 
-  </svg>{/if}{#if v.sc_sky}  <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
+  </svg>{/if}{#if v.sc_sky}<World L={props.L} width={1280} height={800} variant="sky" />  <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
     <defs>
       <linearGradient id="q-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={v.skyTop}></stop><stop offset="0.55" stop-color={v.skyMid}></stop><stop offset="0.85" stop-color={v.skyLow}></stop></linearGradient>
       <radialGradient id="q-glow"><stop offset="0" stop-color={v.sunFill} stop-opacity={v.glowOp}></stop><stop offset="1" stop-color={v.sunFill} stop-opacity="0"></stop></radialGradient>
       <filter id="q-wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="8"></feDisplacementMap></filter>
       <filter id="q-grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9"></feTurbulence><feColorMatrix values="0 0 0 0 0.12  0 0 0 0 0.10  0 0 0 0 0.08  0 0 0 0.2 0"></feColorMatrix></filter>
     </defs>
-    <rect width="1280" height="800" fill="url(#q-sky)"></rect>
-    <g fill="#F1E7D2" opacity={v.starOpacity}><circle cx="120" cy="90" r="1.4"></circle><circle cx="260" cy="170" r="1.1"></circle><circle cx="410" cy="70" r="1.6"></circle><circle cx="610" cy="140" r="1.1"></circle><circle cx="760" cy="60" r="1.3"></circle><circle cx="980" cy="120" r="1.5"></circle><circle cx="1150" cy="80" r="1.1"></circle><circle cx="1210" cy="200" r="1.3"></circle><circle cx="60" cy="240" r="1.1"></circle><circle cx="520" cy="230" r="1.2"></circle></g>
-    <circle cx={v.qSunX} cy={v.qSunY} r="160" fill="url(#q-glow)"></circle>
-    <circle cx={v.qSunX} cy={v.qSunY} r={v.sunR} fill={v.sunFill} filter="url(#q-wob)"></circle>
-    <g fill={v.cloud} opacity="0.75" filter="url(#q-wob)"><ellipse cx="660" cy="350" rx="90" ry="16"></ellipse><ellipse cx="700" cy="340" rx="60" ry="16"></ellipse></g>
-    <path d="M0 560 C220 520 420 548 640 532 C860 516 1060 540 1280 522 L1280 800 L0 800 Z" fill={v.hill1} filter="url(#q-wob)"></path>
-    <g fill={v.treeFar} filter="url(#q-wob)"><circle cx="150" cy="532" r="20"></circle><circle cx="174" cy="526" r="24"></circle><circle cx="198" cy="536" r="16"></circle><circle cx="430" cy="530" r="16"></circle><circle cx="450" cy="524" r="20"></circle><circle cx="760" cy="520" r="18"></circle><circle cx="782" cy="514" r="22"></circle><circle cx="804" cy="522" r="15"></circle></g>
-    <g transform="translate(590 500)">
-      <path d="M0 30 L0 12 L18 0 L36 12 L36 30 Z" fill="#6B5444"></path><path d="M-4 13 L18 -2 L40 13" fill="none" stroke="#4A3A30" stroke-width="4" stroke-linejoin="round"></path>
-      <rect x="22" y="15" width="8" height="8" rx="1" fill="#F2C977" opacity={v.windowGlow}></rect><circle cx="26" cy="19" r="14" fill="#F2C977" opacity={v.windowHalo}></circle>
-      <rect x="6" y="18" width="8" height="12" fill="#4A3A30"></rect>
-      <path d="M28 0 L28 -8 L33 -8 L33 4" fill="#4A3A30"></path>
-    </g>
-    <path d="M0 640 C260 618 560 646 860 628 C1040 618 1180 630 1280 624 L1280 800 L0 800 Z" fill={v.hill2} filter="url(#q-wob)"></path>
-    <path d="M0 720 C300 706 760 724 1280 702 L1280 800 L0 800 Z" fill={v.hill3} filter="url(#q-wob)"></path>
-    <g transform="translate(214 600) scale(0.82)" opacity={v.shrubVis}>
+    <g transform="translate(214 572) scale(0.82)" opacity={v.shrubVis}>
       <g opacity={v.readOp}><g class="shr sh-focus"><defs>
 <filter id="wob-f2-r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>
 <filter id="blur-f2-r" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="2.2"></feGaussianBlur></filter>
@@ -981,9 +969,7 @@ class Component extends DCLogic {
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f2-s)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g>
     </g>
-    <g fill="#F2D98A" opacity={v.starOpacity}><circle class="g2-fly" cx="240" cy="690" r="2.4"></circle><circle class="g2-fly" cx="620" cy="720" r="2"></circle><circle class="g2-fly" cx="1010" cy="680" r="2.4"></circle><circle class="g2-fly" cx="90" cy="740" r="2"></circle></g>
-    <rect width="1280" height="800" filter="url(#q-grain)"></rect>
-  </svg>{/if}{#if v.sc_nook}  <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
+  </svg>{/if}{#if v.sc_nook}<World L={props.L} width={1280} height={800} /><NookScene L={props.L ?? lightAt(Date.now())} width={1280} height={800} />  <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
     <defs>
       <linearGradient id="n-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={v.skyTop}></stop><stop offset="0.6" stop-color={v.skyMid}></stop><stop offset="1" stop-color={v.skyLow}></stop></linearGradient>
       <clipPath id="n-win"><rect x="130" y="100" width="480" height="390"></rect></clipPath>
@@ -992,30 +978,6 @@ class Component extends DCLogic {
       <filter id="n-wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="5"></feDisplacementMap></filter>
       <filter id="n-grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9"></feTurbulence><feColorMatrix values="0 0 0 0 0.12  0 0 0 0 0.10  0 0 0 0 0.08  0 0 0 0.22 0"></feColorMatrix></filter>
     </defs>
-    <rect width="1280" height="800" fill={v.wallFill}></rect>
-    <g stroke="#F1E7D2" stroke-opacity="0.04" stroke-width="18"><path d="M700 0 V640 M760 0 V640 M820 0 V640 M880 0 V640 M940 0 V640 M1000 0 V640 M1060 0 V640 M1120 0 V640 M1180 0 V640 M1240 0 V640"></path></g>
-    <circle cx="370" cy="300" r="420" fill="url(#n-day)" opacity={v.dayLight}></circle>
-    <g clip-path="url(#n-win)">
-      <rect x="130" y="100" width="480" height="390" fill="url(#n-sky)"></rect>
-      <g fill="#F1E7D2" opacity={v.starOpacity}><circle cx="170" cy="140" r="1.4"></circle><circle cx="260" cy="200" r="1.1"></circle><circle cx="480" cy="130" r="1.5"></circle><circle cx="560" cy="230" r="1.1"></circle><circle cx="330" cy="120" r="1.2"></circle></g>
-      <circle cx={v.nSunX} cy={v.nSunY} r={v.nSunR} fill={v.sunFill} filter="url(#n-wob)"></circle>
-      <g fill={v.cloud} opacity="0.8" filter="url(#n-wob)"><ellipse cx="250" cy="250" rx="56" ry="11"></ellipse><ellipse cx="278" cy="242" rx="36" ry="11"></ellipse></g>
-      <path d="M130 410 C230 386 330 402 430 392 C520 384 570 396 610 390 L610 490 L130 490 Z" fill={v.hill1} filter="url(#n-wob)"></path>
-      <path d="M130 450 C260 436 420 452 610 438 L610 490 L130 490 Z" fill={v.hill2} filter="url(#n-wob)"></path>
-      <g fill={v.treeFar}><circle cx="210" cy="400" r="12"></circle><circle cx="226" cy="394" r="15"></circle><circle cx="520" cy="392" r="11"></circle><circle cx="536" cy="386" r="14"></circle></g>
-    </g>
-    <g fill="#5A4636" filter="url(#n-wob)"><rect x="112" y="82" width="516" height="18"></rect><rect x="112" y="82" width="18" height="430"></rect><rect x="610" y="82" width="18" height="430"></rect><rect x="363" y="96" width="14" height="400"></rect><rect x="126" y="288" width="488" height="12"></rect></g>
-    <path d="M92 70 C128 160 104 300 132 470 L74 470 C60 300 70 160 60 70 Z" fill="#9C5B45" filter="url(#n-wob)"></path>
-    <path d="M648 70 C612 160 636 300 608 470 L666 470 C680 300 670 160 680 70 Z" fill="#9C5B45" filter="url(#n-wob)"></path>
-    <path d="M60 70 L680 70" stroke="#3E3028" stroke-width="6" stroke-linecap="round"></path>
-    <path d="M78 300 q24 6 46 -2 M662 300 q-24 6 -46 -2" stroke="#E3B341" stroke-width="4" fill="none" stroke-linecap="round"></path>
-    <rect x="96" y="504" width="548" height="22" rx="4" fill="#7A5E48"></rect><rect x="96" y="504" width="548" height="5" rx="2" fill="#957459"></rect>
-    <g transform="translate(176 448)"><path d="M6 56 L42 56 L38 34 L10 34 Z" fill="#C46A40" stroke="#2A2418" stroke-width="1.6"></path><path d="M24 34 C14 20 12 8 18 2 C24 10 26 22 24 34 Z M24 34 C32 22 40 18 46 20 C42 28 34 34 24 34 Z M24 34 C16 26 6 24 2 26 C6 32 14 36 24 34 Z" fill="#86A259" stroke="#2A2418" stroke-width="1.3"></path></g>
-    <rect x="0" y="640" width="1280" height="160" fill="#5E4636"></rect><rect x="0" y="640" width="1280" height="8" fill="#7A5E48"></rect>
-    <circle cx="150" cy="560" r="240" fill="url(#n-lamp)" opacity={v.lampGlow}></circle>
-    <g transform="translate(110 470)"><path d="M40 170 L40 60" stroke="#3E3028" stroke-width="6" stroke-linecap="round"></path><path d="M10 170 L70 170" stroke="#3E3028" stroke-width="8" stroke-linecap="round"></path><path d="M8 62 L72 62 L58 18 L22 18 Z" fill="#D9A05B" stroke="#2A2418" stroke-width="1.8" stroke-linejoin="round"></path><ellipse cx="40" cy="64" rx="22" ry="5" fill="#F6E2A8" opacity={v.lampGlow}></ellipse></g>
-    <g transform="translate(560 586)"><path d="M0 0 L34 0 L31 50 L3 50 Z" fill="#E9DFC4" stroke="#2A2418" stroke-width="1.6"></path><path d="M34 12 C48 12 48 34 33 34" fill="none" stroke="#2A2418" stroke-width="3"></path><path class="n-steam" d="M12 -8 C6 -18 18 -24 12 -36 M22 -8 C16 -18 28 -24 22 -36" stroke="#F1E7D2" stroke-opacity="0.45" stroke-width="2.4" fill="none" stroke-linecap="round"></path></g>
-    <g transform="translate(330 600)"><rect x="0" y="22" width="150" height="18" rx="2" fill="#6F8FAE" stroke="#2A2418" stroke-width="1.4"></rect><rect x="10" y="4" width="130" height="18" rx="2" fill="#B65A4A" stroke="#2A2418" stroke-width="1.4"></rect><rect x="4" y="-12" width="120" height="16" rx="2" fill="#D9C27A" stroke="#2A2418" stroke-width="1.4"></rect></g>
     <g transform="translate(410 370) scale(0.82)" opacity={v.shrubVis}>
       <g opacity={v.readOp}><g class="shr sh-focus"><defs>
 <filter id="wob-f3-r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>
@@ -1324,33 +1286,12 @@ class Component extends DCLogic {
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f3-s)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g>
     </g>
-
-    <rect width="1280" height="800" filter="url(#n-grain)"></rect>
-  </svg>{/if}{#if v.sc_green}  <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
+  </svg>{/if}{#if v.sc_green}<World L={props.L} width={1280} height={800} /><GreenhouseScene L={props.L ?? lightAt(Date.now())} width={1280} height={800} />  <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
     <defs>
       <linearGradient id="h-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={v.skyTop}></stop><stop offset="0.6" stop-color={v.skyMid}></stop><stop offset="1" stop-color={v.skyLow}></stop></linearGradient>
       <filter id="h-wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="2" seed="7"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="6"></feDisplacementMap></filter>
       <filter id="h-grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9"></feTurbulence><feColorMatrix values="0 0 0 0 0.12  0 0 0 0 0.10  0 0 0 0 0.08  0 0 0 0.22 0"></feColorMatrix></filter>
     </defs>
-    <rect width="1280" height="800" fill="url(#h-sky)"></rect>
-    <g fill="#F1E7D2" opacity={v.starOpacity}><circle cx="200" cy="100" r="1.4"></circle><circle cx="420" cy="80" r="1.2"></circle><circle cx="880" cy="96" r="1.5"></circle><circle cx="1080" cy="130" r="1.1"></circle><circle cx="300" cy="260" r="1.1"></circle><circle cx="980" cy="270" r="1.3"></circle></g>
-    <circle cx={v.hSunX} cy={v.hSunY} r={v.sunR} fill={v.sunFill} filter="url(#h-wob)"></circle>
-    <path d="M0 560 C240 534 480 552 720 540 C940 530 1100 546 1280 536 L1280 800 L0 800 Z" fill={v.hill1} filter="url(#h-wob)"></path>
-    <rect width="1280" height="800" fill="#DDEBD6" opacity="0.06"></rect>
-    <g opacity={v.rayOp} fill="#FFF6DC"><path d="M180 0 L300 0 L620 640 L420 640 Z" opacity="0.07"></path><path d="M420 0 L480 0 L780 640 L680 640 Z" opacity="0.05"></path></g>
-    <g stroke={v.frameCol} stroke-opacity="0.75" stroke-width="5" fill="none" stroke-linecap="round" filter="url(#h-wob)">
-      <path d="M0 120 L640 30 L1280 120"></path>
-      <path d="M160 98 L160 640 M320 75 L320 640 M480 52 L480 640 M640 30 L640 640 M800 52 L800 640 M960 75 L960 640 M1120 98 L1120 640"></path>
-      <path d="M0 300 L1280 300 M0 470 L1280 470" stroke-width="3.5"></path>
-    </g>
-    <path d="M0 160 Q120 196 240 176 T480 198 T720 192 T960 198 T1200 176 T1280 150" stroke="#4A3A30" stroke-width="1.4" fill="none"></path>
-    <g opacity={v.lightsOp}><circle cx="60" cy="150" r="5" fill="#F6D98A"></circle><circle cx="60" cy="150" r="14" fill="#F6D98A" opacity="0.28"></circle><circle cx="180" cy="176" r="5" fill="#F6D98A"></circle><circle cx="180" cy="176" r="14" fill="#F6D98A" opacity="0.28"></circle><circle cx="300" cy="192" r="5" fill="#F6D98A"></circle><circle cx="300" cy="192" r="14" fill="#F6D98A" opacity="0.28"></circle><circle cx="420" cy="198" r="5" fill="#F6D98A"></circle><circle cx="420" cy="198" r="14" fill="#F6D98A" opacity="0.28"></circle><circle cx="540" cy="196" r="5" fill="#F6D98A"></circle><circle cx="540" cy="196" r="14" fill="#F6D98A" opacity="0.28"></circle><circle cx="660" cy="190" r="5" fill="#F6D98A"></circle><circle cx="660" cy="190" r="14" fill="#F6D98A" opacity="0.28"></circle><circle cx="780" cy="194" r="5" fill="#F6D98A"></circle><circle cx="780" cy="194" r="14" fill="#F6D98A" opacity="0.28"></circle><circle cx="900" cy="198" r="5" fill="#F6D98A"></circle><circle cx="900" cy="198" r="14" fill="#F6D98A" opacity="0.28"></circle><circle cx="1020" cy="190" r="5" fill="#F6D98A"></circle><circle cx="1020" cy="190" r="14" fill="#F6D98A" opacity="0.28"></circle><circle cx="1140" cy="172" r="5" fill="#F6D98A"></circle><circle cx="1140" cy="172" r="14" fill="#F6D98A" opacity="0.28"></circle><circle cx="1240" cy="150" r="5" fill="#F6D98A"></circle><circle cx="1240" cy="150" r="14" fill="#F6D98A" opacity="0.28"></circle></g>
-    <g transform="translate(120 0)"><path d="M0 0 L0 214" stroke="#4A3A30" stroke-width="1.6"></path><g transform="translate(0 214) scale(1)"><path d="M-22 0 L22 0 L17 26 L-17 26 Z" fill="#C46A40" stroke="#2A2418" stroke-width="1.6"></path><path d="M-18 4 C-30 30 -26 60 -34 86 M-6 6 C-10 40 -2 70 -8 104 M8 6 C12 36 6 64 14 92 M18 4 C30 26 28 50 36 70" stroke="#5E8A3E" stroke-width="2.4" fill="none" stroke-linecap="round"></path><g fill="#86A259" stroke="#2A2418" stroke-width="1"><ellipse cx="-30" cy="40" rx="6" ry="3.5" transform="rotate(-50 -30 40)"></ellipse><ellipse cx="-33" cy="74" rx="6" ry="3.5" transform="rotate(40 -33 74)"></ellipse><ellipse cx="-6" cy="56" rx="6" ry="3.5" transform="rotate(-30 -6 56)"></ellipse><ellipse cx="-8" cy="96" rx="6" ry="3.5" transform="rotate(30 -8 96)"></ellipse><ellipse cx="12" cy="40" rx="6" ry="3.5" transform="rotate(40 12 40)"></ellipse><ellipse cx="14" cy="82" rx="6" ry="3.5" transform="rotate(-40 14 82)"></ellipse><ellipse cx="32" cy="46" rx="6" ry="3.5" transform="rotate(50 32 46)"></ellipse></g></g></g><g transform="translate(1170 0)"><path d="M0 0 L0 230" stroke="#4A3A30" stroke-width="1.6"></path><g transform="translate(0 230) scale(0.9)"><path d="M-22 0 L22 0 L17 26 L-17 26 Z" fill="#C46A40" stroke="#2A2418" stroke-width="1.6"></path><path d="M-18 4 C-30 30 -26 60 -34 86 M-6 6 C-10 40 -2 70 -8 104 M8 6 C12 36 6 64 14 92 M18 4 C30 26 28 50 36 70" stroke="#5E8A3E" stroke-width="2.4" fill="none" stroke-linecap="round"></path><g fill="#86A259" stroke="#2A2418" stroke-width="1"><ellipse cx="-30" cy="40" rx="6" ry="3.5" transform="rotate(-50 -30 40)"></ellipse><ellipse cx="-33" cy="74" rx="6" ry="3.5" transform="rotate(40 -33 74)"></ellipse><ellipse cx="-6" cy="56" rx="6" ry="3.5" transform="rotate(-30 -6 56)"></ellipse><ellipse cx="-8" cy="96" rx="6" ry="3.5" transform="rotate(30 -8 96)"></ellipse><ellipse cx="12" cy="40" rx="6" ry="3.5" transform="rotate(40 12 40)"></ellipse><ellipse cx="14" cy="82" rx="6" ry="3.5" transform="rotate(-40 14 82)"></ellipse><ellipse cx="32" cy="46" rx="6" ry="3.5" transform="rotate(50 32 46)"></ellipse></g></g></g><g transform="translate(260 0)"><path d="M0 0 L0 150" stroke="#4A3A30" stroke-width="1.6"></path><g transform="translate(0 150) scale(0.7)"><path d="M-22 0 L22 0 L17 26 L-17 26 Z" fill="#C46A40" stroke="#2A2418" stroke-width="1.6"></path><path d="M-18 4 C-30 30 -26 60 -34 86 M-6 6 C-10 40 -2 70 -8 104 M8 6 C12 36 6 64 14 92 M18 4 C30 26 28 50 36 70" stroke="#5E8A3E" stroke-width="2.4" fill="none" stroke-linecap="round"></path><g fill="#86A259" stroke="#2A2418" stroke-width="1"><ellipse cx="-30" cy="40" rx="6" ry="3.5" transform="rotate(-50 -30 40)"></ellipse><ellipse cx="-33" cy="74" rx="6" ry="3.5" transform="rotate(40 -33 74)"></ellipse><ellipse cx="-6" cy="56" rx="6" ry="3.5" transform="rotate(-30 -6 56)"></ellipse><ellipse cx="-8" cy="96" rx="6" ry="3.5" transform="rotate(30 -8 96)"></ellipse><ellipse cx="12" cy="40" rx="6" ry="3.5" transform="rotate(40 12 40)"></ellipse><ellipse cx="14" cy="82" rx="6" ry="3.5" transform="rotate(-40 14 82)"></ellipse><ellipse cx="32" cy="46" rx="6" ry="3.5" transform="rotate(50 32 46)"></ellipse></g></g></g>
-    <rect x="0" y="640" width="1280" height="24" fill="#8A6648"></rect><rect x="0" y="640" width="1280" height="6" fill="#A57D5A"></rect>
-    <rect x="0" y="664" width="1280" height="136" fill="#4A3A2E"></rect>
-    <g fill="#3A2D24"><rect x="60" y="664" width="18" height="136"></rect><rect x="620" y="664" width="18" height="136"></rect><rect x="1200" y="664" width="18" height="136"></rect></g>
-    <g transform="translate(700 600)"><path d="M0 40 L50 40 L56 6 L-6 6 Z" fill="#7E95A6" stroke="#2A2418" stroke-width="1.6"></path><path d="M56 12 L86 -8 L90 -2 L62 22" fill="#7E95A6" stroke="#2A2418" stroke-width="1.6" stroke-linejoin="round"></path><path d="M6 6 C10 -14 40 -14 44 6" fill="none" stroke="#2A2418" stroke-width="3"></path></g>
-    <g transform="translate(1040 594)"><path d="M0 50 L44 50 L40 18 L4 18 Z" fill="#C46A40" stroke="#2A2418" stroke-width="1.6"></path><rect x="-3" y="12" width="50" height="9" rx="3" fill="#D97F52" stroke="#2A2418" stroke-width="1.4"></rect><path d="M22 12 C14 -6 16 -20 22 -30 C28 -20 30 -6 22 12 Z M22 12 C8 4 2 -6 0 -14 C10 -12 18 -4 22 12 Z M22 12 C34 4 40 -6 44 -14 C34 -12 26 -4 22 12 Z" fill="#7FA35A" stroke="#2A2418" stroke-width="1.2"></path></g><g transform="translate(1110 594)"><path d="M0 50 L44 50 L40 18 L4 18 Z" fill="#C46A40" stroke="#2A2418" stroke-width="1.6"></path><rect x="-3" y="12" width="50" height="9" rx="3" fill="#D97F52" stroke="#2A2418" stroke-width="1.4"></rect><circle cx="22" cy="0" r="14" fill="#6E9842" stroke="#2A2418" stroke-width="1.2"></circle><circle cx="18" cy="-4" r="3" fill="#E9A3B8"></circle><circle cx="28" cy="2" r="3" fill="#E9A3B8"></circle></g><g transform="translate(1180 594)"><path d="M0 50 L44 50 L40 18 L4 18 Z" fill="#C46A40" stroke="#2A2418" stroke-width="1.6"></path><rect x="-3" y="12" width="50" height="9" rx="3" fill="#D97F52" stroke="#2A2418" stroke-width="1.4"></rect><path d="M22 12 L22 -26 M22 -6 L12 -16 M22 -14 L32 -24" stroke="#5E8A3E" stroke-width="3" stroke-linecap="round"></path><circle cx="22" cy="-30" r="6" fill="#E3B341" stroke="#2A2418" stroke-width="1.2"></circle></g>
     <g transform="translate(840 508) scale(0.85)" opacity={v.shrubVis}>
       <g opacity={v.readOp}><g class="shr sh-focus"><defs>
 <filter id="wob-f4-r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>
@@ -1659,8 +1600,6 @@ class Component extends DCLogic {
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f4-s)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g>
     </g>
-
-    <rect width="1280" height="800" filter="url(#h-grain)"></rect>
   </svg>{/if}
         <div aria-hidden="true" style="position: absolute; {v.stagePos}; display: flex; flex-direction: column; gap: 14px"><span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); font-size: 15px; font-weight: 600; color: #F1E7D2"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: {v.chipDot}"></span>{v.chipText}</span>{#if v.alCenter}{#if v.vis_ring}<div style="position: relative; width: 282px; height: 282px; display: flex; align-items: center; justify-content: center">
   <svg aria-hidden="true" viewBox="0 0 340 340" style="position: absolute; inset: 0; width: 100%; height: 100%"><circle cx="170" cy="170" r="150" fill={v.vBg} stroke={v.vTrack} stroke-opacity="0.55" stroke-width="14"></circle><circle cx="170" cy="170" r="150" fill="none" stroke={v.vFill} stroke-width="16" stroke-linecap="round" stroke-dasharray={v.vRing} transform="rotate(-90 170 170)"></circle></svg>
@@ -1766,3 +1705,7 @@ class Component extends DCLogic {
 
 </div>
 </div>
+
+<style>
+  .sc-thumb { position: relative; display: block; width: 106px; height: 66px; border-radius: 9px; overflow: hidden; isolation: isolate; }
+</style>

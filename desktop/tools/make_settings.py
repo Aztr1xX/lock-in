@@ -44,5 +44,41 @@ d = s.index('  </svg>', c)
 s = s[:c] + s[d:]
 s = rep(s, '{#if v.sc_garden}  <svg', '{#if v.sc_garden}<World L={props.L} width={1280} height={800} />  <svg')
 s = rep(s, 'import "../dc/SettingsFocus.css";', 'import "../dc/SettingsFocus.css";\n  import World from "../ui/World.svelte";')
+# 0.4.1: Quiet sky, Study nook and Greenhouse previews are the live scenes the round draws too:
+# keep each mockup's <defs> and Shrubert, put the shared world (and the room around it) behind.
+SHRUB_AT = {'sc_sky': 'translate(214 572) scale(0.82)', 'sc_nook': 'translate(410 370) scale(0.82)', 'sc_green': 'translate(840 508) scale(0.85)'}
+BEHIND = {'sc_sky': '<World L={props.L} width={1280} height={800} variant="sky" />',
+          'sc_nook': '<World L={props.L} width={1280} height={800} /><NookScene L={props.L ?? lightAt(Date.now())} width={1280} height={800} />',
+          'sc_green': '<World L={props.L} width={1280} height={800} /><GreenhouseScene L={props.L ?? lightAt(Date.now())} width={1280} height={800} />'}
+def matching(t, i, open_re=r'<g\b[^>]*>', close='</g>'):
+    depth = 0
+    for m in re.finditer(open_re + '|' + re.escape(close), t[i:]):
+        depth += -1 if m.group(0) == close else 1
+        if depth == 0:
+            return i + m.end()
+    raise SystemExit('no match')
+for key, at in SHRUB_AT.items():
+    mark = '{#if v.%s}  <svg' % key
+    a = s.index(mark)
+    s = s[:a] + '{#if v.%s}%s  <svg' % (key, BEHIND[key]) + s[a + len(mark):]
+    d1 = s.index('    </defs>', a) + len('    </defs>')
+    g0 = s.index('opacity={v.shrubVis}>', d1)
+    g0 = s.rindex('<g transform="', 0, g0)
+    g1 = matching(s, g0)
+    e0 = s.index('  </svg>', g1)
+    shrub = re.sub(r'<g transform="[^"]*" opacity=\{v\.shrubVis\}>', f'<g transform="{at}" opacity={{v.shrubVis}}>', s[g0:g1], count=1)
+    s = s[:d1] + '\n    ' + shrub + '\n' + s[e0:]
+
+# scene picker thumbnails: the same scenes, small
+THUMB = {'sc_garden': '<World L={props.L} width={106} height={66} />', 'sc_sky': '<World L={props.L} width={106} height={66} variant="sky" />',
+         'sc_nook': '<World L={props.L} width={106} height={66} /><NookScene L={props.L ?? lightAt(Date.now())} width={106} height={66} />',
+         'sc_green': '<World L={props.L} width={106} height={66} /><GreenhouseScene L={props.L ?? lightAt(Date.now())} width={106} height={66} />'}
+for key, inner in THUMB.items():
+    a = s.index('onclick={v.pick_%s}' % key)
+    t0 = s.index('<svg aria-hidden="true" width="120" height="75"', a)
+    t1 = s.index('</svg>', t0) + len('</svg>')
+    s = s[:t0] + '<span class="sc-thumb">' + inner + '</span>' + s[t1:]
+s = rep(s, 'import World from "../ui/World.svelte";', 'import World from "../ui/World.svelte";\n  import NookScene from "./round/scenes/NookScene.svelte";\n  import GreenhouseScene from "./round/scenes/GreenhouseScene.svelte";\n  import { lightAt } from "../ui/daylight";')
+s = s.rstrip() + '\n\n<style>\n  .sc-thumb { position: relative; display: block; width: 106px; height: 66px; border-radius: 9px; overflow: hidden; isolation: isolate; }\n</style>\n'
 open('src/screens/SettingsFocusLive.svelte', 'w').write(s)
 print('ok')
