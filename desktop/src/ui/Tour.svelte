@@ -3,15 +3,15 @@
   export interface TourStep { screen: TourScreen; target: string; title: string; text: string }
   // Shrubert's walk round the app. Each step opens its screen and lights up one thing on it.
   export const STEPS: TourStep[] = [
-    { screen: "home", target: ".g2-start", title: "This is Start", text: "One press starts a round: 25 minutes of focus, then a 5 minute break. While it runs, distracting sites stay closed." },
-    { screen: "home", target: ".hm-setup", title: "Set up the round", text: "Pick what you're studying, how long the round is, and your camera. The camera looks for your phone and checks you're still there." },
-    { screen: "home", target: "aside[aria-label=\"This week\"] .gc", title: "Pick a plant", text: "Choose any plant you like and every focused minute grows it. Clean rounds grow it twice as fast." },
+    { screen: "home", target: ".sb .start", title: "This is Start", text: "One press starts a round: 25 minutes of focus, then a 5 minute break. While it runs, distracting sites stay closed." },
+    { screen: "home", target: ".sb .setup", title: "Set up the round", text: "Pick what you're studying, how long the round is, and your camera. The camera looks for your phone and checks you're still there." },
+    { screen: "home", target: ".right .grow", title: "Pick a plant", text: "Choose any plant you like and every focused minute grows it. Clean rounds grow it twice as fast." },
     { screen: "garden", target: ".bed", title: "Your garden", text: "Fully grown plants move in here for good. Click one to see its story: when you grew it, what you studied and your best round." },
     { screen: "hero", target: ".nav .tab.on", title: "Your gardener", text: "Pests turn up now and then and camp in the garden until you beat them, and every round you study hits them. Bosses sometimes drop gear, and Nectar from Clean rounds buys abilities." },
     { screen: "map", target: ".nav .tab.on", title: "The map", text: "Studying explores each region. Explore all of one and a guardian waits at the gate to the next, with new plants to grow." },
     { screen: "stats", target: ".nav .tab.on", title: "Your stats", text: "Every round you've done, by day and by subject. Add an exam from Home and it gathers as a storm that your studying breaks up." },
     { screen: "settings", target: ".nav .tab.on", title: "Settings", text: "Blocking, your camera, round lengths and how the focus screen looks. You can take this tour again from here." },
-    { screen: "home", target: ".g2-start", title: "That's everything", text: "Press Start whenever you're ready. I'll be right here." },
+    { screen: "home", target: ".sb .start", title: "That's everything", text: "Press Start whenever you're ready. I'll be right here." },
   ];
 </script>
 

@@ -10,9 +10,21 @@
   import { loadSites } from "../lib/sites";
   import { buildRows, type AppRow, type InstalledApp } from "../lib/apps";
   import { invoke } from "@tauri-apps/api/core";
+  import type { UpdateState } from "../lib/updates";
 
-  let { cameras = [], camId = "", guard = "ok", onpickcam, onsetupguard, ontour }:
-    { cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void } = $props();
+  let { cameras = [], camId = "", guard = "ok", upd = { kind: "idle" }, onpickcam, onsetupguard, ontour, oncheckupdates, oninstallupdate }:
+    { cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; upd?: UpdateState; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void; oncheckupdates?: () => void; oninstallupdate?: () => void } = $props();
+
+  // the version you're running, for the Updates card
+  let version = $state("");
+  if (inTauri) import("@tauri-apps/api/app").then((m) => m.getVersion()).then((v) => (version = v)).catch(() => {});
+  const updLine = $derived(
+    upd.kind === "checking" ? "Looking for a newer version…"
+    : upd.kind === "downloading" ? `Downloading ${upd.version}… ${Math.round(upd.pct * 100)}%`
+    : upd.kind === "ready" ? `${upd.version} is downloaded and ready.`
+    : upd.kind === "none" ? "You have the newest version."
+    : upd.kind === "error" ? "Couldn't reach the update server. Lock In tries again in a couple of minutes."
+    : inTauri ? "Lock In looks for updates when it opens and every hour." : "Updates come with the installed app.");
 
   type Section = "focus" | "rounds" | "blocking" | "camera";
   let section = $state<Section>("focus");
@@ -109,6 +121,11 @@
           </ul>
           <form class="add" onsubmit={addSubject}><input bind:value={newSubject} maxlength="40" placeholder="Add a subject" aria-label="New subject" /><button type="submit">Add</button></form>
           {#if subjectMsg}<p class="msg" role="status">{subjectMsg}</p>{/if}
+        </section>
+        <section class="card">
+          <div class="line"><span><b>Updates</b><small>{version ? `You have Lock In ${version}. ` : ""}{updLine}</small></span>
+            {#if upd.kind === "ready"}<button type="button" class="btn" onclick={() => oninstallupdate?.()}>Restart to update</button>
+            {:else if inTauri}<button type="button" class="btn" disabled={upd.kind === "checking" || upd.kind === "downloading"} onclick={() => oncheckupdates?.()}>Check now</button>{/if}</div>
         </section>
         <section class="card">
           <div class="line"><span><b>Shrubert's tour</b><small>A minute's walk round the app, the same as on first launch.</small></span>

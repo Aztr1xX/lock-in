@@ -40,13 +40,13 @@
 </div>
 
 <style>
-  .wc { display: flex; gap: 2px; padding: 5px; border-radius: var(--r-pill); background: rgba(30, 26, 20, 0.32); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid rgba(241, 231, 210, 0.22); }
-  button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--cream); cursor: pointer; transition: background-color var(--t-quick), color var(--t-quick), transform var(--t-quick); }
-  button:hover { background: rgba(241, 231, 210, 0.16); }
+  .wc { display: flex; gap: 1px; padding: 3px; border-radius: var(--r-pill); background: var(--paper-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--paper-edge); }
+  button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-on-panel); cursor: pointer; transition: background-color var(--t-quick), color var(--t-quick), transform var(--t-quick); }
+  button:hover { background: var(--hover-on-panel); }
   button:active { transform: scale(0.92); }
   button.close:hover { background: var(--berry); color: #fff; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .light { background: rgba(255, 255, 255, 0.6); border-color: rgba(44, 58, 42, 0.18); }
   .light button { color: #2c3a2a; }
   .light button:hover { background: rgba(44, 58, 42, 0.1); }

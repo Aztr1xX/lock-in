@@ -3,8 +3,9 @@
 </script>
 
 <script lang="ts">
-  // The top-right pill on every main screen, in the style of the Garden window mockup.
-  let { current, onnav, glass = "rgba(30,26,20,0.32)" }: { current: Tab; onnav: (t: Tab) => void; glass?: string } = $props();
+  // The tab bar on every main screen: icons only, with the name in a small label on hover or
+  // keyboard focus. The open tab sits on a cream paper chip.
+  let { current, onnav }: { current: Tab; onnav: (t: Tab) => void } = $props();
   const TABS: { key: Tab; label: string; icon: string }[] = [
     { key: "home", label: "Home", icon: '<path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>' },
     { key: "garden", label: "Garden", icon: '<path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19l7-7"/>' },
@@ -15,20 +16,23 @@
   ];
 </script>
 
-<nav aria-label="Main" class="nav" style="background: {glass}">
+<nav aria-label="Main" class="nav">
   {#each TABS as t (t.key)}
-    <button type="button" class="tab" class:on={current === t.key} aria-current={current === t.key ? "page" : undefined} onclick={() => onnav(t.key)}>
-      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{@html t.icon}</svg>
-      {t.label}
+    <button type="button" class="tab" class:on={current === t.key} aria-label={t.label} aria-current={current === t.key ? "page" : undefined} onclick={() => onnav(t.key)}>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{@html t.icon}</svg>
+      <span class="tip" aria-hidden="true">{t.label}</span>
     </button>
   {/each}
 </nav>
 
 <style>
-  .nav { display: flex; gap: 4px; padding: 5px; border-radius: 999px; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241, 231, 210, 0.22); }
-  .tab { display: flex; gap: 7px; align-items: center; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #f1e7d2; font: 600 15px Figtree, "Segoe UI", sans-serif; cursor: pointer; transition: background-color 140ms, color 140ms; }
-  .tab:hover { background: rgba(241, 231, 210, 0.16); }
-  .tab.on { background: #f1e7d2; color: #1e1a14; }
-  .tab:focus-visible { outline: 3px solid #e3b341; outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .tab { transition: none; } }
+  .nav { display: flex; gap: 2px; padding: 4px; border-radius: var(--r-pill); background: var(--paper-panel); border: 1px solid var(--paper-edge); box-shadow: var(--paper-lift); }
+  .tab { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-on-panel); cursor: pointer; transition: background-color var(--t-quick), color var(--t-quick), transform var(--t-quick); }
+  .tab:hover { background: var(--hover-on-panel); }
+  .tab:active { transform: scale(0.92); }
+  .tab.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
+  .tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .tip { position: absolute; top: calc(100% + 8px); left: 50%; transform: translate(-50%, -4px); padding: 4px 10px; border-radius: var(--r-pill); background: var(--chip); color: var(--chip-ink); font: 600 13px Figtree, "Segoe UI", sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms, transform 160ms var(--ease-out); box-shadow: 0 2px 0 var(--chip-shadow); z-index: 5; }
+  .tab:hover .tip, .tab:focus-visible .tip { opacity: 1; transform: translate(-50%, 0); transition-delay: 250ms; }
+  @media (prefers-reduced-motion: reduce) { .tab, .tip { transition: none; } }
 </style>

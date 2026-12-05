@@ -509,10 +509,10 @@ class Component extends DCLogic {
 <path d="M84 118 L107 118 L98.5 160 L80 160 Z" fill="#A9573A" opacity="0.75"></path>
 <path d="M41 121 L50 121 L53 157 L46.5 157 Z" fill="#DC8C5F" opacity="0.7"></path>
 <path d="M36 120 L104 120 L102.6 127 L37.4 127 Z" fill="#8E4A2F" opacity="0.45"></path>
-<path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path><g class="pot-name" font-family="Figtree, sans-serif" font-weight="800" font-size="8.6" letter-spacing="1.3" text-anchor="middle" aria-hidden="true"><text x="70.6" y="143.2" fill="#EDAE82" opacity="0.55">SHRUBERT</text><text x="70" y="142.4" fill="#7E3F27" opacity="0.85">SHRUBERT</text></g>
+<path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path>
+<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-home-day)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g>
       <g opacity={v.eyesClosed}><g class="shr sh-sleep"><defs>
@@ -562,10 +562,10 @@ class Component extends DCLogic {
 <path d="M84 118 L107 118 L98.5 160 L80 160 Z" fill="#A9573A" opacity="0.75"></path>
 <path d="M41 121 L50 121 L53 157 L46.5 157 Z" fill="#DC8C5F" opacity="0.7"></path>
 <path d="M36 120 L104 120 L102.6 127 L37.4 127 Z" fill="#8E4A2F" opacity="0.45"></path>
-<path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path><g class="pot-name" font-family="Figtree, sans-serif" font-weight="800" font-size="8.6" letter-spacing="1.3" text-anchor="middle" aria-hidden="true"><text x="70.6" y="143.2" fill="#EDAE82" opacity="0.55">SHRUBERT</text><text x="70" y="142.4" fill="#7E3F27" opacity="0.85">SHRUBERT</text></g>
+<path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path>
+<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-home-night)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g transform="translate(138 18)"><g class="p-z1"><path d="M0 0 h6.4 l-6.4 7.2 h6.4" stroke="#E9DFC4" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g transform="translate(138 18)"><g class="p-z2"><path d="M0 0 h8.0 l-8.0 9.0 h8.0" stroke="#E9DFC4" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g transform="translate(138 18)"><g class="p-z3"><path d="M0 0 h9.6 l-9.6 10.799999999999999 h9.6" stroke="#E9DFC4" stroke-width="2.9" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></g></g></g></g>
     </g>

@@ -12,13 +12,24 @@ export type UpdateState =
   | { kind: "ready"; version: string }
   | { kind: "error"; message: string };
 
-/** How often a running app looks for updates. */
-export const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
+/** How often a running app looks for updates while it stays open. */
+export const CHECK_EVERY_MS = 60 * 60 * 1000;
+/** Opening the window (from the tray, the taskbar or a new launch) looks again if the last look
+ * was longer ago than this. Closing the window only hides Lock In in the tray, so "close and
+ * open again" must count as a reason to look. */
+export const RECHECK_ON_SHOW_MS = 10 * 60 * 1000;
+/** After a failed look (no internet yet at Windows start-up, say) try again this soon. */
+export const RETRY_AFTER_ERROR_MS = 2 * 60 * 1000;
 
 let pending: Update | null = null;
+let busy = false;
+/** When the last look finished (0 = never). */
+export let lastCheck = 0;
 
 export async function checkAndDownload(on: (s: UpdateState) => void) {
   if (pending) return on({ kind: "ready", version: pending.version });
+  if (busy) return;
+  busy = true;
   on({ kind: "checking" });
   try {
     const u = await check();
@@ -36,6 +47,9 @@ export async function checkAndDownload(on: (s: UpdateState) => void) {
     on({ kind: "ready", version: u.version });
   } catch (e) {
     on({ kind: "error", message: String(e) });
+  } finally {
+    busy = false;
+    lastCheck = Date.now();
   }
 }
 

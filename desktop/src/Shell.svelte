@@ -3,7 +3,7 @@
   // and hosts the Dev button. Screens are built from the approved mockups.
   import { onMount } from "svelte";
   import { store, DEV_TOOLS, inTauri } from "./game/store.svelte";
-  import { CHECK_EVERY_MS, checkAndDownload, installNow, type UpdateState } from "./lib/updates";
+  import { CHECK_EVERY_MS, RECHECK_ON_SHOW_MS, RETRY_AFTER_ERROR_MS, checkAndDownload, installNow, lastCheck, type UpdateState } from "./lib/updates";
   import UpdatingCard from "./lib/UpdatingCard.svelte";
   import Nav, { type Tab } from "./ui/Nav.svelte";
   import DevPanel from "./ui/DevPanel.svelte";
@@ -14,7 +14,8 @@
   import CameraLab from "./lab/CameraLab.svelte";
   import HomeScreen from "./screens/HomeScreen.svelte";
   import GardenPage from "./garden/GardenPage.svelte";
-  import Backdrop from "./ui/Backdrop.svelte";
+  import World from "./ui/World.svelte";
+  import { lightAt, lightVars } from "./ui/daylight";
   import HeroPage from "./screens/HeroPage.svelte";
   import MapPage from "./screens/MapPage.svelte";
   import StormPage from "./screens/StormPage.svelte";
@@ -71,10 +72,14 @@
 
   // window buttons: always in the Windows app; in a browser only while developing
   const showControls = inTauri || import.meta.env.DEV;
+  // the light of the day, shared by the world behind every tab and every panel on it
+  const light = $derived(lightAt(store.now, devBus.hour ?? (import.meta.env.DEV ? devHourParam() : undefined)));
+  function devHourParam() { const v = new URLSearchParams(location.search).get("hour"); return v === null ? undefined : Number(v); }
   const labDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 
   // ---------- updates (checked in the background, offered on Home) ----------
   let upd = $state<UpdateState>({ kind: "idle" });
+  let checkUpdatesNow = $state<() => void>(() => {});
   let updating = $state<{ version: string; error?: string } | null>(null);
   async function installUpdate() {
     if (upd.kind !== "ready") return;
@@ -126,12 +131,24 @@
       relist = window.setTimeout(loadDevices, 2000);
       navigator.mediaDevices?.addEventListener("devicechange", onDevices);
     }
+    let retry = 0, offShown: (() => void) | null = null;
+    const onShow = () => { if (document.visibilityState === "visible" && (upd.kind === "error" || Date.now() - lastCheck > RECHECK_ON_SHOW_MS)) check(); };
+    function check() {
+      clearTimeout(retry);
+      checkAndDownload((s) => {
+        upd = s;
+        if (s.kind === "error") retry = window.setTimeout(check, RETRY_AFTER_ERROR_MS);
+      });
+    }
     if (inTauri) {
-      const check = () => checkAndDownload((s) => (upd = s));
       check();
       u = window.setInterval(check, CHECK_EVERY_MS);
+      // the window coming back from the tray (Rust tells us), or just becoming visible again
+      document.addEventListener("visibilitychange", onShow);
+      import("@tauri-apps/api/event").then(({ listen }) => listen("lockin://shown", onShow)).then((off) => (offShown = off)).catch(() => {});
     }
-    return () => { clearTimeout(relist); navigator.mediaDevices?.removeEventListener("devicechange", onDevices); window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
+    checkUpdatesNow = () => { clearTimeout(retry); if (upd.kind !== "ready") check(); };
+    return () => { clearTimeout(retry); offShown?.(); document.removeEventListener("visibilitychange", onShow); clearTimeout(relist); navigator.mediaDevices?.removeEventListener("devicechange", onDevices); window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
   });
 
   // the window can be dragged by any empty spot above the first row of panels (96 design px)
@@ -211,7 +228,7 @@
   <div class="lab-scroll" use:windowDrag={() => 72}><CameraLab onback={() => (screen = "home")} /></div>
   <div class="lab-wc"><WindowControls light={!labDark} /></div>
 {:else}
-  <div class="viewport" use:windowDrag={dragBand}>
+  <div class="viewport" use:windowDrag={dragBand} style={lightVars(light)}>
     <div class="stage" style="width: {stageW}px; height: {stageH}px; transform: scale({scale})">
       {#if !store.loaded}
         <div class="loading" aria-busy="true"></div>
@@ -226,14 +243,14 @@
             {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} onspend={() => (heroNext = true)} />{/if}
           </div>
         {:else}
-          <Backdrop now={store.now} width={stageW} height={stageH} />
+          <World L={light} width={stageW} height={stageH} />
           {#key screen}
           <div class="screen" in:tabIn={{ dir }} out:tabOut={{ dir }}>
-          {#if screen === "home"}<HomeScreen {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} />
+          {#if screen === "home"}<HomeScreen L={light} touring={tourAt !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} />
           {:else if screen === "garden"}<GardenPage {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage preview={devReveal} onpreviewdone={() => (devReveal = false)} />
-          {:else if screen === "settings"}<SettingsPage {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} ontour={() => tourTo(0)} />
+          {:else if screen === "settings"}<SettingsPage {cameras} {camId} {guard} {upd} oncheckupdates={() => checkUpdatesNow()} oninstallupdate={installUpdate} onpickcam={pickCamera} onsetupguard={setupGuard} ontour={() => tourTo(0)} />
           {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} />
           {/if}
           </div>
@@ -262,8 +279,8 @@
   .screen > :global(.dc-root) { width: 100%; height: 100%; }
   .screen > :global(.dc-root > div:first-child) { min-height: 100% !important; height: 100%; }
   /* window buttons sit top-right on every screen; the nav sits just left of them */
-  .wc-slot { position: absolute; top: 24px; right: 32px; z-index: 40; }
-  .nav-slot { position: absolute; top: 24px; right: 178px; z-index: 20; }
+  .wc-slot { position: absolute; top: 16px; right: 20px; z-index: 40; }
+  .nav-slot { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 20; }
   .lab-scroll { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; }
   .lab-wc { position: fixed; top: 12px; right: 16px; z-index: 40; }
   .loading { position: absolute; inset: 0; background: #1e1a14; }

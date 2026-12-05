@@ -1105,11 +1105,14 @@ mod elevated {
 }
 
 fn show_main(app: &tauri::AppHandle) {
+    use tauri::Emitter;
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
         live::HIDDEN.store(false, std::sync::atomic::Ordering::Relaxed);
+        // the page looks for updates again when it comes back from the tray
+        let _ = w.emit("lockin://shown", ());
     }
 }
 
@@ -1143,6 +1146,9 @@ pub fn run() {
         std::env::remove_var(v);
     }
     tauri::Builder::default()
+        // One copy of Lock In at a time: opening it again (Start menu, desktop icon) brings the
+        // running one back from the tray instead of starting a second, and that looks for updates.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         // Updates: the app checks GitHub for a newer signed version and installs it itself.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
