@@ -236,7 +236,7 @@ class Component extends DCLogic {
 </script>
 
 <div class="dc-Flow2Sky dc-root">
-<div style="position: relative; width: 100%; min-height: 800px; overflow: hidden; background: {v.skyTop}; color: #F1E7D2; font-family: Figtree, 'Segoe UI', sans-serif; display: flex; flex-direction: column">
+<div style="position: relative; width: 100%; min-height: 800px; overflow: hidden; background: transparent; color: #F1E7D2; font-family: Figtree, 'Segoe UI', sans-serif; display: flex; flex-direction: column">
   <svg aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
     <defs>
       <linearGradient id="q-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color={v.skyTop}></stop><stop offset="0.55" stop-color={v.skyMid}></stop><stop offset="0.85" stop-color={v.skyLow}></stop></linearGradient>
@@ -244,22 +244,7 @@ class Component extends DCLogic {
       <filter id="q-wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="5"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="8"></feDisplacementMap></filter>
       <filter id="q-grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9"></feTurbulence><feColorMatrix values="0 0 0 0 0.12  0 0 0 0 0.10  0 0 0 0 0.08  0 0 0 0.2 0"></feColorMatrix></filter>
     </defs>
-    <rect width="1280" height="800" fill="url(#q-sky)"></rect>
-    <g fill="#F1E7D2" opacity={v.starOpacity}><circle cx="120" cy="90" r="1.4"></circle><circle cx="260" cy="170" r="1.1"></circle><circle cx="410" cy="70" r="1.6"></circle><circle cx="610" cy="140" r="1.1"></circle><circle cx="760" cy="60" r="1.3"></circle><circle cx="980" cy="120" r="1.5"></circle><circle cx="1150" cy="80" r="1.1"></circle><circle cx="1210" cy="200" r="1.3"></circle><circle cx="60" cy="240" r="1.1"></circle><circle cx="520" cy="230" r="1.2"></circle></g>
-    <circle cx={v.qSunX} cy={v.qSunY} r="160" fill="url(#q-glow)"></circle>
-    <circle cx={v.qSunX} cy={v.qSunY} r={v.sunR} fill={v.sunFill} filter="url(#q-wob)"></circle>
-    <g fill={v.cloud} opacity="0.75" filter="url(#q-wob)"><ellipse cx="660" cy="350" rx="90" ry="16"></ellipse><ellipse cx="700" cy="340" rx="60" ry="16"></ellipse></g>
-    <path d="M0 560 C220 520 420 548 640 532 C860 516 1060 540 1280 522 L1280 800 L0 800 Z" fill={v.hill1} filter="url(#q-wob)"></path>
-    <g fill={v.treeFar} filter="url(#q-wob)"><circle cx="150" cy="532" r="20"></circle><circle cx="174" cy="526" r="24"></circle><circle cx="198" cy="536" r="16"></circle><circle cx="430" cy="530" r="16"></circle><circle cx="450" cy="524" r="20"></circle><circle cx="760" cy="520" r="18"></circle><circle cx="782" cy="514" r="22"></circle><circle cx="804" cy="522" r="15"></circle></g>
-    <g transform="translate(590 500)">
-      <path d="M0 30 L0 12 L18 0 L36 12 L36 30 Z" fill="#6B5444"></path><path d="M-4 13 L18 -2 L40 13" fill="none" stroke="#4A3A30" stroke-width="4" stroke-linejoin="round"></path>
-      <rect x="22" y="15" width="8" height="8" rx="1" fill="#F2C977" opacity={v.windowGlow}></rect><circle cx="26" cy="19" r="14" fill="#F2C977" opacity={v.windowHalo}></circle>
-      <rect x="6" y="18" width="8" height="12" fill="#4A3A30"></rect>
-      <path d="M28 0 L28 -8 L33 -8 L33 4" fill="#4A3A30"></path>
-    </g>
-    <path d="M0 640 C260 618 560 646 860 628 C1040 618 1180 630 1280 624 L1280 800 L0 800 Z" fill={v.hill2} filter="url(#q-wob)"></path>
-    <path d="M0 720 C300 706 760 724 1280 702 L1280 800 L0 800 Z" fill={v.hill3} filter="url(#q-wob)"></path>
-    <g transform="translate(214 600) scale(0.82)" opacity={v.shrubVis}>
+    <g transform="translate(214 572) scale(0.82)" opacity={v.shrubVis}>
       <g opacity={v.readOp}><g class="shr sh-focus"><defs>
 <filter id="wob-f2-r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>
 <filter id="blur-f2-r" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="2.2"></feGaussianBlur></filter>
@@ -567,8 +552,6 @@ class Component extends DCLogic {
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f2-s)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g>
     </g>
-    <g fill="#F2D98A" opacity={v.starOpacity}><circle class="g2-fly" cx="240" cy="690" r="2.4"></circle><circle class="g2-fly" cx="620" cy="720" r="2"></circle><circle class="g2-fly" cx="1010" cy="680" r="2.4"></circle><circle class="g2-fly" cx="90" cy="740" r="2"></circle></g>
-    <rect width="1280" height="800" filter="url(#q-grain)"></rect>
   </svg>
   <header style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 178px 0 28px">
     <span></span>

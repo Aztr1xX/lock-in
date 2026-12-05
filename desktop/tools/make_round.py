@@ -6,6 +6,16 @@ import re
 SCENES = [('Flow1Garden', 'RoundGarden'), ('Flow2Sky', 'RoundSky'), ('Flow3Nook', 'RoundNook'), ('Flow4Greenhouse', 'RoundGreenhouse')]
 CLS = open('tools/round_class.js').read()
 
+SHRUB_AT = {'RoundSky': 'translate(214 572) scale(0.82)', 'RoundNook': 'translate(410 370) scale(0.82)', 'RoundGreenhouse': 'translate(840 508) scale(0.85)'}
+
+def matching(s, i, open_re=r'<g\b[^>]*>', close='</g>'):
+    depth = 0
+    for m in re.finditer(open_re + '|' + re.escape(close), s[i:]):
+        depth += -1 if m.group(0) == close else 1
+        if depth == 0:
+            return i + m.end()
+    raise SystemExit('no match')
+
 def block(src, start, end):
     i = src.index(start)
     j = src.index(end, i) + len(end)
@@ -85,6 +95,20 @@ for name, out in SCENES:
         c = s.index('    <g stroke={v.inkSoft} stroke-width="1.8"')
         d = s.index('  </svg>', c)
         s = s[:c] + s[d:]
+        s = rep(s, "min-height: 800px; overflow: hidden; background: {v.skyTop};", "min-height: 800px; overflow: hidden; background: transparent;")
+
+    # 0.4.1: the other three scenes are drawn behind the round by RoundScreen too (World.svelte,
+    # plus NookScene / GreenhouseScene). Keep only the mockup's <defs> and its Shrubert group.
+    if out in SHRUB_AT:
+        sv0 = s.index('  <svg aria-hidden="true" viewBox="0 0 1280 800"')
+        d1 = s.index('    </defs>', sv0) + len('    </defs>')
+        g0 = s.index('    <g transform="', d1)
+        while 'opacity={v.shrubVis}>' not in s[g0:s.index('\n', g0)]:
+            g0 = s.index('    <g transform="', g0 + 1)
+        g1 = matching(s, g0)
+        e0 = s.index('  </svg>', g1)
+        shrub = re.sub(r'<g transform="[^"]*" opacity=\{v\.shrubVis\}>', f'<g transform="{SHRUB_AT[out]}" opacity={{v.shrubVis}}>', s[g0:g1], count=1)
+        s = s[:d1] + '\n' + shrub + '\n' + s[e0:]
         s = rep(s, "min-height: 800px; overflow: hidden; background: {v.skyTop};", "min-height: 800px; overflow: hidden; background: transparent;")
 
     open(f'src/screens/round/{out}.svelte', 'w').write(s)

@@ -11,7 +11,8 @@
   import type { Light } from "./daylight";
   import { mix } from "./daylight";
 
-  let { L, width, height, calm = false }: { L: Light; width: number; height: number; calm?: boolean } = $props();
+  // variant "sky": the Quiet sky focus scene, nearly all sky over one low meadow with a cabin
+  let { L, width, height, calm = false, variant = "full" }: { L: Light; width: number; height: number; calm?: boolean; variant?: "full" | "sky" } = $props();
 
   // drawn at 1280 x 800 and covering the window, anchored bottom middle (like Home's characters)
   const s = $derived(Math.max(width / 1280, height / 800));
@@ -116,6 +117,7 @@
     </g>
   </svg>
 
+  {#if variant === "full"}
   <!-- land: still, painted with a soft mottle so flat colour reads like gouache -->
   <svg class="layer land" viewBox="0 0 {width} {height}" width={width} height={height}>
     <defs>
@@ -220,6 +222,48 @@
       {/if}
     </g>
   </svg>
+  {:else}
+  <!-- Quiet sky: one long far ridge, a low meadow, a cabin with a lamp in the window -->
+  <svg class="layer land" viewBox="0 0 {width} {height}" width={width} height={height}>
+    <defs>
+      <filter id="w-paint2" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.006 0.018" numOctaves="3" seed="3" result="n"></feTurbulence>
+        <feColorMatrix in="n" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="g"></feColorMatrix>
+        <feComposite in="SourceGraphic" in2="g" operator="arithmetic" k1="0.42" k2="0.8" k3="0" k4="0"></feComposite>
+      </filter>
+    </defs>
+    <g transform={tf} filter="url(#w-paint2)">
+      <path d="M0 668 C160 650 300 640 460 650 C640 662 760 630 940 628 C1080 626 1180 646 1280 640 L1280 800 L0 800 Z" fill={haze(L.far, 0.4)}></path>
+      <g fill={haze(L.tree, 0.38)}>{#each [[84, 652, 1], [102, 651, 1.3], [120, 650, 0.9], [598, 653, 0.9], [616, 652, 1.25], [1144, 640, 1.1], [1160, 641, 0.8]] as [x, y, k]}<g transform="translate({x} {y + 4}) scale({k})"><rect x="-1.4" y="-10" width="2.8" height="10"></rect><path d="M0 -34 C7 -34 9 -22 9 -16 C9 -10 5 -8 0 -8 C-5 -8 -9 -10 -9 -16 C-9 -22 -7 -34 0 -34 Z"></path></g>{/each}</g>
+      <path d="M0 718 C220 700 420 690 640 698 C860 706 1040 690 1280 694 L1280 800 L0 800 Z" fill={L.near}></path>
+      {#if day}<path d="M0 718 C220 700 420 690 640 698 C860 706 1040 690 1280 694" fill="none" stroke={edge(L.near)} stroke-width="2.2" opacity="0.35"></path>{/if}
+      <g transform="translate(930 700)">
+        <rect x="-4" y="-2" width="76" height="6" rx="3" fill={shade(L.near)} opacity="0.4"></rect>
+        <path d="M0 0 V-34 H64 V0 Z" fill={mix(L.trunk, "#c9a27e", 0.35)}></path>
+        <path d="M-8 -32 L32 -58 L72 -32 Z" fill={mix(L.trunk, "#7a3a2a", 0.4)}></path>
+        <rect x="46" y="-62" width="8" height="16" fill={L.trunk}></rect>
+        <rect x="10" y="-26" width="14" height="13" rx="1.5" fill={L.lamp > 0.15 ? "#f6cf74" : mix(L.sky2, "#ffffff", 0.3)} opacity={0.6 + L.lamp * 0.4}></rect>
+        <rect x="36" y="-24" width="12" height="24" rx="1.5" fill={L.trunk}></rect>
+        {#if L.lamp > 0.15}<circle cx="17" cy="-19" r="20" fill="#f6cf74" opacity={L.lamp * 0.25}></circle>{/if}
+      </g>
+      <path d="M0 760 C200 752 420 762 640 756 C860 750 1060 762 1280 752 L1280 800 L0 800 Z" fill={L.tuft}></path>
+    </g>
+  </svg>
+  <svg class="layer" viewBox="0 0 {width} {height}" width={width} height={height}>
+    <g transform={tf}>
+      {#each TUFTS as t}
+        <g transform="translate({t.x} {t.y}) scale({t.k})"><g class="sway" style="animation-delay: {-t.d}s">
+          <path d="M-12 0 C-12 -10 -16 -18 -20 -24 C-10 -18 -6 -10 -5 0 Z M-4 0 C-4 -14 -2 -24 2 -32 C4 -22 4 -12 4 0 Z M6 0 C8 -10 12 -16 18 -20 C14 -12 12 -6 12 0 Z" fill={L.tuft}></path>
+        </g></g>
+      {/each}
+      {#if L.stars > 0.3}
+        <g fill="#f2dc8a" opacity={Math.min(1, L.stars)}>
+          {#each FLIES as [x, y], i}<circle class="fly" cx={x} cy={y} r="2.4" style="animation-delay: {-i * 1.7}s"></circle>{/each}
+        </g>
+      {/if}
+    </g>
+  </svg>
+  {/if}
   <div class="grain"></div>
 </div>
 

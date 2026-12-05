@@ -13,6 +13,8 @@
   import RoundGreenhouse from "../screens/round/RoundGreenhouse.svelte";
   import CameraPip from "./CameraPip.svelte";
   import World from "../ui/World.svelte";
+  import NookScene from "../screens/round/scenes/NookScene.svelte";
+  import GreenhouseScene from "../screens/round/scenes/GreenhouseScene.svelte";
   import type { Light } from "../ui/daylight";
   import GrowingCard from "../garden/GrowingCard.svelte";
   import { postureHere } from "../lib/live";
@@ -150,12 +152,12 @@
   });
 </script>
 
-{#if st.scene === "sky"}<RoundSky {R} {A} />
-{:else if st.scene === "nook"}<RoundNook {R} {A} />
-{:else if st.scene === "greenhouse"}<RoundGreenhouse {R} {A} />
+{#if st.scene === "sky"}<World {L} width={stageW} height={stageH} variant="sky" /><div class="over"><RoundSky {R} {A} /></div>
+{:else if st.scene === "nook"}<World {L} width={stageW} height={stageH} /><NookScene {L} width={stageW} height={stageH} /><div class="over"><RoundNook {R} {A} /></div>
+{:else if st.scene === "greenhouse"}<World {L} width={stageW} height={stageH} /><GreenhouseScene {L} width={stageW} height={stageH} /><div class="over"><RoundGreenhouse {R} {A} /></div>
 {:else}<World {L} width={stageW} height={stageH} /><div class="over"><RoundGarden {R} {A} /></div>{/if}
 {#if run.phase === "focus" || run.phase === "break"}
-  <div class="rd-grow ui-glass"><GrowingCard growing={growLive} bank={g.bank} held={g.held.growth} compact /></div>
+  <div class="rd-grow ui-glass sc-{st.scene}"><GrowingCard growing={growLive} bank={g.bank} held={g.held.growth} compact /></div>
 {/if}
 {#if run.pip && run.camOn && run.phase === "focus"}
   <CameraPip picture={run.picture && run.viewOn ? "data:image/jpeg;base64," + run.picture : ""}
@@ -165,5 +167,8 @@
 <style>
   .over { position: absolute; inset: 0; }
   .rd-grow { position: absolute; left: 28px; top: 96px; width: 280px; z-index: 3; padding: 4px; border-radius: calc(var(--r-card) + 4px); }
+  /* clear of each scene's own timer: under the camera in Quiet sky, beside the window in the nook */
+  .rd-grow.sc-sky { top: 330px; left: auto; right: 28px; }
+  .rd-grow.sc-nook { top: 420px; left: 692px; }
   .rd-grow :global(.gc) { background: transparent; border-color: transparent; }
 </style>
