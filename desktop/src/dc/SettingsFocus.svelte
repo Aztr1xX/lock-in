@@ -445,7 +445,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f1-r)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g><g class="p-book" transform="translate(70 104)">
 <path d="M-26 -8 Q-13 -12 0 -6 Q13 -12 26 -8 L26 10 Q13 6 0 12 Q-13 6 -26 10 Z" fill="#B65A4A" stroke="#2A2418" stroke-width="1.6" stroke-linejoin="round"></path>
@@ -502,7 +502,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f1-i)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g>
       <g opacity={v.nudgeOp}><g class="shr sh-nudge"><defs>
@@ -552,7 +552,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f1-n)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g class="p-lines" stroke="#F1E7D2" stroke-width="3" stroke-linecap="round"><path d="M118 34 l9 -9"></path><path d="M124 50 l12 -3"></path><path d="M106 24 l3 -12"></path></g></g></g>
       <g opacity={v.cheerOp}><g class="rb-twice"><g class="shr {v.cheerCls}"><defs>
@@ -602,7 +602,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f1-c)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g transform="translate(70 40)"><g class="p-cf p-cf0" style="--dx:-40px;--dy:-50px"><ellipse rx="6" ry="3.2" fill={v.shrubHi} stroke="#2A2418" stroke-width="1" transform="rotate(0)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf1" style="--dx:-18px;--dy:-70px"><ellipse rx="6" ry="3.2" fill="#E3B341" stroke="#2A2418" stroke-width="1" transform="rotate(40)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf2" style="--dx:8px;--dy:-76px"><ellipse rx="6" ry="3.2" fill="#A6CF6A" stroke="#2A2418" stroke-width="1" transform="rotate(80)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf3" style="--dx:32px;--dy:-62px"><ellipse rx="6" ry="3.2" fill="#E9A3B8" stroke="#2A2418" stroke-width="1" transform="rotate(120)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf4" style="--dx:48px;--dy:-40px"><ellipse rx="6" ry="3.2" fill={v.shrubHi} stroke="#2A2418" stroke-width="1" transform="rotate(160)"></ellipse></g></g></g></g></g>
       <g opacity={v.stretchOp}><g class={v.swapOut}><g class="rb-once"><g class="shr {v.stretchCls}"><defs>
@@ -652,7 +652,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f1-b)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g><g class={v.swapIn}><g class="shr sh-idle"><defs>
 <filter id="wob-f1-s" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>
@@ -701,7 +701,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f1-s)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g>
     </g>
@@ -784,7 +784,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f2-r)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g><g class="p-book" transform="translate(70 104)">
 <path d="M-26 -8 Q-13 -12 0 -6 Q13 -12 26 -8 L26 10 Q13 6 0 12 Q-13 6 -26 10 Z" fill="#B65A4A" stroke="#2A2418" stroke-width="1.6" stroke-linejoin="round"></path>
@@ -841,7 +841,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f2-i)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g>
       <g opacity={v.nudgeOp}><g class="shr sh-nudge"><defs>
@@ -891,7 +891,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f2-n)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g class="p-lines" stroke="#F1E7D2" stroke-width="3" stroke-linecap="round"><path d="M118 34 l9 -9"></path><path d="M124 50 l12 -3"></path><path d="M106 24 l3 -12"></path></g></g></g>
       <g opacity={v.cheerOp}><g class="rb-twice"><g class="shr {v.cheerCls}"><defs>
@@ -941,7 +941,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f2-c)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g transform="translate(70 40)"><g class="p-cf p-cf0" style="--dx:-40px;--dy:-50px"><ellipse rx="6" ry="3.2" fill={v.shrubHi} stroke="#2A2418" stroke-width="1" transform="rotate(0)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf1" style="--dx:-18px;--dy:-70px"><ellipse rx="6" ry="3.2" fill="#E3B341" stroke="#2A2418" stroke-width="1" transform="rotate(40)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf2" style="--dx:8px;--dy:-76px"><ellipse rx="6" ry="3.2" fill="#A6CF6A" stroke="#2A2418" stroke-width="1" transform="rotate(80)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf3" style="--dx:32px;--dy:-62px"><ellipse rx="6" ry="3.2" fill="#E9A3B8" stroke="#2A2418" stroke-width="1" transform="rotate(120)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf4" style="--dx:48px;--dy:-40px"><ellipse rx="6" ry="3.2" fill={v.shrubHi} stroke="#2A2418" stroke-width="1" transform="rotate(160)"></ellipse></g></g></g></g></g>
       <g opacity={v.stretchOp}><g class={v.swapOut}><g class="rb-once"><g class="shr {v.stretchCls}"><defs>
@@ -991,7 +991,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f2-b)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g><g class={v.swapIn}><g class="shr sh-idle"><defs>
 <filter id="wob-f2-s" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>
@@ -1040,7 +1040,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f2-s)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g>
     </g>
@@ -1127,7 +1127,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f3-r)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g><g class="p-book" transform="translate(70 104)">
 <path d="M-26 -8 Q-13 -12 0 -6 Q13 -12 26 -8 L26 10 Q13 6 0 12 Q-13 6 -26 10 Z" fill="#B65A4A" stroke="#2A2418" stroke-width="1.6" stroke-linejoin="round"></path>
@@ -1184,7 +1184,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f3-i)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g>
       <g opacity={v.nudgeOp}><g class="shr sh-nudge"><defs>
@@ -1234,7 +1234,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f3-n)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g class="p-lines" stroke="#F1E7D2" stroke-width="3" stroke-linecap="round"><path d="M118 34 l9 -9"></path><path d="M124 50 l12 -3"></path><path d="M106 24 l3 -12"></path></g></g></g>
       <g opacity={v.cheerOp}><g class="rb-twice"><g class="shr {v.cheerCls}"><defs>
@@ -1284,7 +1284,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f3-c)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g transform="translate(70 40)"><g class="p-cf p-cf0" style="--dx:-40px;--dy:-50px"><ellipse rx="6" ry="3.2" fill={v.shrubHi} stroke="#2A2418" stroke-width="1" transform="rotate(0)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf1" style="--dx:-18px;--dy:-70px"><ellipse rx="6" ry="3.2" fill="#E3B341" stroke="#2A2418" stroke-width="1" transform="rotate(40)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf2" style="--dx:8px;--dy:-76px"><ellipse rx="6" ry="3.2" fill="#A6CF6A" stroke="#2A2418" stroke-width="1" transform="rotate(80)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf3" style="--dx:32px;--dy:-62px"><ellipse rx="6" ry="3.2" fill="#E9A3B8" stroke="#2A2418" stroke-width="1" transform="rotate(120)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf4" style="--dx:48px;--dy:-40px"><ellipse rx="6" ry="3.2" fill={v.shrubHi} stroke="#2A2418" stroke-width="1" transform="rotate(160)"></ellipse></g></g></g></g></g>
       <g opacity={v.stretchOp}><g class={v.swapOut}><g class="rb-once"><g class="shr {v.stretchCls}"><defs>
@@ -1334,7 +1334,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f3-b)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g><g class={v.swapIn}><g class="shr sh-idle"><defs>
 <filter id="wob-f3-s" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>
@@ -1383,7 +1383,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f3-s)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g>
     </g>
@@ -1462,7 +1462,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f4-r)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g><g class="p-book" transform="translate(70 104)">
 <path d="M-26 -8 Q-13 -12 0 -6 Q13 -12 26 -8 L26 10 Q13 6 0 12 Q-13 6 -26 10 Z" fill="#B65A4A" stroke="#2A2418" stroke-width="1.6" stroke-linejoin="round"></path>
@@ -1519,7 +1519,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f4-i)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g>
       <g opacity={v.nudgeOp}><g class="shr sh-nudge"><defs>
@@ -1569,7 +1569,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f4-n)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g class="p-lines" stroke="#F1E7D2" stroke-width="3" stroke-linecap="round"><path d="M118 34 l9 -9"></path><path d="M124 50 l12 -3"></path><path d="M106 24 l3 -12"></path></g></g></g>
       <g opacity={v.cheerOp}><g class="rb-twice"><g class="shr {v.cheerCls}"><defs>
@@ -1619,7 +1619,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f4-c)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g><g transform="translate(70 40)"><g class="p-cf p-cf0" style="--dx:-40px;--dy:-50px"><ellipse rx="6" ry="3.2" fill={v.shrubHi} stroke="#2A2418" stroke-width="1" transform="rotate(0)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf1" style="--dx:-18px;--dy:-70px"><ellipse rx="6" ry="3.2" fill="#E3B341" stroke="#2A2418" stroke-width="1" transform="rotate(40)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf2" style="--dx:8px;--dy:-76px"><ellipse rx="6" ry="3.2" fill="#A6CF6A" stroke="#2A2418" stroke-width="1" transform="rotate(80)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf3" style="--dx:32px;--dy:-62px"><ellipse rx="6" ry="3.2" fill="#E9A3B8" stroke="#2A2418" stroke-width="1" transform="rotate(120)"></ellipse></g></g><g transform="translate(70 40)"><g class="p-cf p-cf4" style="--dx:48px;--dy:-40px"><ellipse rx="6" ry="3.2" fill={v.shrubHi} stroke="#2A2418" stroke-width="1" transform="rotate(160)"></ellipse></g></g></g></g></g>
       <g opacity={v.stretchOp}><g class={v.swapOut}><g class="rb-once"><g class="shr {v.stretchCls}"><defs>
@@ -1669,7 +1669,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f4-b)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g><g class={v.swapIn}><g class="shr sh-idle"><defs>
 <filter id="wob-f4-s" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>
@@ -1718,7 +1718,7 @@ class Component extends DCLogic {
 <path d="M42 156 L98 156 L98.5 160 L41.5 160 Z" fill="#9E5234" opacity="0.5"></path>
 <rect x="25" y="105" width="90" height="16" rx="6" fill="#D97F52"></rect>
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6"></path>
-<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true"><text x="70" y="118.7" fill="#F6C29C" opacity="0.9">SHRUBERT</text><text x="70" y="117.5" fill="#6E3420" opacity="0.7">SHRUBERT</text><text x="70" y="118.1" fill="#A4532F">SHRUBERT</text></g>
+<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-f4-s)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></g></g>
     </g>

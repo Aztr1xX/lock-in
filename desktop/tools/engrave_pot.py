@@ -8,19 +8,22 @@ front carving is removed and pots already carved on the rim are left alone.
 usage: python3 tools/engrave_pot.py   (from desktop/)"""
 import glob, re
 
-RIM_HI = '<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path>'
+RIM_HI_OLD = '<path d="M31 109.5 L96 109.5" stroke="#EDAE82" stroke-width="2.6" stroke-linecap="round"></path>'
+# 0.4.2 (Ryan: the name is still hard to see): bigger letters filling the rim, a deeper cut and a
+# brighter lit edge, and the rim's highlight moved up to the rim's top edge so it clears the letters.
+RIM_HI = '<path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round"></path>'
 OLD = re.compile(r'<g class="pot-name"[^>]*>.*?</g>', re.S)
 TXT = 'SHRUBERT'
-CARVE = ('<g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="8.2" letter-spacing="0.9" text-anchor="middle" aria-hidden="true">'
-         f'<text x="70" y="118.7" fill="#F6C29C" opacity="0.9">{TXT}</text>'
-         f'<text x="70" y="117.5" fill="#6E3420" opacity="0.7">{TXT}</text>'
-         f'<text x="70" y="118.1" fill="#A4532F">{TXT}</text></g>')
+CARVE = ('<g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true">'
+         f'<text x="70" y="119.5" fill="#FFD6B2">{TXT}</text>'
+         f'<text x="70" y="117.9" fill="#4E2010" opacity="0.85">{TXT}</text>'
+         f'<text x="70" y="118.7" fill="#7E351C">{TXT}</text></g>')
 
 for f in glob.glob('src/**/*.svelte', recursive=True) + glob.glob('src/**/*.ts', recursive=True):
     s = open(f).read()
-    if RIM_HI not in s:
+    if RIM_HI not in s and RIM_HI_OLD not in s:
         continue
-    t = OLD.sub('', s)
+    t = OLD.sub('', s).replace(RIM_HI_OLD, RIM_HI)
     if CARVE not in t:
         t = t.replace(RIM_HI, RIM_HI + CARVE)
     if t != s:

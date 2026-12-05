@@ -94,7 +94,7 @@
   <div class="scroll"><Jars {J} onback={() => (view = "stats")} onopen={(id: string) => onstorm?.(id)} /></div>
 {:else}
 <div class="scroll"><div class="page">
-  <header>
+  <header class="rd-ink">
     <h1>Your stats</h1>
     <p>{hm(g.totalMin)} focused since {dateOf(firstDay).toLocaleDateString("en-GB", { day: "numeric", month: "long" })} · {daysStudied} {daysStudied === 1 ? "day" : "days"} studied</p>
   </header>
@@ -182,8 +182,8 @@
   .scroll > :global(.dc-root) { flex: 1 0 auto; display: flex; flex-direction: column; }
   .scroll > :global(.dc-root > div:first-child) { flex: 1 0 auto; }
   .page { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 26px 32px 64px; color: #F1E7D2; font-family: Figtree, "Segoe UI", sans-serif; min-height: 100%; box-sizing: border-box; }
-  header h1 { margin: 0; text-shadow: 0 2px 10px rgba(0,0,0,0.35); font: 600 34px Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
-  header p { margin: 2px 0 0; font-size: 14px; color: #E9DFC4; text-shadow: 0 1px 6px rgba(0,0,0,0.45); }
+  header h1 { margin: 0; font: 600 34px Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+  header p { margin: 2px 0 0; font-size: 14px; color: #F1E7D2; }
   .card { background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-line); border-radius: var(--r-panel, 20px); color: #F1E7D2; padding: 16px 20px; box-sizing: border-box; }
   h2 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #F2D98A; }
   .s { font-size: 13px; color: #D2C8B0; }

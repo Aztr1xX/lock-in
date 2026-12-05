@@ -132,7 +132,7 @@
 
 <style>
   .sb { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-  .line { margin: 0; font: 500 19px/1.3 var(--font-display); font-variation-settings: "SOFT" 100; color: #fbf4e4; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25), 0 2px 14px rgba(0, 0, 0, 0.35); text-align: center; max-width: 560px; }
+  .line { margin: 0; font: 500 19px/1.3 var(--font-display); font-variation-settings: "SOFT" 100; color: #fbf4e4; text-shadow: 0 1px 2px rgba(24, 18, 12, 0.5), 0 0 16px rgba(24, 18, 12, 0.42), 0 0 38px rgba(24, 18, 12, 0.3); text-align: center; max-width: 560px; }
   .go { display: flex; align-items: center; gap: 10px; height: 76px; }
   .start { height: 72px; min-width: 300px; padding: 0 44px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; cursor: pointer;
     box-shadow: 0 5px 0 var(--cta-shadow), 0 18px 34px -16px rgba(0, 0, 0, 0.6); transition: transform 120ms, box-shadow 120ms, background-color 140ms; display: grid; place-items: center; }

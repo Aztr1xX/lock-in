@@ -41,7 +41,7 @@ export function toolSvg(kind: ToolKind, rarity: Rarity = "common"): string {
  *  they stand everywhere except a fight, where heroSideSvg turns them toward the foe. armClass is
  *  the class on the tool arm, which the idle animation moves. */
 export function heroSvg(look: Look, gear: HeroGear, fid = uniqueId(), opts: { armClass?: string; shadow?: boolean } = {}): string {
-  const hat: HatKind = gear.hat === "straw" && !look.hat ? "none" : gear.hat;
+  const hat: HatKind = look.hat === false ? "none" : gear.hat; // look.hat is "wear your hat", set in onboarding and the Hero tab
   const hair = (look.hair in FRONT.hair ? look.hair : "short") as keyof typeof FRONT.hair;
   const p = [
     `<defs>${PARTS.wob}</defs>`,
@@ -72,7 +72,7 @@ export function heroSvg(look: Look, gear: HeroGear, fid = uniqueId(), opts: { ar
 /** The gardener side-on, facing right, for fights. 140 x 200 box, feet at y 197. armClass is the class
  *  on the tool arm, which the strike and idle animations move. */
 export function heroSideSvg(look: Look, gear: HeroGear, fid = uniqueId(), opts: { armClass?: string; shadow?: boolean } = {}): string {
-  const hat: HatKind = gear.hat === "straw" && !look.hat ? "none" : gear.hat;
+  const hat: HatKind = look.hat === false ? "none" : gear.hat; // look.hat is "wear your hat", set in onboarding and the Hero tab
   const p = [
     `<defs>${PARTS.wob}</defs>`,
     opts.shadow === false ? "" : '<ellipse class="h-shadow" cx="74" cy="197" rx="38" ry="5.5" fill="#14110C" opacity="0.28"></ellipse>',

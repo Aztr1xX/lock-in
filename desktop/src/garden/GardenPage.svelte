@@ -90,15 +90,49 @@
   });
   // where a plant's ground line sits inside PlantPic's box
   const baseGap = (species: string, size: number) => (size * 10) / Math.max(56, plantHeight(species) + 22);
-  // the cut edge of soil along the front, its bottom a little uneven
-  const cutPath = $derived.by(() => {
-    const { cx, wF, yF } = plot, l = cx - wF / 2, r = cx + wF / 2, b = yF + BASE;
-    let d = `M${l} ${yF - 2} L${r} ${yF - 2} L${r - 6} ${b - 6} Q${r - 8} ${b} ${r - 20} ${b}`;
-    for (let i = 1; i <= 9; i++) d += ` L${r - 20 - ((wF - 40) * i) / 9} ${b + (i % 2 ? 2 : -1)}`;
-    return d + ` Q${l + 8} ${b} ${l + 6} ${b - 6} Z`;
-  });
   const P = $derived(plot);
-  const lawn = $derived(mix(L.mid, L.treeHi, 0.25));
+  const lawn = $derived(mix(L.near, L.mid, 0.35));
+  const walkC = $derived(mix(L.path, lawn, 0.3));
+  const SOIL = "#4a3526";
+  // a bed's parts, as parts of its row's plant size: the soil you see from above, the front board
+  // and the board's top edge
+  const BED = { soil: 0.16, face: 0.19, rim: 0.035 };
+  // the lawn widens toward you; its sides are the garden's fences
+  const edgeAt = (y: number) => {
+    const { wB, wF, yB, yF } = plot;
+    return (wB + ((wF - wB) * (y - yB)) / Math.max(1, yF - yB)) / 2 + plot.s * 0.12;
+  };
+  const lawnPath = $derived.by(() => {
+    const { cx, yB } = plot, top = yB - 2, b = plotH + BOTTOM + 4;
+    return `M${cx - edgeAt(top)} ${top} L${cx + edgeAt(top)} ${top} L${cx + edgeAt(b)} ${b} L${cx - edgeAt(b)} ${b} Z`;
+  });
+  const fences = $derived.by(() => {
+    const { cx, yB, s: sz } = plot, b = plotH + BOTTOM + 40;
+    return [-1, 1].map((side) => {
+      const pickets: { x: number; y: number; w: number; side: number }[] = [];
+      let y = yB + 2;
+      while (y < b) {
+        const k = 0.75 + (0.45 * (y - yB)) / Math.max(1, b - yB);
+        const w = sz * 0.1 * k * (0.85 + (((pickets.length * 7) % 5) / 5) * 0.3);
+        pickets.push({ x: cx + side * edgeAt(y), y, w, side });
+        y += w * 0.9;
+      }
+      return { pickets };
+    });
+  });
+  // gravel walks: one between each pair of beds and one along the front
+  const walks = $derived.by(() => {
+    const out: { x: number; y: number; w: number; h: number }[] = [];
+    P.rows.forEach((row, r) => {
+      const fy = row.y + (P.s * row.f * BED.soil) / 2 + P.s * row.f * BED.face + 3;
+      const ny = r < P.R - 1 ? P.rows[r + 1].y - (P.s * P.rows[r + 1].f * (BED.soil / 2 + BED.rim)) : plotH - 4;
+      const h = Math.max(0, ny - fy - 2);
+      if (h < 4) return;
+      const w = row.bw + P.s * row.f * 0.5;
+      out.push({ x: P.cx - w / 2, y: fy, w, h: Math.min(h, P.s * row.f * 0.16) });
+    });
+    return out;
+  });
   // the plot takes the light of the hour like the world behind it (lanterns and fireflies don't)
   const dim = $derived(L.phase === "night" ? "brightness(0.6) saturate(0.75)" : L.phase === "dusk" ? "brightness(0.8) saturate(0.9)" : L.phase === "dawn" ? "brightness(0.94)" : "brightness(1)");
   const night = $derived(L.phase === "night" || L.phase === "dusk");
@@ -160,28 +194,27 @@
   <section class="bed" style="left: {PAD}px; top: {TOP}px; width: {plotW}px; height: {plotH}px; --dim: {dim}" aria-label="Your plants" in:riseIn={{ i: 1 }}>
     <svg class="ground" width={plotW} height={plotH + 14} aria-hidden="true">
       <defs>
-        <filter id="gp-paint" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <filter id="gp-paint" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
           <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="3" seed="4" result="n"></feTurbulence>
           <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.5 0.5 0 0 0" result="g"></feColorMatrix>
           <feComposite in="SourceGraphic" in2="g" operator="arithmetic" k1="0.36" k2="0.84" k3="0" k4="0"></feComposite>
         </filter>
-        <clipPath id="gp-lawn"><path d="M{P.cx - P.wB / 2 + 18} {P.yB} L{P.cx + P.wB / 2 - 18} {P.yB} Q{P.cx + P.wB / 2} {P.yB} {P.cx + P.wB / 2 + 4} {P.yB + 14} L{P.cx + P.wF / 2} {P.yF} L{P.cx - P.wF / 2} {P.yF} L{P.cx - P.wB / 2 - 4} {P.yB + 14} Q{P.cx - P.wB / 2} {P.yB} {P.cx - P.wB / 2 + 18} {P.yB} Z"></path></clipPath>
-      </defs>
-      <!-- the plot's shadow on the world -->
-      <ellipse cx={P.cx} cy={P.yF + BASE + 2} rx={P.wF * 0.52} ry="12" fill="#1a140c" opacity="0.18"></ellipse>
-      <!-- the cut edge of soil at the front, with pebbles and roots -->
-      <path d={cutPath} fill="#6e4b32" filter="url(#gp-paint)"></path>
-      <path d="M{P.cx - P.wF / 2 + 4} {P.yF + BASE * 0.55} L{P.cx + P.wF / 2 - 4} {P.yF + BASE * 0.55}" stroke="#5a3c27" stroke-width={BASE * 0.5} opacity="0.5"></path>
-      <g fill="#b39a7c" opacity="0.7">{#each Array.from({ length: Math.round(P.wF / 34) }) as _, i}<ellipse cx={P.cx - P.wF / 2 + 18 + ((i * 97) % Math.max(1, P.wF - 36))} cy={P.yF + 9 + ((i * 7) % (BASE - 16))} rx={2 + (i % 3)} ry={1.4 + (i % 2)}></ellipse>{/each}</g>
-      <g stroke="#3e2a1b" stroke-width="1.4" fill="none" opacity="0.45" stroke-linecap="round">{#each Array.from({ length: Math.round(P.wF / 120) }) as _, i}<path d="M{P.cx - P.wF / 2 + 40 + i * 120} {P.yF + 2} q4 8 -2 14 q-3 4 2 9"></path>{/each}</g>
-      <!-- the lawn, with mown stripes between the rows -->
-      <g clip-path="url(#gp-lawn)">
-        <rect x="0" y={P.yB - 20} width={plotW} height={P.yF - P.yB + 22} fill={lawn} filter="url(#gp-paint)"></rect>
-        {#each P.rows as row, r}{#if r % 2 === 0}<rect x="0" y={row.y - P.s * PITCH * row.f * 0.5} width={plotW} height={P.s * PITCH * row.f * 0.62} fill="#fff8e0" opacity="0.07"></rect>{/if}{/each}
-        <rect x="0" y={P.yF - 6} width={plotW} height="6" fill="#1a140c" opacity="0.12"></rect>
-      </g>
-      <!-- a dotted hedge along the back -->
-      <rect x={P.cx - P.wB / 2 + 6} y={P.yB - P.s * 0.11} width={P.wB - 12} height={P.s * 0.11 + 2} rx="4" fill={mix(L.tree, "#1a1a12", 0.15)}></rect>
+              </defs>
+      <!-- the lawn is the near meadow rising toward you: it starts at the world's own meadow at the
+           window's edges and swells up to the hedge, so the garden sits in the land, not on a tile -->
+      <path d={lawnPath} fill={lawn} filter="url(#gp-paint)"></path>
+      <!-- low clipped hedges run down each side from the back hedge, closing the garden in -->
+      {#each fences as fe}
+        {#each fe.pickets as pk}<circle cx={pk.x + pk.side * pk.w * 0.3} cy={pk.y - pk.w * 0.9} r={pk.w * 0.85} fill={mix(L.tree, "#1a1a12", 0.25)}></circle>{/each}
+        {#each fe.pickets as pk}<circle cx={pk.x} cy={pk.y - pk.w * 0.45} r={pk.w} fill={L.tree}></circle><circle cx={pk.x - pk.w * 0.3} cy={pk.y - pk.w * 0.8} r={pk.w * 0.42} fill={L.treeHi} opacity="0.55"></circle>{/each}
+      {/each}
+      <!-- gravel walks between the beds, and one along the front -->
+      {#each walks as w}
+        <rect x={w.x} y={w.y} width={w.w} height={w.h} rx={w.h / 2} fill={walkC} filter="url(#gp-paint)"></rect>
+        <g fill={mix(walkC, "#3a2c1e", 0.3)} opacity="0.5">{#each Array.from({ length: Math.round(w.w / 26) }) as _, i}<ellipse cx={w.x + 12 + ((i * 83) % Math.max(1, w.w - 24))} cy={w.y + w.h * (0.3 + ((i * 37) % 5) / 12)} rx={1.4 + (i % 3) * 0.6} ry={1 + (i % 2) * 0.5}></ellipse>{/each}</g>
+      {/each}
+      <!-- a clipped hedge along the back -->
+      <rect x={P.cx - P.wB / 2 + 6} y={P.yB - P.s * 0.11} width={P.wB - 12} height={P.s * 0.11 + 4} rx="4" fill={mix(L.tree, "#1a1a12", 0.15)}></rect>
       {#each Array.from({ length: Math.max(6, Math.round(P.wB / (P.s * 0.2))) }) as _, i}
         {@const n = Math.max(6, Math.round(P.wB / (P.s * 0.2)))}
         {@const hx = P.cx - P.wB / 2 + 10 + ((P.wB - 20) * i) / (n - 1)}
@@ -190,47 +223,47 @@
         <circle cx={hx} cy={P.yB - hr * 0.35} r={hr} fill={L.tree}></circle>
         <circle cx={hx - hr * 0.3} cy={P.yB - hr * 0.7} r={hr * 0.45} fill={L.treeHi} opacity="0.55"></circle>
       {/each}
+      <rect x={P.cx - P.wB / 2 + 4} y={P.yB} width={P.wB - 8} height="5" rx="2.5" fill="#1a140c" opacity="0.16"></rect>
     </svg>
 
     {#each P.rows as row, r}
-      {@const soilH = P.s * row.f * 0.1}
-      {@const faceH = P.s * row.f * 0.17}
-      <div class="row" style="z-index: {r + 1}">
-        <svg class="bedbox" style="left: {P.cx - row.bw / 2}px; top: {row.y - soilH}px" width={row.bw} height={soilH + faceH + 6} aria-hidden="true">
-          <ellipse cx={row.bw / 2} cy={soilH + faceH + 1} rx={row.bw * 0.5} ry="4" fill="#1a140c" opacity="0.2"></ellipse>
-          <rect x="2" y="0" width={row.bw - 4} height={soilH * 1.6} rx={soilH * 0.6} fill="#4f3a2a"></rect>
-          <path d="M{row.bw * 0.06} {soilH * 0.55} q{row.bw * 0.1} -3 {row.bw * 0.2} 0 M{row.bw * 0.5} {soilH * 0.6} q{row.bw * 0.12} -3 {row.bw * 0.24} 0" stroke="#6b5038" stroke-width="1.4" fill="none" stroke-linecap="round"></path>
-          <rect x="0" y={soilH} width={row.bw} height={faceH} rx="3" fill="#a8744a"></rect>
-          <rect x="0" y={soilH} width={row.bw} height="2.2" fill="#d2a070" opacity="0.8"></rect>
-          <path d="M3 {soilH + faceH * 0.55} H{row.bw - 3}" stroke="#7d5133" stroke-width="1.2" opacity="0.6"></path>
-          {#each Array.from({ length: Math.max(1, Math.round(row.bw / (P.s * row.f * 1.6))) }) as _, k}<path d="M{(row.bw * (k + 0.6)) / (Math.max(1, Math.round(row.bw / (P.s * row.f * 1.6))) + 0.2)} {soilH + 3} v{faceH * 0.45}" stroke="#7d5133" stroke-width="1" opacity="0.45"></path>{/each}
-          <rect x="0" y={soilH - 2} width={faceH * 0.42} height={faceH + 2} rx="2" fill="#8a5a35"></rect>
-          <rect x={row.bw - faceH * 0.42} y={soilH - 2} width={faceH * 0.42} height={faceH + 2} rx="2" fill="#8a5a35"></rect>
-        </svg>
-        {#if r === P.R - 1}
-          {#each [-1, 1] as side}
-            {@const lx = P.cx + side * (row.bw / 2 + P.s * 0.16)}
-            <svg class="lamp" style="left: {lx - 30}px; top: {row.y + faceH - P.s * 0.62}px" width="60" height={P.s * 0.62 + 4} viewBox="-30 {-P.s * 0.62} 60 {P.s * 0.62 + 4}" aria-hidden="true">
-              <defs><radialGradient id="gp-glow{side}"><stop offset="0" stop-color="#ffd98a" stop-opacity="0.7"></stop><stop offset="1" stop-color="#ffd98a" stop-opacity="0"></stop></radialGradient></defs>
-              <circle cy={-P.s * 0.5} r="30" fill="url(#gp-glow{side})" opacity={L.lamp}></circle>
-              <path d="M0 0 V{-P.s * 0.44}" stroke="#2a241c" stroke-width="3" stroke-linecap="round"></path>
-              <path d="M-7 {-P.s * 0.44} h14 l-2 -12 h-10 z" fill={L.lamp > 0.2 ? "#f6cf74" : "#e2c48a"} stroke="#2a241c" stroke-width="1.4" stroke-linejoin="round"></path>
-              <path d="M-9 {-P.s * 0.44 - 12} h18 l-9 -6 z" fill="#3b3226" stroke="#2a241c" stroke-width="1.4" stroke-linejoin="round"></path>
-            </svg>
-          {/each}
-        {:else if r % 2 === 0 || P.R <= 3}
-          {@const side = r % 2 ? 1 : -1}
-          {@const key = ["birdbath", "mushrooms", "can", "stones", "rocks"][r % 5]}
-          {@const ds = P.s * row.f * 0.32}
-          <svg class="lamp" style="left: {P.cx + side * (row.bw / 2 + ds * 0.62) - ds / 2}px; top: {row.y + faceH - ds * 0.8}px" width={ds} height={ds * 0.8} viewBox="-40 -52 80 64" aria-hidden="true">{@html DECOR[key]}</svg>
-        {/if}
-        {#each slots.filter((x) => x.r === r) as sl (sl.tile ? sl.tile.plant.id : `s${r}-${sl.c}`)}
-          {@const size = P.s * row.f}
+      {@const f = row.f}
+      {@const dS = P.s * f * BED.soil}
+      {@const fH = P.s * f * BED.face}
+      {@const rim = P.s * f * BED.rim}
+      {@const bx = P.cx - row.bw / 2}
+      {@const top = row.y - dS / 2 - rim}
+      {@const base = row.y + dS * 0.12}
+      {@const mine = slots.filter((x) => x.r === r)}
+      {@const fy = row.y + dS / 2 - (base - dS * 0.4)}
+      <!-- the bed's back board and its soil; plants stand in the soil, then the front board and a
+           little heap of earth at each stem are drawn over them, so every plant is planted -->
+      <svg class="bedbox" style="left: {bx}px; top: {top}px; z-index: {r * 3 + 1}" width={row.bw} height={dS + rim + 2} aria-hidden="true">
+        <rect x="0" y="0" width={row.bw} height={rim + 2} rx="2" fill="#b98656"></rect>
+        <rect x="0" y="0" width={row.bw} height="1.6" fill="#e2b483" opacity="0.8"></rect>
+        <rect x="0" y={rim} width={row.bw} height={dS + 2} fill={SOIL}></rect>
+        <rect x="0" y={rim} width={row.bw} height={dS * 0.32} fill="#1e140c" opacity="0.45"></rect>
+        {#each [0.5, 0.78] as k}<path d="M{fH * 0.4} {rim + dS * k} {Array.from({ length: 8 }, (_, i) => `Q${fH * 0.4 + ((row.bw - fH * 0.8) * (i + 0.5)) / 8} ${rim + dS * k - 1.6} ${fH * 0.4 + ((row.bw - fH * 0.8) * (i + 1)) / 8} ${rim + dS * k}`).join(' ')}" stroke="#5f4632" stroke-width="1.2" fill="none" opacity="0.7"></path>{/each}
+        <rect x="0" y="0" width={fH * 0.34} height={dS + rim + 2} fill="#94643d"></rect>
+        <rect x={row.bw - fH * 0.34} y="0" width={fH * 0.34} height={dS + rim + 2} fill="#94643d"></rect>
+        {#each mine as sl}
+          {@const x = row.x0 + sl.c * row.cw + row.cw / 2 - bx}
+          {#if sl.tile}
+            <ellipse cx={x} cy={base - top} rx={row.cw * 0.3} ry={dS * 0.2} fill="#140d08" opacity="0.5"></ellipse>
+          {:else}
+            <ellipse cx={x} cy={base - top} rx={row.cw * 0.22} ry={dS * 0.16} fill="#2c1f15"></ellipse>
+            <path d="M{x - row.cw * 0.22} {base - top - 1} q{row.cw * 0.22} {-dS * 0.3} {row.cw * 0.44} 0" stroke="#6e5038" stroke-width="1.6" fill="none" stroke-linecap="round"></path>
+          {/if}
+        {/each}
+      </svg>
+      <div class="row" style="z-index: {r * 3 + 2}">
+        {#each mine as sl (sl.tile ? sl.tile.plant.id : `s${r}-${sl.c}`)}
+          {@const size = P.s * f}
           {@const left = row.x0 + sl.c * row.cw + row.cw / 2}
           {#if sl.tile}
             {@const p = sl.tile.plant}
             <button type="button" class="tile" data-plant={p.id}
-              style="left: {left - row.cw / 2}px; top: {row.y - size + baseGap(p.species, size) + soilH * 0.3}px; width: {row.cw}px; height: {size}px;{drag?.on && drag.id === p.id ? ` transform: translate(${drag.dx}px, ${drag.dy}px) scale(1.08)` : ''}"
+              style="left: {left - row.cw / 2}px; top: {base - size + baseGap(p.species, size)}px; width: {row.cw}px; height: {size}px;{drag?.on && drag.id === p.id ? ` transform: translate(${drag.dx}px, ${drag.dy}px) scale(1.08)` : ''}"
               class:sel={selId === p.id} class:dim={filtering && !matches(p)} class:lift={drag?.on && drag.id === p.id}
               onpointerdown={(e) => down(e, p.id)} onpointermove={move} onpointerup={up} onpointercancel={() => (drag = null)}
               onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selId = selId === p.id ? null : p.id; } }}
@@ -240,17 +273,54 @@
               {#if sl.tile.count > 1}<span class="clump">×{sl.tile.count}</span>{/if}
               {#if p.nickname && size >= 96}<span class="tag">{p.nickname}</span>{/if}
             </button>
-          {:else}
-            <div class="spot" style="left: {left - row.cw / 2}px; top: {row.y - size * 0.3}px; width: {row.cw}px; height: {size * 0.3 + soilH * 0.4}px" aria-hidden="true">
-              <svg viewBox="-30 -24 60 28" width={row.cw * 0.62} height={row.cw * 0.29}>
-                <ellipse cx="0" cy="-1" rx="20" ry="5" fill="#3e2c1f"></ellipse>
-                <path d="M-10 -3 q3 -3 6 0 M3 -2 q3 -2 6 0" stroke="#6b5038" stroke-width="1.4" fill="none" stroke-linecap="round"></path>
-                {#if sl.next}<path d="M10 -2 V-20" stroke="#8a6a48" stroke-width="2" stroke-linecap="round"></path><rect x="3" y="-24" width="17" height="9" rx="1.5" fill="#efe3c6" stroke="#2a241c" stroke-width="1"></rect>{/if}
-              </svg>
-            </div>
+          {:else if sl.next}
+            <svg class="marker" style="left: {left - row.cw * 0.05}px; top: {base - size * 0.3}px" width={size * 0.3} height={size * 0.3} viewBox="0 0 30 30" aria-hidden="true">
+              <path d="M6 30 V8" stroke="#8a6a48" stroke-width="2.4" stroke-linecap="round"></path><rect x="0" y="2" width="20" height="10" rx="1.5" fill="#efe3c6" stroke="#2a241c" stroke-width="1"></rect><path d="M4 7 h11" stroke="#8a7a60" stroke-width="1.2"></path>
+            </svg>
           {/if}
         {/each}
       </div>
+      <svg class="bedfront" style="left: {bx}px; top: {base - dS * 0.4}px; z-index: {r * 3 + 3}" width={row.bw} height={row.y + dS / 2 + fH - base + dS * 0.4 + 10} aria-hidden="true">
+        {#each mine as sl}
+          {#if sl.tile}
+            {@const x = row.x0 + sl.c * row.cw + row.cw / 2 - bx}
+            {@const m = Math.min(row.cw * 0.26, P.s * f * 0.12)}
+            <path d="M{x - m * 1.25} {dS * 0.4 + m * 0.18} C{x - m * 0.8} {dS * 0.4 - m * 0.36} {x + m * 0.8} {dS * 0.4 - m * 0.36} {x + m * 1.25} {dS * 0.4 + m * 0.18} Z" fill="#6a4c36"></path>
+            <path d="M{x - m * 1.25} {dS * 0.4 + m * 0.18} Q{x} {dS * 0.4 + m * 0.02} {x + m * 1.25} {dS * 0.4 + m * 0.18}" stroke="#3a281b" stroke-width="1.2" fill="none" opacity="0.6"></path>
+            <path d="M{x - m * 0.9} {dS * 0.4 - m * 0.08} C{x - m * 0.4} {dS * 0.4 - m * 0.3} {x + m * 0.3} {dS * 0.4 - m * 0.3} {x + m * 0.7} {dS * 0.4 - m * 0.12}" stroke="#8a6748" stroke-width="1.3" fill="none" stroke-linecap="round"></path>
+            <circle cx={x - m * 1.5} cy={dS * 0.4 + m * 0.12} r={m * 0.12} fill="#5a4130"></circle><circle cx={x + m * 1.45} cy={dS * 0.4 + m * 0.1} r={m * 0.09} fill="#6b4e38"></circle>
+          {/if}
+        {/each}
+        <rect x="0" y={fy + fH - 2} width={row.bw} height="8" rx="4" fill="#1a140c" opacity="0.2" transform="translate(0 4)"></rect>
+        <rect x="0" y={fy} width={row.bw} height={fH} rx="3" fill="#a8744a"></rect>
+        <rect x="0" y={fy} width={row.bw} height={rim} fill="#d4a271"></rect>
+        <path d="M3 {fy + rim + (fH - rim) * 0.5} H{row.bw - 3}" stroke="#7d5133" stroke-width="1.2" opacity="0.6"></path>
+        <rect x="0" y={fy + fH * 0.82} width={row.bw} height={fH * 0.18} rx="3" fill="#8a5a35" opacity="0.55"></rect>
+        <rect x="0" y={fy - rim * 0.6} width={fH * 0.42} height={fH + rim * 0.6} rx="2" fill="#8a5a35"></rect>
+        <rect x={row.bw - fH * 0.42} y={fy - rim * 0.6} width={fH * 0.42} height={fH + rim * 0.6} rx="2" fill="#8a5a35"></rect>
+        <!-- grass grows up against the board, which settles the bed into the lawn -->
+        <g fill={mix(lawn, "#1c2a14", 0.28)}>{#each Array.from({ length: Math.max(3, Math.round(row.bw / (P.s * f * 0.55))) }) as _, i}{@const tx = fH * 0.5 + ((row.bw - fH) * ((i * 0.618) % 1))}{@const tk = P.s * f * (0.05 + ((i * 3) % 4) * 0.012)}<path d="M{tx - tk * 0.6} {fy + fH + 2} q{tk * 0.1} {-tk * 0.8} {-tk * 0.3} {-tk * 1.3} q{tk * 0.6} {tk * 0.4} {tk * 0.6} {tk * 1.1} q{tk * 0.1} {-tk * 1.1} {tk * 0.5} {-tk * 1.6} q{tk * 0.1} {tk * 1} {-tk * 0.1} {tk * 1.6} q{tk * 0.4} {-tk * 0.6} {tk * 0.8} {-tk * 0.8} q{-tk * 0.3} {tk * 0.5} {-tk * 0.3} {tk * 1} Z"></path>{/each}</g>
+        <g fill="#5b3a22" opacity="0.7"><circle cx={fH * 0.21} cy={fy + fH * 0.3} r="1.3"></circle><circle cx={row.bw - fH * 0.21} cy={fy + fH * 0.3} r="1.3"></circle></g>
+      </svg>
+      {#if r === P.R - 1}
+        {#each [-1, 1] as side}
+          {@const lx = P.cx + side * (row.bw / 2 + P.s * 0.16)}
+          {@const ly = row.y + dS / 2 + fH}
+          <svg class="lamp" style="left: {lx - 30}px; top: {ly - P.s * 0.62}px; z-index: {r * 3 + 3}" width="60" height={P.s * 0.62 + 4} viewBox="-30 {-P.s * 0.62} 60 {P.s * 0.62 + 4}" aria-hidden="true">
+            <defs><radialGradient id="gp-glow{side}"><stop offset="0" stop-color="#ffd98a" stop-opacity="0.7"></stop><stop offset="1" stop-color="#ffd98a" stop-opacity="0"></stop></radialGradient></defs>
+            <ellipse cx="0" cy="1" rx="9" ry="2.6" fill="#1a140c" opacity="0.25"></ellipse>
+            <circle cy={-P.s * 0.5} r="30" fill="url(#gp-glow{side})" opacity={L.lamp}></circle>
+            <path d="M0 0 V{-P.s * 0.44}" stroke="#2a241c" stroke-width="3" stroke-linecap="round"></path>
+            <path d="M-7 {-P.s * 0.44} h14 l-2 -12 h-10 z" fill={L.lamp > 0.2 ? "#f6cf74" : "#e2c48a"} stroke="#2a241c" stroke-width="1.4" stroke-linejoin="round"></path>
+            <path d="M-9 {-P.s * 0.44 - 12} h18 l-9 -6 z" fill="#3b3226" stroke="#2a241c" stroke-width="1.4" stroke-linejoin="round"></path>
+          </svg>
+        {/each}
+      {:else if r % 2 === 0 || P.R <= 3}
+        {@const side = r % 2 ? 1 : -1}
+        {@const key = ["birdbath", "mushrooms", "can", "stones", "rocks"][r % 5]}
+        {@const ds = P.s * f * 0.32}
+        <svg class="lamp" style="left: {P.cx + side * (row.bw / 2 + ds * 0.62) - ds / 2}px; top: {row.y + dS / 2 + fH - ds * 0.8}px; z-index: {r * 3 + 3}" width={ds} height={ds * 0.8} viewBox="-40 -52 80 64" aria-hidden="true">{@html DECOR[key]}</svg>
+      {/if}
     {/each}
     {#if night}
       <div class="flies" aria-hidden="true" style="left: {P.cx - P.wB / 2}px; top: {P.yB - P.s * 0.3}px; width: {P.wB}px; height: {P.yF - P.yB}px">
@@ -342,12 +412,12 @@
   .garden { position: absolute; inset: 0; color: var(--ink-on-panel); font-family: var(--font-body); }
   .bed { position: absolute; }
   .ground { position: absolute; left: 0; top: 0; overflow: visible; }
-  .ground, .bedbox, .spot, .tile :global(.pp) { filter: var(--dim); }
+  .ground, .bedbox, .bedfront, .marker, .tile :global(.pp) { filter: var(--dim); }
   .row { position: absolute; inset: 0; pointer-events: none; }
-  .bedbox, .lamp { position: absolute; overflow: visible; }
+  .bedbox, .bedfront, .lamp, .marker { position: absolute; overflow: visible; pointer-events: none; }
   .tile { position: absolute; display: grid; place-items: end center; padding: 0; border: 0; border-radius: 14px; background: transparent; color: inherit; cursor: grab; touch-action: none; pointer-events: auto; transition: opacity 240ms var(--ease-out), transform 200ms var(--ease-out); }
   .tile :global(.pp) { position: relative; transform-origin: 50% 90%; }
-  .glow { position: absolute; left: 50%; bottom: 4%; width: 120%; height: 26%; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 240, 200, 0.55), transparent); opacity: 0; transition: opacity var(--t-quick); }
+  .glow { position: absolute; left: 50%; bottom: 2%; width: 80%; height: 12%; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 240, 200, 0.5), transparent); opacity: 0; transition: opacity var(--t-quick); }
   .tile:hover .glow { opacity: 0.6; }
   .tile.sel .glow { opacity: 1; }
   .tile.sel :global(.pp) { filter: var(--dim) drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 1.5px #fff6dc); }
@@ -358,7 +428,6 @@
   @keyframes sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-3deg); } 65% { transform: rotate(2deg); } }
   .clump { position: absolute; top: 4%; right: 0; padding: 1px 7px; border-radius: 999px; background: rgba(20, 17, 12, 0.7); font-size: 12px; font-weight: 700; color: #f4ecda; }
   .tag { position: absolute; top: 0; left: 50%; translate: -50% 0; max-width: 130%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(20, 17, 12, 0.6); font-size: 12px; font-weight: 600; color: #f4ecda; }
-  .spot { position: absolute; display: grid; place-items: end center; }
   .flies { position: absolute; pointer-events: none; z-index: 40; }
   .flies i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff3a8; box-shadow: 0 0 8px 3px rgba(255, 236, 140, 0.55); animation: fly ease-in-out infinite alternate; }
   @keyframes fly { 0% { transform: translate(0, 0); opacity: 0.2; } 50% { opacity: 1; } 100% { transform: translate(18px, -14px); opacity: 0.3; } }

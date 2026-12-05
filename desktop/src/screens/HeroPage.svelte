@@ -22,6 +22,7 @@
 </script>
 
 <div class="scroll"><Hero game={g} {helpers} heroSvg={hero} {tab} seen={store.data.seen}
+  hatOn={look.hat !== false} setHatOn={(on: boolean) => store.setLook({ hat: on })}
   choose={(k: any, f: any) => store.choose(k, f)} markSeen={(k: string) => store.markSeen(k)} /></div>
 
 <style>

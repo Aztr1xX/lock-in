@@ -78,5 +78,7 @@ s = theme(s, root_bg='#7E9C98', min_h='800px')
 # a little smaller so the Gear tab fits the window without scrolling
 s = s.replace('viewBox="0 0 176 200" width="290" height="330"', 'viewBox="0 0 176 200" width="250" height="284"')
 s = s.replace('flex-direction: column; gap: 16px; padding: 26px 32px"', 'flex-direction: column; gap: 16px; padding: 26px 32px 6px"', 1)
+# the hat can come off (and go back on) from the Hat slot
+s = rep(s, '{#if v.canEquip}<button type="button" class="hs-btn" onclick={v.equip}', '{#if v.hatBtn}<button type="button" class="hs-btn ghost-btn" onclick={v.toggleHat} style="height: 44px; padding: 0 22px; border-radius: 999px; font: 600 15px Figtree, sans-serif; cursor: pointer">{v.hatBtn}</button>{/if}{#if v.canEquip}<button type="button" class="hs-btn" onclick={v.equip}')
 open('src/screens/Hero.svelte', 'w').write(s)
 print('ok')

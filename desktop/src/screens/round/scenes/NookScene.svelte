@@ -9,7 +9,7 @@
   const tf = $derived(`translate(${(width - 1280 * s) / 2} ${height - 800 * s}) scale(${s})`);
   const dark = $derived(Math.min(0.72, L.stars * 0.75 + (L.phase === "dusk" ? 0.22 : L.phase === "golden" ? 0.08 : 0)));
   const NIGHT = "#2a2431";
-  const wall = $derived(mix(mix("#d8c19c", L.sky1, 0.1), NIGHT, dark));
+  const wall = $derived(mix(mix("#62715c", L.sky1, 0.08), NIGHT, dark * 0.8)); // a deep sage, so the cream clock reads on it at any hour
   const wallHi = $derived(mix(wall, "#fff4dc", 0.12));
   const wood = $derived(mix("#8f5f3c", NIGHT, dark * 0.6));
   const woodHi = $derived(mix(wood, "#f3d2a6", 0.25));

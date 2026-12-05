@@ -111,5 +111,10 @@ for name, out in SCENES:
         s = s[:d1] + '\n' + shrub + '\n' + s[e0:]
         s = rep(s, "min-height: 800px; overflow: hidden; background: {v.skyTop};", "min-height: 800px; overflow: hidden; background: transparent;")
 
+    # the halo is the opposite of the ink: dark letters (bright afternoon skies) get a light halo
+    s = rep(s, "vInk: sky ? k.greet : '#F1E7D2',", "vInk: sky ? k.greet : '#F1E7D2', halo: sky && onLight ? '246 238 220' : '24 18 12',")
+    s = s.replace('color: {v.vInk}', 'color: {v.vInk}; --halo: {v.halo}').replace('color: {v.greetColor}">{v.clockText}', 'color: {v.greetColor}; --halo: {v.halo}">{v.clockText}')
+    # the clock line sits straight on the scene in some layouts: give it the ink halo (tokens.css)
+    s = re.sub(r'<span style="([^"]*)">\{v\.clockText\} <span', r'<span class="rd-ink" style="\1">{v.clockText} <span', s)
     open(f'src/screens/round/{out}.svelte', 'w').write(s)
     print('wrote', out)

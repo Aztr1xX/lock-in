@@ -229,7 +229,7 @@ const sparkle = (x: number, y: number, r: number) => `<path d="M${x} ${y - r} Q$
 function wrap(parts: string[], scale: number, fid: string, trait: string | null, bloom = false, golden = false): string {
   const glow = trait === "glow" && bloom ? `<circle cx="0" cy="-48" r="22" fill="#F6E7A0" opacity="0.35"></circle>` : "";
   // a soft warm glow behind the plant and a little gold in the soil, not a hard bubble
-  const halo = golden ? `<defs><radialGradient id="${fid}-gh"><stop offset="0" stop-color="#F6E7A0" stop-opacity="0.42"></stop><stop offset="0.6" stop-color="#F2D98A" stop-opacity="0.14"></stop><stop offset="1" stop-color="#F2D98A" stop-opacity="0"></stop></radialGradient></defs><ellipse cx="0" cy="-34" rx="38" ry="42" fill="url(#${fid}-gh)"></ellipse><ellipse cx="0" cy="0" rx="18" ry="4" fill="#E3B341" opacity="0.4"></ellipse>` : "";
+  const halo = golden ? `<defs><radialGradient id="${fid}-gh"><stop offset="0" stop-color="#F6E7A0" stop-opacity="0.42"></stop><stop offset="0.6" stop-color="#F2D98A" stop-opacity="0.14"></stop><stop offset="1" stop-color="#F2D98A" stop-opacity="0"></stop></radialGradient></defs><ellipse cx="0" cy="-34" rx="38" ry="42" fill="url(#${fid}-gh)"></ellipse>` : "";
   const stars = trait === "night" && bloom ? `<g fill="#F2D98A"><circle cx="-14" cy="-60" r="1.2"></circle><circle cx="12" cy="-66" r="1"></circle><circle cx="16" cy="-50" r="1.1"></circle></g>` : "";
   const glints = golden ? `<g class="pl-glint" fill="#F6E7A0" stroke="#C08A2E" stroke-width="0.6">${sparkle(-18, -44, 4)}${sparkle(17, -30, 3.2)}${sparkle(6, -60, 2.6)}</g>` : "";
   return `<g transform="scale(${scale})">${glow}${halo}<g filter="url(#${fid})">${parts.join("")}</g>${stars}${glints}</g>`;

@@ -32,7 +32,7 @@ class Component extends DCLogic {
       tabGear: s.tab === 'gear', tabAbil: s.tab === 'abilities', gearSel: s.tab === 'gear' ? 'true' : 'false', abilSel: s.tab === 'abilities' ? 'true' : 'false',
       toGear: () => this.setState({ tab: 'gear', msg: '' }), toAbil: () => this.setState({ tab: 'abilities', msg: '' }),
       heroSvg: P.heroSvg || '',
-      slots: SL.map(([k, n]) => ({ label: n, item: H.itemName(eqOf(k)), on: s.slot === k ? 'true' : 'false', pick: () => this.setState({ slot: k, sel: null, msg: '', confirm: '' }) })),
+      slots: SL.map(([k, n]) => ({ label: n, item: H.itemName(eqOf(k)) + (k === 'hat' && !P.hatOn ? ' (off)' : ''), on: s.slot === k ? 'true' : 'false', pick: () => this.setState({ slot: k, sel: null, msg: '', confirm: '' }) })),
       slotTitle: SL.find((x) => x[0] === s.slot)[2], msg: s.msg
     };
 
@@ -83,7 +83,11 @@ class Component extends DCLogic {
       out.cmpLine1 = isTool ? 'Power ' + H.fmtPower(H.itemPower(eq)) + ' to ' + H.fmtPower(H.itemPower(sel)) + ', ' + H.itemPerk(eq) + ' to ' + H.itemPerk(sel) : H.itemPerk(eq) + ' to ' + H.itemPerk(sel);
       out.cmpLine2 = isTool ? 'A Clean round against ' + foeThe + ': ' + dmg(eq) + ' to ' + dmg(sel) + ' damage.' : sel.from;
     }
-    out.equip = () => choose('equip', { item: sel.id }, 'Equipped. Your gardener uses it next round.');
+    out.equip = () => { const err = choose('equip', { item: sel.id }, 'Equipped. Your gardener uses it next round.'); if (!err && s.slot === 'hat' && !P.hatOn) P.setHatOn(true); };
+    // a hat can be taken off and put back on without losing it
+    out.hatBtn = s.slot === 'hat' && sel.id === eq.id ? (P.hatOn ? 'Take it off' : 'Wear it') : '';
+    out.toggleHat = () => { const on = !P.hatOn; P.setHatOn(on); this.setState({ msg: on ? 'Hat on.' : 'Hat off. It stays in your gear.', confirm: '' }); };
+    if (s.slot === 'hat' && sel.id === eq.id && !P.hatOn) out.cmpTitle = H.itemName(sel) + ' is in your gear, not on your head';
 
     out.shedText = g.items.length + ' ' + (g.items.length === 1 ? 'piece' : 'pieces');
     out.shedHint = 'Gear only comes from bosses: raiders drop something about 1 time in 3, guardians always do. Later regions drop stronger gear.';
@@ -194,7 +198,7 @@ class Component extends DCLogic {
             <span style="color: #D2C8B0">{v.cmpLine1}</span>
             <span style="color: #D2C8B0">{v.cmpLine2}</span>
           </div>
-          <div style="display: flex; flex-wrap: wrap; gap: 8px">{#if v.canEquip}<button type="button" class="hs-btn" onclick={v.equip} style="height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 15px Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">Equip</button>{/if}</div>{#if v.msg}<span role="status" style="flex-basis: 100%; font-size: 13px; font-weight: 600; color: #F2D98A">{v.msg}</span>{/if}
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">{#if v.hatBtn}<button type="button" class="hs-btn ghost-btn" onclick={v.toggleHat} style="height: 44px; padding: 0 22px; border-radius: 999px; font: 600 15px Figtree, sans-serif; cursor: pointer">{v.hatBtn}</button>{/if}{#if v.canEquip}<button type="button" class="hs-btn" onclick={v.equip} style="height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 15px Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">Equip</button>{/if}</div>{#if v.msg}<span role="status" style="flex-basis: 100%; font-size: 13px; font-weight: 600; color: #F2D98A">{v.msg}</span>{/if}
         </div>
       {/if}
       <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid rgba(241,231,210,0.16); font-size: 13px; color: #D2C8B0">
