@@ -71,5 +71,12 @@ s, nb = re.subn(r'<span aria-hidden="true" style="position: absolute; left: \d+p
 if nb != 9: raise SystemExit(f'nectar badges: {nb}')
 s = rep(s, '>Growth, seeds and harvests<', '>Faster growing, golden and rare plants<')
 s = rep(s, '>Rare finds, loot and materials<', '>Gear drops, rarity and Nectar<')
+import sys as _sys
+_sys.path.insert(0, 'tools')
+from theme_pass import theme
+s = theme(s, root_bg='#7E9C98', min_h='800px')
+# a little smaller so the Gear tab fits the window without scrolling
+s = s.replace('viewBox="0 0 176 200" width="290" height="330"', 'viewBox="0 0 176 200" width="250" height="284"')
+s = s.replace('flex-direction: column; gap: 16px; padding: 26px 32px"', 'flex-direction: column; gap: 16px; padding: 26px 32px 6px"', 1)
 open('src/screens/Hero.svelte', 'w').write(s)
 print('ok')
