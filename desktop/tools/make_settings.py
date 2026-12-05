@@ -19,5 +19,20 @@ s = rep(s, "    this.state = { tick: 0, forState: null, paused: null, ended: fal
 # the full-window frame becomes a page under the app's nav, with the section tabs above the title
 s = rep(s, '<div style="position: relative; width: 1280px; height: 800px; overflow: hidden; background: #1A1612;', '<div style="position: relative; width: 100%; height: 800px; overflow: hidden; background: #1A1612;')
 s = rep(s, '<span style="font-size: 13px; color: #C9BEA6">Settings</span>', '{@render props.tabs?.()}')
+
+# 0.4 shared look: the page sits on the paper-garden world like every other tab. The tabs, title and
+# picks are one vellum sheet (the same sheet the other Settings sections use), the preview another;
+# tiles are wells pressed into the sheet.
+WELL = 'rgba(12,10,8,0.26)'
+s = rep(s, 'height: 800px; overflow: hidden; background: #1A1612;', 'height: 800px; overflow: hidden; background: transparent;')
+s = s.replace("'#2A241D'", f"'{WELL}'").replace('background: #2A241D', f'background: {WELL}')
+s = rep(s, '<div style="position: absolute; left: 40px; top: 72px; width: 540px; display: flex; flex-direction: column; gap: 20px">',
+        '<div class="panel" style="position: absolute; left: 28px; top: 88px; width: 572px; box-sizing: border-box; padding: 16px 22px 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 16px">')
+s = rep(s, '<span style="font-size: 15px; color: #D2C8B0">How your rounds', '<span style="font-size: 14px; color: var(--ink-soft)">How your rounds')
+s = s.replace('viewBox="0 0 120 75" style="display: block; border-radius: 9px"', 'viewBox="0 0 120 75" style="display: block; width: 106px; height: 66px; border-radius: 9px"')
+s = rep(s, '<div style="position: absolute; left: 640px; top: 138px; width: 600px; display: flex; flex-direction: column; gap: 14px">',
+        '<div class="panel" style="position: absolute; left: 616px; top: 88px; width: 640px; box-sizing: border-box; padding: 16px 20px 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 14px">')
+s = s.replace('background: rgba(241,231,210,0.08)"><button type="button" class="rd-btn"', f'background: {WELL}"><button type="button" class="rd-btn"')
+s = s.replace('box-shadow: 0 0 0 1px rgba(241,231,210,0.16), 0 12px 32px rgba(0,0,0,0.35)', 'box-shadow: 0 0 0 1px rgba(241,231,210,0.16), 0 8px 20px rgba(0,0,0,0.3)')
 open('src/screens/SettingsFocusLive.svelte', 'w').write(s)
 print('ok')

@@ -122,15 +122,6 @@
           <form class="add" onsubmit={addSubject}><input bind:value={newSubject} maxlength="40" placeholder="Add a subject" aria-label="New subject" /><button type="submit">Add</button></form>
           {#if subjectMsg}<p class="msg" role="status">{subjectMsg}</p>{/if}
         </section>
-        <section class="card">
-          <div class="line"><span><b>Updates</b><small>{version ? `You have Lock In ${version}. ` : ""}{updLine}</small></span>
-            {#if upd.kind === "ready"}<button type="button" class="btn" onclick={() => oninstallupdate?.()}>Restart to update</button>
-            {:else if inTauri}<button type="button" class="btn" disabled={upd.kind === "checking" || upd.kind === "downloading"} onclick={() => oncheckupdates?.()}>Check now</button>{/if}</div>
-        </section>
-        <section class="card">
-          <div class="line"><span><b>Shrubert's tour</b><small>A minute's walk round the app, the same as on first launch.</small></span>
-            <button type="button" class="btn" onclick={() => ontour?.()}>Take the tour again</button></div>
-        </section>
       {:else if section === "blocking"}
         <section class="card">
           <button type="button" class="sw" role="switch" aria-checked={st.blocking} onclick={() => store.setSettings({ blocking: !st.blocking })}>
@@ -164,39 +155,56 @@
         </section>
       {/if}
     </div>
+    {#if section === "rounds"}
+      <div class="col side">
+        <section class="card">
+          <div class="line"><span><b>Updates</b><small>{version ? `You have Lock In ${version}. ` : ""}{updLine}</small></span>
+            {#if upd.kind === "ready"}<button type="button" class="btn" onclick={() => oninstallupdate?.()}>Restart to update</button>
+            {:else if inTauri}<button type="button" class="btn" disabled={upd.kind === "checking" || upd.kind === "downloading"} onclick={() => oncheckupdates?.()}>Check now</button>{/if}</div>
+        </section>
+        <section class="card">
+          <div class="line"><span><b>Shrubert's tour</b><small>A minute's walk round the app, the same as on first launch.</small></span>
+            <button type="button" class="btn" onclick={() => ontour?.()}>Take the tour again</button></div>
+        </section>
+      </div>
+    {/if}
   </div>
 {/if}
 
 <style>
-  .frame { position: absolute; inset: 0; overflow-y: auto; }
+  .frame { position: absolute; inset: 0; overflow: hidden; }
   /* Rounds, Blocking and Camera sit on the shared sky with glass cards; the Focus screen keeps its live preview */
   .page { color: #F1E7D2; font-family: Figtree, "Segoe UI", sans-serif;
     --ink: #F1E7D2; --muted: #C9BEA6; --line: rgba(241,231,210,0.12); --moss: #9DBB6A; }
-  .col { width: 640px; margin: 72px 0 64px 40px; display: flex; flex-direction: column; gap: 16px; }
+  /* one vellum sheet per column, the same as the Focus screen's; sections inside are split by hairlines */
+  .col { position: absolute; left: 28px; top: 88px; width: 572px; max-height: calc(100% - 116px); box-sizing: border-box; overflow-y: auto; padding: 16px 22px 8px; border-radius: 22px; display: flex; flex-direction: column; background: var(--grain), var(--paper-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--paper-edge); box-shadow: var(--paper-lift); scrollbar-width: thin; scrollbar-color: rgba(241,231,210,0.3) transparent; }
+  .col.side { left: 616px; width: 420px; padding-top: 4px; }
   .head { display: flex; flex-direction: column; gap: 4px; }
-  h1 { margin: 0; text-shadow: 0 2px 10px rgba(0,0,0,0.35); font: 600 30px Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
-  .sub { font-size: 15px; color: #E9DFC4; text-shadow: 0 1px 6px rgba(0,0,0,0.45); }
-  .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 10px; align-self: flex-start; border-radius: 999px; background: var(--glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-line); }
+  h1 { margin: 0; font: 600 30px Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
+  .sub { font-size: 14px; color: var(--ink-soft); }
+  .head { padding-bottom: 12px; }
+  .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 10px; align-self: flex-start; border-radius: 999px; background: rgba(12,10,8,0.26); }
   .tabs button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer; }
   .tabs button:hover { background: rgba(241,231,210,0.1); }
-  .tabs button.on { background: #F1E7D2; color: #1E1A14; }
-  .card { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: var(--r-card); background: var(--glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-line); }
+  .tabs button.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
+  .card { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid rgba(241,231,210,0.12); }
+  .side .card:first-child { border-top: 0; }
   .card b { font-size: 15px; }
-  small { display: block; font-size: 13px; color: #C9BEA6; }
+  small { display: block; font-size: 13px; color: var(--ink-soft); }
   .line { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; }
   .line + .line { border-top: 1px solid rgba(241,231,210,0.08); }
   .stepper { display: flex; align-items: center; gap: 6px; flex: none; }
   .stepper button { width: 34px; height: 34px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 18px Figtree, sans-serif; cursor: pointer; }
   .stepper output { min-width: 86px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
   .chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips li { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: 999px; background: #1F1A15; border: 1px solid rgba(241,231,210,0.12); font-size: 14px; }
+  .chips li { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: 999px; background: rgba(12,10,8,0.26); border: 1px solid rgba(241,231,210,0.12); font-size: 14px; }
   .chips li:not(:has(button)) { padding-right: 12px; }
   .chips i { width: 9px; height: 9px; border-radius: 50%; }
   .chips button { width: 24px; height: 24px; border: 0; border-radius: 999px; background: transparent; color: #C9BEA6; font-size: 16px; cursor: pointer; }
   .chips button:hover { background: rgba(241,231,210,0.12); color: #F1E7D2; }
   .add { display: flex; gap: 8px; margin-top: 6px; }
-  .add input { flex: 1; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: #1F1A15; color: #F1E7D2; font: 15px Figtree, sans-serif; }
-  .add button, .btn { height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: #4F6B3A; color: #F6EEDC; font: 600 14px Figtree, sans-serif; cursor: pointer; }
+  .add input { flex: 1; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: rgba(12,10,8,0.26); color: #F1E7D2; font: 15px Figtree, sans-serif; }
+  .add button, .btn { height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 14px Figtree, sans-serif; cursor: pointer; }
   .msg { margin: 4px 0 0; font-size: 13px; color: #E9DCBC; }
   .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .knob { flex: none; width: 40px; height: 24px; border-radius: 999px; background: #8F846E; position: relative; transition: background-color 140ms; }
@@ -205,11 +213,11 @@
   .knob.on span { transform: translateX(16px); }
   .warn { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(217,138,95,0.18); font-size: 14px; }
   .cams { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-  .cams button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.16); background: #1F1A15; color: #F1E7D2; font: 15px Figtree, sans-serif; text-align: left; cursor: pointer; }
+  .cams button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.16); background: rgba(12,10,8,0.26); color: #F1E7D2; font: 15px Figtree, sans-serif; text-align: left; cursor: pointer; }
   .cams button.on { border-color: #E3B341; box-shadow: 0 0 0 2px #E3B341; }
   .lists :global(h3) { margin: 0; font-size: 15px; }
   .lists :global(button) { color: #E3B341; background: transparent; border: 0; cursor: pointer; font: inherit; }
-  .lists :global(input[type="text"]), .lists :global(input:not([type])) { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: #1F1A15; color: #F1E7D2; }
+  .lists :global(input[type="text"]), .lists :global(input:not([type])) { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: rgba(12,10,8,0.26); color: #F1E7D2; }
   button:focus-visible, input:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .knob, .knob span { transition: none; } }
 </style>
