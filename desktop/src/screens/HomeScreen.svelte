@@ -9,7 +9,7 @@
   import { foeSvg } from "../art/guardians";
   import { stormCloud, RAINBOW } from "../art/skystorm";
   import { dayKey, speciesOf, growStage } from "../game/engine";
-  import { plantSvg, soilSvg } from "../art/plants";
+  import { plantSvg } from "../art/plants";
   import { shrubAwake, shrubAsleep } from "../art/shrubert-home";
   import { BLIGHT } from "../art/blight-home";
   import * as V from "../game/view";
@@ -131,8 +131,16 @@
       <g class="sg-rustle" stroke="#f4ecda" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0"><path d="M136 556 l-8 -6 M134 570 l-10 0 M254 554 l8 -6 M256 568 l10 0"></path></g>
 
       <!-- the plant you're growing, in its bed beside Shrubert -->
-      <g class="sg-plants" style="transform-origin: 452px 704px">
-        <g transform="translate(452 704) scale(1.6)">{@html soilSvg(34, 8)}{@html growArt}</g>
+      <g class="sg-plants" style="transform-origin: 370px 700px">
+        <g transform="translate(370 700) scale(1.6)">
+          <!-- a little dug bed in the grass beside the path: soft earth, tufts of grass over its rim -->
+          <ellipse cx="1" cy="1.5" rx="24" ry="6" fill="#3a2c1c" opacity="0.22"></ellipse>
+          <ellipse cx="0" cy="0" rx="21" ry="5" fill="#6e5138"></ellipse>
+          <ellipse cx="-1" cy="-0.8" rx="15" ry="3.2" fill="#82603f"></ellipse>
+          <path d="M-9 -0.5 q2.5 -2 5 0 M3 0.5 q2.5 -2 5 0" stroke="#5a412c" stroke-width="1" fill="none" stroke-linecap="round"></path>
+          {@html growArt}
+          <path d="M-23 3 q1 -5 3 -7 q0 4 1 7 Z M-18 4 q2 -4 5 -5 q-2 3 -2 5 Z M17 4 q1 -5 4 -7 q-1 4 0 7 Z M12 5 q1 -3 3 -4 q-1 2 -1 4 Z M-4 6 q1 -3 2 -4 q0 2 1 4 Z" fill={L.tuft}></path>
+        </g>
       </g>
 
       {@html BLIGHT}

@@ -2,7 +2,8 @@
   // Feeds Your map and the guardian at the gate: regions from content, how far you have explored,
   // the guardian fight, and which plants you have grown. The gate opens by itself the first
   // time a guardian is waiting, and again from its icon on the map.
-  import Map from "./Map.svelte";
+  import MapView from "./map/MapView.svelte";
+  import type { Light } from "../ui/daylight";
   import Gate from "../moments/Gate.svelte";
   import { store } from "../game/store.svelte";
   import { T } from "../game/tuning";
@@ -13,7 +14,7 @@
   import { guardianSvg, GUARDIAN_HEAD_BOX } from "../art/guardians";
 
   // preview: Dev "New region" plays the reveal again (in the Meadow it shows the Orchard opening)
-  let { preview = false, onpreviewdone }: { preview?: boolean; onpreviewdone?: () => void } = $props();
+  let { preview = false, onpreviewdone, L }: { preview?: boolean; onpreviewdone?: () => void; L: Light } = $props();
   const g = $derived(store.game);
   const look = $derived(store.data.profile.look);
   const fake = $derived(preview && g.region === 0);
@@ -94,12 +95,9 @@
   const GA = { challenge, close: closeGate };
 </script>
 
-<div class="scroll"><Map {M} {A} /></div>
+<MapView {M} {A} {L} />
 {#if gateOpen && g.region < REGIONS.length}<div class="overlay"><Gate {G} A={GA} /></div>{/if}
 
 <style>
-  .scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; }
-  .scroll > :global(.dc-root) { flex: 1 0 auto; display: flex; flex-direction: column; }
-  .scroll > :global(.dc-root > div:first-child) { flex: 1 0 auto; }
   .overlay { position: absolute; inset: 0; z-index: 30; }
 </style>
