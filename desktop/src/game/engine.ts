@@ -208,6 +208,8 @@ export function replay(input: ReplayInput, now: number): Game {
 type Ev = { t: number; o: number; r?: RoundRecord; c?: Choice };
 
 class Sim {
+  lastDay: string | null = null; // the study day of the last round
+  autoEquipped: string | null = null;
   examProg = new Map<string, { progress: number; beatenAt: number | null }>();
   constructor(public g: Game, public input: ReplayInput) {
     for (const e of input.exams) this.examProg.set(e.id, { progress: 0, beatenAt: null });
@@ -285,12 +287,25 @@ class Sim {
     const out: RoundOutcome = {
       round: r, counted, score, grade, xp: 0, xpDoubled: 0, levelBefore: g.level, xpBefore: g.xp, levelAfter: g.level, xpAfter: g.xp, costAfter: g.xpCost,
       levels: [], nectar: 0, growth: null, held: false, arrived: null, damage: null, win: null, drop: null, drop2: null,
-      regionOpened: null, exams: [], todayMin: todayBefore, perks: [],
+      regionOpened: null, wandered: null, equippedDrop: false, exams: [], todayMin: todayBefore, perks: [],
     };
     g.outcomes.set(r.id, out);
     // a short round earns nothing, but it is still time studied today
     if (!counted) return this.book(r, out, day, dayRec, fm);
 
+    // back after a week or more away: a camped raider got bored and wandered off. Nothing is lost:
+    // what it held comes back (without the win bonus), so coming back never starts with a fight
+    if (g.siege && this.lastDay && daysBetween(this.lastDay, day) > T.siegeLeavesAfterDays) {
+      const boss = g.siege, h = g.held;
+      g.siege = null;
+      g.held = { nectar: 0, growth: 0 };
+      g.nectar += h.nectar;
+      if (h.growth > 0) this.grow(h.growth, r.start);
+      g.siegeClock = 0;
+      g.tutorialDone = true;
+      out.wandered = { ...boss };
+      out.perks.push(`${cap(boss.the)} wandered off while you were away. You got back what it held.`);
+    }
     // a raider arrives at the start of the round, never in the middle
     if (this.due() && !this.examNear(r.start)) {
       g.siege = this.newBoss(g.tutorialDone ? "raider" : "tutorial", r.start);
@@ -309,7 +324,8 @@ class Sim {
     out.levelAfter = g.level; out.xpAfter = g.xp; out.costAfter = g.xpCost;
 
     // Nectar
-    let nectar = T.grades[grade].nectarPer25 * fm / 25;
+    // whole drops only, so the number on the round card is the number added to your total
+    let nectar = Math.round(T.grades[grade].nectarPer25 * fm / 25);
     if (grade === "clean" && r.camera) nectar += T.cameraCleanBonusNectar;
     const charm = this.eq("charm");
     if (grade === "clean") g.cleanRounds++;
@@ -336,8 +352,8 @@ class Sim {
     if (sieged) {
       g.held.growth += grow;
       const p = g.growing;
-      out.growth = { species: p?.species ?? null, added: grow, held: true, before: p?.grown ?? 0, after: p?.grown ?? 0, need: p?.need ?? 0, finished: null, banked: 0 };
-    } else out.growth = this.grow(grow, r.end);
+      out.growth = { species: p?.species ?? null, added: grow, held: true, before: p?.grown ?? 0, after: p?.grown ?? 0, need: p?.need ?? 0, finished: null, banked: 0, more: 0, replanted: null };
+    } else out.growth = this.grow(grow, r.end, { r, fm, score, grade });
 
     // exploring and the raider clock only move outside sieges
     if (!sieged) {
@@ -378,6 +394,7 @@ class Sim {
     g.lastStudied[subj] = r.end;
     g.totalMin += fm;
     out.todayMin = dayRec.min;
+    this.lastDay = day;
   }
 
   addXp(xp: number, gains: LevelGain[]) {
@@ -417,23 +434,45 @@ class Sim {
     if (!p.best || score > p.best.score || (score === p.best.score && fm > p.best.minutes)) p.best = { score, minutes: fm, at: r.end, subject: subj };
   }
 
-  /** Grows your plant. Minutes past its finish (or with nothing picked) are saved for the next. */
-  grow(min: number, at: number): GrowthReport {
+  /** Grows your plant. When it finishes, Shrubert plants another of the same kind with the minutes
+   *  left over, so a long round never wastes growth (pick something else any time; growth carries
+   *  over). Minutes with nothing picked are saved for the next plant, up to T.bankMaxMin. */
+  grow(min: number, at: number, story?: { r: RoundRecord; fm: number; score: number; grade: Grade }): GrowthReport {
     const g = this.g;
     const p = g.growing;
     if (!p) {
-      g.bank += min;
-      return { species: null, added: min, held: false, before: 0, after: 0, need: 0, finished: null, banked: min };
+      const before = g.bank;
+      g.bank = Math.min(T.bankMaxMin, g.bank + min);
+      return { species: null, added: min, held: false, before: 0, after: 0, need: 0, finished: null, banked: g.bank - before, more: 0, replanted: null };
     }
     const before = p.grown;
     p.grown += min;
-    const rep: GrowthReport = { species: p.species, added: min, held: false, before, after: Math.min(p.grown, p.need), need: p.need, finished: null, banked: 0 };
-    if (p.grown >= p.need) {
-      rep.banked = p.grown - p.need;
-      g.bank += rep.banked;
-      rep.finished = this.finishPlant(at);
+    const rep: GrowthReport = { species: p.species, added: min, held: false, before, after: Math.min(p.grown, p.need), need: p.need, finished: null, banked: 0, more: 0, replanted: null };
+    let cur = p;
+    for (let k = 0; cur.grown >= cur.need && k < T.replantMax; k++) {
+      const left = cur.grown - cur.need;
+      const done = this.finishPlant(at);
+      if (k === 0) rep.finished = done; else rep.more++;
+      // the same kind again, from the minutes left over; this round starts its story
+      this.startPlant(cur.species, `${cur.id.replace(/~\d+$/, "")}~${g.garden.length}`, at, true);
+      const next = g.growing!;
+      next.grown = left;
+      if (story && min > 0) this.credit(next, story, Math.min(1, left / min));
+      rep.replanted = cur.species;
+      cur = next;
     }
+    if (cur.grown >= cur.need) cur.grown = cur.need - 1; // past the cap, it finishes next round
     return rep;
+  }
+
+  /** A share of a round written into a plant's story (for a plant replanted mid-round). */
+  credit(p: Growing, s: { r: RoundRecord; fm: number; score: number; grade: Grade }, share: number) {
+    const m = s.fm * share, subj = s.r.subject || "General";
+    p.rounds++;
+    p.focusMin += m;
+    if (s.grade === "clean") p.cleanMin += m;
+    p.subjects[subj] = (p.subjects[subj] ?? 0) + m;
+    p.best = { score: s.score, minutes: s.fm, at: s.r.end, subject: subj };
   }
 
   minRareLook() { return this.has(N.keenEye) ? 1 / 10 : this.has(N.sharpEyes) ? 1 / 14 : T.rareLook; }
@@ -463,9 +502,13 @@ class Sim {
   nextSpot() { return this.g.garden.reduce((m, x) => Math.max(m, x.spot + 1), 0); }
 
   /** Starts a plant: it takes saved minutes, up to 90% of its grow time. */
-  startPlant(species: string, id: string, at: number) {
+  startPlant(species: string, id: string, at: number, replant = false) {
     const g = this.g;
     const sp = speciesOf(species);
+    if (replant) {
+      g.growing = { id, species, started: at, grown: 0, need: sp.bloomMin, rounds: 0, focusMin: 0, cleanMin: 0, subjects: {}, best: null };
+      return;
+    }
     let start = 0;
     if (this.has(N.softSoil)) start += 0.05;
     if (this.has(N.secondSpring)) start += 0.1;
@@ -549,7 +592,7 @@ class Sim {
     g.bossesBeaten.push({ boss: { ...boss }, at: r.end, rounds: boss.rounds });
     if (boss === g.siege) {
       const h = g.held;
-      const nectar = h.nectar * (1 + T.heldNectarBonus) + (boss.kind === "raider" && this.has(N.bounty) ? 3 : 0);
+      const nectar = Math.round(h.nectar * (1 + T.heldNectarBonus)) + (boss.kind === "raider" && this.has(N.bounty) ? 3 : 0);
       const growth = h.growth * (this.has(N.rainBarrel) ? 1.25 : 1);
       g.siege = null;
       g.held = { nectar: 0, growth: 0 };
@@ -560,11 +603,13 @@ class Sim {
       g.siegeClock = 0;
       g.tutorialDone = true;
       out.drop = this.drop(boss, r);
+      out.equippedDrop = !!out.drop && this.autoEquipped === out.drop.id;
     } else {
       // a guardian: the next region opens
       g.guardian = null;
       g.guardianReady = false;
       out.drop = this.drop(boss, r);
+      out.equippedDrop = !!out.drop && this.autoEquipped === out.drop.id;
       if (this.has(N.magpie)) out.drop2 = this.drop(boss, r, "2");
       g.region++;
       g.explored = 0;
@@ -623,7 +668,10 @@ class Sim {
       const fresh = inSlot.filter((b) => !owned.has(b));
       base = pick(rr, fresh.length && rr() < 0.6 ? fresh : inSlot);
     }
-    return this.addItem({ base, rarity, from: `Dropped by ${boss.the}` }, `d-${r.id}${n}`, r.end, rr);
+    const it = this.addItem({ base, rarity, from: `Dropped by ${boss.the}` }, `d-${r.id}${n}`, r.end, rr);
+    // a stronger tool goes straight into your hands (you can still pick another in Hero)
+    if (it.slot === "tool" && itemPower(it) > itemPower(this.eq("tool")) + 1e-9) { g.equipped.tool = it.id; this.autoEquipped = it.id; }
+    return it;
   }
 
   addItem(o: { base: string; rarity: Rarity; from: string; region?: number }, id: string, at: number, rr?: () => number): Item {
@@ -656,7 +704,7 @@ class Sim {
       let nectar = 0, grew = 0;
       if (beaten) {
         p.beatenAt = r.end;
-        nectar = T.examNectarPerHour * e.goalMin / 60 * (this.has(N.honeyPot) ? 1.5 : 1);
+        nectar = Math.round(T.examNectarPerHour * e.goalMin / 60 * (this.has(N.honeyPot) ? 1.5 : 1));
         this.g.nectar += nectar;
         // the rainbow: your plant grows a quarter of its grow time
         const twice = this.has(N.stormRain) ? 2 : 1;
@@ -720,7 +768,7 @@ class Sim {
           p.species = sp.key;
           p.need = sp.bloomMin;
           if (p.grown >= p.need) {
-            g.bank += p.grown - p.need;
+            g.bank = Math.min(T.bankMaxMin, g.bank + p.grown - p.need);
             p.grown = p.need;
             this.finishPlant(c.at);
           }

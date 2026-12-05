@@ -138,19 +138,22 @@ describe("growing", () => {
     expect(g.growing?.rounds).toBe(3);
     expect(g.growing?.subjects.General).toBe(75);
   });
-  it("a finished plant joins the garden with its story, and spare minutes carry over", () => {
-    // daisy needs 120: 2 Clean rounds of 25 give 105 (with the apron), a third gives 157.5 -> finished, 37.5 saved
+  it("a finished plant joins the garden with its story, and the same kind is replanted with the spare minutes", () => {
+    // daisy needs 120: 2 Clean rounds of 25 give 105 (with the apron), a third gives 157.5 -> finished, 37.5 over
     const rs = [0, 1, 2].map((i) => round(0, i, { grade: "clean", subject: i ? "Maths" : "English" }));
     const g = run(rs, [grow(BASE - MIN)]);
-    expect(g.growing).toBeNull();
+    expect(g.growing?.species).toBe("daisy");
+    expect(g.growing?.grown).toBe(37.5);
+    expect(g.growing?.rounds).toBe(1); // the round that finished the first one started this one
     expect(g.garden).toHaveLength(1);
     const p = g.garden[0];
     expect(p.rounds).toBe(3);
     expect(p.subjects).toEqual({ English: 25, Maths: 50 });
     expect(p.golden).toBe(true); // every minute was Clean
-    expect(g.bank).toBe(37.5);
+    expect(g.bank).toBe(0);
     expect(g.outcomes.get(rs[2].id)!.growth?.finished?.id).toBe(p.id);
-    // the next plant takes the saved minutes
+    expect(g.outcomes.get(rs[2].id)!.growth?.replanted).toBe("daisy");
+    // picking something else keeps the growth
     const g2 = run(rs, [grow(BASE - MIN), grow(rs[2].end + MIN, "poppy", "g2")]);
     expect(g2.growing?.species).toBe("poppy");
     expect(g2.growing?.grown).toBe(37.5);
@@ -161,6 +164,25 @@ describe("growing", () => {
     const g = run(rs, [grow(rs[3].end + MIN)]);
     expect(g.growing?.grown).toBe(108); // 90% of the daisy's 120
     expect(g.bank).toBe(102);
+  });
+  it("a long round on a quick plant finishes several, and saved minutes stop at 10 hours", () => {
+    const long = round(0, 0, { grade: "clean", focused: 180 }); // 378 growth: 3 meadow grasses (90 each) and 108 over
+    const g = run([long], [grow(BASE - MIN, "grass")]);
+    expect(g.garden).toHaveLength(4);
+    expect(g.outcomes.get(long.id)!.growth?.more).toBe(3);
+    expect(g.growing?.grown).toBeCloseTo(378 - 360);
+    const idle = Array.from({ length: 8 }, (_, i) => round(i, 0, { grade: "clean", focused: 60 })); // 126 each, nothing picked
+    expect(run(idle).bank).toBe(T.bankMaxMin);
+  });
+  it("a raider camped while you were away a week wanders off, and you get back what it held", () => {
+    const rs = Array.from({ length: 5 }, (_, i) => round(0, i, { grade: "rough" }));
+    const first = round(1, 0, { grade: "rough" });
+    const g1 = run([...rs, first]);
+    expect(g1.siege).not.toBeNull();
+    const back = round(10, 0, { grade: "clean" });
+    const g2 = run([...rs, first, back]);
+    expect(g2.siege).toBeNull();
+    expect(g2.outcomes.get(back.id)!.wandered?.key).toBe("slug");
   });
   it("golden only when 70% of its minutes were Clean", () => {
     const rs = [round(0, 0, { grade: "clean" }), round(0, 1, { grade: "rough" }), round(0, 2, { grade: "rough" }), round(0, 3, { grade: "rough" })];
@@ -254,7 +276,7 @@ describe("exams", () => {
     const g = run(rs, [], [e1, e2]);
     expect(g.jars.map((j) => j.exam.id)).toEqual(["e1"]);
     expect(g.exams[0].progress).toBe(25);
-    expect(g.nectar).toBeCloseTo(50 / 60);
+    expect(g.nectar).toBe(1); // 50 min goal: 0.83 Nectar, rounded to a whole drop
   });
 });
 

@@ -13,7 +13,7 @@ export function sampleOutcome(kind: string, g: Game, now: number): RoundOutcome 
     round: { id: "sample", start: now - 25 * 60_000, end: now, planned: 25, focused: 25, subject: "General", camera: false, ended: "done", deductions: [] },
     counted: true, score: 100, grade: "clean", xp: 50, xpDoubled: 25, levelBefore: g.level, xpBefore: g.xp, levelAfter: g.level, xpAfter: g.xp, costAfter: g.xpCost,
     levels: [], nectar: 3, growth: null, held: false, arrived: null, damage: null, win: null, drop: null, drop2: null,
-    regionOpened: null, exams: [], todayMin: 25, perks: [],
+    regionOpened: null, wandered: null, equippedDrop: false, exams: [], todayMin: 25, perks: [],
   };
   if (kind === "strike") {
     const dmg = Math.min(boss.hp, Math.round(25 * 10 * T.grades.clean.mult));

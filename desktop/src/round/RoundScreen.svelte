@@ -74,11 +74,13 @@
     // what the round did for the plant you're growing (shares the raider's chip when there was no fight)
     const gw = o?.growth;
     const grow = !gw || gw.added < 1 ? ""
-      : gw.finished ? `Your ${speciesOf(gw.finished.species).name.toLowerCase()} is fully grown`
+      : gw.finished ? `Your ${speciesOf(gw.finished.species).name.toLowerCase()} is fully grown${gw.more ? `, and ${gw.more} more` : ""}`
       : gw.held ? `${fmtMin(gw.added)} of growth held`
       : gw.species ? `${speciesOf(gw.species).name} +${fmtMin(gw.added)}` : `${fmtMin(gw.added)} of growth saved`;
+    if (!raider && o?.wandered) raider = `${o.wandered.name} left while you were away`;
     if (!raider) raider = grow;
-    const nectar = o && o.nectar > 0 ? `+${o.nectar} Nectar${o.held && !o.win ? " (held)" : ""}` : "";
+    const perk = o?.perks.find((x) => /^(River stone|Sundial)/.test(x));
+    const nectar = o && o.nectar > 0 ? `+${o.nectar} Nectar${o.held && !o.win ? " (held)" : ""}${perk ? ` · ${perk.replace(": ", " ").replace(" Nectar", "")}` : ""}` : "";
     return {
       gradeWord: counted ? gr.word : "Short round",
       gradeColor: counted ? gr.color : "#B9AE95",

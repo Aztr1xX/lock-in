@@ -53,3 +53,8 @@ for _n in ['Storm',]:
     _p = f'src/moments/{_n}.svelte'
     _t = world_moment(open(_p).read())
     open(_p, 'w').write(_t)
+
+# 0.4.5: the storm sheet sits below the window buttons, like every other side panel
+_p = 'src/moments/Storm.svelte'
+_t = open(_p).read().replace('position: absolute; right: 32px; top: 28px; width: 392px', 'position: absolute; right: 28px; top: 88px; width: 392px')
+open(_p, 'w').write(_t)

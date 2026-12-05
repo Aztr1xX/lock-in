@@ -40,7 +40,7 @@
     if (mode === "warn") return [g.tutorialDone ? "Something's rustling by the fence." : "Something's sliding past the fence.", "It'll be here next round."];
     if (mode === "arrive") return [cap(boss.the) + "! It's after the beds.", V.tip(boss, tool)];
     if (mode === "siege") return roundsLeft === 1 ? ["It's nearly done for.", "One more Good round does it."] : [V.tip(boss, tool), `About ${roundsLeft} Good rounds to go.`];
-    if (mode === "win") return ["We did it! Your plant's growing again.", "Your Nectar came back with extra."];
+    if (mode === "win") return [g.growing ? "We did it! Your plant's growing again." : "We did it! The garden's ours again.", "Your Nectar came back with extra."];
     return null;
   });
 
@@ -65,7 +65,7 @@
     if (mode === "warn") return { kind: "warn" };
     if (mode === "arrive" || mode === "siege")
       return { kind: "fight", name: boss.name, fam: cap(V.famName(boss.family)), hp: boss.hp, max: boss.max, art: boss.key, family: boss.family, rounds: rText(roundsLeft),
-        held: heldN === 0 && heldGrow < 1 ? "nothing yet" : `${heldN} Nectar${heldGrow >= 1 ? " and " + V.hm(heldGrow) + " of growth" : ""}`, mechanics: boss.mechanics.map((m: any) => V.mechanicName(m)) };
+        held: heldN === 0 && heldGrow < 1 ? "nothing yet" : `${heldN} Nectar${heldGrow >= 1 ? " and " + V.hm(heldGrow) + " of growth" : ""}`, mechanics: boss.mechanics.map((m: any) => V.mechanicName(m)), growing: !!g.growing };
     if (mode === "win")
       return { kind: "win", name: boss.name, grew: lastWin.growth >= 1 ? V.hm(lastWin.growth) + " of growth" : "", finished: lastWin.finished ? V.plantName(lastWin.finished) : "", nectar: Math.floor(lastWin.nectar) + " Nectar",
         loot: lastDrop ? V.itemName(lastDrop) : "", dropId: lastDrop?.id, canEquip: !!lastDrop && !Object.values(g.equipped).includes(lastDrop.id) };
@@ -144,9 +144,11 @@
       </g>
 
       {@html BLIGHT}
+{#if g.growing}
       <g class="sg-paused">
         <g transform="translate(452 600)"><circle r="9" fill="#4a4258" stroke="#e9dfc4" stroke-width="1.5"></circle><path d="M-2.6 -4 v8 M2.6 -4 v8" stroke="#e9dfc4" stroke-width="2.2" stroke-linecap="round"></path></g>
       </g>
+      {/if}
 
       <!-- Shrubert (a small shrub in a pot) and your gardener, who stands a head taller -->
       <g class="shrubert" class:away={touring} transform="translate(520 600) scale(0.68)">{@html shrub}</g>

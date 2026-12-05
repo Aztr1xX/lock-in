@@ -34,7 +34,7 @@
     return {
       name: e.title || `${e.subject} ${e.kind}`, subject: e.subject, color: subjectColor(e.subject, store.data.settings.subjects),
       kind: e.kind === "test" ? "Test" : "Exam",
-      dateText: d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }),
+      dateText: d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }),
       examDay: d.toLocaleDateString("en-GB", { weekday: "long" }),
       goalMin: e.goalMin, done: st.progress, prevDone: st.progress, hit: false,
       daysLeft: st.daysLeft, passed: st.passed, beaten: st.beaten, size: st.size, daysEarly, nectar,

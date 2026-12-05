@@ -29,6 +29,8 @@ export const T = {
   // focused minutes grow your plant scaled by the round's grade (grades[].mult)
   goodGrowSteady: 1.75, // Steady Growth
   bankStartMax: 0.9, // saved minutes can grow a newly picked plant up to 90%, never finish it
+  bankMaxMin: 600, // growth saved with no plant picked stops at 10 hours (pick a plant to use it)
+  replantMax: 12, // a plant that finishes mid-round is replanted; one round finishes at most this many
   goldenShare: 0.7, // a plant grown with this share of Clean minutes comes out golden
   rareLook: 1 / 20,
   stormGrowShare: 0.25, // beating an exam storm grows your plant by a quarter of its grow time
@@ -62,6 +64,7 @@ export const T = {
   mechanicHpShare: 0.85,
   heldNectarBonus: 0.5,
   noRaidersBeforeExamDays: 3,
+  siegeLeavesAfterDays: 7, // a raider camped while you were away this long has wandered off when you come back
 
   // ---------- regions ----------
   regionHours: (i: number) => ([8, 12, 16, 20][i] ?? 22),

@@ -158,6 +158,8 @@ export interface GrowthReport {
   need: number;
   finished: GardenPlant | null;
   banked: number; // minutes saved for the next plant
+  more: number; // extra plants this round finished after the first (a long round on a quick plant)
+  replanted: string | null; // the species Shrubert planted again when it finished
 }
 
 export interface ExamHit {
@@ -192,6 +194,8 @@ export interface RoundOutcome {
   drop: Item | null;
   drop2: Item | null; // Magpie: a guardian's second item
   regionOpened: number | null;
+  wandered: Boss | null; // a raider that left while you were away a week or more
+  equippedDrop: boolean; // the dropped tool was stronger, so it went straight into your hands
   exams: ExamHit[];
   todayMin: number;
   perks: string[]; // short lines: "River stone: +1 Nectar"

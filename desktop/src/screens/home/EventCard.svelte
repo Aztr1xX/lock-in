@@ -19,7 +19,7 @@
     </div>
     <div class="bar" role="progressbar" aria-label="{strip.name} health" aria-valuemin="0" aria-valuemax={strip.max} aria-valuenow={strip.hp}><div style="width: {pct(strip.hp, strip.max)}%; background: var(--berry-soft)"></div></div>
     <div class="row"><span class="num">{strip.hp} / {strip.max}</span><span class="gold">{strip.rounds}</span></div>
-    <p>Holding {strip.held}. Your plant is paused until it's gone.</p>
+    <p>Holding {strip.held}. {strip.growing ? "Your plant is paused until it's gone." : "You get it all back, plus half again, when it's gone."}</p>
     {#if strip.mechanics.length}<div class="chips">{#each strip.mechanics as m}<span class="chip">{m}</span>{/each}</div>{/if}
   {:else if strip.kind === "win"}
     <span class="eyebrow ok">Beaten</span>

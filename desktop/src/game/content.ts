@@ -95,10 +95,20 @@ export const REGIONS: Region[] = [
 ];
 
 // After the hand-made regions, the eighth repeats with a number so the game never stops.
+// Each wild land brings back an earlier guardian with one extra rule on top, and that land's
+// raiders and plants, so the fights keep changing instead of the same guardian every time.
+const ALL_MECHANICS: Mechanic[] = ["shielded", "deep", "bark", "restless", "shifting", "splitting"];
 export function region(i: number): Region {
   if (i < REGIONS.length) return REGIONS[i];
-  const base = REGIONS[REGIONS.length - 1];
-  return { ...base, key: `wild${i}`, name: `Wild lands ${i - REGIONS.length + 1}`, tag: "New lands" };
+  const n = i - REGIONS.length;
+  const src = REGIONS[n % REGIONS.length];
+  const extra = ALL_MECHANICS.filter((m) => !src.guardian.mechanics.includes(m))[(n * 5 + 1) % (ALL_MECHANICS.length - src.guardian.mechanics.length)];
+  return {
+    ...REGIONS[REGIONS.length - 1], species: src.species, raiders: src.raiders,
+    mechanics: src.mechanics.length ? src.mechanics : ["shielded"],
+    guardian: { ...src.guardian, mechanics: [...src.guardian.mechanics, extra] },
+    key: `wild${i}`, name: `Wild lands ${n + 1}`, tag: "New lands",
+  };
 }
 
 // ---------- raiders ----------

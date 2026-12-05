@@ -4,9 +4,29 @@ export const BLIGHT = `<g class="sg-blight">
       <rect width="1280" height="800" fill="#7A7484" opacity="0.72" style="mix-blend-mode: saturation"></rect>
       <rect width="1280" height="800" fill="#3E3450" opacity="0.2"></rect>
       <rect width="1280" height="800" fill="url(#sg-vig)"></rect>
-      <g fill="#3A2F48" opacity="0.4" filter="url(#g2-wob)">
-        <ellipse cx="70" cy="664" rx="44" ry="9"></ellipse><ellipse cx="196" cy="666" rx="30" ry="7"></ellipse><ellipse cx="372" cy="680" rx="36" ry="8"></ellipse>
-        <ellipse cx="560" cy="742" rx="40" ry="8"></ellipse><ellipse cx="900" cy="740" rx="60" ry="10"></ellipse>
+      <!-- wilted patches where the blight has been: dry, drooping grass, not just a stain -->
+      <g stroke="#4a3f3a" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.85">
+        <ellipse cx="70" cy="665" rx="44" ry="7" fill="#3a3030" stroke="none" opacity="0.28"></ellipse>
+        <path d="M39 664 q2 -7.0 8 -6.0 M42 664 q-1 -10 -7 -9.0"></path>
+        <path d="M60 664 q-2 -9.1 -8 -7.8 M63 664 q1 -13 7 -11.700000000000001"></path>
+        <path d="M80 664 q2 -11.2 8 -9.6 M83 664 q-1 -16 -7 -14.4"></path>
+        <path d="M101 664 q-2 -7.0 -8 -6.0 M104 664 q1 -10 7 -9.0"></path>
+        <ellipse cx="196" cy="667" rx="30" ry="5" fill="#3a3030" stroke="none" opacity="0.28"></ellipse>
+        <path d="M175 666 q2 -7.0 8 -6.0 M178 666 q-1 -10 -7 -9.0"></path>
+        <path d="M196 666 q-2 -9.1 -8 -7.8 M199 666 q1 -13 7 -11.700000000000001"></path>
+        <path d="M217 666 q2 -11.2 8 -9.6 M220 666 q-1 -16 -7 -14.4"></path>
+        <ellipse cx="560" cy="743" rx="40" ry="6" fill="#3a3030" stroke="none" opacity="0.28"></ellipse>
+        <path d="M532 742 q2 -7.0 8 -6.0 M535 742 q-1 -10 -7 -9.0"></path>
+        <path d="M551 742 q-2 -9.1 -8 -7.8 M554 742 q1 -13 7 -11.700000000000001"></path>
+        <path d="M569 742 q2 -11.2 8 -9.6 M572 742 q-1 -16 -7 -14.4"></path>
+        <path d="M588 742 q-2 -7.0 -8 -6.0 M591 742 q1 -10 7 -9.0"></path>
+        <ellipse cx="900" cy="741" rx="60" ry="10" fill="#3a3030" stroke="none" opacity="0.28"></ellipse>
+        <path d="M858 740 q2 -7.0 8 -6.0 M861 740 q-1 -10 -7 -9.0"></path>
+        <path d="M875 740 q-2 -9.1 -8 -7.8 M878 740 q1 -13 7 -11.700000000000001"></path>
+        <path d="M892 740 q2 -11.2 8 -9.6 M895 740 q-1 -16 -7 -14.4"></path>
+        <path d="M908 740 q-2 -7.0 -8 -6.0 M911 740 q1 -10 7 -9.0"></path>
+        <path d="M925 740 q2 -9.1 8 -7.8 M928 740 q-1 -13 -7 -11.700000000000001"></path>
+        <path d="M942 740 q-2 -11.2 -8 -9.6 M945 740 q1 -16 7 -14.4"></path>
       </g>
       <path class="sg-vine" pathLength="1" d="M-14 704 C-7.3 702.0 12.7 697.7 26 692" style="animation-delay: 0.00s" stroke="#1E1824" stroke-width="16.0" fill="none" stroke-linecap="round"></path>
 <path class="sg-vine" pathLength="1" d="M26 692 C39.3 686.3 52.7 672.7 66 670" style="animation-delay: 0.27s" stroke="#1E1824" stroke-width="14.3" fill="none" stroke-linecap="round"></path>

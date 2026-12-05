@@ -200,7 +200,7 @@ class Component extends DCLogic {
 
 <div class="es-bub" style="position: absolute; left: 96px; bottom: 232px; width: 300px; padding: 12px 16px; border-radius: 18px; background: #F6EEDC; color: #2A2418; border: 2px solid #2A2418; font-size: 16px; line-height: 1.4; box-shadow: 0 4px 0 rgba(20,17,12,0.25)">{v.shLine}<span aria-hidden="true" style="position: absolute; left: 80px; bottom: -12px; width: 20px; height: 20px; background: #F6EEDC; border-right: 2px solid #2A2418; border-bottom: 2px solid #2A2418; transform: rotate(45deg)"></span></div>
 
-<section aria-label={v.aria} style="position: absolute; right: 32px; top: 28px; width: 392px; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; border-radius: 22px; background: var(--paper-panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--paper-edge); box-sizing: border-box">
+<section aria-label={v.aria} style="position: absolute; right: 28px; top: 88px; width: 392px; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; border-radius: 22px; background: var(--paper-panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--paper-edge); box-sizing: border-box">
   <div style="display: flex; justify-content: space-between; gap: 10px; align-items: flex-start">
     <div><span style="font-size: 12px; font-weight: 700; letter-spacing: 0.12em; color: #F2D98A">{v.tag}</span>
     <h1 style="margin: 2px 0 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 30px">{v.title}</h1></div>
