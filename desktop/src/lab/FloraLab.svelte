@@ -11,7 +11,8 @@
   const trait = q.get("trait");
   const golden = q.get("golden") === "1";
   const dim = night ? "brightness(0.55) saturate(0.7) hue-rotate(8deg)" : q.get("dusk") === "1" ? "brightness(0.78) saturate(0.88) sepia(0.12)" : "none";
-  const list = FLORA.filter((f) => region == null || f.region === Number(region));
+  const only = q.get("only")?.split(",");
+  const list = FLORA.filter((f) => (region == null || f.region === Number(region)) && (!only || only.includes(f.key)));
   function box(look: Look, sz: number, i: number) {
     const h = Math.max(56, look.recipe.h * (look.trait === "giant" ? 1.25 : 1) + 22);
     const pad = 0.3 * h;

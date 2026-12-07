@@ -47,11 +47,13 @@ export interface Look {
   seed: number; // per plant variation
   trait?: string | null;
   golden?: boolean;
+  budGreen?: boolean; // buds of a plant whose colour isn't known yet stay green
 }
 
 export const INK = "#2B2118";
 const STEM = "#5F8240";
 const GREEN = "#74A044";
+const SUCC = "#8AB48A";
 
 // ---------- small helpers ----------
 export function rng(seed: number) {
@@ -99,7 +101,8 @@ class Ctx {
     this.ink = INK;
   }
   get trait() { return this.look.trait ?? null; }
-  stroke(w = 1) { return this.frost ? `stroke="#F4FAFF" stroke-width="${w * 1.4}"` : `stroke="${this.ink}" stroke-width="${w}"`; }
+  // petal outlines are a deep shade of the petal mixed with ink, so small flowers keep their colour
+  stroke(w = 1) { return this.frost ? `stroke="#F4FAFF" stroke-width="${w * 1.4}"` : `stroke="${mix(this.ink, shade(this.cw.e ?? this.cw.p, -0.5), 0.45)}" stroke-width="${w * 0.9}"`; }
   ln(w = 1) { return `stroke="${this.ink}" stroke-width="${w}"`; }
   // a base-to-tip gradient for petals of this colourway, in light (l), middle (m) or shade (d)
   pet(tone: "l" | "m" | "d", cw: { p: string; t?: string; e?: string } = this.cw, down = false): string {
@@ -191,8 +194,8 @@ function stem(c: Ctx, x0: number, y0: number, x1: number, y1: number, bend = 0, 
 function petalShapeFor(c: Ctx, s: PetalShape): PetalShape { return c.trait === "ruffled" ? "frill" : s; }
 function petalExtras(c: Ctx, len: number, w: number): string {
   const p = c.cw.p;
-  if (c.trait === "striped") return `<path d="M0 ${f1(-len * 0.12)} L0 ${f1(-len * 0.86)}" stroke="${shade(p, -0.4)}" stroke-width="${f1(Math.max(0.8, w * 0.28))}" stroke-linecap="round" opacity="0.7"></path>`;
-  if (c.trait === "speckled") return `<g fill="${shade(c.cw.e ?? p, -0.5)}"><circle cx="${f1(-w * 0.3)}" cy="${f1(-len * 0.3)}" r="0.7"></circle><circle cx="${f1(w * 0.3)}" cy="${f1(-len * 0.42)}" r="0.65"></circle><circle cx="0" cy="${f1(-len * 0.2)}" r="0.6"></circle></g>`;
+  if (c.trait === "striped") return `<path d="M0 ${f1(-len * 0.1)} L0 ${f1(-len * 0.88)}" stroke="${mix(p, "#FFFFFF", 0.78)}" stroke-width="${f1(Math.max(1, w * 0.5))}" stroke-linecap="round" opacity="0.95"></path>`;
+  if (c.trait === "speckled") return `<g fill="${shade(c.cw.e ?? p, -0.55)}"><circle cx="${f1(-w * 0.35)}" cy="${f1(-len * 0.3)}" r="${f1(Math.max(0.8, w * 0.16))}"></circle><circle cx="${f1(w * 0.3)}" cy="${f1(-len * 0.45)}" r="${f1(Math.max(0.75, w * 0.15))}"></circle><circle cx="0" cy="${f1(-len * 0.2)}" r="${f1(Math.max(0.7, w * 0.14))}"></circle><circle cx="${f1(-w * 0.1)}" cy="${f1(-len * 0.62)}" r="${f1(Math.max(0.7, w * 0.13))}"></circle></g>`;
   return "";
 }
 
@@ -200,7 +203,7 @@ function petalExtras(c: Ctx, len: number, w: number): string {
 function ring(c: Ctx, n: number, len: number, w: number, shape: PetalShape, opts: { r0?: number; rot?: number; cw?: Colourway; skipBack?: boolean; jitter?: number } = {}): string {
   const r0 = opts.r0 ?? 0, rot = opts.rot ?? 0;
   const sh = petalShapeFor(c, shape);
-  const curl = c.trait === "curled" ? 14 : 0;
+  const curl = c.trait === "curled" ? 28 : 0;
   let out = "";
   const order = [...Array(n).keys()].sort((a, b) => lightAt(rot + (360 / n) * a) - lightAt(rot + (360 / n) * b));
   for (const i of order) {
@@ -502,7 +505,7 @@ const HEADS: Record<Head, HeadFn> = {
   },
   protea: (c, s) => {
     let g = "";
-    for (const [a, len] of [[-70, 0.8], [70, 0.8], [-48, 0.95], [48, 0.95], [-24, 1.05], [24, 1.05], [0, 1.1]] as const) g += `<g transform="translate(0 ${f1(s * 0.4)}) rotate(${a})"><path d="${petalPath(s * len, s * 0.24, "point")}" fill="${c.pet(toneOf(a))}" ${c.stroke(0.8)}></path></g>`;
+    for (const [a, len] of [[-70, 0.8], [70, 0.8], [-48, 0.95], [48, 0.95], [-24, 1.05], [24, 1.05], [0, 1.1]] as const) g += `<g transform="translate(0 ${f1(s * 0.4)}) rotate(${a})"><path d="${petalPath(s * len, s * 0.36, "point")}" fill="${c.pet(toneOf(a))}" ${c.stroke(0.8)}></path></g>`;
     return g + `<ellipse cy="${f1(-s * 0.15)}" rx="${f1(s * 0.32)}" ry="${f1(s * 0.4)}" fill="${c.pet("m", { p: c.cw.c ?? "#F6EEDC", t: "#FFFFFF" })}" ${c.ln(0.7)}></ellipse>`;
   },
   bird: (c, s) => {
@@ -514,6 +517,18 @@ const HEADS: Record<Head, HeadFn> = {
     return g;
   },
 };
+
+
+/** A clump of leafy circles drawn as one silhouette: an ink outline round the whole, then shade, then light on the upper left. */
+function clump(c: Ctx, circles: number[][], g: string): string {
+  let o = "", f = "", l = "";
+  for (const [x, y, r] of circles) {
+    o += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r + 0.9)}" fill="${INK}"></circle>`;
+    f += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${shade(g, -0.16)}"></circle>`;
+    l += `<circle cx="${f1(x - r * 0.18)}" cy="${f1(y - r * 0.2)}" r="${f1(r * 0.74)}" fill="${shade(g, 0.04)}"></circle>`;
+  }
+  return o + f + `<g opacity="0.9">${l}</g>`;
+}
 
 // ---------- habits: how a plant holds its heads ----------
 interface Spot { x: number; y: number; a: number; s: number } // head positions (a = lean)
@@ -534,11 +549,14 @@ function drawHead(c: Ctx, r: Recipe, sp: Spot, stage: number, face = true): stri
   if (stage === 3) {
     // a bud: a closed teardrop in the petal colour inside green sepals
     const s = sp.s * 0.55;
-    return `<g transform="translate(${f1(sp.x)} ${f1(sp.y)}) rotate(${f1(sp.a)})"><path d="M0 ${f1(s * 0.4)} C${P([s * 0.9, s * 0.1, s * 0.5, -s * 1.1, 0, -s * 1.3])} C${P([-s * 0.5, -s * 1.1, -s * 0.9, s * 0.1, 0, s * 0.4])}Z" fill="${c.pet("m")}" ${c.ln(0.8)}></path><path d="M${f1(-s * 0.6)} ${f1(-s * 0.1)} Q0 ${f1(s * 0.9)} ${f1(s * 0.6)} ${f1(-s * 0.1)} Q0 ${f1(s * 0.2)} ${f1(-s * 0.6)} ${f1(-s * 0.1)}Z" fill="${c.leafFill("m")}" ${c.ln(0.7)}></path></g>`;
+    return `<g transform="translate(${f1(sp.x)} ${f1(sp.y)}) rotate(${f1(sp.a)})"><path d="M0 ${f1(s * 0.4)} C${P([s * 0.9, s * 0.1, s * 0.5, -s * 1.1, 0, -s * 1.3])} C${P([-s * 0.5, -s * 1.1, -s * 0.9, s * 0.1, 0, s * 0.4])}Z" fill="${c.look.budGreen ? c.leafFill("l", shade(c.green, 0.25)) : c.pet("m")}" ${c.ln(0.8)}></path><path d="M${f1(-s * 0.6)} ${f1(-s * 0.1)} Q0 ${f1(s * 0.9)} ${f1(s * 0.6)} ${f1(-s * 0.1)} Q0 ${f1(s * 0.2)} ${f1(-s * 0.6)} ${f1(-s * 0.1)}Z" fill="${c.leafFill("m")}" ${c.ln(0.7)}></path></g>`;
   }
-  let g = HEADS[head](c, sp.s, r);
-  const glow = c.trait === "glow" ? `<circle r="${f1(sp.s * 1.7)}" fill="url(#flglow)"></circle>` : "";
+  // heads a little bigger than life: the garden should read as colour, not stems
+  const big = ["pea", "tube", "tiny", "berry", "cone", "plume", "fruit", "cattail"].includes(head) ? 1.08 : 1.16;
+  let g = HEADS[head](c, sp.s * big, r);
+  const glow = c.trait === "glow" ? `<circle r="${f1(sp.s * 1.9)}" fill="url(#flglow)"></circle>` : "";
   if (glow) c.defs.set("flglow", `<radialGradient id="flglow"><stop offset="0" stop-color="#FFF4B8" stop-opacity="0.75"></stop><stop offset="1" stop-color="#FFF4B8" stop-opacity="0"></stop></radialGradient>`);
+  if (c.trait === "double" && !sideView && !["daisy", "cosmos", "anemone", "star", "blossom"].includes(head)) g += `<g transform="rotate(32) scale(0.6)">${HEADS[head](c, sp.s * big, r)}</g>`;
   const squash = face && !sideView ? " scale(1 0.86)" : "";
   return `<g transform="translate(${f1(sp.x)} ${f1(sp.y)}) rotate(${f1(sp.a)})${squash}">${glow}${g}</g>`;
 }
@@ -633,16 +651,16 @@ function habitSvg(c: Ctx, r: Recipe, stage: number): string {
     }
     case "bush": {
       // a rounded shrub with heads tucked over it
-      const rr = (H * grow) * 0.5;
-      const cy = -rr * 1.0;
+      const rr = (H * grow) * 0.44;
+      const cy = -rr * 1.05;
       out.push(`<path d="M-3 0 L-2 ${f1(cy + rr * 0.5)} M3 0 L2 ${f1(cy + rr * 0.5)}" stroke="#6B4E36" stroke-width="3" stroke-linecap="round"></path>`);
       const blobs = [[-0.55, 0.25, 0.62], [0.58, 0.28, 0.6], [0, -0.2, 0.72], [-0.25, 0.32, 0.6], [0.3, -0.05, 0.55]];
       const g = c.green;
-      for (const [bx, by, br] of blobs) out.push(`<circle cx="${f1(bx * rr)}" cy="${f1(cy + by * rr)}" r="${f1(br * rr)}" fill="${c.leafFill(bx < 0 || by < 0 ? "m" : "d", g)}" ${c.ln(1)}></circle>`);
+      out.push(clump(c, blobs.map(([bx, by, br]) => [bx * rr, cy + by * rr, br * rr]), g));
       out.push(`<path d="M${f1(rr * 0.15)} ${f1(cy + rr * 0.9)} Q${f1(rr)} ${f1(cy + rr * 0.8)} ${f1(rr * 1.1)} ${f1(cy + rr * 0.1)}" stroke="${shade(g, -0.35)}" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.6"></path>`);
       // leaf marks
       for (let i = 0; i < 8; i++) { const a = R() * Math.PI * 2, d = R() * rr * 0.75; out.push(`<path d="M${f1(Math.cos(a) * d - 2)} ${f1(cy + Math.sin(a) * d)} q2 -2 4 0" stroke="${shade(g, -0.35)}" stroke-width="0.8" fill="none" opacity="0.7"></path>`); }
-      for (let i = 0; i < nh; i++) { const a = i * GA * Math.PI / 180, d = rr * 0.72 * Math.sqrt((i + 0.5) / nh); heads.push({ x: Math.cos(a) * d, y: cy + Math.sin(a) * d * 0.85 - rr * 0.08, a: (R() - 0.5) * 30, s: s * (0.85 + R() * 0.2) }); }
+      for (let i = 0; i < nh; i++) { const a = i * GA * Math.PI / 180, d = rr * 0.88 * Math.sqrt((i + 0.5) / nh); heads.push({ x: Math.cos(a) * d * 1.05, y: cy + Math.sin(a) * d * 0.85 - rr * 0.12, a: (R() - 0.5) * 30, s: s * (0.9 + R() * 0.2) }); }
       heads.sort((a, b) => a.y - b.y);
       break;
     }
@@ -659,7 +677,7 @@ function habitSvg(c: Ctx, r: Recipe, stage: number): string {
       }
       const crown = [[0, -0.25, 1], [-0.75, 0.2, 0.72], [0.78, 0.22, 0.7], [-0.3, 0.4, 0.6], [0.35, 0.42, 0.6]];
       const g = c.green;
-      for (const [bx, by, br] of crown) out.push(`<circle cx="${f1(bx * rr)}" cy="${f1(top + by * rr)}" r="${f1(br * rr)}" fill="${c.leafFill(bx <= 0 && by <= 0.25 ? "m" : "d", g)}" ${c.ln(1)}></circle>`);
+      out.push(clump(c, crown.map(([bx, by, br]) => [bx * rr, top + by * rr, br * rr]), g));
       for (let i = 0; i < 6; i++) { const a = R() * Math.PI * 2, d = R() * rr * 0.8; out.push(`<path d="M${f1(Math.cos(a) * d - 2)} ${f1(top + Math.sin(a) * d)} q2 -2 4 0" stroke="${shade(g, -0.35)}" stroke-width="0.8" fill="none" opacity="0.7"></path>`); }
       for (let i = 0; i < nh; i++) { const a = i * GA * Math.PI / 180, d = rr * 0.95 * Math.sqrt((i + 0.5) / nh); heads.push({ x: Math.cos(a) * d, y: top + Math.sin(a) * d * 0.8, a: (R() - 0.5) * 40, s: s * (0.85 + R() * 0.3) }); }
       break;
@@ -680,7 +698,7 @@ function habitSvg(c: Ctx, r: Recipe, stage: number): string {
           const a = a0 * (ring2 < 1 ? 0.8 : 1) + (ring2 === 0.72 ? 13 : 0);
           if (ring2 === 0.45 && Math.abs(a) > 40) continue;
           const len = rr * ring2 * 1.05, w = rr * 0.32 * ring2;
-          const tipC = c.cw.t && r.head !== "tiny" ? c.cw.t : null;
+          const tipC: string | null = null;
           out.push(`<g transform="translate(0 -2) rotate(${f1(a)})"><path d="${leafPath(len, w, "fleshy")}" fill="${c.leafFill(toneOf(a))}" ${c.ln(0.9)}></path>${tipC ? `<path d="M${f1(-w * 0.35)} ${f1(-len * 0.88)} Q0 ${f1(-len * 1.04)} ${f1(w * 0.35)} ${f1(-len * 0.88)}" stroke="${tipC}" stroke-width="${f1(w * 0.3)}" fill="none" stroke-linecap="round"></path>` : ""}</g>`);
         }
       }
@@ -688,21 +706,21 @@ function habitSvg(c: Ctx, r: Recipe, stage: number): string {
         for (let i = 0; i < nh; i++) {
           const side = i % 2 ? -1 : 1, tx = side * (4 + i * 3), ty = -H * (0.9 - i * 0.12);
           out.push(stem(c, side * 2, -rr * 0.5, tx, ty, side * 4, 1.4, "#8A9A5A"));
-          heads.push({ x: tx, y: ty, a: side * 15, s });
+          for (const [dx, dy, k] of [[-0.7, 0.5, 0.85], [0.75, 0.6, 0.85], [0, -0.2, 1]]) heads.push({ x: tx + dx * s, y: ty + dy * s, a: side * 15 + dx * 20, s: s * k });
         }
       }
       break;
     }
     case "pond": {
       // pads on the ground, the flower sitting on top
-      const pads = [[-11, -1, 12], [12, 0, 10], [0, 2, 9]];
-      for (const [px, py, pr] of pads) out.push(`<g transform="translate(${px} ${py}) scale(1 0.42)"><path d="M0 0 L${f1(pr * 0.3)} ${f1(-pr * 0.95)} A${pr} ${pr} 0 1 0 ${f1(-pr * 0.3)} ${f1(-pr * 0.95)}Z" fill="${c.leafFill(px < 0 ? "m" : "d")}" stroke="${INK}" stroke-width="2.2"></path></g>`);
+      const pads = [[-12, -1, 9], [11, 0, 8], [1, 2, 7]];
+      for (const [px, py, pr] of pads) { const ry = pr * 0.42; out.push(`<path d="M${px} ${py} L${f1(px + pr * 0.3)} ${f1(py - ry * 0.95)} A${pr} ${f1(ry)} 0 1 0 ${f1(px - pr * 0.3)} ${f1(py - ry * 0.95)}Z" fill="${c.leafFill(px < 0 ? "m" : "d")}" ${c.ln(0.9)}></path><path d="M${f1(px - pr * 0.5)} ${f1(py - ry * 0.2)} Q${px} ${f1(py + ry * 0.5)} ${f1(px + pr * 0.55)} ${f1(py - ry * 0.1)}" stroke="${shade(c.green, -0.3)}" stroke-width="0.7" fill="none" opacity="0.6"></path>`); }
       if (r.head === "lotus") {
         out.push(stem(c, 3, 0, 2, -H * grow + s * 1.4, 2, 2));
         out.push(`<g transform="translate(14 ${f1(-H * 0.55 * grow)}) rotate(14) scale(1 0.5)"><circle r="9" fill="${c.leafFill("m")}" ${c.ln(2)}></circle><circle r="2" fill="${shade(c.green, -0.3)}"></circle></g>`, stem(c, 10, 0, 14, -H * 0.55 * grow, 2, 1.6));
         heads.push({ x: 2, y: -H * grow + s * 1.4, a: 0, s });
       } else {
-        for (let i = 0; i < nh; i++) heads.push({ x: -6 + i * 12, y: -4 - i * 2, a: 0, s: s * (1 - i * 0.12) });
+        for (let i = 0; i < nh; i++) heads.push({ x: -5 + i * 11, y: -6 - i * 3, a: 0, s: s * (1 - i * 0.15) });
       }
       break;
     }
@@ -725,11 +743,11 @@ function habitSvg(c: Ctx, r: Recipe, stage: number): string {
         const hh = h * (dx === 0 ? 1 : 0.85);
         const ex = bend, ey = -hh;
         out.push(`<path d="M0 0 C${f1(dx * 4)} ${f1(-hh * 0.5)} ${f1(bend * 0.6)} ${f1(-hh * 0.8)} ${f1(ex)} ${f1(ey)}" stroke="${c.cw.e ?? STEM}" stroke-width="1.8" fill="none" stroke-linecap="round"></path>`);
-        for (let i = 1; i <= 6; i++) {
-          const t = i / 7, x = bend * t * t * 0.95 + dx * 4 * (1 - t) * t * 2, y = -hh * t;
-          const ln = 7 * (1 - t * 0.55);
+        for (let i = 1; i <= 8; i++) {
+          const t = i / 9, x = bend * t * t * 0.95 + dx * 4 * (1 - t) * t * 2, y = -hh * t;
+          const ln = 10 * (1 - t * 0.6);
           const g = mix(c.green, c.cw.p, t * 0.9);
-          out.push(leaf(c, x, y, -78 + bend * 0.6, ln, 2.2, "lance", g), leaf(c, x, y, 78 + bend * 0.6, ln, 2.2, "lance", g));
+          out.push(leaf(c, x, y, -72 + bend * 0.6, ln, 2.8, "lance", g), leaf(c, x, y, 72 + bend * 0.6, ln, 2.8, "lance", g));
         }
       }
       break;
@@ -764,7 +782,7 @@ function habitSvg(c: Ctx, r: Recipe, stage: number): string {
     case "tubes": {
       // pitcher plants: a few standing tubes
       out.push(basal(c, r, 4, leafLen * 0.8, leafW * 0.8));
-      for (let i = 0; i < nh; i++) { const f = nh === 1 ? 0 : i / (nh - 1) - 0.5; heads.push({ x: f * wSpread * 1.6, y: -H * grow * (0.55 + (1 - Math.abs(f)) * 0.25), a: f * 12, s: s * (0.9 + R() * 0.15) }); }
+      for (let i = 0; i < nh; i++) { const f = nh === 1 ? 0 : i / (nh - 1) - 0.5; const ss = s * grow * (0.75 + (1 - Math.abs(f)) * 0.35 + R() * 0.1); heads.push({ x: f * wSpread * 1.5, y: -ss * 1.0, a: f * 10, s: ss }); }
       break;
     }
   }
@@ -781,9 +799,9 @@ export function floraSvg(look: Look, fid: string): string {
   const t = look.trait ?? null;
   let cw = look.cw;
   if (t === "night") cw = { ...cw, p: mix(cw.p, "#2A2450", 0.55), t: mix(cw.t ?? shade(cw.p, 0.28), "#6A6AB0", 0.5), e: mix(cw.e ?? shade(cw.p, -0.22), "#151230", 0.5) };
-  if (t === "twotone") cw = { ...cw, t: mix(cw.t ?? cw.p, "#FFF8EC", 0.75), e: shade(cw.e ?? cw.p, -0.25) };
+  if (t === "twotone") cw = { ...cw, t: mix(cw.p, "#FFF8EC", 0.9), e: shade(cw.e ?? cw.p, -0.3) };
   if (look.golden) cw = { ...cw, c: "#E8B830" };
-  const green = t === "silver" ? "#B4C2B8" : r.green ?? GREEN;
+  const green = t === "silver" ? "#C4D0CC" : r.green ?? GREEN;
   const c = new Ctx(look, cw, green);
   const scale = t === "giant" ? 1.25 : t === "tiny" ? 0.75 : 1;
   const st = look.stage;

@@ -2,6 +2,7 @@
 // Names and numbers come from the approved boards (map, gear and families, hero screen).
 
 import { T, type Rarity } from "./tuning";
+import { FLORA } from "../art/floraData";
 
 export type Family = "rot" | "brambles" | "swarms" | "weather" | "birds";
 export const FAMILY_NAMES: Record<Family, string> = { rot: "rot", brambles: "brambles", swarms: "swarms", weather: "weather", birds: "birds" };
@@ -41,54 +42,60 @@ export interface Region {
   mechanics: Mechanic[]; // raiders here carry one of these (none in the Meadow)
 }
 
-const sp = (key: string, name: string, h: number, petal: string, centre: string, shape: Species["shape"]): Species => ({ key, name, bloomMin: Math.round(h * 60 * T.growScale), petal, centre, shape });
+// Hours of growth to bloom (before growScale). The first six of each region are the original plants.
+const BLOOM_H: Record<string, number> = { daisy: 2, poppy: 3, clover: 2.5, cornflower: 4, grass: 1.5, mint: 2, apple: 6, pear: 7, cherry: 6.5, quince: 8, crabapple: 9, balm: 3, lily: 5, iris: 4, marigold: 4.5, lotus: 6, rush: 3, watermint: 3.5, foxglove: 5, bluebell: 4, rose: 6, fern: 5, hazel: 9, elder: 6, thrift: 5, seaholly: 6, gorse: 7, samphire: 5, marram: 4, stonecrop: 5, pitcher: 7, bogcotton: 5, cattail: 6, sundew: 6, myrtle: 6, royalfern: 6, snowdrop: 5, hellebore: 7, holly: 9, jasmine: 6, birch: 10, juniper: 8, orchid: 10, edelweiss: 8, aster: 6, gentian: 7, aloe: 7, pine: 12, buttercup: 2, cosmos: 3, lupin: 3.5, sweetpea: 3, harebell: 2.5, sunflower: 4, tulip: 4, daffodil: 4, primrose: 3, magnolia: 9, lavender: 5, peony: 7, forgetmenot: 3, loosestrife: 4.5, floweringrush: 5, meadowsweet: 4, waterhyacinth: 5.5, cuckooflower: 3.5, woodanemone: 4, bleedingheart: 6, honeysuckle: 6, hydrangea: 8, columbine: 5, violet: 4, rockrose: 6, valerian: 5, redhotpoker: 7, agapanthus: 6, seadaisy: 4, hornedpoppy: 5, marshorchid: 7, raggedrobin: 5, bogbean: 5, marshmallow: 6, globeflower: 6, asphodel: 5, camellia: 8, cyclamen: 6, crocus: 5, aconite: 5, amaryllis: 8, heather: 6, passion: 10, birdofparadise: 11, protea: 10, fuchsia: 8, hibiscus: 9, bluepoppy: 9 };
+// The plants come from the flora list (art/floraData.ts): 12 per region, each with its own look and colours.
+const SHAPE_OF: Partial<Record<string, Shape>> = { tree: "tree", pine: "tree", bush: "shrub", grass: "grass", fern: "fern", herb: "herb", rosette: "succulent" };
+const fromFlora = (region: number): Species[] => FLORA.filter((f) => f.region === region).map((f) => ({
+  key: f.key, name: f.name, bloomMin: Math.round((BLOOM_H[f.key] ?? 5) * 60 * T.growScale), petal: f.colours[0].p, centre: f.colours[0].c ?? "#E3B341", shape: SHAPE_OF[f.recipe.habit] ?? "daisy",
+}));
 
 export const REGIONS: Region[] = [
   {
     key: "meadow", name: "Meadow", tag: "Home", material: "copper", visitor: "Bees",
-    species: [sp("daisy", "Daisy", 2, "#F6EEDC", "#E3B341", "daisy"), sp("poppy", "Poppy", 3, "#C9483F", "#2A2418", "cup"), sp("clover", "Clover", 2.5, "#E8A0B4", "#F6EEDC", "clover"), sp("cornflower", "Cornflower", 4, "#6F8FD0", "#3A4E8A", "star"), sp("grass", "Meadow grass", 1.5, "#B9C77A", "#7E9A4A", "grass"), sp("mint", "Mint", 2, "#C9B6E0", "#6E9A55", "herb")],
+    species: fromFlora(0),
     guardian: { key: "thistle", name: "Great Thistle", family: "brambles", mechanics: [] },
     raiders: ["rot", "swarms", "brambles"], mechanics: [],
   },
   {
     key: "orchard", name: "Orchard", tag: "Act 1", material: "oak", visitor: "Robin",
-    species: [sp("apple", "Apple blossom", 6, "#F4D2DA", "#E3B341", "blossom"), sp("pear", "Pear", 7, "#F6EEDC", "#9C6A3A", "blossom"), sp("cherry", "Cherry", 6.5, "#E8A0B4", "#C2564F", "blossom"), sp("quince", "Quince", 8, "#F0C9A8", "#E3B341", "cup"), sp("crabapple", "Crab apple tree", 9, "#F4D2DA", "#6E8F45", "tree"), sp("balm", "Lemon balm", 3, "#F2EFC8", "#7FA453", "herb")],
+    species: fromFlora(1),
     guardian: { key: "moth", name: "Codling Moth Queen", family: "swarms", mechanics: ["shielded"] },
     raiders: ["swarms", "rot", "birds"], mechanics: ["shielded"],
   },
   {
     key: "pond", name: "Pond", tag: "Act 1", material: "river stone", visitor: "Frog",
-    species: [sp("lily", "Water lily", 5, "#F6EEDC", "#E3B341", "cup"), sp("iris", "Iris", 4, "#8C76B8", "#E3B341", "spike"), sp("marigold", "Marsh marigold", 4.5, "#E9C25A", "#C08A2E", "daisy"), sp("lotus", "Lotus", 6, "#E8A0B4", "#E3B341", "cup"), sp("rush", "Sweet rush", 3, "#C9C27A", "#6E8A44", "grass"), sp("watermint", "Water mint", 3.5, "#C8B3DA", "#5E8F5A", "herb")],
+    species: fromFlora(2),
     guardian: { key: "blanketweed", name: "Blanketweed", family: "rot", mechanics: ["deep"] },
     raiders: ["rot", "weather", "brambles"], mechanics: ["shielded", "deep"],
   },
   {
     key: "bramble", name: "Bramble Wood", tag: "Act 1 finale", material: "bramble wood", visitor: "Hedgehog",
-    species: [sp("foxglove", "Foxglove", 5, "#C58BB0", "#7A3E6A", "bell"), sp("bluebell", "Bluebell", 4, "#7F8FD8", "#4A5AA8", "bell"), sp("rose", "Wild rose", 6, "#E8A0B4", "#E3B341", "cup"), sp("fern", "Fern", 5, "#86A259", "#5E7E43", "fern"), sp("hazel", "Hazel tree", 9, "#D8C27A", "#5E7E43", "tree"), sp("elder", "Elder bush", 6, "#F6EEDC", "#557A3E", "shrub")],
+    species: fromFlora(3),
     guardian: { key: "briar", name: "Old Briar", family: "brambles", mechanics: ["bark", "deep"] },
     raiders: ["brambles", "birds", "rot"], mechanics: ["bark", "deep", "shielded"],
   },
   {
     key: "cliff", name: "Cliffside", tag: "Act 2", material: "slate", visitor: "Puffin",
-    species: [sp("thrift", "Sea thrift", 5, "#E8A0B4", "#C2564F", "clover"), sp("seaholly", "Sea holly", 6, "#8FA8D0", "#5A6E9A", "star"), sp("gorse", "Gorse", 7, "#E9C25A", "#C08A2E", "spike"), sp("samphire", "Samphire", 5, "#9DBB6A", "#5E7E43", "fern"), sp("marram", "Marram grass", 4, "#D7CB8E", "#8A9A55", "grass"), sp("stonecrop", "Stonecrop", 5, "#E9C25A", "#8FAE6A", "succulent")],
+    species: fromFlora(4),
     guardian: { key: "gale", name: "The Gale", family: "weather", mechanics: ["shifting"] },
     raiders: ["weather", "birds", "swarms"], mechanics: ["shifting", "bark"],
   },
   {
     key: "marsh", name: "Marsh", tag: "Act 2", material: "reed", visitor: "Heron",
-    species: [sp("pitcher", "Pitcher plant", 7, "#9A5A6A", "#5E7E43", "bell"), sp("bogcotton", "Bog cotton", 5, "#F6EEDC", "#CFC6B0", "daisy"), sp("cattail", "Cattail", 6, "#8A5A3A", "#5E3E24", "spike"), sp("sundew", "Sundew", 6, "#C9483F", "#E8A0B4", "star"), sp("myrtle", "Bog myrtle", 6, "#C9A27E", "#5A7A48", "shrub"), sp("royalfern", "Royal fern", 6, "#9DBB6A", "#4E6E3A", "fern")],
+    species: fromFlora(5),
     guardian: { key: "mist", name: "Marsh Mist", family: "weather", mechanics: ["restless"] },
     raiders: ["weather", "rot", "swarms"], mechanics: ["restless", "deep"],
   },
   {
     key: "winter", name: "Winter Hollow", tag: "Act 2", material: "frost glass", visitor: "Fox",
-    species: [sp("snowdrop", "Snowdrop", 5, "#F6EEDC", "#9DBB6A", "bell"), sp("hellebore", "Hellebore", 7, "#C58BB0", "#E3B341", "cup"), sp("holly", "Holly", 9, "#C9483F", "#2E4A2A", "clover"), sp("jasmine", "Winter jasmine", 6, "#E9C25A", "#C08A2E", "star"), sp("birch", "Silver birch", 10, "#E6DDC4", "#7E9A55", "tree"), sp("juniper", "Juniper", 8, "#7FA0B8", "#4A6A4E", "shrub")],
+    species: fromFlora(6),
     guardian: { key: "frost", name: "Black Frost", family: "weather", mechanics: ["splitting"] },
     raiders: ["weather", "birds", "brambles"], mechanics: ["splitting", "shielded"],
   },
   {
     key: "mountain", name: "Mountain Greenhouse", tag: "Act 2 finale", material: "glass", visitor: "Moth",
-    species: [sp("orchid", "Orchid", 10, "#C58BB0", "#E3B341", "blossom"), sp("edelweiss", "Edelweiss", 8, "#F6EEDC", "#E3B341", "star"), sp("aster", "Alpine aster", 6, "#8C76B8", "#E3B341", "daisy"), sp("gentian", "Gentian", 7, "#4A6AC8", "#F6EEDC", "bell"), sp("aloe", "Aloe", 7, "#E9925A", "#7FA88A", "succulent"), sp("pine", "Dwarf pine", 12, "#9C6A3A", "#4E7A4A", "tree")],
+    species: fromFlora(7),
     guardian: { key: "mould", name: "Grey Mould", family: "rot", mechanics: ["shielded", "bark"] },
     raiders: ["rot", "swarms", "weather"], mechanics: ["shielded", "bark", "restless"],
   },
