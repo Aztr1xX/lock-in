@@ -1,7 +1,7 @@
 // What exists in the game: regions, plants, raiders, guardians, gear and abilities.
 // Names and numbers come from the approved boards (map, gear and families, hero screen).
 
-import type { Rarity } from "./tuning";
+import { T, type Rarity } from "./tuning";
 
 export type Family = "rot" | "brambles" | "swarms" | "weather" | "birds";
 export const FAMILY_NAMES: Record<Family, string> = { rot: "rot", brambles: "brambles", swarms: "swarms", weather: "weather", birds: "birds" };
@@ -41,7 +41,7 @@ export interface Region {
   mechanics: Mechanic[]; // raiders here carry one of these (none in the Meadow)
 }
 
-const sp = (key: string, name: string, h: number, petal: string, centre: string, shape: Species["shape"]): Species => ({ key, name, bloomMin: Math.round(h * 60), petal, centre, shape });
+const sp = (key: string, name: string, h: number, petal: string, centre: string, shape: Species["shape"]): Species => ({ key, name, bloomMin: Math.round(h * 60 * T.growScale), petal, centre, shape });
 
 export const REGIONS: Region[] = [
   {

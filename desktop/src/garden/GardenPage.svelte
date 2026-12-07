@@ -10,7 +10,9 @@
   import PlantPic from "./PlantPic.svelte";
   import GrowingCard from "./GrowingCard.svelte";
   import PlantPicker from "./PlantPicker.svelte";
-  import { DECOR } from "./decor";
+  import { DECOR, ORNAMENTS } from "./decor";
+  import { SHOP, GIFTS } from "../game/extras";
+  import Shop from "./Shop.svelte";
   import { plantHeight } from "../art/plants";
   import { mix, type Light } from "../ui/daylight";
   import { riseIn } from "../ui/motion";
@@ -135,17 +137,40 @@
   const box = $derived(extent(cols, rowsN));
   // the gravel the beds stand in, with a path running out to the front
   const grav = $derived({ l: box.l + 34, r: box.r - 34, t: -(rowsN - 1) * (BH + GY) - BH / 2 - 44, b: BH / 2 + RIM + 40 });
-  // ornaments where paths cross, and at the ends of the rows: the eye has somewhere to rest
-  const decor = $derived.by(() => {
-    const out: { x: number; y: number; key: string }[] = [];
-    const keys = ["birdbath", "mushrooms", "stones", "can", "lantern", "rocks", "pond"];
+  // ornaments where paths cross, and at the ends of the rows: the eye has somewhere to rest. Looks
+  // from the shop and level gifts take these spots first (the rose arch stands over the front
+  // path); the rest line the front lawn, and the little default ornaments fill what's left
+  const ORN_K = 0.86;
+  const placedDecor = $derived.by(() => {
+    const spots: { x: number; y: number }[] = [];
     for (let r = 0; r < rowsN; r++) {
       const inRow = Math.min(cols, nBeds - r * cols), half = (inRow * BW + (inRow - 1) * GX) / 2, y = -r * (BH + GY);
-      out.push({ x: (r % 2 ? 1 : -1) * (half + 44), y: y - 8, key: keys[out.length % keys.length] });
-      if (r < rowsN - 1) for (let c = 1; c < Math.min(cols, nBeds - (r + 1) * cols); c++) out.push({ x: -half + c * (BW + GX) - GX / 2, y: y - (BH + GY) / 2 + 8, key: keys[out.length % keys.length] });
+      spots.push({ x: (r % 2 ? 1 : -1) * (half + 44), y: y - 8 });
+      if (r < rowsN - 1) for (let c = 1; c < Math.min(cols, nBeds - (r + 1) * cols); c++) spots.push({ x: -half + c * (BW + GX) - GX / 2, y: y - (BH + GY) / 2 + 8 });
     }
-    return out;
+    // the other end of each row too, so a young garden has room for what you buy
+    for (let r = 0; r < rowsN; r++) {
+      const inRow = Math.min(cols, nBeds - r * cols), half = (inRow * BW + (inRow - 1) * GX) / 2, y = -r * (BH + GY);
+      spots.push({ x: (r % 2 ? -1 : 1) * (half + 44), y: y - 8 });
+    }
+    const owned = [...SHOP, ...GIFTS].filter((x) => x.kind === "ornament" && g.owned.has(x.key)).map((x) => x.art);
+    const orn: { x: number; y: number; key: string }[] = [];
+    const yF = grav.b + 12;
+    if (owned.includes("arch")) orn.push({ x: 0, y: yF, key: "arch" });
+    const rest = owned.filter((k) => k !== "arch");
+    const front: number[] = [];
+    for (let x = 80; x <= grav.r - 40; x += 84) front.push(-x, x);
+    rest.forEach((key, i) => {
+      if (i < spots.length) orn.push({ ...spots[i], key });
+      else if (i - spots.length < front.length) orn.push({ x: front[i - spots.length], y: yF + ((i - spots.length) % 2 ? 2 : -2), key });
+    });
+    const keys = ["birdbath", "mushrooms", "stones", "can", "lantern", "rocks", "pond"];
+    const decor = spots.slice(rest.length, spots.length - rowsN).map((sp, i) => ({ ...sp, key: keys[i % keys.length] }));
+    return { orn, decor };
   });
+  const decor = $derived(placedDecor.decor);
+  const ornaments = $derived(placedDecor.orn);
+  let shopOpen = $state(false);
   // the camera: as close as the garden allows, never closer than 1.5x, bottom-aligned
   const cam = $derived.by(() => {
     const k = Math.min((plotW - 8) / box.w, (plotH - 8) / box.h, 1.5);
@@ -295,6 +320,9 @@
       {#each decor as d}
         <svg class="deco" style="left: {d.x - 35}px; top: {d.y - 46}px; z-index: {z(d.y)}" width="70" height="56" viewBox="-40 -52 80 64" aria-hidden="true">{@html DECOR[d.key]}</svg>
       {/each}
+      {#each ornaments as o (o.key)}
+        <svg class="deco" style="left: {o.x - 50 * ORN_K}px; top: {o.y - 96 * ORN_K}px; z-index: {z(o.y)}" width={100 * ORN_K} height={108 * ORN_K} viewBox="-50 -96 100 108" aria-hidden="true">{@html ORNAMENTS[o.key]}</svg>
+      {/each}
       {#each [-1, 1] as side}
         {@const lx = side * (grav.r - 6)}
         {@const ly = grav.b - 6}
@@ -324,6 +352,7 @@
     <header>
       <h1>Your garden</h1>
       <p>{g.garden.length === 0 ? "Plants you grow move in here for good." : `${g.garden.length} ${g.garden.length === 1 ? "plant" : "plants"}${g.garden.some((p) => p.golden) ? ` · ${g.garden.filter((p) => p.golden).length} golden` : ""}${g.garden.some((p) => p.trait) ? ` · ${g.garden.filter((p) => p.trait).length} with a rare look` : ""}`}</p>
+      <button type="button" class="shop-btn" onclick={() => (shopOpen = true)}>Nectar shop<span>{Math.floor(g.nectar + 1e-9)}</span></button>
     </header>
     <div class="part">
       <GrowingCard growing={g.growing} bank={g.bank} held={g.siege ? 1 : 0} onpick={() => (picking = true)} />
@@ -385,6 +414,7 @@
   </aside>
 
   {#if picking}<PlantPicker onclose={() => (picking = false)} />{/if}
+  {#if shopOpen}<Shop onclose={() => (shopOpen = false)} />{/if}
 </div>
 
 <style>
@@ -417,6 +447,9 @@
   header h1 { margin: 0; font: 600 28px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
   header p { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-soft); }
   .part { display: flex; flex-direction: column; gap: 8px; padding: 14px 0 0; margin-top: 14px; border-top: 1px solid rgba(241, 231, 210, 0.12); }
+  .shop-btn { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px; border-radius: 999px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 600 13px var(--font-body); cursor: pointer; }
+  .shop-btn:hover { background: rgba(241, 231, 210, 0.14); }
+  .shop-btn span { padding: 2px 8px; border-radius: 999px; background: #E9C25A; color: #2a2418; font-weight: 700; font-variant-numeric: tabular-nums; }
   .link { align-self: flex-start; padding: 2px 4px; border: 0; background: none; color: var(--ink-soft); font: 600 13px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .link:hover { color: var(--ink-on-panel); }
   .filters { gap: 10px; }

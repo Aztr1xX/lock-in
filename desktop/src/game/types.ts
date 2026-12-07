@@ -33,6 +33,8 @@ export type Choice =
   | { id: string; at: number; kind: "learn"; node: string }
   | { id: string; at: number; kind: "resetTree" }
   | { id: string; at: number; kind: "challenge" }
+  | { id: string; at: number; kind: "buy"; item: string; trait?: string } // the Nectar shop
+  | { id: string; at: number; kind: "ascend"; perk: string } // start again at level 1 with a Legacy perk
   | { id: string; at: number; kind: "devExplore"; minutes: number } // Dev: fill region hours
   | { id: string; at: number; kind: "devRaider" } // Dev: make the next raider due now
   // From before 0.3 (seeds and plots). Only kept so old gardens can move into the new one.
@@ -87,6 +89,8 @@ export interface Growing {
   cleanMin: number; // ...of which in Clean rounds
   subjects: Record<string, number>; // focused minutes by subject
   best: BestRound | null;
+  seedGolden?: boolean; // a golden seed from the shop
+  seedTrait?: string; // a rare seed from the shop
 }
 
 /** A finished plant, in the garden for good. */
@@ -123,6 +127,8 @@ export interface Boss {
   rounds: number;
   secondWindUsed: boolean;
   firstRoundDone: boolean;
+  heroic?: boolean; // after Ascending: one extra rule
+  eased?: boolean; // made smaller to fit your usual study days
 }
 
 export interface Held {
@@ -146,6 +152,7 @@ export interface DamageReport {
 export interface LevelGain {
   level: number;
   row: number | null; // the ability row this level opens (0-based), if any
+  gift: string | null; // a shop key (extras.ts GIFTS) or "nectar"
 }
 
 /** What a round did for your plant. */
@@ -209,6 +216,10 @@ export interface StreakInfo {
   todayCounts: boolean;
   milestones: number[];
   fullWeeks: number;
+  weeks: number; // weekly streak: weeks in a row with 2+ streak days
+  bestWeeks: number;
+  weekDays: number; // streak days so far this week
+  weekMilestones: number[];
 }
 
 export interface ExamState {

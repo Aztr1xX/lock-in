@@ -88,11 +88,11 @@
     const left = Math.max(0, r.hours - M.explored);
     let status: string;
     if (reveal && isCur) status = `The ${r.name} is open! Explore it for ${hrs(r.hours)} of focus and its guardian appears at the far gate.`;
-    else if (isCur && fighting) status = M.siegeOn ? `You are fighting the ${r.guardian}, paused while a raider camps in your garden. Beat the raider first.` : `You are fighting the ${r.guardian}. ${fmt(M.fightHp)} of ${fmt(r.hp)} health left. Every round hits it.`;
-    else if (isCur && ready) status = `Fully explored. The ${r.guardian} is waiting at the gate${R[k + 1] ? ` to the ${R[k + 1].name}` : ""}. Fight it whenever you like.`;
-    else if (isCur) status = `You are here. ${hrs(M.explored)} of ${hrs(r.hours)} explored. ${hrs(left)} more and the ${r.guardian} appears at the gate.`;
+    else if (isCur && fighting) status = M.siegeOn ? `You are fighting ${the(r.guardian)}, paused while a raider camps in your garden. Beat the raider first.` : `You are fighting ${the(r.guardian)}. ${fmt(M.fightHp)} of ${fmt(r.hp)} health left. Every round hits it.`;
+    else if (isCur && ready) status = `Fully explored. ${The(r.guardian)} is waiting at the gate${R[k + 1] ? ` to the ${R[k + 1].name}` : ""}. Fight it whenever you like.`;
+    else if (isCur) status = `You are here. ${hrs(M.explored)} of ${hrs(r.hours)} explored. ${hrs(left)} more and ${the(r.guardian)} appears at the gate.`;
     else if (done) status = "Explored, and its guardian is beaten. Visit any time.";
-    else status = `Opens when you beat the ${R[k - 1].guardian}. Then ${hrs(r.hours)} of focus to explore.`;
+    else status = `Opens when you beat ${the(R[k - 1].guardian)}. Then ${hrs(r.hours)} of focus to explore.`;
     const met = done || (isCur && (ready || fighting));
     return {
       tag: `Region ${k + 1} · ${r.tag}`, name: isCur && M.wild ? M.wild : r.name, status,
@@ -107,12 +107,15 @@
       canChallenge: isCur && ready && !note,
     };
   });
+  // "the Great Thistle", but "The Gale" already has its own
+  const the = (n: string) => (/^the /i.test(n) ? n : `the ${n}`);
+  const The = (n: string) => { const t = the(n); return t.charAt(0).toUpperCase() + t.slice(1); };
   function challenge() {
     const err = A.challenge();
     const r = R[cur];
-    note = err ? `Could not start the fight: ${err}` : `Challenge accepted. Your next round hits the ${r.guardian}.${M.toolNote ? ` ${M.toolNote}` : ""}`;
+    note = err ? `Could not start the fight: ${err}` : `Challenge accepted. Your next round hits ${the(r.guardian)}.${M.toolNote ? ` ${M.toolNote}` : ""}`;
   }
-  const headLine = $derived(`${M.wild ? M.wild + " · " : cur < 4 ? "Act 1 · " : "Act 2 · "}${Math.min(8, cur + 1)} of 8 regions open · ${hrs(M.total).replace(" h", "")} focused hours`);
+  const headLine = $derived(`${M.wild ? `Act ${M.act} · ${M.wild} · ` : cur < 4 ? "Act 1 · " : "Act 2 · "}${Math.min(8, cur + 1)} of 8 regions open · ${hrs(M.total).replace(" h", "")} focused hours`);
   const night = $derived(L.phase === "night" ? "brightness(0.78) sepia(0.15)" : L.phase === "dusk" ? "brightness(0.9) sepia(0.08)" : "brightness(1)");
 </script>
 
@@ -338,11 +341,18 @@
     </div>
     {#if V.canChallenge}
       <div class="acts">
-        <button type="button" class="chip-btn go" onclick={challenge}>Challenge the {R[cur].guardian}</button>
+        <button type="button" class="chip-btn go" onclick={challenge}>Challenge {the(R[cur].guardian)}</button>
         <button type="button" class="ghost-btn" onclick={() => (note = "No rush. It waits at the gate, and your garden keeps growing meanwhile.")}>Not yet</button>
       </div>
     {/if}
     {#if note}<p class="note" role="status">{note}</p>{/if}
+    {#if M.ascendReady || M.ascensions}
+      <div class="part asc">
+        <span class="eyebrow gold">{M.ascendReady ? "Act finished" : `Ascended ${M.ascensions} ${M.ascensions === 1 ? "time" : "times"}`}</span>
+        <p class="status">{M.ascendReady ? "You can Ascend: start your level again for a Legacy perk you keep for good. Your garden and gear stay." : M.peakLevel > M.level ? `Triple XP until you pass level ${M.peakLevel}. Bosses are Heroic.` : "Bosses are Heroic: each has one extra rule."}</p>
+        <button type="button" class={M.ascendReady ? "chip-btn go" : "ghost-btn"} onclick={() => A.openAscend?.()}>{M.ascendReady ? "Ascend" : "Legacy perks"}</button>
+      </div>
+    {/if}
   </aside>
 </div>
 
@@ -395,6 +405,8 @@
   .g-txt b { font-size: 16px; }
   .g-txt small { font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
   .acts { display: flex; gap: 8px; margin-top: 14px; }
+  .asc { gap: 8px; }
+  .asc button { align-self: flex-start; height: 38px; padding: 0 18px; font-size: 14px; }
   .go { flex: 1; background: var(--cta); color: #f6eedc; box-shadow: 0 3px 0 var(--cta-shadow); }
   .note { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(157, 187, 106, 0.18); font-size: 13.5px; }
   @media (prefers-reduced-motion: reduce) { .ring, .guardian, .me.hop, .fog.clearing { animation: none; } .fog.clearing { opacity: 0; } .opened { animation: none; } }

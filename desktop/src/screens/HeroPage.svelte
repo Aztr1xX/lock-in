@@ -11,7 +11,7 @@
 
   let { tab = "gear" }: { tab?: "gear" | "abilities" } = $props();
   const g = $derived(store.game);
-  const look = $derived(store.data.profile.look);
+  const look = $derived(store.look);
   const hero = $derived(heroSvg(look, gearOf(g), "herohero"));
   const helpers = $derived({
     T, BASES, BRANCHES, SLOT_BASES, region, nodeId, N,

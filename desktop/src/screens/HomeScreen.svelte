@@ -88,7 +88,7 @@
   const shrubC = $derived({ hi: mix("#c4e08a", L.sky0, L.phase === "dusk" ? 0.18 : 0), body: mix("#9bc65e", L.sky0, L.phase === "dusk" ? 0.18 : 0), shade: mix("#739f45", L.sky0, L.phase === "dusk" ? 0.18 : 0) });
   const shrub = $derived(asleep ? shrubAsleep() : shrubAwake(shrubMode, shrubC));
   const heroFace = $derived({ calm: "hx-calm hi-idle", warn: "hx-alert", arrive: "hx-arr", siege: "hx-determined", win: "hx-win" }[mode]);
-  const hero = $derived((g.siege || g.raiderDue || siegeAnim ? heroSideSvg : heroSvg)(store.data.profile.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
+  const hero = $derived((g.siege || g.raiderDue || siegeAnim ? heroSideSvg : heroSvg)(store.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
   const raider = $derived(boss ? foeSvg(boss.key, boss.family, "homeraider") : "");
   const hpW = $derived(boss ? Math.max(4, Math.round((120 * boss.hp) / boss.max)) : 0);
   const gw = $derived(g.growing);

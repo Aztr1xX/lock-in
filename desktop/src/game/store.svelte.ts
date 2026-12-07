@@ -9,6 +9,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { replay, MIN, HOUR, DAY, type Game } from "./engine";
 import { T } from "./tuning";
 import type { Choice, Deduction, Exam, Look, RoundRecord } from "./types";
+import { ALL_SHIRTS, BASE_SHIRTS, SHOP, GIFTS } from "./extras";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 export const DEV_TOOLS = typeof __DEV_TOOLS__ === "undefined" ? true : __DEV_TOOLS__;
@@ -108,7 +109,7 @@ function cleanRound(x: unknown): RoundRecord | null {
   };
 }
 
-const CHOICE_KINDS = ["grow", "rename", "move", "plant", "clear", "equip", "learn", "resetTree", "challenge", "devExplore", "devRaider"] as const;
+const CHOICE_KINDS = ["grow", "rename", "move", "plant", "clear", "equip", "learn", "resetTree", "challenge", "buy", "ascend", "devExplore", "devRaider"] as const;
 /** A nickname: letters, numbers, spaces and simple punctuation, nothing that could be markup. */
 const cleanName = (x: unknown) => str(x, 24).replace(/[^\p{L}\p{N} .,'!?&-]/gu, "").replace(/\s+/g, " ").trim();
 function cleanChoice(x: unknown): Choice | null {
@@ -127,6 +128,8 @@ function cleanChoice(x: unknown): Choice | null {
     case "clear": return { ...base, kind, plot: num(c.plot, 0, 99, 0) | 0 };
     case "equip": return { ...base, kind, item: str(c.item, 80) };
     case "learn": return { ...base, kind, node: str(c.node, 20) };
+    case "buy": return { ...base, kind, item: str(c.item, 40), ...(c.trait === undefined ? {} : { trait: str(c.trait, 20) }) };
+    case "ascend": return { ...base, kind, perk: str(c.perk, 20) };
     case "devExplore": return { ...base, kind, minutes: num(c.minutes, 0, 2000, 0) };
     default: return { ...base, kind } as Choice;
   }
@@ -172,7 +175,7 @@ export function cleanSave(raw: unknown, now = Date.now()): SaveData {
         skin: oneOf(l.skin, ["light", "warm", "tan", "deep", "darker"] as const, "warm"),
         hair: oneOf(l.hair, ["short", "crop", "bob", "curls", "pony", "long"] as const, "short"),
         hairColor: oneOf(l.hairColor, ["black", "brown", "light brown", "auburn", "ginger", "blonde", "grey"] as const, "brown"),
-        shirt: oneOf(l.shirt, ["sage", "sky", "rust", "mustard", "plum", "oat"] as const, "sage"),
+        shirt: oneOf(l.shirt, ALL_SHIRTS, "sage"),
         hat: bool(l.hat, true),
       },
     },
@@ -212,6 +215,13 @@ class Store {
   tick = $state(Date.now());
   now = $derived(this.tick + this.data.dev.clock);
   game: Game = $derived(replay({ rounds: this.data.rounds, choices: this.data.choices, exams: this.data.exams, created: this.data.profile.created }, this.now));
+  /** Your gardener as drawn: a shirt you don't own (a hand-edited save) shows as the sage one. */
+  look: Look = $derived.by(() => {
+    const l = this.data.profile.look;
+    if (BASE_SHIRTS.includes(l.shirt)) return l;
+    const it = [...SHOP, ...GIFTS].find((x) => x.kind === "shirt" && x.art === l.shirt);
+    return it && this.game.owned.has(it.key) ? l : { ...l, shirt: "sage" };
+  });
   private timer = 0;
   private ticker = 0;
 

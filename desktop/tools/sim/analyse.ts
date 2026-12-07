@@ -32,19 +32,24 @@ export function report(s: ReturnType<typeof simulate>) {
   for (const it of g.items) if (!it.id.startsWith("s-")) rarity[it.rarity] = (rarity[it.rarity] ?? 0) + 1;
   const levelDay = (L: number) => firstDay((x) => x.level >= L);
   const regionDays = Array.from({ length: g.region }, (_, i) => firstDay((x) => x.region >= i + 1));
-  const nectarEarned = g.nectar + g.nectarSpent;
+  const nectarEarned = g.nectar + g.nectarSpent + g.nectarShop;
   const per = (k: number) => [30, 90, 180, 365].filter((d) => d < snaps.length).map((d) => ({ day: d, [k === 0 ? "level" : k === 1 ? "region" : "plants"]: k === 0 ? at(d).level : k === 1 ? at(d).region : at(d).garden }));
   const summary = {
     persona: persona.key, days: snaps.length, studiedDays: studied, hours: r1(allMin / 60),
     level: g.level, region: g.region, plants: g.garden.length, golden: g.garden.filter((x) => x.golden).length, rareLooks: g.garden.filter((x) => x.trait).length,
-    firstPlantDay: firstDay((x) => x.garden > 0), levelDays: { 5: levelDay(5), 10: levelDay(10), 15: levelDay(15), 20: levelDay(20) },
+    firstPlantDay: firstDay((x) => x.garden > 0), levelDays: { 6: levelDay(6), 12: levelDay(12), 20: levelDay(20), 30: levelDay(30), 40: levelDay(40) },
     regionDays, guardians: guardians.map((x) => `${x.key}:${x.rounds}r`).join(" "),
     raiders: done.filter((x) => x.kind === "raider").length, tutorialDay: sieges[0]?.arrive ?? null,
     siegeRoundsAvg: r1(done.reduce((a, x) => a + x.rounds, 0) / Math.max(1, done.length)), siegeDaysAvg: r1(siegeDays.reduce((a, x) => a + x, 0) / Math.max(1, siegeDays.length)),
     siegeDaysMax: Math.max(0, ...siegeDays), longestSiegeRunDays: longest, heldShare: r1((100 * heldMin) / Math.max(1, allMin)),
     unbeatenSiege: sieges.some((x) => x.end === null) ? sieges.at(-1) : null,
     nectarEarned: Math.round(nectarEarned), nectarLeft: Math.round(g.nectar), learned: g.learned.size, drops: rarity,
-    bestTool: at(snaps.length - 1).bestTool, streakBest: g.streak.best, streakNow: g.streak.current, bank: Math.round(g.bank),
+    bestTool: at(snaps.length - 1).bestTool, streakBest: g.streak.best, streakNow: g.streak.current, weeksBest: g.streak.bestWeeks, bank: Math.round(g.bank),
+    shopSpent: g.nectarShop, owned: g.owned.size, gifts: g.gifts.join(" "), ascensions: g.ascensions, ascendDays: snaps.filter((x, i) => i && x.asc > snaps[i - 1].asc).map((x) => x.d),
+    legacy: g.legacy, peakLevel: g.peakLevel, easedRaiders: outs.filter((o) => o.arrived?.eased).length, heroicBosses: g.bossesBeaten.filter((b) => b.boss.heroic).length,
+    goldenSeeds: g.garden.filter((x) => x.golden).length,
+    allLearnedDay: firstDay((x) => x.learned >= 45),
+    guardianRoundsLate: r1(guardians.filter((x) => x.region >= 8).reduce((a, x) => a + x.rounds, 0) / Math.max(1, guardians.filter((x) => x.region >= 8).length)),
     rejected: [...new Set(g.rejected.map((x) => `${x.choice.kind}: ${x.why}`))].slice(0, 6),
     exams: g.jars.concat(g.exams).map((e) => ({ title: e.exam.title, goal: e.exam.goalMin, progress: e.progress, beaten: e.beaten })),
   };

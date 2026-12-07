@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { replay, dayKey, HOUR, MIN, DAY, itemPower, itemName, previewDamage } from "../engine";
 import { T } from "../tuning";
 import type { Choice, Deduction, Exam, RoundRecord } from "../types";
@@ -132,6 +132,10 @@ describe("regions", () => {
 
 describe("growing", () => {
   const grow = (at: number, species = "daisy", id = "g"): Choice => ({ id, at, kind: "grow", species });
+  // these check exact growth, so the first plant's head start is turned off here (tested below)
+  const head = T.firstPlantStart;
+  beforeAll(() => { T.firstPlantStart = 0; });
+  afterAll(() => { T.firstPlantStart = head; });
   it("focused minutes grow your plant, scaled by grade", () => {
     const g = run([round(0, 0, { grade: "clean" }), round(0, 1, { grade: "good" }), round(0, 2, { grade: "rough" })], [grow(BASE - MIN)]);
     expect(g.growing?.grown).toBeCloseTo((50 + 37.5 + 25) * 1.05); // the starter apron grows 5% faster
@@ -139,37 +143,37 @@ describe("growing", () => {
     expect(g.growing?.subjects.General).toBe(75);
   });
   it("a finished plant joins the garden with its story, and the same kind is replanted with the spare minutes", () => {
-    // daisy needs 120: 2 Clean rounds of 25 give 105 (with the apron), a third gives 157.5 -> finished, 37.5 over
-    const rs = [0, 1, 2].map((i) => round(0, i, { grade: "clean", subject: i ? "Maths" : "English" }));
+    // daisy needs 240 (2 h x growScale 2): each Clean 25 gives 52.5 (with the apron); the fifth makes 262.5 -> finished, 22.5 over
+    const rs = [0, 1, 2, 3, 4].map((i) => round(0, i, { grade: "clean", subject: i ? "Maths" : "English" }));
     const g = run(rs, [grow(BASE - MIN)]);
     expect(g.growing?.species).toBe("daisy");
-    expect(g.growing?.grown).toBe(37.5);
+    expect(g.growing?.grown).toBeCloseTo(22.5);
     expect(g.growing?.rounds).toBe(1); // the round that finished the first one started this one
     expect(g.garden).toHaveLength(1);
     const p = g.garden[0];
-    expect(p.rounds).toBe(3);
-    expect(p.subjects).toEqual({ English: 25, Maths: 50 });
+    expect(p.rounds).toBe(5);
+    expect(p.subjects).toEqual({ English: 25, Maths: 100 });
     expect(p.golden).toBe(true); // every minute was Clean
     expect(g.bank).toBe(0);
-    expect(g.outcomes.get(rs[2].id)!.growth?.finished?.id).toBe(p.id);
-    expect(g.outcomes.get(rs[2].id)!.growth?.replanted).toBe("daisy");
+    expect(g.outcomes.get(rs[4].id)!.growth?.finished?.id).toBe(p.id);
+    expect(g.outcomes.get(rs[4].id)!.growth?.replanted).toBe("daisy");
     // picking something else keeps the growth
-    const g2 = run(rs, [grow(BASE - MIN), grow(rs[2].end + MIN, "poppy", "g2")]);
+    const g2 = run(rs, [grow(BASE - MIN), grow(rs[4].end + MIN, "poppy", "g2")]);
     expect(g2.growing?.species).toBe("poppy");
-    expect(g2.growing?.grown).toBe(37.5);
+    expect(g2.growing?.grown).toBeCloseTo(22.5);
     expect(g2.bank).toBe(0);
   });
   it("minutes with no plant picked are saved, but never finish a new plant on their own", () => {
-    const rs = Array.from({ length: 4 }, (_, i) => round(0, i, { grade: "clean" })); // 210 growth
-    const g = run(rs, [grow(rs[3].end + MIN)]);
-    expect(g.growing?.grown).toBe(108); // 90% of the daisy's 120
-    expect(g.bank).toBe(102);
+    const rs = Array.from({ length: 8 }, (_, i) => round(0, i, { grade: "clean" })); // 420 growth
+    const g = run(rs, [grow(rs[7].end + MIN)]);
+    expect(g.growing?.grown).toBe(216); // 90% of the daisy's 240
+    expect(g.bank).toBeCloseTo(204);
   });
   it("a long round on a quick plant finishes several, and saved minutes stop at 10 hours", () => {
-    const long = round(0, 0, { grade: "clean", focused: 180 }); // 378 growth: 3 meadow grasses (90 each) and 108 over
+    const long = round(0, 0, { grade: "clean", focused: 180 }); // 378 growth: 2 meadow grasses (180 each) and 18 over
     const g = run([long], [grow(BASE - MIN, "grass")]);
-    expect(g.garden).toHaveLength(4);
-    expect(g.outcomes.get(long.id)!.growth?.more).toBe(3);
+    expect(g.garden).toHaveLength(2);
+    expect(g.outcomes.get(long.id)!.growth?.more).toBe(1);
     expect(g.growing?.grown).toBeCloseTo(378 - 360);
     const idle = Array.from({ length: 8 }, (_, i) => round(i, 0, { grade: "clean", focused: 60 })); // 126 each, nothing picked
     expect(run(idle).bank).toBe(T.bankMaxMin);
@@ -185,7 +189,7 @@ describe("growing", () => {
     expect(g2.outcomes.get(back.id)!.wandered?.key).toBe("slug");
   });
   it("golden only when 70% of its minutes were Clean", () => {
-    const rs = [round(0, 0, { grade: "clean" }), round(0, 1, { grade: "rough" }), round(0, 2, { grade: "rough" }), round(0, 3, { grade: "rough" })];
+    const rs = [round(0, 0, { grade: "clean" }), round(0, 1, { grade: "clean" }), ...[2, 3, 4, 5, 6, 7].map((i) => round(0, i, { grade: "rough" }))];
     const g = run(rs, [grow(BASE - MIN)]);
     expect(g.garden[0]?.golden).toBe(false);
   });
@@ -202,9 +206,9 @@ describe("growing", () => {
     expect(g.rejected).toHaveLength(1);
   });
   it("nicknames and moving plants", () => {
-    const rs = Array.from({ length: 6 }, (_, i) => round(0, i, { grade: "clean" }));
-    const t = rs[5].end;
-    const g = run(rs, [grow(BASE - MIN), grow(rs[2].end + 1000, "grass", "g2"),
+    const rs = Array.from({ length: 10 }, (_, i) => round(0, i, { grade: "clean" }));
+    const t = rs[9].end;
+    const g = run(rs, [grow(BASE - MIN), grow(rs[4].end + 1000, "grass", "g2"),
       { id: "n", at: t + MIN, kind: "rename", plant: "p-g", name: "Sunny" },
       { id: "m", at: t + 2 * MIN, kind: "move", plant: "p-g", spot: 1 }], [], t + 3 * MIN);
     expect(g.garden.map((p) => p.species)).toEqual(["grass", "daisy"]);
@@ -222,13 +226,13 @@ describe("growing", () => {
     expect(g.rejected).toEqual([]);
   });
   it("a siege holds growth and the win pays it back", () => {
-    const rs = Array.from({ length: 5 }, (_, i) => round(0, i, { grade: "rough" })); // 131.25 growth, daisy done
+    const rs = Array.from({ length: 5 }, (_, i) => round(0, i, { grade: "rough" })); // 131.25 growth, then the slug arrives
     const fight = [round(1, 0, { grade: "clean" }), round(1, 1, { grade: "clean" })];
-    const ch = [grow(BASE - MIN), grow(rs[4].end + 1000, "cornflower", "g2")];
+    const ch = [grow(BASE - MIN)];
     const g1 = run([...rs, fight[0]], ch);
-    expect(g1.growing?.grown).toBe(11.25); // the spare minutes, none from the fight yet
+    expect(g1.growing?.grown).toBeCloseTo(131.25); // none from the fight yet
     const g2 = run([...rs, ...fight], ch);
-    expect(g2.growing?.grown).toBe(116.25);
+    expect(g2.growing?.grown).toBeCloseTo(236.25); // the fight's 105 paid back on the win
   });
 });
 
@@ -248,7 +252,7 @@ describe("abilities", () => {
     const rs = Array.from({ length: 3 }, (_, i) => round(0, i, { grade: "clean" }));
     const g = run(rs, [{ id: "a", at: rs[2].end + MIN, kind: "learn", node: "grower-4" }]);
     expect(g.level).toBeLessThan(5);
-    expect(g.rejected[0]?.why).toBe("opens at level 5");
+    expect(g.rejected[0]?.why).toBe("opens at level 6");
   });
 });
 
@@ -305,5 +309,88 @@ describe("gear", () => {
     for (const o of wins) { miss = o.drop ? 0 : miss + 1; expect(miss).toBeLessThanOrEqual(T.dropMissPity); }
     let streak = 0;
     for (const d of drops) { streak = d === "common" || d === "uncommon" ? streak + 1 : 0; expect(streak).toBeLessThanOrEqual(3); }
+  });
+});
+
+describe("late game", () => {
+  it("your very first plant starts half grown, later ones don't", () => {
+    const g = run([round(0, 0, { grade: "clean" })], [{ id: "g", at: BASE - MIN, kind: "grow", species: "daisy" }]);
+    expect(g.growing?.grown).toBeCloseTo(120 + 52.5);
+    const rs = [0, 1, 2].map((i) => round(0, i, { grade: "clean" }));
+    const g2 = run(rs, [{ id: "g", at: BASE - MIN, kind: "grow", species: "daisy" }]);
+    expect(g2.garden).toHaveLength(1);
+    expect(g2.growing?.grown).toBeCloseTo(120 + 157.5 - 240); // the replanted one gets no head start
+  });
+  it("weekly streak: weeks with 2+ streak days in a row", () => {
+    // Saturdays and Sundays only, for 4 weeks (BASE is a Monday)
+    const rs = [5, 6, 12, 13, 19, 20, 26, 27].map((d) => round(d, 0));
+    const g = run(rs);
+    expect(g.streak.weeks).toBe(4);
+    expect(g.streak.weekMilestones).toContain(4);
+    expect(g.streak.current).toBeLessThan(3); // the daily streak never gets going
+    // a week with one day breaks it
+    const g2 = run([5, 6, 12, 19, 20].map((d) => round(d, 0)));
+    expect(g2.streak.weeks).toBe(1);
+    expect(g2.streak.bestWeeks).toBe(1);
+  });
+  it("the shop: looks once, seeds again and again, never below 0 Nectar", () => {
+    const rs = Array.from({ length: 40 }, (_, i) => round(Math.floor(i / 4), i % 4, { grade: "clean", focused: 25 })); // 3 Nectar each
+    const t = rs[39].end + MIN;
+    const g = run(rs, [
+      { id: "g1", at: rs[0].start - MIN, kind: "grow", species: "poppy" },
+      { id: "b1", at: t, kind: "buy", item: "orn-gnome" },
+      { id: "b2", at: t + 1, kind: "buy", item: "orn-gnome" },
+      { id: "b3", at: t + 2, kind: "buy", item: "seed-rare", trait: "glow" },
+      { id: "b4", at: t + 3, kind: "buy", item: "orn-fountain" },
+    ], [], t + 10);
+    expect(g.owned.has("orn-gnome")).toBe(true);
+    expect(g.rejected.map((r) => r.why)).toEqual(["you already have that", "not enough Nectar"]);
+    expect(g.growing?.seedTrait).toBe("glow");
+    expect(g.nectar).toBeGreaterThanOrEqual(0);
+    expect(g.nectarShop).toBe(100);
+  });
+  it("guardians past the eighth region grow 10% more a region", () => {
+    expect(T.guardianHp(8) / T.guardianHp(7)).toBeCloseTo(1.15 * 1.1, 5);
+    expect(T.guardianHp(7) / T.guardianHp(6)).toBeCloseTo(1.15, 5);
+  });
+  it("a raider fits a light studier's usual two days", () => {
+    // 30 minutes a day, every day: raiders come every 8 focused hours
+    const rs = Array.from({ length: 40 }, (_, i) => round(i, 0, { focused: 30, grade: "good" }));
+    const g = run(rs);
+    const arrived = [...g.outcomes.values()].filter((o) => o.arrived && o.arrived.kind === "raider").map((o) => o.arrived!);
+    expect(arrived.length).toBeGreaterThan(0);
+    expect(arrived[0].eased).toBe(true);
+    expect(arrived[0].max).toBeLessThan(T.raiderHp(0));
+    expect(arrived[0].max).toBeGreaterThanOrEqual(Math.round(T.raiderHp(0) * T.raiderMinShare) - 1);
+  });
+  it("Ascend: only after an act, resets level and abilities, refunds Nectar, triples XP", () => {
+    const rs: RoundRecord[] = [], ch: Choice[] = [];
+    for (let i = 0; i < 120; i++) {
+      const r = round(Math.floor(i / 5), i % 5, { grade: "clean", focused: 90 });
+      rs.push(r);
+      // stop challenging near the end so the last guardian is beaten before Ascending
+      if (i < 100) ch.push({ id: `x${i}`, at: r.end + 1, kind: "devExplore", minutes: 2000 }, { id: `y${i}`, at: r.end + 2, kind: "challenge" });
+    }
+    const early = run(rs.slice(0, 2), [{ id: "a0", at: rs[1].end + 5, kind: "ascend", perk: "scholar" }]);
+    expect(early.rejected[0]?.why).toBe("finish an act first");
+    // the first moment an act is finished and no fight is on
+    let n = 20, before = run(rs.slice(0, n), ch.filter((c) => c.at < rs[n - 1].end + 10), [], rs[n - 1].end + 10);
+    while (n < rs.length && !(before.ascendReady && !before.siege && !before.guardian)) { n++; before = run(rs.slice(0, n), ch.filter((c) => c.at < rs[n - 1].end + 10), [], rs[n - 1].end + 10); }
+    expect(before.ascendReady).toBe(true);
+    const t = rs[n - 1].end + 5;
+    const pre = rs.slice(0, n), preCh = ch.filter((c) => c.at < t);
+    const nectar = before.nectar + before.nectarSpent;
+    // finish any fight in progress first: ascend once both are clear
+    const g = run(pre, [...preCh, { id: "asc", at: t, kind: "ascend", perk: "scholar" }], [], t + 10);
+    expect(!!before.siege || !!before.guardian).toBe(false);
+    expect(g.level).toBe(1);
+    expect(g.learned.size).toBe(0);
+    expect(g.nectar).toBe(nectar);
+    expect(g.legacy.scholar).toBe(1);
+    expect(g.peakLevel).toBe(before.level);
+    expect(g.ascendReady).toBe(false);
+    const r2 = round(40, 0, { grade: "clean" });
+    const after = run([...pre, r2], [...preCh, { id: "asc", at: t, kind: "ascend", perk: "scholar" }]);
+    expect(after.outcomes.get(r2.id)!.xp).toBe(Math.round(50 * 1.1 * 3));
   });
 });

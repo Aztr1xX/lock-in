@@ -1,3 +1,4 @@
+import { GIFTS } from "../game/extras";
 // Dev only: made-up outcomes so each after-round moment can be looked at on its own.
 import type { Boss, Item, RoundOutcome } from "../game/types";
 import type { Game } from "../game/engine";
@@ -21,7 +22,7 @@ export function sampleOutcome(kind: string, g: Game, now: number): RoundOutcome 
   }
   if (kind === "levelup") {
     const lv = g.level + 1;
-    return { ...base, levelAfter: lv, xpAfter: 10, costAfter: T.levelCost(lv), levels: [{ level: lv, row: T.rowLevel.indexOf(lv) > 0 ? T.rowLevel.indexOf(lv) : null }] };
+    return { ...base, levelAfter: lv, xpAfter: 10, costAfter: T.levelCost(lv), levels: [{ level: lv, row: T.rowLevel.indexOf(lv) > 0 ? T.rowLevel.indexOf(lv) : null, gift: lv >= T.giftFrom && (lv - T.giftFrom) % T.giftEvery === 0 ? GIFTS[(lv - T.giftFrom) / T.giftEvery]?.key ?? "nectar" : null }] };
   }
   if (kind === "loot") {
     const drop: Item = { ...tool, id: "sample-drop", rarity: "rare", traits: ["Balanced", "Lucky find"], from: "Dropped by the greenfly gang" };

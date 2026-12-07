@@ -40,7 +40,7 @@
       daysLeft: st.daysLeft, passed: st.passed, beaten: st.beaten, size: st.size, daysEarly, nectar,
       log, logDays, roundMin: store.data.settings.roundMin,
       how: e.how ?? null, mark: e.mark ?? null,
-      heroSvg: heroSvg(store.data.profile.look, gearOf(g), "stormh"),
+      heroSvg: heroSvg(store.look, gearOf(g), "stormh"),
     };
   });
 

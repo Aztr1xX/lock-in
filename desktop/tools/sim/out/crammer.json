@@ -6,15 +6,16 @@
   "hours": 85,
   "level": 27,
   "region": 3,
-  "plants": 100,
-  "golden": 39,
-  "rareLooks": 3,
+  "plants": 50,
+  "golden": 12,
+  "rareLooks": 1,
   "firstPlantDay": 23,
   "levelDays": {
-   "5": 26,
-   "10": 28,
-   "15": 31,
-   "20": 36
+   "6": 26,
+   "12": 29,
+   "20": 36,
+   "30": null,
+   "40": null
   },
   "regionDays": [
    29,
@@ -41,7 +42,20 @@
   "bestTool": 15.2,
   "streakBest": 20,
   "streakNow": 0,
+  "weeksBest": 4,
   "bank": 0,
+  "shopSpent": 0,
+  "owned": 0,
+  "gifts": "",
+  "ascensions": 0,
+  "ascendDays": [],
+  "legacy": {},
+  "peakLevel": 0,
+  "easedRaiders": 0,
+  "heroicBosses": 0,
+  "goldenSeeds": 12,
+  "allLearnedDay": null,
+  "guardianRoundsLate": 0,
   "rejected": [],
   "exams": [
    {
@@ -74,7 +88,7 @@
   "plants": [
    {
     "day": 30,
-    "plants": 23
+    "plants": 12
    }
   ]
  },
@@ -163,7 +177,7 @@
    "explored": 25,
    "exploreNeed": 480,
    "growing": "daisy",
-   "grownPct": 0.21875,
+   "grownPct": 0.609375,
    "garden": 0,
    "golden": 0,
    "bank": 0,
@@ -172,7 +186,9 @@
    "streak": 0,
    "best": 1,
    "freezes": 0,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 13,
@@ -188,7 +204,7 @@
    "explored": 50,
    "exploreNeed": 480,
    "growing": "daisy",
-   "grownPct": 0.65625,
+   "grownPct": 0.828125,
    "garden": 0,
    "golden": 0,
    "bank": 0,
@@ -197,7 +213,9 @@
    "streak": 0,
    "best": 1,
    "freezes": 0,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 20,
@@ -213,7 +231,7 @@
    "explored": 75,
    "exploreNeed": 480,
    "growing": "daisy",
-   "grownPct": 0.984375,
+   "grownPct": 0.9921875,
    "garden": 0,
    "golden": 0,
    "bank": 0,
@@ -222,7 +240,9 @@
    "streak": 0,
    "best": 1,
    "freezes": 0,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 27,
@@ -238,16 +258,18 @@
    "explored": 480,
    "exploreNeed": 480,
    "growing": "daisy",
-   "grownPct": 0.9410937500000001,
-   "garden": 9,
-   "golden": 4,
+   "grownPct": 0.45742187500000037,
+   "garden": 5,
+   "golden": 1,
    "bank": 0,
    "items": 5,
    "bestTool": 11.5,
    "streak": 2,
    "best": 2,
    "freezes": 0,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 34,
@@ -260,19 +282,21 @@
    "siege": null,
    "siegeHp": 0,
    "guardian": null,
-   "explored": 100,
+   "explored": 50,
    "exploreNeed": 960,
    "growing": "daisy",
-   "grownPct": 0.4466712500000038,
-   "garden": 43,
-   "golden": 17,
+   "grownPct": 0.4602106250000026,
+   "garden": 22,
+   "golden": 8,
    "bank": 0,
    "items": 9,
    "bestTool": 15,
    "streak": 9,
    "best": 9,
    "freezes": 0,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 41,
@@ -285,19 +309,21 @@
    "siege": null,
    "siegeHp": 0,
    "guardian": null,
-   "explored": 300,
+   "explored": 250,
    "exploreNeed": 1200,
    "growing": "daisy",
-   "grownPct": 0.7888926250000078,
-   "garden": 77,
-   "golden": 26,
+   "grownPct": 0.6313213125000046,
+   "garden": 39,
+   "golden": 9,
    "bank": 0,
    "items": 10,
    "bestTool": 15.2,
    "streak": 16,
    "best": 16,
    "freezes": 1,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 48,
@@ -313,16 +339,18 @@
    "explored": 1200,
    "exploreNeed": 1200,
    "growing": "daisy",
-   "grownPct": 0.3134283125000122,
-   "garden": 100,
-   "golden": 39,
+   "grownPct": 0.8935891562500065,
+   "garden": 50,
+   "golden": 12,
    "bank": 0,
    "items": 10,
    "bestTool": 15.2,
    "streak": 20,
    "best": 20,
    "freezes": 1,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 55,
@@ -338,16 +366,18 @@
    "explored": 1200,
    "exploreNeed": 1200,
    "growing": "daisy",
-   "grownPct": 0.3134283125000122,
-   "garden": 100,
-   "golden": 39,
+   "grownPct": 0.8935891562500065,
+   "garden": 50,
+   "golden": 12,
    "bank": 0,
    "items": 10,
    "bestTool": 15.2,
    "streak": 0,
    "best": 20,
    "freezes": 0,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   }
  ]
 }

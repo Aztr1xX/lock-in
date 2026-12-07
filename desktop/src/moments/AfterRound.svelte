@@ -11,12 +11,13 @@
   import type { Item, RoundOutcome } from "../game/types";
   import Strike from "./Strike.svelte";
   import LevelUp from "./LevelUp.svelte";
+  import { lookItem } from "../game/extras";
   import Loot from "./Loot.svelte";
 
   let { outcome, title = "Round done", ondone, onspend }: { outcome: RoundOutcome; title?: string; ondone?: () => void; onspend?: () => void } = $props();
 
   const g = $derived(store.game);
-  const look = $derived(store.data.profile.look);
+  const look = $derived(store.look);
   const STAR_SPOT: Record<string, string> = { rot: "slug", swarms: "aphids", brambles: "bindweed", birds: "slug", weather: "slug" };
   const RANK = { common: 0, uncommon: 1, rare: 2, heirloom: 3 } as const;
   const num = (x: number) => String(Math.round(x * 100) / 100);
@@ -52,6 +53,14 @@
     };
   });
 
+  // a level gift (every 5 levels from 35): a look only found this way, or Nectar after the last
+  function giftLine(key: string | null) {
+    if (!key) return null;
+    if (key === "nectar") return { title: `A gift: ${T.giftNectar} Nectar`, line: "Every 5 levels from here brings more." };
+    const it = lookItem(key);
+    if (!it) return null;
+    return { title: `A gift: ${it.name.toLowerCase().replace(/^./, (c) => c.toUpperCase())}`, line: it.kind === "shirt" ? "Wear it from the shop in your garden." : "It's standing in your garden now." };
+  }
   const L = $derived.by(() => {
     if (!outcome.levels.length) return null;
     const last = outcome.levels[outcome.levels.length - 1];
@@ -70,7 +79,7 @@
     const per = outcome.todayMin < T.xpDoubleUntilMin ? rm * 2 : rm;
     const n = Math.max(1, Math.ceil(left / per));
     return {
-      lv: last.level, row, rowCost: row !== null ? T.abilityNectar[row] : 0, nectar, ready,
+      lv: last.level, row, rowCost: row !== null ? T.abilityNectar[row] : 0, nectar, ready, gift: giftLine(outcome.levels.find((l) => l.gift)?.gift ?? null),
       after: outcome.xpAfter, costAfter: outcome.costAfter,
       gainLine: outcome.levels.length > 1 ? `That round's ${outcome.xp} XP took you up ${outcome.levels.length} levels, to level ${last.level}.` : `That round's ${outcome.xp} XP took you to level ${last.level}.`,
       nextLine: `${left} XP to go, about ${n} ${n === 1 ? "round" : "rounds"}${per > rm ? " at today's double XP" : ""}.`,

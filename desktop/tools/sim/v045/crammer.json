@@ -1,0 +1,353 @@
+{
+ "summary": {
+  "persona": "crammer",
+  "days": 60,
+  "studiedDays": 24,
+  "hours": 85,
+  "level": 27,
+  "region": 3,
+  "plants": 100,
+  "golden": 39,
+  "rareLooks": 3,
+  "firstPlantDay": 23,
+  "levelDays": {
+   "5": 26,
+   "10": 28,
+   "15": 31,
+   "20": 36
+  },
+  "regionDays": [
+   29,
+   34,
+   40
+  ],
+  "guardians": "thistle:5r moth:5r blanketweed:3r",
+  "raiders": 5,
+  "tutorialDay": 24,
+  "siegeRoundsAvg": 3,
+  "siegeDaysAvg": 1.3,
+  "siegeDaysMax": 2,
+  "longestSiegeRunDays": 1,
+  "heldShare": 17.6,
+  "unbeatenSiege": null,
+  "nectarEarned": 441,
+  "nectarLeft": 11,
+  "learned": 22,
+  "drops": {
+   "uncommon": 4,
+   "common": 1,
+   "rare": 1
+  },
+  "bestTool": 15.2,
+  "streakBest": 20,
+  "streakNow": 0,
+  "bank": 0,
+  "rejected": [],
+  "exams": [
+   {
+    "title": "Biology test",
+    "goal": 240,
+    "progress": 240,
+    "beaten": true
+   },
+   {
+    "title": "Maths exam",
+    "goal": 600,
+    "progress": 600,
+    "beaten": true
+   }
+  ]
+ },
+ "timeline": {
+  "level": [
+   {
+    "day": 30,
+    "level": 13
+   }
+  ],
+  "region": [
+   {
+    "day": 30,
+    "region": 1
+   }
+  ],
+  "plants": [
+   {
+    "day": 30,
+    "plants": 23
+   }
+  ]
+ },
+ "sieges": [
+  {
+   "kind": "tutorial",
+   "key": "slug",
+   "region": 0,
+   "arrive": 24,
+   "end": 24,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 0,
+   "arrive": 26,
+   "end": 26,
+   "rounds": 3
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 1,
+   "arrive": 29,
+   "end": 29,
+   "rounds": 4
+  },
+  {
+   "kind": "raider",
+   "key": "pigeon",
+   "region": 1,
+   "arrive": 31,
+   "end": 32,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 2,
+   "arrive": 34,
+   "end": 35,
+   "rounds": 5
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 3,
+   "arrive": 39,
+   "end": 39,
+   "rounds": 3
+  }
+ ],
+ "guardians": [
+  {
+   "key": "thistle",
+   "region": 0,
+   "rounds": 5,
+   "day": 27
+  },
+  {
+   "key": "moth",
+   "region": 1,
+   "rounds": 5,
+   "day": 32
+  },
+  {
+   "key": "blanketweed",
+   "region": 2,
+   "rounds": 3,
+   "day": 38
+  }
+ ],
+ "weekly": [
+  {
+   "d": 6,
+   "min": 0,
+   "level": 2,
+   "region": 0,
+   "nectar": 0,
+   "spent": 0,
+   "learned": 0,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 25,
+   "exploreNeed": 480,
+   "growing": "daisy",
+   "grownPct": 0.21875,
+   "garden": 0,
+   "golden": 0,
+   "bank": 0,
+   "items": 4,
+   "bestTool": 10,
+   "streak": 0,
+   "best": 1,
+   "freezes": 0,
+   "heldGrowth": 0
+  },
+  {
+   "d": 13,
+   "min": 0,
+   "level": 3,
+   "region": 0,
+   "nectar": 3,
+   "spent": 0,
+   "learned": 0,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 50,
+   "exploreNeed": 480,
+   "growing": "daisy",
+   "grownPct": 0.65625,
+   "garden": 0,
+   "golden": 0,
+   "bank": 0,
+   "items": 4,
+   "bestTool": 10,
+   "streak": 0,
+   "best": 1,
+   "freezes": 0,
+   "heldGrowth": 0
+  },
+  {
+   "d": 20,
+   "min": 0,
+   "level": 3,
+   "region": 0,
+   "nectar": 4,
+   "spent": 0,
+   "learned": 0,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 75,
+   "exploreNeed": 480,
+   "growing": "daisy",
+   "grownPct": 0.984375,
+   "garden": 0,
+   "golden": 0,
+   "bank": 0,
+   "items": 4,
+   "bestTool": 10,
+   "streak": 0,
+   "best": 1,
+   "freezes": 0,
+   "heldGrowth": 0
+  },
+  {
+   "d": 27,
+   "min": 250,
+   "level": 9,
+   "region": 0,
+   "nectar": 6,
+   "spent": 50,
+   "learned": 5,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": "thistle",
+   "explored": 480,
+   "exploreNeed": 480,
+   "growing": "daisy",
+   "grownPct": 0.9410937500000001,
+   "garden": 9,
+   "golden": 4,
+   "bank": 0,
+   "items": 5,
+   "bestTool": 11.5,
+   "streak": 2,
+   "best": 2,
+   "freezes": 0,
+   "heldGrowth": 0
+  },
+  {
+   "d": 34,
+   "min": 250,
+   "level": 18,
+   "region": 2,
+   "nectar": 13,
+   "spent": 210,
+   "learned": 15,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 100,
+   "exploreNeed": 960,
+   "growing": "daisy",
+   "grownPct": 0.4466712500000038,
+   "garden": 43,
+   "golden": 17,
+   "bank": 0,
+   "items": 9,
+   "bestTool": 15,
+   "streak": 9,
+   "best": 9,
+   "freezes": 0,
+   "heldGrowth": 0
+  },
+  {
+   "d": 41,
+   "min": 250,
+   "level": 24,
+   "region": 3,
+   "nectar": 13,
+   "spent": 350,
+   "learned": 20,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 300,
+   "exploreNeed": 1200,
+   "growing": "daisy",
+   "grownPct": 0.7888926250000078,
+   "garden": 77,
+   "golden": 26,
+   "bank": 0,
+   "items": 10,
+   "bestTool": 15.2,
+   "streak": 16,
+   "best": 16,
+   "freezes": 1,
+   "heldGrowth": 0
+  },
+  {
+   "d": 48,
+   "min": 0,
+   "level": 27,
+   "region": 3,
+   "nectar": 11,
+   "spent": 430,
+   "learned": 22,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": "briar",
+   "explored": 1200,
+   "exploreNeed": 1200,
+   "growing": "daisy",
+   "grownPct": 0.3134283125000122,
+   "garden": 100,
+   "golden": 39,
+   "bank": 0,
+   "items": 10,
+   "bestTool": 15.2,
+   "streak": 20,
+   "best": 20,
+   "freezes": 1,
+   "heldGrowth": 0
+  },
+  {
+   "d": 55,
+   "min": 0,
+   "level": 27,
+   "region": 3,
+   "nectar": 11,
+   "spent": 430,
+   "learned": 22,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": "briar",
+   "explored": 1200,
+   "exploreNeed": 1200,
+   "growing": "daisy",
+   "grownPct": 0.3134283125000122,
+   "garden": 100,
+   "golden": 39,
+   "bank": 0,
+   "items": 10,
+   "bestTool": 15.2,
+   "streak": 0,
+   "best": 20,
+   "freezes": 0,
+   "heldGrowth": 0
+  }
+ ]
+}

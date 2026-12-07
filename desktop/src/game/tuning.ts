@@ -1,6 +1,8 @@
 // Every number the game runs on, in one place (progression doc: "every number lives in one
 // tuning file"). The engine reads nothing else, so changing a value here changes the game.
 
+const T_EXTRA_REGIONS = 8;
+
 export const T = {
   // ---------- rounds and focus ----------
   minRoundMin: 10, // under this, a round earns nothing
@@ -23,11 +25,16 @@ export const T = {
   // ---------- abilities ----------
   // 5 rows of 3 per branch: what each ability in a row costs, and the level that opens the row
   abilityNectar: [10, 20, 40, 70, 110],
-  rowLevel: [1, 5, 10, 15, 20],
+  rowLevel: [1, 6, 12, 20, 30], // spread out so levels keep meaning something up to 30
+  giftEvery: 5, giftFrom: 35, // a gift every 5 levels from 35 (extras.ts GIFTS), then Nectar
+  giftNectar: 25,
 
   // ---------- growing ----------
+  growScale: 2, // every plant's grow time (content.ts hours) is multiplied by this: about one plant a study day
+
   // focused minutes grow your plant scaled by the round's grade (grades[].mult)
   goodGrowSteady: 1.75, // Steady Growth
+  firstPlantStart: 0.5, // your very first plant starts this far grown
   bankStartMax: 0.9, // saved minutes can grow a newly picked plant up to 90%, never finish it
   bankMaxMin: 600, // growth saved with no plant picked stops at 10 hours (pick a plant to use it)
   replantMax: 12, // a plant that finishes mid-round is replanted; one round finishes at most this many
@@ -60,8 +67,15 @@ export const T = {
   tutorialHp: 825,
   raiderEveryMin: 480, // focused minutes after a siege ends
   raiderHp: (region: number) => 6 * 25 * 1.5 * 1.1 * 10 * Math.pow(1.15, region), // 2,475 in region 0
-  guardianHp: (region: number) => 2 * 6 * 25 * 1.5 * 1.1 * 10 * Math.pow(1.15, region), // 4,950
+  // past the 8 hand-made regions, guardians grow 10% more per region for 8 regions, since abilities
+  // and heirloom gear outgrow the 15% step (simulated: they fell in 1 to 2 rounds); after that the
+  // 15% step matches your gear's, so fights stop getting longer
+  guardianHp: (region: number) => 2 * 6 * 25 * 1.5 * 1.1 * 10 * Math.pow(1.15, region) * Math.pow(1.1, Math.min(T_EXTRA_REGIONS, Math.max(0, region - 7))), // 4,950
   mechanicHpShare: 0.85,
+  // a raider never needs more than about this many of your usual study days (Good rounds with your
+  // tool), so a light studier isn't stuck under a siege for a week; never below minShare of full
+  raiderUsualDays: 2, raiderMinShare: 0.5, usualLookbackDays: 28,
+  heroicHeirloom: 0.02, // Heroic guardians: extra Heirloom chance
   heldNectarBonus: 0.5,
   noRaidersBeforeExamDays: 3,
   siegeLeavesAfterDays: 7, // a raider camped while you were away this long has wandered off when you come back
@@ -81,6 +95,12 @@ export const T = {
   fullWeekDays: 4,
   maxFreezes: 3,
   streakMilestones: [7, 30, 100, 365],
+  weekStreakDays: 2, // a week counts for the weekly streak with 2 or more streak days in it
+  weekMilestones: [4, 12, 26, 52],
+  crownWeeks: 12, // the flower crown also comes with a 12 week streak
+
+  // ---------- Ascending ----------
+  ascendXp: 3, // XP is tripled until you pass the level you Ascended from
 };
 
 export type Grade = "clean" | "good" | "rough";

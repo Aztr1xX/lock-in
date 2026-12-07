@@ -6,6 +6,9 @@ import type { Look } from "../game/types";
 export const SHIRTS = {
   sage: ["#8DA66A", "#6F8A52"], sky: ["#7FA6C4", "#628AA8"], rust: ["#C2714A", "#A05A38"],
   mustard: ["#D3A944", "#B08A30"], plum: ["#9A6A92", "#7C5276"], oat: ["#D9CDB0", "#BCAE8E"],
+  // from the Nectar shop and level gifts
+  teal: ["#5FA39A", "#47857D"], rose: ["#D98A9A", "#B86E7E"], navy: ["#4E6488", "#3A4D6C"], berry: ["#A84E6A", "#863C54"],
+  moss: ["#6E8A44", "#566E32"], midnight: ["#3E3A5E", "#2C2946"], gold: ["#E2B947", "#C29A2E"],
 } as const;
 export const HAIRS = [["short", "Short"], ["crop", "Crop"], ["bob", "Bob"], ["curls", "Curls"], ["pony", "Ponytail"], ["long", "Long"]] as const;
 export { SKIN, HAIRC };

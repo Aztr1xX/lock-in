@@ -228,7 +228,7 @@ class Component extends DCLogic {
       <p style="margin: 0; font-size: 14px; font-weight: 600; color: {v.selStateColor}">{v.selState}</p>
       {#if v.selCanLearn}<button type="button" class="hs-btn" onclick={v.learn} style="height: 44px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 15px Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">Learn it</button>{/if}{#if v.msg}<span role="status" style="font-size: 13px; font-weight: 600; color: #F2D98A">{v.msg}</span>{/if}
       <div style="margin-top: 6px; padding-top: 12px; border-top: 1px solid rgba(241,231,210,0.16); display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #D2C8B0; line-height: 1.45">
-        <span>Abilities cost Nectar: 10, 20, 40, 70 and 110 by row. A new row opens at levels 5, 10, 15 and 20.</span>
+        <span>Abilities cost Nectar: 10, 20, 40, 70 and 110 by row. A new row opens at levels 6, 12, 20 and 30.</span>
         <span>Clean rounds earn 3 Nectar every 25 minutes, Good rounds 1. Taking abilities back gives every drop of Nectar back.</span>
         <button type="button" class="hs-ghost" onclick={v.respec} style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 13px Figtree, sans-serif; cursor: pointer">{v.respecLabel}</button>
       </div>

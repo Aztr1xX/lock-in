@@ -103,7 +103,8 @@
     <div class="card tile"><span class="k">Today</span><b>{hm(g.todayMin)}</b><span class="s">of your {hm(st.goalMin)} goal</span></div>
     <div class="card tile"><span class="k">This week</span><b>{hm(thisWeek)}</b><span class="s">{lastWeek ? `${hm(lastWeek)} last week` : "Your first week"}</span></div>
     <div class="card tile"><span class="k">Streak</span><b>{g.streak.current} {g.streak.current === 1 ? "day" : "days"}</b>
-      <span class="s">{g.streak.freezes ? `${g.streak.freezes} ${g.streak.freezes === 1 ? "freeze" : "freezes"} saved` : "Best " + g.streak.best} · {g.streak.restUsedThisWeek ? "rest day used" : "rest day free"}</span></div>
+      <span class="s">{g.streak.freezes ? `${g.streak.freezes} ${g.streak.freezes === 1 ? "freeze" : "freezes"} saved` : "Best " + g.streak.best} · {g.streak.restUsedThisWeek ? "rest day used" : "rest day free"}</span>
+      <span class="s" title="Weeks in a row with {T.weekStreakDays} or more days of {T.streakDayMin}+ minutes">Weekly: {g.streak.weeks} {g.streak.weeks === 1 ? "week" : "weeks"}{g.streak.weekDays < T.weekStreakDays ? ` · ${T.weekStreakDays - g.streak.weekDays} more ${T.weekStreakDays - g.streak.weekDays === 1 ? "day" : "days"} this week` : " · this week counts"}</span></div>
     <div class="card tile"><span class="k">All time</span><b>{hm(g.totalMin)}</b><span class="s">{g.cleanRounds} Clean {g.cleanRounds === 1 ? "round" : "rounds"} · best day {hm(bestDay)}</span></div>
   </section>
 

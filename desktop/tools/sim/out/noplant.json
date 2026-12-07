@@ -11,10 +11,11 @@
   "rareLooks": 0,
   "firstPlantDay": null,
   "levelDays": {
-   "5": 1,
-   "10": 4,
-   "15": 11,
-   "20": 21
+   "6": 1,
+   "12": 7,
+   "20": 21,
+   "30": 49,
+   "40": 86
   },
   "regionDays": [
    8,
@@ -45,7 +46,20 @@
   "bestTool": 22.7,
   "streakBest": 103,
   "streakNow": 103,
+  "weeksBest": 17,
   "bank": 600,
+  "shopSpent": 0,
+  "owned": 3,
+  "gifts": "orn-topiary shirt-moss orn-obelisk",
+  "ascensions": 0,
+  "ascendDays": [],
+  "legacy": {},
+  "peakLevel": 0,
+  "easedRaiders": 0,
+  "heroicBosses": 0,
+  "goldenSeeds": 0,
+  "allLearnedDay": null,
+  "guardianRoundsLate": 0,
   "rejected": [],
   "exams": []
  },
@@ -303,7 +317,9 @@
    "streak": 6,
    "best": 6,
    "freezes": 0,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 13,
@@ -328,7 +344,9 @@
    "streak": 12,
    "best": 12,
    "freezes": 1,
-   "heldGrowth": 53
+   "heldGrowth": 53,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 20,
@@ -353,7 +371,9 @@
    "streak": 18,
    "best": 18,
    "freezes": 2,
-   "heldGrowth": 128
+   "heldGrowth": 128,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 27,
@@ -378,7 +398,9 @@
    "streak": 24,
    "best": 24,
    "freezes": 3,
-   "heldGrowth": 164
+   "heldGrowth": 164,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 34,
@@ -403,7 +425,9 @@
    "streak": 30,
    "best": 30,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 41,
@@ -428,7 +452,9 @@
    "streak": 36,
    "best": 36,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 48,
@@ -453,7 +479,9 @@
    "streak": 42,
    "best": 42,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 55,
@@ -478,7 +506,9 @@
    "streak": 48,
    "best": 48,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 62,
@@ -503,7 +533,9 @@
    "streak": 54,
    "best": 54,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 69,
@@ -528,7 +560,9 @@
    "streak": 60,
    "best": 60,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 76,
@@ -553,7 +587,9 @@
    "streak": 66,
    "best": 66,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 83,
@@ -578,7 +614,9 @@
    "streak": 72,
    "best": 72,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 90,
@@ -603,7 +641,9 @@
    "streak": 78,
    "best": 78,
    "freezes": 3,
-   "heldGrowth": 77
+   "heldGrowth": 77,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 97,
@@ -628,7 +668,9 @@
    "streak": 84,
    "best": 84,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 104,
@@ -653,7 +695,9 @@
    "streak": 90,
    "best": 90,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 111,
@@ -678,7 +722,9 @@
    "streak": 96,
    "best": 96,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   },
   {
    "d": 118,
@@ -703,7 +749,9 @@
    "streak": 102,
    "best": 102,
    "freezes": 3,
-   "heldGrowth": 0
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
   }
  ]
 }
