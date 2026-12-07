@@ -6,7 +6,7 @@
     { screen: "home", target: ".sb .start", title: "This is Start", text: "One press starts a round: 25 minutes of focus, then a 5 minute break. While it runs, distracting sites stay closed." },
     { screen: "home", target: ".sb .setup", title: "Set up the round", text: "Pick what you're studying, how long the round is, and your camera. The camera looks for your phone and checks you're still there." },
     { screen: "home", target: ".right .grow", title: "Pick a plant", text: "Choose any plant you like and every focused minute grows it. Clean rounds grow it twice as fast." },
-    { screen: "garden", target: ".bed", title: "Your garden", text: "Fully grown plants move in here for good. Click one to see its story: when you grew it, what you studied and your best round." },
+    { screen: "garden", target: ".bed", title: "Your garden", text: "Fully grown plants move in here for good, the newest at the front. Scroll up to walk back in time, pick how many plants you see at once, and click one to see its story." },
     { screen: "hero", target: ".nav .tab.on", title: "Your gardener", text: "Pests turn up now and then and camp in the garden until you beat them, and every round you study hits them. Bosses sometimes drop gear, and Nectar from Clean rounds buys abilities." },
     { screen: "map", target: ".nav .tab.on", title: "The map", text: "Studying explores each region. Explore all of one and a guardian waits at the gate to the next, with new plants to grow." },
     { screen: "stats", target: ".nav .tab.on", title: "Your stats", text: "Every round you've done, by day and by subject. Add an exam from Home and it gathers as a storm that your studying breaks up." },

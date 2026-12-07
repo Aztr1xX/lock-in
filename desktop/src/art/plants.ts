@@ -239,3 +239,21 @@ function wrap(parts: string[], scale: number, fid: string, trait: string | null,
 export function soilSvg(rx = 30, ry = 8): string {
   return `<ellipse cx="0" cy="0" rx="${rx}" ry="${ry}" fill="#4A3828"></ellipse><path d="M${-rx * 0.5} -1 q${rx * 0.2} -3 ${rx * 0.4} 0 M${rx * 0.1} 2 q${rx * 0.2} -3 ${rx * 0.4} 0" stroke="#6B5038" stroke-width="1.6" fill="none" stroke-linecap="round"></path>`;
 }
+
+// A plant as a picture (a standalone SVG in a data URL), for gardens with many plants: the browser
+// draws each picture once and reuses it, where an inline SVG is redrawn with the page. Pictures are
+// still (no twinkling glints). Cached by look, so a garden of 400 plants makes a few dozen.
+const pictures = new Map<string, string>();
+export function plantPicture(p: PlantLook, stage = 4, soil = false): { src: string; h: number } {
+  const h = Math.max(56, plantHeight(p.species) + 22);
+  const key = `${p.species}|${p.trait ?? ""}|${p.golden ? 1 : 0}|${stage}|${soil ? 1 : 0}`;
+  let src = pictures.get(key);
+  if (!src) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-h * 0.5} ${-h + 10} ${h} ${h}">`
+      + `<defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>`
+      + (soil ? soilSvg(h * 0.3, h * 0.07) : "") + plantSvg(p, stage, "w") + `</svg>`;
+    src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    pictures.set(key, src);
+  }
+  return { src, h };
+}
