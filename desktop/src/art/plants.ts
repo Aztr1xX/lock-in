@@ -244,12 +244,16 @@ export function soilSvg(rx = 30, ry = 8): string {
 // draws each picture once and reuses it, where an inline SVG is redrawn with the page. Pictures are
 // still (no twinkling glints). Cached by look, so a garden of 400 plants makes a few dozen.
 const pictures = new Map<string, string>();
+// The picture has a margin of PIC_PAD (a share of the box) on every side, so a golden plant's
+// glow and sparkles aren't cut off at the edge of the box as they would be in a picture.
+export const PIC_PAD = 0.3;
 export function plantPicture(p: PlantLook, stage = 4, soil = false): { src: string; h: number } {
   const h = Math.max(56, plantHeight(p.species) + 22);
+  const m = h * PIC_PAD;
   const key = `${p.species}|${p.trait ?? ""}|${p.golden ? 1 : 0}|${stage}|${soil ? 1 : 0}`;
   let src = pictures.get(key);
   if (!src) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-h * 0.5} ${-h + 10} ${h} ${h}">`
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-h * 0.5 - m} ${-h + 10 - m} ${h + 2 * m} ${h + 2 * m}">`
       + `<defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>`
       + (soil ? soilSvg(h * 0.3, h * 0.07) : "") + plantSvg(p, stage, "w") + `</svg>`;
     src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;

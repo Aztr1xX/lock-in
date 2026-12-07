@@ -5,7 +5,7 @@
 <script lang="ts">
   // One plant on a patch of soil, drawn to fit a box. Trees are scaled down so every kind fits.
   // `still` draws it as a cached picture instead of live SVG (no twinkle), for big gardens.
-  import { plantSvg, plantHeight, soilSvg, plantPicture, type PlantLook } from "../art/plants";
+  import { plantSvg, plantHeight, soilSvg, plantPicture, PIC_PAD, type PlantLook } from "../art/plants";
   let { plant, stage = 4, size = 80, soil = true, still = false }: { plant: PlantLook; stage?: number; size?: number; soil?: boolean; still?: boolean } = $props();
   const fid = `pp-w${n++}`;
   // the plant's drawn height decides the zoom: a box always holds the plant with a little headroom
@@ -15,7 +15,7 @@
 </script>
 
 {#if pic}
-  <img src={pic.src} width={size} height={size} alt="" class="pp" draggable="false" decoding="async" />
+  <img src={pic.src} width={size * (1 + 2 * PIC_PAD)} height={size * (1 + 2 * PIC_PAD)} alt="" class="pp" draggable="false" decoding="async" style="margin: {-size * PIC_PAD}px; transform-origin: 50% {(0.9 + PIC_PAD) / (1 + 2 * PIC_PAD) * 100}%" />
 {:else}
   <svg viewBox={vb} width={size} height={size} aria-hidden="true" class="pp">
     <defs><filter id={fid}><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="11"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="3"></feDisplacementMap></filter></defs>
