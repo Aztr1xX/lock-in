@@ -9,6 +9,8 @@ const mock = import.meta.env.DEV ? q.get("mock") : null;
 
 if (import.meta.env.DEV && q.has("world")) {
   import("./WorldPreview.svelte").then((m) => mount(m.default, { target }));
+} else if (import.meta.env.DEV && q.has("flora")) {
+  import("./lab/FloraLab.svelte").then((m) => mount(m.default, { target }));
 } else if (import.meta.env.DEV && q.has("art")) {
   import("./ArtPreview.svelte").then((m) => mount(m.default, { target }));
 } else if (mock) {
