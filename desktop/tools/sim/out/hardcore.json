@@ -1,0 +1,1254 @@
+{
+ "summary": {
+  "persona": "hardcore",
+  "days": 120,
+  "studiedDays": 120,
+  "hours": 700,
+  "level": 57,
+  "region": 23,
+  "plants": 554,
+  "golden": 376,
+  "rareLooks": 50,
+  "firstPlantDay": 0,
+  "levelDays": {
+   "6": 0,
+   "12": 3,
+   "20": 8,
+   "30": 24,
+   "40": 47
+  },
+  "regionDays": [
+   2,
+   5,
+   10,
+   16,
+   20,
+   25,
+   30,
+   35,
+   40,
+   45,
+   52,
+   57,
+   62,
+   68,
+   74,
+   79,
+   84,
+   88,
+   94,
+   99,
+   105,
+   110,
+   115
+  ],
+  "guardians": "thistle:5r moth:3r blanketweed:3r briar:5r gale:1r mist:3r frost:3r mould:1r thistle:3r moth:2r blanketweed:3r briar:4r gale:6r mist:5r frost:7r mould:7r thistle:4r moth:2r blanketweed:2r briar:4r gale:3r mist:4r frost:7r",
+  "raiders": 63,
+  "tutorialDay": 0,
+  "siegeRoundsAvg": 2.7,
+  "siegeDaysAvg": 1.3,
+  "siegeDaysMax": 2,
+  "longestSiegeRunDays": 1,
+  "heldShare": 20.8,
+  "unbeatenSiege": {
+   "kind": "raider",
+   "key": "slug",
+   "region": 23,
+   "arrive": 119,
+   "end": null,
+   "rounds": 4
+  },
+  "nectarEarned": 6179,
+  "nectarLeft": 119,
+  "learned": 45,
+  "drops": {
+   "uncommon": 38,
+   "rare": 26,
+   "heirloom": 7,
+   "common": 8
+  },
+  "bestTool": 324.7,
+  "streakBest": 120,
+  "streakNow": 120,
+  "weeksBest": 17,
+  "bank": 0,
+  "shopSpent": 3810,
+  "owned": 17,
+  "gifts": "orn-topiary shirt-moss orn-obelisk shirt-midnight orn-gazing",
+  "ascensions": 5,
+  "ascendDays": [
+   16,
+   35,
+   57,
+   79,
+   99
+  ],
+  "legacy": {
+   "scholar": 3,
+   "nectar": 2
+  },
+  "peakLevel": 55,
+  "easedRaiders": 0,
+  "heroicBosses": 74,
+  "goldenSeeds": 376,
+  "allLearnedDay": 88,
+  "guardianRoundsLate": 4.2,
+  "rejected": [],
+  "exams": []
+ },
+ "timeline": {
+  "level": [
+   {
+    "day": 30,
+    "level": 35
+   },
+   {
+    "day": 90,
+    "level": 46
+   }
+  ],
+  "region": [
+   {
+    "day": 30,
+    "region": 7
+   },
+   {
+    "day": 90,
+    "region": 18
+   }
+  ],
+  "plants": [
+   {
+    "day": 30,
+    "plants": 129
+   },
+   {
+    "day": 90,
+    "plants": 414
+   }
+  ]
+ },
+ "sieges": [
+  {
+   "kind": "tutorial",
+   "key": "slug",
+   "region": 0,
+   "arrive": 0,
+   "end": 0,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 0,
+   "arrive": 2,
+   "end": 2,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 1,
+   "arrive": 3,
+   "end": 3,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 2,
+   "arrive": 5,
+   "end": 5,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 2,
+   "arrive": 7,
+   "end": 8,
+   "rounds": 7
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 2,
+   "arrive": 9,
+   "end": 9,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 3,
+   "arrive": 11,
+   "end": 12,
+   "rounds": 6
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 3,
+   "arrive": 13,
+   "end": 14,
+   "rounds": 4
+  },
+  {
+   "kind": "raider",
+   "key": "pigeon",
+   "region": 3,
+   "arrive": 15,
+   "end": 16,
+   "rounds": 4
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 4,
+   "arrive": 17,
+   "end": 17,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "pigeon",
+   "region": 4,
+   "arrive": 19,
+   "end": 19,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 5,
+   "arrive": 20,
+   "end": 20,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 5,
+   "arrive": 22,
+   "end": 22,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 5,
+   "arrive": 24,
+   "end": 24,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 6,
+   "arrive": 25,
+   "end": 25,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 6,
+   "arrive": 27,
+   "end": 27,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 6,
+   "arrive": 29,
+   "end": 29,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 7,
+   "arrive": 30,
+   "end": 30,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 7,
+   "arrive": 32,
+   "end": 32,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 7,
+   "arrive": 34,
+   "end": 35,
+   "rounds": 8
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 8,
+   "arrive": 36,
+   "end": 36,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 8,
+   "arrive": 38,
+   "end": 38,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 8,
+   "arrive": 39,
+   "end": 39,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 9,
+   "arrive": 41,
+   "end": 41,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "pigeon",
+   "region": 9,
+   "arrive": 43,
+   "end": 44,
+   "rounds": 8
+  },
+  {
+   "kind": "raider",
+   "key": "pigeon",
+   "region": 9,
+   "arrive": 45,
+   "end": 45,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 10,
+   "arrive": 47,
+   "end": 48,
+   "rounds": 7
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 10,
+   "arrive": 49,
+   "end": 50,
+   "rounds": 4
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 10,
+   "arrive": 51,
+   "end": 52,
+   "rounds": 4
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 11,
+   "arrive": 53,
+   "end": 53,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "pigeon",
+   "region": 11,
+   "arrive": 55,
+   "end": 55,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 11,
+   "arrive": 56,
+   "end": 57,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 12,
+   "arrive": 58,
+   "end": 58,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 12,
+   "arrive": 60,
+   "end": 60,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 12,
+   "arrive": 61,
+   "end": 61,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 13,
+   "arrive": 63,
+   "end": 64,
+   "rounds": 6
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 13,
+   "arrive": 65,
+   "end": 66,
+   "rounds": 4
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 13,
+   "arrive": 67,
+   "end": 68,
+   "rounds": 4
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 14,
+   "arrive": 69,
+   "end": 69,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "pigeon",
+   "region": 14,
+   "arrive": 71,
+   "end": 71,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 14,
+   "arrive": 73,
+   "end": 73,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 15,
+   "arrive": 75,
+   "end": 75,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 15,
+   "arrive": 76,
+   "end": 76,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 15,
+   "arrive": 78,
+   "end": 78,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 16,
+   "arrive": 80,
+   "end": 81,
+   "rounds": 8
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 16,
+   "arrive": 82,
+   "end": 82,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 16,
+   "arrive": 84,
+   "end": 84,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 17,
+   "arrive": 86,
+   "end": 86,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 17,
+   "arrive": 87,
+   "end": 87,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 18,
+   "arrive": 89,
+   "end": 90,
+   "rounds": 4
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 18,
+   "arrive": 91,
+   "end": 92,
+   "rounds": 3
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 18,
+   "arrive": 93,
+   "end": 94,
+   "rounds": 3
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 19,
+   "arrive": 95,
+   "end": 96,
+   "rounds": 3
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 19,
+   "arrive": 97,
+   "end": 98,
+   "rounds": 3
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 20,
+   "arrive": 99,
+   "end": 99,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 20,
+   "arrive": 101,
+   "end": 101,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "pigeon",
+   "region": 20,
+   "arrive": 103,
+   "end": 104,
+   "rounds": 8
+  },
+  {
+   "kind": "raider",
+   "key": "aphids",
+   "region": 21,
+   "arrive": 105,
+   "end": 105,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 21,
+   "arrive": 107,
+   "end": 107,
+   "rounds": 2
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 21,
+   "arrive": 109,
+   "end": 110,
+   "rounds": 6
+  },
+  {
+   "kind": "raider",
+   "key": "bindweed",
+   "region": 22,
+   "arrive": 111,
+   "end": 111,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "pigeon",
+   "region": 22,
+   "arrive": 113,
+   "end": 113,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "frost",
+   "region": 23,
+   "arrive": 115,
+   "end": 116,
+   "rounds": 7
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 23,
+   "arrive": 117,
+   "end": 117,
+   "rounds": 1
+  },
+  {
+   "kind": "raider",
+   "key": "slug",
+   "region": 23,
+   "arrive": 119,
+   "end": null,
+   "rounds": 4
+  }
+ ],
+ "guardians": [
+  {
+   "key": "thistle",
+   "region": 0,
+   "rounds": 5,
+   "day": 2
+  },
+  {
+   "key": "moth",
+   "region": 1,
+   "rounds": 3,
+   "day": 5
+  },
+  {
+   "key": "blanketweed",
+   "region": 2,
+   "rounds": 3,
+   "day": 10
+  },
+  {
+   "key": "briar",
+   "region": 3,
+   "rounds": 5,
+   "day": 16
+  },
+  {
+   "key": "gale",
+   "region": 4,
+   "rounds": 1,
+   "day": 20
+  },
+  {
+   "key": "mist",
+   "region": 5,
+   "rounds": 3,
+   "day": 25
+  },
+  {
+   "key": "frost",
+   "region": 6,
+   "rounds": 3,
+   "day": 30
+  },
+  {
+   "key": "mould",
+   "region": 7,
+   "rounds": 1,
+   "day": 35
+  },
+  {
+   "key": "thistle",
+   "region": 8,
+   "rounds": 3,
+   "day": 40
+  },
+  {
+   "key": "moth",
+   "region": 9,
+   "rounds": 2,
+   "day": 45
+  },
+  {
+   "key": "blanketweed",
+   "region": 10,
+   "rounds": 3,
+   "day": 52
+  },
+  {
+   "key": "briar",
+   "region": 11,
+   "rounds": 4,
+   "day": 57
+  },
+  {
+   "key": "gale",
+   "region": 12,
+   "rounds": 6,
+   "day": 62
+  },
+  {
+   "key": "mist",
+   "region": 13,
+   "rounds": 5,
+   "day": 68
+  },
+  {
+   "key": "frost",
+   "region": 14,
+   "rounds": 7,
+   "day": 74
+  },
+  {
+   "key": "mould",
+   "region": 15,
+   "rounds": 7,
+   "day": 79
+  },
+  {
+   "key": "thistle",
+   "region": 16,
+   "rounds": 4,
+   "day": 84
+  },
+  {
+   "key": "moth",
+   "region": 17,
+   "rounds": 2,
+   "day": 88
+  },
+  {
+   "key": "blanketweed",
+   "region": 18,
+   "rounds": 2,
+   "day": 94
+  },
+  {
+   "key": "briar",
+   "region": 19,
+   "rounds": 4,
+   "day": 99
+  },
+  {
+   "key": "gale",
+   "region": 20,
+   "rounds": 3,
+   "day": 105
+  },
+  {
+   "key": "mist",
+   "region": 21,
+   "rounds": 4,
+   "day": 110
+  },
+  {
+   "key": "frost",
+   "region": 22,
+   "rounds": 7,
+   "day": 115
+  }
+ ],
+ "weekly": [
+  {
+   "d": 6,
+   "min": 350,
+   "level": 17,
+   "region": 2,
+   "nectar": 16,
+   "spent": 310,
+   "learned": 19,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 450,
+   "exploreNeed": 960,
+   "growing": "daisy",
+   "grownPct": 0.6365262500000017,
+   "garden": 24,
+   "golden": 17,
+   "bank": 0,
+   "items": 7,
+   "bestTool": 11.5,
+   "streak": 7,
+   "best": 7,
+   "freezes": 0,
+   "heldGrowth": 0,
+   "asc": 0,
+   "shop": 0
+  },
+  {
+   "d": 13,
+   "min": 350,
+   "level": 25,
+   "region": 3,
+   "nectar": 42,
+   "spent": 630,
+   "learned": 27,
+   "siege": "slug",
+   "siegeHp": 0.3,
+   "guardian": null,
+   "explored": 850,
+   "exploreNeed": 1140,
+   "growing": "daisy",
+   "grownPct": 0.4642985781250059,
+   "garden": 52,
+   "golden": 36,
+   "bank": 0,
+   "items": 10,
+   "bestTool": 15.2,
+   "streak": 14,
+   "best": 14,
+   "freezes": 1,
+   "heldGrowth": 424,
+   "asc": 0,
+   "shop": 0
+  },
+  {
+   "d": 20,
+   "min": 350,
+   "level": 25,
+   "region": 5,
+   "nectar": 29,
+   "spent": 770,
+   "learned": 29,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 100,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.7940050781250118,
+   "garden": 84,
+   "golden": 58,
+   "bank": 0,
+   "items": 14,
+   "bestTool": 17.5,
+   "streak": 21,
+   "best": 21,
+   "freezes": 2,
+   "heldGrowth": 0,
+   "asc": 1,
+   "shop": 260
+  },
+  {
+   "d": 27,
+   "min": 350,
+   "level": 32,
+   "region": 6,
+   "nectar": 42,
+   "spent": 1120,
+   "learned": 34,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 750,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.15169201562501702,
+   "garden": 116,
+   "golden": 86,
+   "bank": 0,
+   "items": 18,
+   "bestTool": 17.5,
+   "streak": 28,
+   "best": 28,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 1,
+   "shop": 260
+  },
+  {
+   "d": 34,
+   "min": 350,
+   "level": 37,
+   "region": 7,
+   "nectar": 77,
+   "spent": 1370,
+   "learned": 37,
+   "siege": "aphids",
+   "siegeHp": 0.30003971405877683,
+   "guardian": null,
+   "explored": 1200,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.5447662337500238,
+   "garden": 143,
+   "golden": 107,
+   "bank": 0,
+   "items": 23,
+   "bestTool": 39.9,
+   "streak": 35,
+   "best": 35,
+   "freezes": 3,
+   "heldGrowth": 1148,
+   "asc": 1,
+   "shop": 260
+  },
+  {
+   "d": 41,
+   "min": 350,
+   "level": 31,
+   "region": 9,
+   "nectar": 19,
+   "spent": 910,
+   "learned": 31,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 500,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.46290372718753214,
+   "garden": 179,
+   "golden": 127,
+   "bank": 0,
+   "items": 29,
+   "bestTool": 39.9,
+   "streak": 42,
+   "best": 42,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 2,
+   "shop": 1160
+  },
+  {
+   "d": 48,
+   "min": 350,
+   "level": 41,
+   "region": 10,
+   "nectar": 33,
+   "spent": 1260,
+   "learned": 36,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 700,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.25597774281253743,
+   "garden": 212,
+   "golden": 141,
+   "bank": 0,
+   "items": 32,
+   "bestTool": 46.5,
+   "streak": 49,
+   "best": 49,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 2,
+   "shop": 1160
+  },
+  {
+   "d": 55,
+   "min": 350,
+   "level": 45,
+   "region": 11,
+   "nectar": 53,
+   "spent": 1590,
+   "learned": 39,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 1150,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.1829938812500482,
+   "garden": 247,
+   "golden": 160,
+   "bank": 0,
+   "items": 35,
+   "bestTool": 52.6,
+   "streak": 56,
+   "best": 56,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 2,
+   "shop": 1160
+  },
+  {
+   "d": 62,
+   "min": 350,
+   "level": 31,
+   "region": 13,
+   "nectar": 60,
+   "spent": 1370,
+   "learned": 37,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 250,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.3442996993750545,
+   "garden": 278,
+   "golden": 183,
+   "bank": 0,
+   "items": 42,
+   "bestTool": 53.5,
+   "streak": 63,
+   "best": 63,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 3,
+   "shop": 1710
+  },
+  {
+   "d": 69,
+   "min": 350,
+   "level": 46,
+   "region": 14,
+   "nectar": 92,
+   "spent": 1700,
+   "learned": 40,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 350,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.9282677931250679,
+   "garden": 314,
+   "golden": 207,
+   "bank": 0,
+   "items": 47,
+   "bestTool": 70.8,
+   "streak": 70,
+   "best": 70,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 3,
+   "shop": 1710
+  },
+  {
+   "d": 76,
+   "min": 350,
+   "level": 50,
+   "region": 15,
+   "nectar": 90,
+   "spent": 2030,
+   "learned": 43,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 900,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.8534573606250795,
+   "garden": 348,
+   "golden": 233,
+   "bank": 0,
+   "items": 51,
+   "bestTool": 70.8,
+   "streak": 77,
+   "best": 77,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 3,
+   "shop": 1710
+  },
+  {
+   "d": 83,
+   "min": 350,
+   "level": 29,
+   "region": 16,
+   "nectar": 758,
+   "spent": 1260,
+   "learned": 36,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 1200,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.22212214031258598,
+   "garden": 379,
+   "golden": 255,
+   "bank": 0,
+   "items": 56,
+   "bestTool": 93.6,
+   "streak": 84,
+   "best": 84,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 4,
+   "shop": 2160
+  },
+  {
+   "d": 90,
+   "min": 350,
+   "level": 46,
+   "region": 18,
+   "nectar": 114,
+   "spent": 2250,
+   "learned": 45,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 500,
+   "exploreNeed": 1191,
+   "growing": "daisy",
+   "grownPct": 0.37217534781259737,
+   "garden": 414,
+   "golden": 280,
+   "bank": 0,
+   "items": 63,
+   "bestTool": 160.9,
+   "streak": 91,
+   "best": 91,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 4,
+   "shop": 2210
+  },
+  {
+   "d": 97,
+   "min": 350,
+   "level": 54,
+   "region": 19,
+   "nectar": 105,
+   "spent": 2250,
+   "learned": 45,
+   "siege": "bindweed",
+   "siegeHp": 0.3,
+   "guardian": null,
+   "explored": 1050,
+   "exploreNeed": 1191,
+   "growing": "daisy",
+   "grownPct": 0.9569068753126099,
+   "garden": 448,
+   "golden": 307,
+   "bank": 0,
+   "items": 68,
+   "bestTool": 160.9,
+   "streak": 98,
+   "best": 98,
+   "freezes": 3,
+   "heldGrowth": 317,
+   "asc": 4,
+   "shop": 2610
+  },
+  {
+   "d": 104,
+   "min": 350,
+   "level": 32,
+   "region": 20,
+   "nectar": 119,
+   "spent": 2030,
+   "learned": 43,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": "gale",
+   "explored": 1254,
+   "exploreNeed": 1254,
+   "growing": "daisy",
+   "grownPct": 0.8494449603126177,
+   "garden": 482,
+   "golden": 328,
+   "bank": 0,
+   "items": 72,
+   "bestTool": 212.8,
+   "streak": 105,
+   "best": 105,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 5,
+   "shop": 3260
+  },
+  {
+   "d": 111,
+   "min": 350,
+   "level": 47,
+   "region": 22,
+   "nectar": 138,
+   "spent": 2250,
+   "learned": 45,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 500,
+   "exploreNeed": 1191,
+   "growing": "daisy",
+   "grownPct": 0.8670008990626298,
+   "garden": 517,
+   "golden": 350,
+   "bank": 0,
+   "items": 79,
+   "bestTool": 244.7,
+   "streak": 112,
+   "best": 112,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 5,
+   "shop": 3410
+  },
+  {
+   "d": 118,
+   "min": 350,
+   "level": 56,
+   "region": 23,
+   "nectar": 145,
+   "spent": 2250,
+   "learned": 45,
+   "siege": null,
+   "siegeHp": 0,
+   "guardian": null,
+   "explored": 950,
+   "exploreNeed": 1191,
+   "growing": "daisy",
+   "grownPct": 0.286846936562642,
+   "garden": 552,
+   "golden": 374,
+   "bank": 0,
+   "items": 83,
+   "bestTool": 324.7,
+   "streak": 119,
+   "best": 119,
+   "freezes": 3,
+   "heldGrowth": 0,
+   "asc": 5,
+   "shop": 3760
+  }
+ ]
+}

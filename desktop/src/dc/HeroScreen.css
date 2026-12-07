@@ -1,0 +1,70 @@
+/* gf-calm */
+.dc-HeroScreen{
+
+*,*::before,*::after{box-sizing:border-box}
+a{color:#C4E08A}a:hover{color:#E9DFC4}
+
+.h-face .hx{opacity:0}
+svg .h-face .h-eyez{transform-box:fill-box;transform-origin:center}
+svg .h-face .h-look{transform-box:fill-box}
+.hx-alert .h-bup,.hx-alert .h-flat{opacity:1}.hx-alert .h-smile{opacity:0}.hx-alert .h-look{transform:translateX(-2.5px)}
+.hx-surprised .h-bup,.hx-surprised .h-mo{opacity:1}.hx-surprised .h-bup{transform:translateY(-3px)}.hx-surprised .h-smile{opacity:0}.hx-surprised .h-eyez{transform:scale(1.18)}
+.hx-determined .h-bdet,.hx-determined .h-grit{opacity:1}.hx-determined .h-smile{opacity:0}.hx-determined .h-eyez{transform:scaleY(0.8)}
+.hx-worried .h-bwor,.hx-worried .h-wob,.hx-worried .h-sweat{opacity:1}.hx-worried .h-smile{opacity:0}
+.hx-happy .h-eyes,.hx-happy .h-smile{opacity:0}.hx-happy .h-squint,.hx-happy .h-grin{opacity:1}
+
+svg path.t-glint{transform-box:fill-box;transform-origin:center;animation:t-glint__HeroScreen 2.4s ease-in-out infinite}
+
+.hi-cheer .h-body{transform-origin:74px 197px;animation:hi-hop__HeroScreen 2.4s ease-in-out infinite}
+
+.hi-cheer .h-shadow{transform-origin:74px 197px;animation:hi-shadow__HeroScreen 2.4s ease-in-out infinite}
+
+.hi-cheer .h-arm{animation:hi-wave__HeroScreen 0.6s ease-in-out infinite alternate}
+
+.hi-cheer .h-head{transform-origin:80px 124px;animation:hi-tilt__HeroScreen 1.2s ease-in-out infinite alternate}
+
+.hi-idle .h-body{transform-origin:74px 197px;animation:hi-breathe__HeroScreen 3.6s ease-in-out infinite}
+
+.hi-idle .h-head{transform-origin:80px 124px;animation:hi-look__HeroScreen 8s ease-in-out infinite}
+
+.hi-idle .h-look{animation:hi-eyes__HeroScreen 8s ease-in-out infinite}
+
+.hi-idle .h-eyez{animation:hi-blink__HeroScreen 4.3s linear infinite}
+
+.hi-idle .h-arm{animation:hi-sway__HeroScreen 3.6s ease-in-out infinite}
+
+.hi-pop{animation:hi-pop__HeroScreen 0.5s cubic-bezier(.3,1.6,.5,1) both}
+
+@media (prefers-reduced-motion: reduce){.hi-cheer *,.hi-idle *,.hi-pop,svg path.t-glint{animation:none !important}}
+
+.hs-root svg *{transform-box:view-box}
+.hs-tab,.hs-slot,.hs-item,.hs-node,.hs-btn,.hs-ghost{transition:background-color 140ms, border-color 140ms, transform 140ms}
+.hs-tab:hover{background:rgba(241,231,210,0.12)}
+.hs-tab[aria-selected="true"]{background:#F1E7D2 !important;color:#1E1A14 !important}
+.hs-slot:hover,.hs-item:hover{background:rgba(241,231,210,0.12)}
+.hs-slot[aria-pressed="true"]{border-color:#E9C25A !important;background:rgba(241,231,210,0.14) !important}
+.hs-item[aria-pressed="true"]{border-color:#E9C25A !important}
+.hs-node:hover{transform:scale(1.08)}
+.hs-node[aria-pressed="true"]{outline:3px solid #F1E7D2;outline-offset:3px}
+.hs-avail{animation:hs-pulse__HeroScreen 1.8s ease-in-out infinite}
+
+.hs-btn:hover{background:#5A7942}.hs-ghost:hover{background:rgba(241,231,210,0.14)}
+.hs-tab:focus-visible,.hs-slot:focus-visible,.hs-item:focus-visible,.hs-node:focus-visible,.hs-btn:focus-visible,.hs-ghost:focus-visible{outline:3px solid #E3B341;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.hs-root *{animation:none !important;transition:none !important}}
+
+
+.gf-f{transform-box:fill-box;transform-origin:50% 100%;animation:gf-gust__HeroScreen 12s linear infinite}@media (prefers-reduced-motion: reduce){.gf-f{animation:none}}
+}
+@keyframes t-glint__HeroScreen{0%,100%{opacity:0.15;transform:scale(0.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes hi-hop__HeroScreen{0%,52%,100%{transform:translateY(0) scale(1,1)}60%{transform:translateY(0) scale(1.05,0.93)}71%{transform:translateY(-13px) scale(0.98,1.03)}82%{transform:translateY(0) scale(1.05,0.94)}90%{transform:translateY(0) scale(1,1)}}
+@keyframes hi-shadow__HeroScreen{0%,60%,82%,100%{transform:scale(1)}71%{transform:scale(0.72)}}
+@keyframes hi-wave__HeroScreen{from{transform:rotate(-104deg)}to{transform:rotate(-136deg)}}
+@keyframes hi-tilt__HeroScreen{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes hi-breathe__HeroScreen{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,0.984)}}
+@keyframes hi-look__HeroScreen{0%,12%,82%,100%{transform:rotate(0)}22%,38%{transform:rotate(3deg)}54%,70%{transform:rotate(-2.5deg)}}
+@keyframes hi-eyes__HeroScreen{0%,12%,82%,100%{transform:translateX(0)}22%,38%{transform:translateX(2.2px)}54%,70%{transform:translateX(-2.2px)}}
+@keyframes hi-blink__HeroScreen{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(0.1)}}
+@keyframes hi-sway__HeroScreen{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+@keyframes hi-pop__HeroScreen{from{transform:translateY(8px) scale(0.94)}to{transform:none}}
+@keyframes hs-pulse__HeroScreen{0%,100%{box-shadow:0 0 0 0 rgba(241,231,210,0)}50%{box-shadow:0 0 0 7px rgba(241,231,210,0.25)}}
+@keyframes gf-gust__HeroScreen{0%{transform:rotate(0deg);animation-timing-function:ease-in-out}17%{transform:rotate(3deg);animation-timing-function:ease-in-out}31%{transform:rotate(-0.8deg);animation-timing-function:ease-in-out}38%,100%{transform:rotate(0deg)}}

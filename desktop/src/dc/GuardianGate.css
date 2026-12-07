@@ -1,0 +1,134 @@
+/* gf-calm */
+.dc-GuardianGate{
+
+*,*::before,*::after{box-sizing:border-box}
+a{color:#C4E08A}a:hover{color:#E9DFC4}
+.shr *{transform-box:view-box}
+.shr .p-fig{transform-origin:70px 160px}
+.shr .p-body{transform-origin:70px 118px}
+.shr .p-shadow{transform-origin:70px 163px}
+.shr .p-blink{transform-origin:70px 78px}
+.shr .p-eyesz{transform-origin:70px 78px}
+.shr .p-larm,.shr .p-rarm{transform-origin:0 0}
+.shr .p-sprout{transform-origin:70px 32px}
+.shr .p-ec,.shr .p-eh,.shr .p-mo,.shr .p-my,.shr .p-mf,.shr .p-bd,.shr .p-br,.shr .p-lines{opacity:0}
+
+
+
+
+
+
+
+.sh-idle .p-body{animation:sh-breathe__GuardianGate 3.4s ease-in-out infinite}
+.sh-idle .p-sprout{animation:sh-sway__GuardianGate 3.8s ease-in-out infinite}
+.sh-idle .p-larm,.sh-idle .p-rarm{animation:sh-armsway__GuardianGate 3.4s ease-in-out infinite}
+.sh-idle .p-blink{animation:sh-blink__GuardianGate 4.6s linear infinite}
+
+
+.sh-cheer .p-fig{animation:sh-hop2__GuardianGate 3.6s ease-in-out infinite}
+
+.sh-cheer .p-body{animation:sh-squash2__GuardianGate 3.6s ease-in-out infinite}
+
+.sh-cheer .p-shadow{animation:sh-hop2sh__GuardianGate 3.6s ease-in-out infinite}
+
+.sh-cheer .p-larm,.sh-cheer .p-rarm{animation:sh-armsup__GuardianGate 3.6s ease-in-out infinite}
+
+.sh-cheer .p-eh,.sh-cheer .p-mo{animation:sh-cheeron__GuardianGate 3.6s step-end infinite}
+.sh-cheer .p-blink,.sh-cheer .p-ms{animation:sh-cheeroff__GuardianGate 3.6s step-end infinite}
+
+
+.sh-cheer .p-cf{animation:sh-confetti__GuardianGate 3.6s ease-out infinite}
+.sh-cheer .p-cf1{animation-delay:0.04s}.sh-cheer .p-cf2{animation-delay:0.08s}.sh-cheer .p-cf3{animation-delay:0.03s}.sh-cheer .p-cf4{animation-delay:0.06s}
+
+.sh-cheer .p-sprout{animation:sh-sprbounce2__GuardianGate 3.6s ease-out infinite}
+
+
+
+.h-face .hx{opacity:0}
+svg .h-face .h-eyez{transform-box:fill-box;transform-origin:center}
+svg .h-face .h-look{transform-box:fill-box}
+.hx-alert .h-bup,.hx-alert .h-flat{opacity:1}.hx-alert .h-smile{opacity:0}.hx-alert .h-look{transform:translateX(-2.5px)}
+.hx-surprised .h-bup,.hx-surprised .h-mo{opacity:1}.hx-surprised .h-bup{transform:translateY(-3px)}.hx-surprised .h-smile{opacity:0}.hx-surprised .h-eyez{transform:scale(1.18)}
+.hx-determined .h-bdet,.hx-determined .h-grit{opacity:1}.hx-determined .h-smile{opacity:0}.hx-determined .h-eyez{transform:scaleY(0.8)}
+.hx-worried .h-bwor,.hx-worried .h-wob,.hx-worried .h-sweat{opacity:1}.hx-worried .h-smile{opacity:0}
+.hx-happy .h-eyes,.hx-happy .h-smile{opacity:0}.hx-happy .h-squint,.hx-happy .h-grin{opacity:1}
+
+svg path.t-glint{transform-box:fill-box;transform-origin:center;animation:t-glint__GuardianGate 2.4s ease-in-out infinite}
+
+.hi-cheer .h-body{transform-origin:74px 197px;animation:hi-hop__GuardianGate 2.4s ease-in-out infinite}
+
+.hi-cheer .h-shadow{transform-origin:74px 197px;animation:hi-shadow__GuardianGate 2.4s ease-in-out infinite}
+
+.hi-cheer .h-arm{animation:hi-wave__GuardianGate 0.6s ease-in-out infinite alternate}
+
+.hi-cheer .h-head{transform-origin:80px 124px;animation:hi-tilt__GuardianGate 1.2s ease-in-out infinite alternate}
+
+.hi-idle .h-body{transform-origin:74px 197px;animation:hi-breathe__GuardianGate 3.6s ease-in-out infinite}
+
+.hi-idle .h-head{transform-origin:80px 124px;animation:hi-look__GuardianGate 8s ease-in-out infinite}
+
+.hi-idle .h-look{animation:hi-eyes__GuardianGate 8s ease-in-out infinite}
+
+.hi-idle .h-eyez{animation:hi-blink__GuardianGate 4.3s linear infinite}
+
+.hi-idle .h-arm{animation:hi-sway__GuardianGate 3.6s ease-in-out infinite}
+
+.hi-pop{animation:hi-pop__GuardianGate 0.5s cubic-bezier(.3,1.6,.5,1) both}
+
+@media (prefers-reduced-motion: reduce){.hi-cheer *,.hi-idle *,.hi-pop,svg path.t-glint{animation:none !important}}
+
+.gg-root svg *{transform-box:view-box}
+.gg-th .th-body{transform-origin:100px 252px;animation:gg-loom__GuardianGate 3.2s ease-in-out infinite}
+
+.gg-th .th-armL{transform-origin:70px 150px;animation:gg-armL__GuardianGate 2.4s ease-in-out infinite}
+.gg-th .th-armR{transform-origin:130px 150px;animation:gg-armR__GuardianGate 2.4s ease-in-out infinite}
+
+
+.gg-th .th-tuft{transform-origin:100px 66px;animation:gg-tuft__GuardianGate 2.8s ease-in-out infinite}
+
+.gg-th .th-eyes{transform-origin:97px 95px;animation:gg-blink__GuardianGate 4s linear infinite}
+
+.gg-arrive .gg-th{animation:gg-rise__GuardianGate 1.2s cubic-bezier(.3,1.4,.5,1) both}
+
+.gg-ready .h-arm{transform:rotate(-38deg);transition:transform 300ms}
+.gg-btn{transition:background-color 140ms}.gg-btn:hover{background:#5A7942}
+.gg-ghost{transition:background-color 140ms}.gg-ghost:hover{background:rgba(241,231,210,0.14)}
+.gg-btn:focus-visible,.gg-ghost:focus-visible{outline:3px solid #E3B341;outline-offset:2px}
+.gg-bub{animation:gg-in__GuardianGate 0.4s 0.8s ease-out both}
+
+@media (prefers-reduced-motion: reduce){.gg-root *{animation:none !important}}
+
+
+.gf-f{transform-box:fill-box;transform-origin:50% 100%;animation:gf-gust__GuardianGate 12s linear infinite}@media (prefers-reduced-motion: reduce){.gf-f{animation:none}}
+}
+@keyframes sh-breathe__GuardianGate{0%,100%{transform:scale(1,1)}50%{transform:scale(0.992,1.028)}}
+@keyframes sh-sway__GuardianGate{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes sh-armsway__GuardianGate{0%,100%{transform:rotate(0deg)}50%{transform:rotate(5deg)}}
+@keyframes sh-blink__GuardianGate{0%,90%,96%,100%{transform:scaleY(1)}93%{transform:scaleY(0.1)}}
+@keyframes sh-hop2__GuardianGate{0%,6%{transform:translateY(0)}20%{transform:translateY(-24px)}32%{transform:translateY(0)}44%{transform:translateY(-14px)}54%,100%{transform:translateY(0)}}
+@keyframes sh-squash2__GuardianGate{0%{transform:scale(1,1)}6%{transform:scale(1.06,0.9)}13%{transform:scale(0.96,1.07)}28%{transform:scale(1,1)}33%{transform:scale(1.05,0.93)}39%{transform:scale(0.98,1.04)}50%{transform:scale(1,1)}55%{transform:scale(1.03,0.96)}60%,100%{transform:scale(1,1)}}
+@keyframes sh-hop2sh__GuardianGate{0%,6%{transform:scale(1)}20%{transform:scale(0.7)}32%{transform:scale(1)}44%{transform:scale(0.82)}54%,100%{transform:scale(1)}}
+@keyframes sh-armsup__GuardianGate{0%,4%{transform:rotate(0)}12%{transform:rotate(24deg)}24%{transform:rotate(14deg)}36%{transform:rotate(24deg)}48%{transform:rotate(14deg)}62%,100%{transform:rotate(0)}}
+@keyframes sh-cheeron__GuardianGate{0%{opacity:0}6%{opacity:1}68%{opacity:0}}
+@keyframes sh-cheeroff__GuardianGate{0%{opacity:1}6%{opacity:0}68%{opacity:1}}
+@keyframes sh-confetti__GuardianGate{0%,10%{opacity:0;transform:translate(0,0) rotate(0)}14%{opacity:1}30%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(160deg)}48%{opacity:0;transform:translate(calc(var(--dx) * 1.3),calc(var(--dy) + 40px)) rotate(300deg)}100%{opacity:0}}
+@keyframes sh-sprbounce2__GuardianGate{0%,20%{transform:rotate(0)}26%{transform:rotate(10deg)}34%{transform:rotate(-8deg)}44%{transform:rotate(6deg)}54%{transform:rotate(-4deg)}62%,100%{transform:rotate(0)}}
+@keyframes t-glint__GuardianGate{0%,100%{opacity:0.15;transform:scale(0.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes hi-hop__GuardianGate{0%,52%,100%{transform:translateY(0) scale(1,1)}60%{transform:translateY(0) scale(1.05,0.93)}71%{transform:translateY(-13px) scale(0.98,1.03)}82%{transform:translateY(0) scale(1.05,0.94)}90%{transform:translateY(0) scale(1,1)}}
+@keyframes hi-shadow__GuardianGate{0%,60%,82%,100%{transform:scale(1)}71%{transform:scale(0.72)}}
+@keyframes hi-wave__GuardianGate{from{transform:rotate(-104deg)}to{transform:rotate(-136deg)}}
+@keyframes hi-tilt__GuardianGate{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes hi-breathe__GuardianGate{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,0.984)}}
+@keyframes hi-look__GuardianGate{0%,12%,82%,100%{transform:rotate(0)}22%,38%{transform:rotate(3deg)}54%,70%{transform:rotate(-2.5deg)}}
+@keyframes hi-eyes__GuardianGate{0%,12%,82%,100%{transform:translateX(0)}22%,38%{transform:translateX(2.2px)}54%,70%{transform:translateX(-2.2px)}}
+@keyframes hi-blink__GuardianGate{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(0.1)}}
+@keyframes hi-sway__GuardianGate{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+@keyframes hi-pop__GuardianGate{from{transform:translateY(8px) scale(0.94)}to{transform:none}}
+@keyframes gg-loom__GuardianGate{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,0.985)}}
+@keyframes gg-armL__GuardianGate{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}
+@keyframes gg-armR__GuardianGate{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+@keyframes gg-tuft__GuardianGate{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes gg-blink__GuardianGate{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(0.1)}}
+@keyframes gg-rise__GuardianGate{from{transform:translateY(120px) scale(0.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes gg-in__GuardianGate{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes gf-gust__GuardianGate{0%{transform:rotate(0deg);animation-timing-function:ease-in-out}17%{transform:rotate(3deg);animation-timing-function:ease-in-out}31%{transform:rotate(-0.8deg);animation-timing-function:ease-in-out}38%,100%{transform:rotate(0deg)}}
