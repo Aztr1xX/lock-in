@@ -303,7 +303,7 @@
   }
 
   function summary() {
-    const lines = [`Lock In test build ${about.app}, WebView2 ${about.webview}`];
+    const lines = [`Study Shrub test build ${about.app}, WebView2 ${about.webview}`];
     if (benchSummary) lines.push(benchSummary);
     if (liveSummary) lines.push(liveSummary);
     if (roundSummary) lines.push(roundSummary);
@@ -357,12 +357,12 @@
 <main>
   {#if upd.kind === "ready"}
     <div class="update">
-      <span>Lock In {upd.version} is ready.</span>
+      <span>Study Shrub {upd.version} is ready.</span>
       <button onclick={startUpdate}>Restart to update</button>
     </div>
   {/if}
   <header>
-    {#if onback}<button class="link" onclick={onback}>Back to Lock In</button>{/if}
+    {#if onback}<button class="link" onclick={onback}>Back to Study Shrub</button>{/if}
     <p class="eyebrow">Camera lab, build {about.app}</p>
     <h1>The new camera engine</h1>
     <p class="lede">The camera plan, all in one place. Try a camera round (section 3) with the time-lapse on, and leave the live check running while you study. Tap the checks at the bottom and copy your results into the chat.</p>
@@ -460,7 +460,7 @@
       <span class="num">6</span>
       <div>
         <h2>Site blocking</h2>
-        <p>Installs Lock In Guard, then blocks the sites below in every browser for a few minutes. YouTube stays open for studying.</p>
+        <p>Installs the Study Shrub site blocker, then blocks the sites below in every browser for a few minutes. YouTube stays open for studying.</p>
       </div>
     </div>
 
@@ -468,7 +468,7 @@
       <p class="err">Open this inside the installed app; the browser preview can't reach the Guard.</p>
     {:else if !guard}
       <p>The Guard isn't running yet.</p>
-      <button onclick={() => setup("install")} disabled={busy}>Install Lock In Guard</button>
+      <button onclick={() => setup("install")} disabled={busy}>Install the site blocker</button>
     {:else}
       {#if about.app && guard.version !== about.app}
         <div class="update">

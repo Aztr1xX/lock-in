@@ -268,7 +268,7 @@
     </div>
   </div>
   {#if upd.kind === "ready" && !updating}
-    <button class="update" onclick={installUpdate}>Lock In {upd.version} is ready. Restart to update</button>
+    <button class="update" onclick={installUpdate}>Study Shrub {upd.version} is ready. Restart to update</button>
   {/if}
 {/if}
 

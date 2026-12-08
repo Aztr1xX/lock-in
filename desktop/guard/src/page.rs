@@ -193,7 +193,7 @@ pub fn card(heading: &str, lines: &str, seconds_left: u64) -> String {
     };
     format!(
         r#"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{heading} · Lock In</title>
+<title>{heading} · Study Shrub</title>
 <style>
 :root{{--paper:#f3ead8;--ink:#2c3a2a;--muted:#6b705f;--moss:#4f6b3a;--line:#ddd2bb;color-scheme:light}}
 @media (prefers-color-scheme:dark){{:root{{--paper:#1b211a;--ink:#ece4d2;--muted:#a9a693;--moss:#9cbb7a;--line:#36402f;color-scheme:dark}}}}
@@ -209,7 +209,7 @@ a{{color:var(--moss);font-weight:600}}
 a:focus-visible{{outline:2px solid var(--moss);outline-offset:3px;border-radius:2px}}
 .when{{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);color:var(--ink);font-variant-numeric:tabular-nums}}
 </style></head><body><main>
-<span class="mark">Lock In</span>
+<span class="mark">Study Shrub</span>
 <h1>{heading}</h1>
 {lines}
 <p class="when" id="when" data-left="{seconds_left}">{when}</p>

@@ -1,7 +1,7 @@
 [package]
 name = "lock-in"
 version = "0.0.1"
-description = "Lock In"
+description = "Study Shrub"
 edition = "2021"
 
 [lib]

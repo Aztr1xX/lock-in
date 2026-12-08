@@ -123,7 +123,7 @@ class Component extends DCLogic {
     
     <div style="position: absolute; left: 50%; bottom: 330px; transform: translateX(-10px); width: 380px"><div class="ob-bubble" style="position: relative; padding: 14px 18px; border-radius: 20px; background: #F6EEDC; color: #2A2418; border: 2px solid #2A2418; font-size: 17px; line-height: 1.4; box-shadow: 0 4px 0 rgba(20,17,12,0.25); "><b>Oh, hello!</b> I&#39;m Shrubert. I look after this garden, but it only grows while you study.<span aria-hidden="true" style="position: absolute; left: 34px; bottom: -12px; width: 20px; height: 20px; background: #F6EEDC; border-right: 2px solid #2A2418; border-bottom: 2px solid #2A2418; transform: rotate(45deg)"></span></div></div>
     <div style="position: absolute; left: 0; right: 0; top: 104px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center">
-      <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: #F2D98A">WELCOME TO LOCK IN</span>
+      <span style="font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: #F2D98A">WELCOME TO STUDY SHRUB</span>
       <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 40px; color: #F6EEDC; text-shadow: 0 2px 0 rgba(20,17,12,0.35), 0 0 18px rgba(20,17,12,0.45)">Your garden is waiting</h1>
     </div>
     <div style="position: absolute; left: 0; right: 0; top: 218px; display: flex; justify-content: center">

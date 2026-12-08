@@ -1,6 +1,6 @@
 <script lang="ts">
   // Shown over the app when a round closes an app the person opened, in the same voice as the
-  // browser's "This can wait." page, so it's clear Lock In closed it on purpose.
+  // browser's "This can wait." page, so it's clear Study Shrub closed it on purpose.
   import { onMount, untrack } from "svelte";
 
   let { name, secondsLeft, ondone }: { name: string; secondsLeft: number; ondone: () => void } = $props();
@@ -28,9 +28,9 @@
 
 <div class="veil" role="dialog" aria-modal="true" aria-labelledby="caught-title">
   <div class="card">
-    <span class="mark">Lock In</span>
+    <span class="mark">Study Shrub</span>
     <h1 id="caught-title">This can wait.</h1>
-    <p>Lock In closed <span class="app">{name}</span> because you're in a focus round.</p>
+    <p>Study Shrub closed <span class="app">{name}</span> because you're in a focus round.</p>
     <p>Nothing is wrong with your computer. It'll open normally after the round.</p>
     <p class="when">{when}</p>
     <button bind:this={button} onclick={ondone}>Back to studying</button>

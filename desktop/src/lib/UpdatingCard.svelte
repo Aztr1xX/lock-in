@@ -6,16 +6,16 @@
 
 <div class="veil" role="dialog" aria-modal="true" aria-labelledby="updating-title" aria-live="polite">
   <div class="card">
-    <span class="mark">Lock In {version}</span>
+    <span class="mark">Study Shrub {version}</span>
     {#if error}
       <h1 id="updating-title">The update didn't install.</h1>
-      <p>Lock In is still on the version you had, so nothing is lost. Try again in a minute, or download the new version from the releases page.</p>
+      <p>Study Shrub is still on the version you had, so nothing is lost. Try again in a minute, or download the new version from the releases page.</p>
       <p class="detail">{error}</p>
-      <button onclick={onclose}>Back to Lock In</button>
+      <button onclick={onclose}>Back to Study Shrub</button>
     {:else}
       <h1 id="updating-title">Updating</h1>
       <div class="bar" aria-hidden="true"><span></span></div>
-      <p>Lock In will close for a few seconds and open again by itself.</p>
+      <p>Study Shrub will close for a few seconds and open again by itself.</p>
     {/if}
   </div>
 </div>

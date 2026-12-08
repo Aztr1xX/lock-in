@@ -24,8 +24,8 @@
     : upd.kind === "downloading" ? `Downloading ${upd.version}… ${Math.round(upd.pct * 100)}%`
     : upd.kind === "ready" ? `${upd.version} is downloaded and ready.`
     : upd.kind === "none" ? "You have the newest version."
-    : upd.kind === "error" ? "Couldn't reach the update server. Lock In tries again in a couple of minutes."
-    : inTauri ? "Lock In looks for updates when it opens and every hour." : "Updates come with the installed app.");
+    : upd.kind === "error" ? "Couldn't reach the update server. Study Shrub tries again in a couple of minutes."
+    : inTauri ? "Study Shrub looks for updates when it opens and every hour." : "Updates come with the installed app.");
 
   type Section = "focus" | "rounds" | "blocking" | "camera";
   let section = $state<Section>("focus");
@@ -159,7 +159,7 @@
     {#if section === "rounds"}
       <div class="col side">
         <section class="card">
-          <div class="line"><span><b>Updates</b><small>{version ? `You have Lock In ${version}. ` : ""}{updLine}</small></span>
+          <div class="line"><span><b>Updates</b><small>{version ? `You have Study Shrub ${version}. ` : ""}{updLine}</small></span>
             {#if upd.kind === "ready"}<button type="button" class="btn" onclick={() => oninstallupdate?.()}>Restart to update</button>
             {:else if inTauri}<button type="button" class="btn" disabled={upd.kind === "checking" || upd.kind === "downloading"} onclick={() => oncheckupdates?.()}>Check now</button>{/if}</div>
         </section>

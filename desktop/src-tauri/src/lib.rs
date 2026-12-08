@@ -334,7 +334,7 @@ mod live {
             .join("models");
         if !worker.exists() || !models.join("manifest.json").exists() {
             return Err(
-                "The camera models aren't installed. Reinstall Lock In from the latest release."
+                "The camera models aren't installed. Reinstall Study Shrub from the latest release."
                     .into(),
             );
         }
@@ -846,7 +846,7 @@ mod timelapse {
             unsafe {
                 CryptProtectData(
                     &input,
-                    windows::core::w!("Lock In time-lapse"),
+                    windows::core::w!("Study Shrub time-lapse"),
                     None,
                     None,
                     None,
@@ -1200,11 +1200,11 @@ pub fn run() {
             if let Some(w) = app.get_webview_window("main") {
                 allow_camera_for_page(&w);
             }
-            let show = MenuItem::with_id(app, "show", "Open Lock In", true, None::<&str>)?;
+            let show = MenuItem::with_id(app, "show", "Open Study Shrub", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
             let mut tray = TrayIconBuilder::with_id("main")
-                .tooltip("Lock In (in development)")
+                .tooltip("Study Shrub (in development)")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, ev| match ev.id().as_ref() {
@@ -1242,5 +1242,5 @@ pub fn run() {
             _ => {}
         })
         .run(tauri::generate_context!())
-        .expect("error while running Lock In");
+        .expect("error while running Study Shrub");
 }
