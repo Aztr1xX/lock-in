@@ -26,10 +26,13 @@
   } else if (mode === "colours") {
     for (const f of list) for (const cw of f.colours) cells.push({ label: `${f.name}: ${cw.name}`, tier: cw.tier, svg: box({ recipe: f.recipe, cw, stage: 4, seed: i + 1 }, size, i++) });
   } else if (mode === "stages") {
-    for (const f of list) for (let st = 0; st <= 4; st++) cells.push({ label: `${f.name} ${st}`, svg: box({ recipe: f.recipe, cw: f.colours[0], stage: st, seed: 5 }, size, i++) });
+    for (const f of list) for (let st = 0; st <= 4; st++) cells.push({ label: `${f.name} ${st}`, svg: box({ recipe: f.recipe, cw: f.colours[0], stage: st, seed: 5, budGreen: st < 4 }, size, i++) });
   } else if (mode === "traits") {
     const tr = ["", "golden", "glow", "frost", "twotone", "giant", "striped", "night", "speckled", "ruffled", "double", "silver", "tiny", "curled"];
     for (const f of list) for (const t of tr) cells.push({ label: `${f.name} ${t}`, svg: box({ recipe: f.recipe, cw: f.colours[0], stage: 4, seed: 9, trait: t && t !== "golden" ? t : null, golden: t === "golden" }, size, i++) });
+  } else if (mode === "fit") {
+    // every species with several plant ids and the giant look: how much each had to shrink to keep clear
+    for (const f of list) for (let k = 0; k < 4; k++) cells.push({ label: f.key, svg: box({ recipe: f.recipe, cw: f.colours[0], stage: 4, seed: k + 1, trait: k === 3 ? "giant" : null }, 40, i++) });
   } else if (mode === "garden") {
     // a random garden: species and colours as the game would pick them
     const n = Number(q.get("n") || 40);

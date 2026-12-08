@@ -13,6 +13,8 @@
   import PlantPicker from "./PlantPicker.svelte";
   import { SHOP, GIFTS } from "../game/extras";
   import Shop from "./Shop.svelte";
+  import SeedBook from "./SeedBook.svelte";
+  import { FLORA } from "../art/floraData";
   import Terraces from "./Terraces.svelte";
   import type { Light } from "../ui/daylight";
   import { riseIn } from "../ui/motion";
@@ -37,6 +39,8 @@
   const plotH = $derived(stageH - TOP - BOTTOM);
   const owned = $derived([...SHOP, ...GIFTS].filter((x) => x.kind === "ornament" && g.owned.has(x.key)).map((x) => x.art));
   let shopOpen = $state(false);
+  let bookOpen = $state(false);
+  const kindsFound = $derived(new Set(g.garden.map((p) => p.species)).size);
   // asking the garden to bring a plant into view (a month picked, a highlight turned on)
   let focus = $state<{ id: string; n: number } | null>(null);
   let focusN = 0;
@@ -90,7 +94,10 @@
     <header>
       <h1>Your garden</h1>
       <p>{g.garden.length === 0 ? "Plants you grow move in here for good." : `${g.garden.length} ${g.garden.length === 1 ? "plant" : "plants"}${g.garden.some((p) => p.golden) ? ` · ${g.garden.filter((p) => p.golden).length} golden` : ""}${g.garden.some((p) => p.trait) ? ` · ${g.garden.filter((p) => p.trait).length} with a rare look` : ""}`}</p>
-      <button type="button" class="shop-btn" onclick={() => (shopOpen = true)}>Nectar shop<span>{Math.floor(g.nectar + 1e-9)}</span></button>
+      <div class="head-btns">
+        <button type="button" class="shop-btn" onclick={() => (bookOpen = true)}>Seed book<span class="book">{kindsFound}/{FLORA.length}</span></button>
+        <button type="button" class="shop-btn" onclick={() => (shopOpen = true)}>Nectar shop<span>{Math.floor(g.nectar + 1e-9)}</span></button>
+      </div>
     </header>
     <div class="part">
       <GrowingCard growing={g.growing} bank={g.bank} held={g.siege ? 1 : 0} onpick={() => (picking = true)} />
@@ -153,6 +160,7 @@
 
   {#if picking}<PlantPicker onclose={() => (picking = false)} />{/if}
   {#if shopOpen}<Shop onclose={() => (shopOpen = false)} />{/if}
+  {#if bookOpen}<SeedBook plants={g.garden} reached={g.region} onclose={() => (bookOpen = false)} />{/if}
 </div>
 
 <style>
@@ -167,6 +175,8 @@
   .part { display: flex; flex-direction: column; gap: 8px; padding: 14px 0 0; margin-top: 14px; border-top: 1px solid rgba(241, 231, 210, 0.12); }
   .shop-btn { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px; border-radius: 999px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 600 13px var(--font-body); cursor: pointer; }
   .shop-btn:hover { background: rgba(241, 231, 210, 0.14); }
+  .head-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .shop-btn span.book { background: #cfe0a8; }
   .shop-btn span { padding: 2px 8px; border-radius: 999px; background: #E9C25A; color: #2a2418; font-weight: 700; font-variant-numeric: tabular-nums; }
   .link { align-self: flex-start; padding: 2px 4px; border: 0; background: none; color: var(--ink-soft); font: 600 13px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .link:hover { color: var(--ink-on-panel); }

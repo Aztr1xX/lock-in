@@ -7,7 +7,7 @@ import { floraSvg, paintFilter, hashStr } from "./flora";
 import { FLORA, floraOf, colourFor } from "./floraData";
 
 /** What the drawing needs to know about a plant. `id` picks its colour and its little quirks. */
-export interface PlantLook { species: string; trait?: string | null; golden?: boolean; id?: string }
+export interface PlantLook { species: string; trait?: string | null; golden?: boolean; id?: string; cw?: string }
 
 export { paintFilter };
 
@@ -23,13 +23,29 @@ export function plantHeight(species: string): number {
 /** The colour a plant blooms in (null for a plant still growing, which has no id yet). */
 export function plantColour(p: PlantLook) {
   const f = floraOf(p.species) ?? fallback;
+  if (p.cw) return f.colours.find((c) => c.key === p.cw) ?? f.colours[0];
   return p.id ? colourFor(f, p.id) : null;
+}
+
+/** Plant rarity, in the same three colours the app uses for gear. A plant is Rare when it has a
+ *  rare colour or a rare look, Uncommon with an uncommon colour, otherwise Common. Golden is not
+ *  luck (it is earned with Clean focus) so it stays apart from rarity. */
+export const RARITY = [
+  { key: "common", name: "Common", color: "#CFC6B0", odds: "" },
+  { key: "uncommon", name: "Uncommon", color: "#9DBB6A", odds: "1 in 5 plants" },
+  { key: "rare", name: "Rare", color: "#7FB0D9", odds: "1 in 16 plants" },
+] as const;
+export function plantRarity(p: PlantLook) {
+  const cw = plantColour(p);
+  const tier = Math.max(cw?.tier ?? 0, p.trait ? 2 : 0) as 0 | 1 | 2;
+  // the odds belong to the colour: a plant made Rare by its look doesn't quote the colour's odds
+  return { tier, ...RARITY[tier], odds: (cw?.tier ?? 0) === tier ? RARITY[tier].odds : "", byLook: (cw?.tier ?? 0) < tier, colour: cw };
 }
 
 export function plantSvg(p: PlantLook, stage: number, fid = "g2-wob"): string {
   const f = floraOf(p.species) ?? fallback;
-  const cw = colourFor(f, p.id);
-  return floraSvg({ recipe: f.recipe, cw, stage, seed: variantOf(p.id), trait: p.trait ?? null, golden: !!p.golden, budGreen: !p.id }, fid);
+  const cw = plantColour(p) ?? colourFor(f, p.id);
+  return floraSvg({ recipe: f.recipe, cw, stage, seed: variantOf(p.id), trait: p.trait ?? null, golden: !!p.golden, budGreen: !p.id && !p.cw }, fid);
 }
 
 /** An empty bed of soil, centred on (0, 0). */

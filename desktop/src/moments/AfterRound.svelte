@@ -13,6 +13,8 @@
   import LevelUp from "./LevelUp.svelte";
   import { lookItem } from "../game/extras";
   import Loot from "./Loot.svelte";
+  import Bloom from "./Bloom.svelte";
+  import { plantColour } from "../art/plants";
 
   let { outcome, title = "Round done", ondone, onspend }: { outcome: RoundOutcome; title?: string; ondone?: () => void; onspend?: () => void } = $props();
 
@@ -23,8 +25,17 @@
   const num = (x: number) => String(Math.round(x * 100) / 100);
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+  // a plant that finished this round opens on screen; is its kind or colour new to the seed book?
+  const bloomed = $derived(outcome.growth?.finished ?? null);
+  const bloomNew = $derived.by(() => {
+    const b = bloomed;
+    if (!b) return { kind: false, colour: false };
+    const others = g.garden.filter((p) => p.id !== b.id && p.species === b.species);
+    const cw = plantColour(b)?.key;
+    return { kind: others.length === 0, colour: !others.some((p) => plantColour(p)?.key === cw) };
+  });
   // which moments this outcome has (worked out once, when it arrives)
-  const steps = $derived([outcome.damage ? "strike" : "", outcome.levels.length ? "level" : "", outcome.drop ? "loot" : ""].filter(Boolean));
+  const steps = $derived([outcome.damage ? "strike" : "", bloomed ? "bloom" : "", outcome.levels.length ? "level" : "", outcome.drop ? "loot" : ""].filter(Boolean));
   let at = $state(0);
   const step = $derived(steps[at]);
   function next() {
@@ -123,6 +134,7 @@
 
 <div class="moment">
   {#if step === "strike" && S}<Strike {S} onnext={next} />
+  {:else if step === "bloom" && bloomed}<Bloom plant={bloomed} newKind={bloomNew.kind} newColour={bloomNew.colour} onnext={next} />
   {:else if step === "level" && L}<LevelUp {L} onnext={next} onspend={() => { onspend?.(); }} />
   {:else if step === "loot" && I && outcome.drop}<Loot {I} onnext={next}
       onequip={() => store.choose("equip", { item: outcome.drop!.id })} />

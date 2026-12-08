@@ -78,7 +78,7 @@
   function at(i: number, id: string) {
     const k = Math.floor(i / n), c = i % n, h = hash(id);
     const zig = (c % 2 ? -0.1 : 0.05) * P + (hash(id + "z") - 0.5) * 0.05 * P;
-    return { k, x: x0 + spot * (c + 0.5) + (h - 0.5) * 0.16 * spot, y: top(k) + GROUND + zig, sc: 0.93 + h * 0.12 };
+    return { k, x: x0 + spot * (c + 0.5) + (h - 0.5) * 0.08 * spot, y: top(k) + GROUND + zig, sc: 0.93 + h * 0.12 };
   }
   // where a plant's ground line sits inside PlantPic's box
   const baseGap = (species: string, size: number) => (size * 10) / Math.max(56, plantHeight(species) + 22);
