@@ -23,7 +23,7 @@
 {:else}
   <main class="gate">
     <form onsubmit={submit}>
-      <p class="eyebrow">Lock In, in development</p>
+      <p class="eyebrow">Study Shrub, in development</p>
       <h1>This build is private</h1>
       <label for="pw">Password</label>
       <input id="pw" type="password" inputmode="numeric" autocomplete="current-password" bind:value={pw} disabled={busy} />

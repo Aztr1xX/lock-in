@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Lock In",
+  "productName": "Study Shrub",
   "version": "0.0.1",
   "identifier": "app.lockin.desktop",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Lock In",
+        "title": "Study Shrub",
         "width": 1280,
         "height": 800,
         "minWidth": 720,

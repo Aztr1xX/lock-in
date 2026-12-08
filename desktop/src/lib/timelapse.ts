@@ -277,7 +277,7 @@ export async function makeVideo(round: RoundSummary, onProgress: (p: number) => 
         g.fillText(sub, width / 2, height / 2 + u * 1.6);
         g.font = `600 ${u * 0.9}px "Segoe UI", system-ui, sans-serif`;
         g.fillStyle = "#9cbb7a";
-        g.fillText("Lock In", width / 2, height - pad * 2);
+        g.fillText("Study Shrub", width / 2, height - pad * 2);
       }
       const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
       encoder.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
@@ -313,7 +313,7 @@ export function download(url: string, s: Saved) {
   a.href = url;
   const d = new Date(s.saved);
   const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}`;
-  a.download = `Lock In time-lapse ${stamp}.mp4`;
+  a.download = `Study Shrub time-lapse ${stamp}.mp4`;
   document.body.appendChild(a);
   a.click();
   a.remove();

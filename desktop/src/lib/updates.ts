@@ -1,5 +1,5 @@
 // Automatic updates. The app asks GitHub for a newer signed version, downloads it in the
-// background and installs it on restart, so nobody has to download Lock In twice.
+// background and installs it on restart, so nobody has to download Study Shrub twice.
 
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
@@ -15,7 +15,7 @@ export type UpdateState =
 /** How often a running app looks for updates while it stays open. */
 export const CHECK_EVERY_MS = 60 * 60 * 1000;
 /** Opening the window (from the tray, the taskbar or a new launch) looks again if the last look
- * was longer ago than this. Closing the window only hides Lock In in the tray, so "close and
+ * was longer ago than this. Closing the window only hides Study Shrub in the tray, so "close and
  * open again" must count as a reason to look. */
 export const RECHECK_ON_SHOW_MS = 10 * 60 * 1000;
 /** After a failed look (no internet yet at Windows start-up, say) try again this soon. */

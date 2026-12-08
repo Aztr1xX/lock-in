@@ -285,7 +285,7 @@
         {#if phase === "running"}<span class="dot" title="Camera on"></span>{/if}
       </div>
       <div class="side">
-        {#if healthText}<p class="err" role="status">{healthText}. Lock In won't count you as away while it can't see.</p>{/if}
+        {#if healthText}<p class="err" role="status">{healthText}. Study Shrub won't count you as away while it can't see.</p>{/if}
         {#if st}
           <dl>
             <dt>You</dt>

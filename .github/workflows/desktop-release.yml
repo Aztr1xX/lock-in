@@ -76,7 +76,7 @@ jobs:
           projectPath: desktop
           tagName: desktop-v${{ steps.v.outputs.version }}
           commitish: ${{ github.sha }}
-          releaseName: Lock In ${{ steps.v.outputs.version }} (in development)
+          releaseName: Study Shrub ${{ steps.v.outputs.version }} (in development)
           releaseBody: "In development: an early test build, password protected. Download the setup file below and run it; installed copies update themselves."
           releaseDraft: false
           prerelease: false

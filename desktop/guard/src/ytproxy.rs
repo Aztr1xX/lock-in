@@ -65,7 +65,7 @@ document.addEventListener('yt-navigate-start',function(e){var u=e.detail&&e.deta
 /// Replaces YouTube's service worker for the round, so pages can't come from its cache unfiltered.
 const NO_WORKER: &str = "self.addEventListener('install',function(){self.skipWaiting()});self.addEventListener('activate',function(){self.registration.unregister()});";
 
-const VIDEO_REASON: &str = "This can wait. Lock In only plays videos that teach something.";
+const VIDEO_REASON: &str = "This can wait. Study Shrub only plays videos that teach something.";
 
 #[derive(Debug)]
 pub struct Request {
@@ -596,7 +596,7 @@ pub fn serve(stream: TcpStream, host: &str, seconds_left: impl Fn() -> u64) {
                     Ok(u) => up = Some(u),
                     Err(e) => {
                         crate::log(&format!("study youtube: couldn't reach YouTube: {e}"));
-                        let msg = "Lock In couldn't reach YouTube just now. Refresh to try again.";
+                        let msg = "Study Shrub couldn't reach YouTube just now. Refresh to try again.";
                         let _ = client.get_mut().write_all(
                             format!("HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{msg}", msg.len()).as_bytes(),
                         );
