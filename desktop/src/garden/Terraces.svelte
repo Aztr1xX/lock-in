@@ -166,7 +166,11 @@
   const hedgeD = mix(D.tree, "#1a1a12", 0.3);
   const GRAVEL = "#b9ab8e";
   const SOIL = "#4a3526", SOIL_HI = "#6a4c36", STONE = "#a89b84", STONE_D = "#7a6e5c", STONE_HI = "#cbbd9f", MORTAR = "#5e5446";
-  const dim = $derived(L.phase === "night" ? "brightness(0.55) saturate(0.7) hue-rotate(8deg)" : L.phase === "dusk" ? "brightness(0.78) saturate(0.88) sepia(0.12)" : L.phase === "golden" ? "sepia(0.14) saturate(1.06) brightness(0.98)" : L.phase === "dawn" ? "brightness(0.92) sepia(0.08)" : "none");
+  // Plants keep most of their colour after dark (Ryan: a dark garden made the flowers look worse):
+  // the ground, walls and hedges take the night, the plants and signs only a touch of it, as if
+  // lit by the lamps and the moon.
+  const pdim = $derived(L.phase === "night" ? "brightness(0.9) saturate(0.95)" : L.phase === "dusk" ? "brightness(0.95) sepia(0.06)" : L.phase === "golden" ? "sepia(0.1) saturate(1.05)" : L.phase === "dawn" ? "brightness(0.97) sepia(0.04)" : "none");
+  const dim = $derived(L.phase === "night" ? "brightness(0.62) saturate(0.75) hue-rotate(8deg)" : L.phase === "dusk" ? "brightness(0.78) saturate(0.88) sepia(0.12)" : L.phase === "golden" ? "sepia(0.14) saturate(1.06) brightness(0.98)" : L.phase === "dawn" ? "brightness(0.92) sepia(0.08)" : "none");
   const night = $derived(L.phase === "night" || L.phase === "dusk");
   const flies = Array.from({ length: 12 }, (_, i) => ({ x: (i * 37 + 11) % 100, y: (i * 53 + 7) % 90, d: 5 + (i % 4) * 1.7, k: i * 0.8 }));
 
@@ -358,7 +362,7 @@
   }
 </script>
 
-<div class="terr" style="width: {width}px; height: {height}px; --dim: {dim}">
+<div class="terr" style="width: {width}px; height: {height}px; --dim: {dim}; --pdim: {pdim}">
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
     <defs>
       <filter id="tr-paint" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB">
@@ -619,25 +623,25 @@
   .seg, .deco { position: absolute; left: 0; overflow: visible; pointer-events: none; filter: var(--dim); }
   .deco { left: auto; }
   .tile { position: absolute; display: block; padding: 0; border: 0; border-radius: 14px; background: transparent; color: inherit; cursor: pointer; transition: opacity 240ms var(--ease-out); }
-  .tile :global(.pp) { position: absolute; left: 0; top: 0; transform-origin: 50% 90%; filter: var(--dim); }
+  .tile :global(.pp) { position: absolute; left: 0; top: 0; transform-origin: 50% 90%; filter: var(--pdim); }
   .mound { position: absolute; overflow: visible; pointer-events: none; filter: var(--dim); }
   .glow { position: absolute; left: 50%; width: 80%; height: 14%; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 240, 200, 0.5), transparent); opacity: 0; transition: opacity var(--t-quick); }
   .tile:hover .glow { opacity: 0.6; }
   /* the picked plant: a bright ring on the ground around its foot, plus a soft outline */
   .tile.sel .glow { opacity: 1; box-shadow: 0 0 0 2px rgba(255, 246, 220, 0.9), 0 0 10px 2px rgba(255, 236, 170, 0.5); }
-  .tile.sel :global(.pp) { filter: var(--dim) drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 1.5px #fff6dc); }
+  .tile.sel :global(.pp) { filter: var(--pdim) drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 1.5px #fff6dc); }
   .tile.dim { opacity: 0.25; }
   .tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .tile:hover :global(.pp) { animation: sway 1.6s ease-in-out; }
   @keyframes sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-3deg); } 65% { transform: rotate(2deg); } }
   .tag { position: absolute; top: 0; left: 50%; translate: -50% 0; max-width: 130%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(20, 17, 12, 0.6); font-size: 12px; font-weight: 600; color: #f4ecda; }
   .growing { position: absolute; pointer-events: auto; }
-  .growing :global(.pp) { position: absolute; left: 0; top: 0; filter: var(--dim); }
-  .stake { white-space: nowrap; position: absolute; transform-origin: 0 100%; padding: 1px 6px 4px; border-radius: 4px; background: #f3ead2; border: 1.5px solid #5e4330; font: 700 11px var(--font-body); color: #3a2a1c; font-variant-numeric: tabular-nums; filter: var(--dim); }
+  .growing :global(.pp) { position: absolute; left: 0; top: 0; filter: var(--pdim); }
+  .stake { white-space: nowrap; position: absolute; transform-origin: 0 100%; padding: 1px 6px 4px; border-radius: 4px; background: #f3ead2; border: 1.5px solid #5e4330; font: 700 11px var(--font-body); color: #3a2a1c; font-variant-numeric: tabular-nums; filter: var(--pdim); }
   .stake i { position: absolute; left: 4px; bottom: 2px; height: 2px; max-width: calc(100% - 8px); border-radius: 2px; background: #6e9a4a; }
   .stake::after { content: ""; position: absolute; left: 6px; top: 100%; width: 2px; height: 12px; background: #6e5038; }
   /* a wooden signpost on the stair */
-  .post { position: absolute; translate: -50% 0; padding: 3px 9px; border-radius: 4px; background: #e8d6ae; border: 2px solid #5e4330; font: 700 12.5px var(--font-body); color: #3a2a1c; white-space: nowrap; box-shadow: 0 2px 0 rgba(30, 20, 10, 0.35); filter: var(--dim); pointer-events: none; }
+  .post { position: absolute; translate: -50% 0; padding: 3px 9px; border-radius: 4px; background: #e8d6ae; border: 2px solid #5e4330; font: 700 12.5px var(--font-body); color: #3a2a1c; white-space: nowrap; box-shadow: 0 2px 0 rgba(30, 20, 10, 0.35); filter: var(--pdim); pointer-events: none; }
   .post::after { content: ""; position: absolute; left: 50%; top: 100%; width: 4px; height: 14px; translate: -50% 0; background: #6e5038; border-radius: 0 0 2px 2px; }
   .post.began { display: flex; flex-direction: column; align-items: center; line-height: 1.15; padding: 3px 8px; }
   .post.began small { font-size: 10px; font-weight: 600; opacity: 0.8; }
