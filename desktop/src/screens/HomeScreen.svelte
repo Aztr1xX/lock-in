@@ -4,6 +4,7 @@
   // plant and anything happening in the garden on the right. Siege, storm and win moments play
   // in the scene (their animation comes from the approved SiegeHome mockup's stylesheet).
   import "../dc/SiegeHome.css";
+  import "./home/heroIdle.css";
   import { store } from "../game/store.svelte";
   import { heroSvg, heroSideSvg } from "../art/hero";
   import { foeSvg } from "../art/guardians";
@@ -87,7 +88,7 @@
   const shrubMode = $derived(mode === "warn" ? "sh-alert" : mode === "win" ? "sh-cheer" : mode === "siege" || mode === "arrive" ? "sh-worry" : "sh-idle");
   const shrubC = $derived({ hi: mix("#c4e08a", L.sky0, L.phase === "dusk" ? 0.18 : 0), body: mix("#9bc65e", L.sky0, L.phase === "dusk" ? 0.18 : 0), shade: mix("#739f45", L.sky0, L.phase === "dusk" ? 0.18 : 0) });
   const shrub = $derived(asleep ? shrubAsleep() : shrubAwake(shrubMode, shrubC));
-  const heroFace = $derived({ calm: "hx-calm hi-idle", warn: "hx-alert", arrive: "hx-arr", siege: "hx-determined", win: "hx-win" }[mode]);
+  const heroFace = $derived({ calm: night ? "hx-calm hi-idle hi-night" : "hx-calm hi-idle", warn: "hx-alert", arrive: "hx-arr", siege: "hx-determined", win: "hx-win" }[mode]);
   const hero = $derived((g.siege || g.raiderDue || siegeAnim ? heroSideSvg : heroSvg)(store.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
   const raider = $derived(boss ? foeSvg(boss.key, boss.family, "homeraider") : "");
   const hpW = $derived(boss ? Math.max(4, Math.round((120 * boss.hp) / boss.max)) : 0);

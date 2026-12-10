@@ -1,0 +1,92 @@
+/* Your gardener's idle on Home, when the garden is calm. Each layer runs on its own loop length
+   so the moves never line up into an obvious cycle: breathing, a slow shift of weight, blinks
+   (now and then a double), glances over at Shrubert and up at the sky, and a little tap of the
+   tool on the ground. At night the breathing slows and they yawn once in a while.
+   Coordinates are the hero's own 176 x 200 box (feet at 72,197; neck at 74,124; tool arm pivots
+   at its shoulder). The wrapper <g> has no transform attribute, so CSS can move it. */
+
+.sg-calm .hi-idle { transform-origin: 72px 197px; animation: hh-shift 9.4s ease-in-out infinite; }
+.sg-calm .hi-idle .h-body { transform-origin: 72px 197px; animation: hh-breathe 3.6s ease-in-out infinite; }
+.sg-calm .hi-idle .h-shadow { transform-origin: 72px 197px; animation: hh-shadow 9.4s ease-in-out infinite; }
+.sg-calm .hi-idle .h-head { transform-origin: 74px 124px; animation: hh-look 11.3s ease-in-out infinite; }
+.sg-calm .hi-idle .h-look { animation: hh-eyes 11.3s ease-in-out infinite; }
+.sg-calm .hi-idle .h-eyez { animation: hh-blink 10.6s linear infinite; }
+.sg-calm .hi-idle .h-arm { animation: hh-tool 13.7s ease-in-out infinite; }
+
+/* weight from foot to foot, very slight */
+@keyframes hh-shift {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(0.9deg); }
+  70% { transform: rotate(-0.7deg); }
+}
+@keyframes hh-shadow {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(0.8px); }
+  70% { transform: translateX(-0.6px); }
+}
+@keyframes hh-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.012, 0.986); }
+}
+/* glance left at Shrubert (with a tilt), back, then a look up at the sky */
+@keyframes hh-look {
+  0%, 12% { transform: rotate(0deg); }
+  19%, 33% { transform: rotate(-3.5deg); }
+  41%, 55% { transform: rotate(0deg); }
+  62%, 71% { transform: rotate(1.8deg) translateY(-0.6px); }
+  79%, 100% { transform: rotate(0deg); }
+}
+@keyframes hh-eyes {
+  0%, 12% { transform: translate(0, 0); }
+  18%, 33% { transform: translate(-2.6px, 0.3px); }
+  40%, 55% { transform: translate(0, 0); }
+  61%, 71% { transform: translate(1.6px, -1.4px); }
+  78%, 100% { transform: translate(0, 0); }
+}
+/* a blink, then later a double blink */
+@keyframes hh-blink {
+  0%, 44%, 47.5%, 89%, 91.5%, 93%, 95.5%, 100% { transform: scaleY(1); }
+  45.6% { transform: scaleY(0.1); }
+  90.2%, 94.2% { transform: scaleY(0.1); }
+}
+/* the tool hangs and sways a touch, then two light taps on the ground */
+@keyframes hh-tool {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg); }
+  50%, 70% { transform: rotate(0deg); }
+  73.5% { transform: rotate(-9deg); }
+  76% { transform: rotate(0.5deg); }
+  79% { transform: rotate(-8deg); }
+  81.5% { transform: rotate(0.5deg); }
+  84% { transform: rotate(0deg); }
+}
+
+/* night: slower breathing, sleepy blinks and a yawn now and then */
+.sg-calm .hi-idle.hi-night .h-body { animation-duration: 4.8s; }
+.sg-calm .hi-idle.hi-night .h-head { animation: hh-yawn-head 17.9s ease-in-out infinite; }
+.sg-calm .hi-idle.hi-night .h-look { animation: none; }
+.sg-calm .hi-idle.hi-night .h-eyez { animation: hh-yawn-eyes 17.9s ease-in-out infinite; }
+.sg-calm .hi-idle.hi-night .h-mo { animation: hh-yawn-mo 17.9s ease-in-out infinite; transform-box: fill-box; transform-origin: center top; }
+.sg-calm .hi-idle.hi-night .h-smile { animation: hh-yawn-smile 17.9s ease-in-out infinite; }
+@keyframes hh-yawn-head {
+  0%, 62%, 84%, 100% { transform: rotate(0deg) translateY(0); }
+  67%, 76% { transform: rotate(2.5deg) translateY(-1.5px); }
+}
+@keyframes hh-yawn-eyes {
+  0%, 30%, 33%, 62%, 84%, 100% { transform: scaleY(1); }
+  31.5% { transform: scaleY(0.1); }
+  66%, 77% { transform: scaleY(0.25); }
+  80% { transform: scaleY(0.6); }
+}
+@keyframes hh-yawn-mo {
+  0%, 63%, 82%, 100% { opacity: 0; transform: scale(0.6, 0.4); }
+  67%, 76% { opacity: 1; transform: scale(1.1, 1.35); }
+}
+@keyframes hh-yawn-smile {
+  0%, 62%, 83%, 100% { opacity: 1; }
+  64%, 80% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-calm .hi-idle, .sg-calm .hi-idle * { animation: none !important; }
+}
