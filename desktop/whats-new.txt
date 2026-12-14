@@ -1,0 +1,7 @@
+- New exam plan: add an exam with how much is on it and how hard it is for you, and Study Shrub plans what to revise each day
+- Home shows today's plan and what's next, and the Start button picks the next subject (and topic) for you
+- Miss a day or take one off and the plan spreads the work over the days left, no catching up
+- Finish today's plan for a little extra Nectar
+- See the whole plan from Home: the next two weeks, your exams' pace, topics and the hours you have each weekday
+- Big exams now start their storm up to 4 weeks ahead
+- After a round with a topic, say how it felt. Shaky topics come back sooner

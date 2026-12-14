@@ -1,0 +1,189 @@
+/* gf-calm */
+.dc-ExamStorm{
+
+*,*::before,*::after{box-sizing:border-box}
+a{color:#C4E08A}a:hover{color:#E9DFC4}
+
+.hp-full{--s1:#6E7684;--s2:#4C525E;--s3:#8D96A4}
+.hp-mid{--s1:#8F97A1;--s2:#6E757F;--s3:#B3BAC2}
+.hp-low{--s1:#C3C9CE;--s2:#A3AAB1;--s3:#E6E9EB}
+.hp-done{--s1:#F3F2EC;--s2:#DADDDC;--s3:#FFFFFF}
+.st-sun,.st-face,.st-bolt{display:none}
+.hp-low .st-sun,.hp-done .st-sun{display:inline}
+.hp-full .st-bolt{display:inline}
+.sz-shower .st-bolt{display:none}
+.fc-grump .st-f-grump,.fc-worry .st-f-worry,.fc-calm .st-f-calm{display:inline}
+.st-rain path{stroke-dasharray:14 16;animation:st-rain__ExamStorm 0.55s linear infinite}
+.st-rain path:nth-child(2n){animation-delay:-0.2s}.st-rain path:nth-child(3n){animation-delay:-0.37s}
+
+.hp-mid .st-rain{opacity:0.75}
+.hp-low .st-rain{opacity:0.35}
+.hp-low .st-rain path{animation-duration:0.9s}
+.hp-done .st-rain{display:none}
+.st-bolt{animation:st-flash__ExamStorm 3.4s linear infinite}
+
+.st-bob{animation:st-bob__ExamStorm 4.5s ease-in-out infinite}
+
+.st-f-grump,.st-f-worry,.st-f-calm{transform-box:fill-box;transform-origin:50% 50%}
+.st-blink ellipse{transform-box:fill-box;transform-origin:50% 50%;animation:st-blink__ExamStorm 5s linear infinite}
+
+@media (prefers-reduced-motion: reduce){.st-rain path,.st-bolt,.st-bob,.st-blink ellipse{animation:none}.st-bolt{opacity:1}}
+.shr *{transform-box:view-box}
+.shr .p-fig{transform-origin:70px 160px}
+.shr .p-body{transform-origin:70px 118px}
+.shr .p-shadow{transform-origin:70px 163px}
+.shr .p-blink{transform-origin:70px 78px}
+.shr .p-eyesz{transform-origin:70px 78px}
+.shr .p-larm,.shr .p-rarm{transform-origin:0 0}
+.shr .p-sprout{transform-origin:70px 32px}
+.shr .p-ec,.shr .p-eh,.shr .p-mo,.shr .p-my,.shr .p-mf,.shr .p-bd,.shr .p-br,.shr .p-lines{opacity:0}
+
+
+
+
+
+
+
+.sh-idle .p-body{animation:sh-breathe__ExamStorm 3.4s ease-in-out infinite}
+.sh-idle .p-sprout{animation:sh-sway__ExamStorm 3.8s ease-in-out infinite}
+.sh-idle .p-larm,.sh-idle .p-rarm{animation:sh-armsway__ExamStorm 3.4s ease-in-out infinite}
+.sh-idle .p-blink{animation:sh-blink__ExamStorm 4.6s linear infinite}
+
+
+.sh-cheer .p-fig{animation:sh-hop2__ExamStorm 3.6s ease-in-out infinite}
+
+.sh-cheer .p-body{animation:sh-squash2__ExamStorm 3.6s ease-in-out infinite}
+
+.sh-cheer .p-shadow{animation:sh-hop2sh__ExamStorm 3.6s ease-in-out infinite}
+
+.sh-cheer .p-larm,.sh-cheer .p-rarm{animation:sh-armsup__ExamStorm 3.6s ease-in-out infinite}
+
+.sh-cheer .p-eh,.sh-cheer .p-mo{animation:sh-cheeron__ExamStorm 3.6s step-end infinite}
+.sh-cheer .p-blink,.sh-cheer .p-ms{animation:sh-cheeroff__ExamStorm 3.6s step-end infinite}
+
+
+.sh-cheer .p-cf{animation:sh-confetti__ExamStorm 3.6s ease-out infinite}
+.sh-cheer .p-cf1{animation-delay:0.04s}.sh-cheer .p-cf2{animation-delay:0.08s}.sh-cheer .p-cf3{animation-delay:0.03s}.sh-cheer .p-cf4{animation-delay:0.06s}
+
+.sh-cheer .p-sprout{animation:sh-sprbounce2__ExamStorm 3.6s ease-out infinite}
+
+
+
+.h-face .hx{opacity:0}
+svg .h-face .h-eyez{transform-box:fill-box;transform-origin:center}
+svg .h-face .h-look{transform-box:fill-box}
+.hx-alert .h-bup,.hx-alert .h-flat{opacity:1}.hx-alert .h-smile{opacity:0}.hx-alert .h-look{transform:translateX(-2.5px)}
+.hx-surprised .h-bup,.hx-surprised .h-mo{opacity:1}.hx-surprised .h-bup{transform:translateY(-3px)}.hx-surprised .h-smile{opacity:0}.hx-surprised .h-eyez{transform:scale(1.18)}
+.hx-determined .h-bdet,.hx-determined .h-grit{opacity:1}.hx-determined .h-smile{opacity:0}.hx-determined .h-eyez{transform:scaleY(0.8)}
+.hx-worried .h-bwor,.hx-worried .h-wob,.hx-worried .h-sweat{opacity:1}.hx-worried .h-smile{opacity:0}
+.hx-happy .h-eyes,.hx-happy .h-smile{opacity:0}.hx-happy .h-squint,.hx-happy .h-grin{opacity:1}
+
+svg path.t-glint{transform-box:fill-box;transform-origin:center;animation:t-glint__ExamStorm 2.4s ease-in-out infinite}
+
+.hi-cheer .h-body{transform-origin:74px 197px;animation:hi-hop__ExamStorm 2.4s ease-in-out infinite}
+
+.hi-cheer .h-shadow{transform-origin:74px 197px;animation:hi-shadow__ExamStorm 2.4s ease-in-out infinite}
+
+.hi-cheer .h-arm{animation:hi-wave__ExamStorm 0.6s ease-in-out infinite alternate}
+
+.hi-cheer .h-head{transform-origin:80px 124px;animation:hi-tilt__ExamStorm 1.2s ease-in-out infinite alternate}
+
+.hi-idle .h-body{transform-origin:74px 197px;animation:hi-breathe__ExamStorm 3.6s ease-in-out infinite}
+
+.hi-idle .h-head{transform-origin:80px 124px;animation:hi-look__ExamStorm 8s ease-in-out infinite}
+
+.hi-idle .h-look{animation:hi-eyes__ExamStorm 8s ease-in-out infinite}
+
+.hi-idle .h-eyez{animation:hi-blink__ExamStorm 4.3s linear infinite}
+
+.hi-idle .h-arm{animation:hi-sway__ExamStorm 3.6s ease-in-out infinite}
+
+.hi-pop{animation:hi-pop__ExamStorm 0.5s cubic-bezier(.3,1.6,.5,1) both}
+
+@media (prefers-reduced-motion: reduce){.hi-cheer *,.hi-idle *,.hi-pop,svg path.t-glint{animation:none !important}}
+
+.ex-btn{transition:background-color 140ms}.ex-btn:hover{background:#5A7942 !important}
+.ex-ghost{transition:background-color 140ms}.ex-ghost:hover{background:rgba(241,231,210,0.14) !important}
+.ex-btn:focus-visible,.ex-ghost:focus-visible,.ex-pick:focus-visible,.ex-in:focus-visible{outline:3px solid #E3B341;outline-offset:2px}
+.ex-pick{transition:background-color 140ms,color 140ms;background:transparent;color:#F1E7D2}
+.ex-pick:hover{background:rgba(241,231,210,0.14)}
+.ex-pick[aria-checked="true"],.ex-pick[aria-pressed="true"]{background:#F1E7D2;color:#1E1A14}
+
+.es-root .es-gloom{transition:opacity 600ms}
+.es-hit .es-st{animation:es-squash__ExamStorm 0.7s 0.5s ease-out both;transform-origin:50% 60%}
+
+.es-chunk{opacity:0}
+.es-hit .es-chunk{animation:es-chunk__ExamStorm 1.3s 0.6s ease-out both}
+.es-hit .es-chunk:nth-child(2){animation-delay:0.68s}.es-hit .es-chunk:nth-child(3){animation-delay:0.76s}
+
+.es-num{opacity:0}
+.es-hit .es-num{animation:es-num__ExamStorm 1.6s 0.6s ease-out both}
+
+.es-ray{opacity:0}
+.es-hit .es-ray{animation:es-ray__ExamStorm 1.8s 0.7s ease-out both}
+
+.es-hit .es-fill{animation:es-bar__ExamStorm 0.9s 0.8s ease-out both}
+
+.es-rainout .es-move{animation:es-out__ExamStorm 3.4s ease-in-out both}
+
+.es-garrain{opacity:0}
+.es-rainout .es-garrain{animation:es-garrain__ExamStorm 3.2s ease-in-out both}
+
+.es-garrain path{stroke-dasharray:16 22;animation:st-rain__ExamStorm 0.6s linear infinite}
+.es-garrain path:nth-child(3n){animation-delay:-0.25s}
+.es-bow{opacity:0}
+.es-rainout .es-bow{animation:es-bow__ExamStorm 2s 2.2s ease-out both}
+
+.es-rainout .gf-f{animation:es-spring__ExamStorm 1s 2.4s ease-out both}
+
+.es-drift .es-move{transform:translate(-150px,60px) scale(0.4);opacity:0.6}
+.es-near .es-move{transform:translate(40px,60px) scale(1.06)}
+.es-jar{animation:es-jar__ExamStorm 0.7s 2.8s cubic-bezier(.3,1.6,.5,1) both}
+
+.es-skip *{animation:none !important}
+.es-bub{animation:es-bub__ExamStorm 0.4s 0.4s ease-out both}
+
+@media (prefers-reduced-motion: reduce){.es-root *{animation:none !important}.es-rainout .es-bow{opacity:0.85}.es-rainout .es-move{opacity:0}}
+
+
+.gf-f{transform-box:fill-box;transform-origin:50% 100%;animation:gf-gust__ExamStorm 12s linear infinite}@media (prefers-reduced-motion: reduce){.gf-f{animation:none}}
+}
+@keyframes st-rain__ExamStorm{from{stroke-dashoffset:0}to{stroke-dashoffset:-60}}
+@keyframes st-flash__ExamStorm{0%,62%,70%,76%,100%{opacity:0}64%,68%,72%,74%{opacity:1}}
+@keyframes st-bob__ExamStorm{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes st-blink__ExamStorm{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(0.12)}}
+@keyframes sh-breathe__ExamStorm{0%,100%{transform:scale(1,1)}50%{transform:scale(0.992,1.028)}}
+@keyframes sh-sway__ExamStorm{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes sh-armsway__ExamStorm{0%,100%{transform:rotate(0deg)}50%{transform:rotate(5deg)}}
+@keyframes sh-blink__ExamStorm{0%,90%,96%,100%{transform:scaleY(1)}93%{transform:scaleY(0.1)}}
+@keyframes sh-hop2__ExamStorm{0%,6%{transform:translateY(0)}20%{transform:translateY(-24px)}32%{transform:translateY(0)}44%{transform:translateY(-14px)}54%,100%{transform:translateY(0)}}
+@keyframes sh-squash2__ExamStorm{0%{transform:scale(1,1)}6%{transform:scale(1.06,0.9)}13%{transform:scale(0.96,1.07)}28%{transform:scale(1,1)}33%{transform:scale(1.05,0.93)}39%{transform:scale(0.98,1.04)}50%{transform:scale(1,1)}55%{transform:scale(1.03,0.96)}60%,100%{transform:scale(1,1)}}
+@keyframes sh-hop2sh__ExamStorm{0%,6%{transform:scale(1)}20%{transform:scale(0.7)}32%{transform:scale(1)}44%{transform:scale(0.82)}54%,100%{transform:scale(1)}}
+@keyframes sh-armsup__ExamStorm{0%,4%{transform:rotate(0)}12%{transform:rotate(24deg)}24%{transform:rotate(14deg)}36%{transform:rotate(24deg)}48%{transform:rotate(14deg)}62%,100%{transform:rotate(0)}}
+@keyframes sh-cheeron__ExamStorm{0%{opacity:0}6%{opacity:1}68%{opacity:0}}
+@keyframes sh-cheeroff__ExamStorm{0%{opacity:1}6%{opacity:0}68%{opacity:1}}
+@keyframes sh-confetti__ExamStorm{0%,10%{opacity:0;transform:translate(0,0) rotate(0)}14%{opacity:1}30%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(160deg)}48%{opacity:0;transform:translate(calc(var(--dx) * 1.3),calc(var(--dy) + 40px)) rotate(300deg)}100%{opacity:0}}
+@keyframes sh-sprbounce2__ExamStorm{0%,20%{transform:rotate(0)}26%{transform:rotate(10deg)}34%{transform:rotate(-8deg)}44%{transform:rotate(6deg)}54%{transform:rotate(-4deg)}62%,100%{transform:rotate(0)}}
+@keyframes t-glint__ExamStorm{0%,100%{opacity:0.15;transform:scale(0.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes hi-hop__ExamStorm{0%,52%,100%{transform:translateY(0) scale(1,1)}60%{transform:translateY(0) scale(1.05,0.93)}71%{transform:translateY(-13px) scale(0.98,1.03)}82%{transform:translateY(0) scale(1.05,0.94)}90%{transform:translateY(0) scale(1,1)}}
+@keyframes hi-shadow__ExamStorm{0%,60%,82%,100%{transform:scale(1)}71%{transform:scale(0.72)}}
+@keyframes hi-wave__ExamStorm{from{transform:rotate(-104deg)}to{transform:rotate(-136deg)}}
+@keyframes hi-tilt__ExamStorm{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes hi-breathe__ExamStorm{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,0.984)}}
+@keyframes hi-look__ExamStorm{0%,12%,82%,100%{transform:rotate(0)}22%,38%{transform:rotate(3deg)}54%,70%{transform:rotate(-2.5deg)}}
+@keyframes hi-eyes__ExamStorm{0%,12%,82%,100%{transform:translateX(0)}22%,38%{transform:translateX(2.2px)}54%,70%{transform:translateX(-2.2px)}}
+@keyframes hi-blink__ExamStorm{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(0.1)}}
+@keyframes hi-sway__ExamStorm{0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)}}
+@keyframes hi-pop__ExamStorm{from{transform:translateY(8px) scale(0.94)}to{transform:none}}
+@keyframes es-squash__ExamStorm{0%{transform:scale(1)}25%{transform:scale(1.06,0.9)}55%{transform:scale(0.95,1.04)}100%{transform:scale(1)}}
+@keyframes es-chunk__ExamStorm{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0.4)}}
+@keyframes es-num__ExamStorm{0%{opacity:0;transform:translateY(10px) scale(0.8)}20%{opacity:1;transform:translateY(0) scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+@keyframes es-ray__ExamStorm{0%{opacity:0}30%{opacity:0.7}100%{opacity:0}}
+@keyframes es-bar__ExamStorm{from{width:var(--from)}to{width:var(--to)}}
+@keyframes es-out__ExamStorm{0%,40%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(260px,-90px) scale(0.35);opacity:0}}
+@keyframes es-garrain__ExamStorm{0%{opacity:0}12%,55%{opacity:1}100%{opacity:0}}
+@keyframes es-bow__ExamStorm{from{opacity:0}to{opacity:0.85}}
+@keyframes es-spring__ExamStorm{0%{transform:scaleY(1)}40%{transform:scaleY(1.22)}70%{transform:scaleY(0.95)}100%{transform:scaleY(1)}}
+@keyframes es-jar__ExamStorm{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
+@keyframes es-bub__ExamStorm{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes gf-gust__ExamStorm{0%{transform:rotate(0deg);animation-timing-function:ease-in-out}17%{transform:rotate(3deg);animation-timing-function:ease-in-out}31%{transform:rotate(-0.8deg);animation-timing-function:ease-in-out}38%,100%{transform:rotate(0deg)}}

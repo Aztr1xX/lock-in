@@ -1,0 +1,97 @@
+// The light of the day. Every screen sits in the same paper garden, and its colours follow the
+// real clock: a set of hand-picked palettes at key times, blended minute by minute in between,
+// so the world slowly turns from dawn to midday to dusk to night while you study.
+// (The "swap the whole palette" approach from Dorfromantik's night mode, done continuously.)
+
+export interface Light {
+  /** sky, top to horizon */
+  sky0: string; sky1: string; sky2: string;
+  /** the sun by day, the moon by night */
+  orb: string; halo: string;
+  cloud: string; cloudShade: string;
+  /** hills from far to near, then the ground you stand on */
+  far: string; far2: string; mid: string; near: string; ground: string; path: string;
+  tree: string; treeHi: string; trunk: string;
+  /** small flower specks and the grass along the bottom */
+  speck: string; tuft: string;
+  /** 0 to 1: stars and fireflies, lit windows */
+  stars: number; lamp: number;
+  /** the sun (or moon) position, 0 to 1 across and down the scene */
+  ox: number; oy: number; moon: boolean;
+  /** the panel tint (vellum) and the words on it */
+  panel: string; panelEdge: string; ink: string; inkSoft: string;
+  /** "dawn" | "day" | "golden" | "dusk" | "night": for wording and small details */
+  phase: "dawn" | "day" | "golden" | "dusk" | "night";
+}
+
+type Key = Omit<Light, "ox" | "oy" | "moon" | "panel" | "panelEdge" | "ink" | "inkSoft" | "phase">;
+
+// hour of the day -> palette. Values were checked in greyscale first so the near layers always
+// read darker than the far ones (atmospheric depth), then tuned for mood.
+const KEYS: [number, Key][] = [
+  [0, { sky0: "#11162a", sky1: "#1a2238", sky2: "#28324a", orb: "#f1e8c8", halo: "#3a4560", cloud: "#2a3349", cloudShade: "#202840", far: "#2a3448", far2: "#26313c", mid: "#222e2c", near: "#1d2a25", ground: "#1a261f", path: "#353829", tree: "#16211b", treeHi: "#24332a", trunk: "#2a241c", speck: "#c9c4e4", tuft: "#111a14", stars: 1, lamp: 1 }],
+  [4.5, { sky0: "#141a30", sky1: "#222a44", sky2: "#363a58", orb: "#efe6c8", halo: "#3e4766", cloud: "#30384f", cloudShade: "#262d44", far: "#323a50", far2: "#2d3742", mid: "#283430", near: "#223029", ground: "#1e2b22", path: "#3c3d2e", tree: "#1a2620", treeHi: "#29382e", trunk: "#2e271e", speck: "#cdc2e0", tuft: "#141e17", stars: 0.9, lamp: 0.9 }],
+  [5.6, { sky0: "#2a2c4a", sky1: "#5a4566", sky2: "#a8687a", orb: "#f7c98a", halo: "#7a5872", cloud: "#6c4e66", cloudShade: "#563e58", far: "#5a4c64", far2: "#4c4c58", mid: "#3e4a44", near: "#34443a", ground: "#2f3e33", path: "#5a5040", tree: "#28362c", treeHi: "#3c4c3e", trunk: "#3a2e24", speck: "#e6b4c4", tuft: "#1e2a20", stars: 0.35, lamp: 0.7 }],
+  [6.8, { sky0: "#56628a", sky1: "#c0929c", sky2: "#f2c79c", orb: "#f8d68e", halo: "#f0b89a", cloud: "#f4d8c6", cloudShade: "#d9b0a8", far: "#a39cb0", far2: "#8f9690", mid: "#7c8e70", near: "#6a8456", ground: "#5f7b4a", path: "#b99c7a", tree: "#4e6840", treeHi: "#6d8a52", trunk: "#5a4432", speck: "#f4c4c0", tuft: "#3e5430", stars: 0, lamp: 0.25 }],
+  [9, { sky0: "#8db2c6", sky1: "#c6d8d0", sky2: "#f0e3c2", orb: "#fbe6a6", halo: "#e8ecd0", cloud: "#fbf6ea", cloudShade: "#dfe2d6", far: "#a8bfb0", far2: "#98b496", mid: "#86a874", near: "#76a05a", ground: "#6c974e", path: "#d6bc90", tree: "#5a8444", treeHi: "#7aa45a", trunk: "#6a5038", speck: "#f5d56c", tuft: "#4a6e36", stars: 0, lamp: 0 }],
+  [13, { sky0: "#84b2c8", sky1: "#bdd8d4", sky2: "#eee6c8", orb: "#fff2c0", halo: "#e2eed8", cloud: "#fffbf2", cloudShade: "#e2e6dc", far: "#b0c6aa", far2: "#9cb894", mid: "#8cad74", near: "#7ca65a", ground: "#72a050", path: "#dcc496", tree: "#5c8a44", treeHi: "#7eaa5c", trunk: "#6c5238", speck: "#f3cc4e", tuft: "#4c7236", stars: 0, lamp: 0 }],
+  [16.2, { sky0: "#9fb0c4", sky1: "#dcc8a6", sky2: "#f4d8a2", orb: "#f9cf7a", halo: "#f2dcb0", cloud: "#faeacc", cloudShade: "#e6cca8", far: "#bcb4a0", far2: "#a8aa86", mid: "#9aa46a", near: "#879c54", ground: "#7e944c", path: "#dfbe88", tree: "#647c40", treeHi: "#869c52", trunk: "#6a4e34", speck: "#f4b468", tuft: "#52622e", stars: 0, lamp: 0 }],
+  [17.8, { sky0: "#8a86aa", sky1: "#e6b088", sky2: "#f6c27e", orb: "#f6a454", halo: "#f0b880", cloud: "#f6cfa8", cloudShade: "#d8a684", far: "#b09a96", far2: "#9a9076", mid: "#8a8a5a", near: "#76844a", ground: "#6e7c44", path: "#d2a674", tree: "#566838", treeHi: "#768848", trunk: "#5e4430", speck: "#f49e6c", tuft: "#46522a", stars: 0, lamp: 0.15 }],
+  [19, { sky0: "#3a3a64", sky1: "#8a5878", sky2: "#e0866a", orb: "#f08658", halo: "#b0687a", cloud: "#c27a82", cloudShade: "#9a5e72", far: "#6c5a74", far2: "#5c5662", mid: "#565c56", near: "#485842", ground: "#42523b", path: "#866c56", tree: "#33432e", treeHi: "#4a5a40", trunk: "#46342a", speck: "#eaa0b4", tuft: "#2c3a26", stars: 0.3, lamp: 0.75 }],
+  [20.4, { sky0: "#1a1e36", sky1: "#2c2c4c", sky2: "#4a3e5c", orb: "#f1e8c8", halo: "#45466a", cloud: "#3a3a56", cloudShade: "#2e2e48", far: "#353a52", far2: "#2e3742", mid: "#283330", near: "#212e28", ground: "#1d2a22", path: "#3a3a2c", tree: "#18241e", treeHi: "#27362c", trunk: "#2c251c", speck: "#ccc2e2", tuft: "#131c16", stars: 0.85, lamp: 1 }],
+  [24, { sky0: "#11162a", sky1: "#1a2238", sky2: "#28324a", orb: "#f1e8c8", halo: "#3a4560", cloud: "#2a3349", cloudShade: "#202840", far: "#2a3448", far2: "#26313c", mid: "#222e2c", near: "#1d2a25", ground: "#1a261f", path: "#353829", tree: "#16211b", treeHi: "#24332a", trunk: "#2a241c", speck: "#c9c4e4", tuft: "#111a14", stars: 1, lamp: 1 }],
+];
+
+const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const toHex = (c: number[]) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+export function mix(a: string, b: string, t: number): string {
+  const x = hex(a), y = hex(b);
+  return toHex(x.map((v, i) => v + (y[i] - v) * t));
+}
+const rgba = (h: string, a: number) => { const [r, g, b] = hex(h); return `rgba(${r}, ${g}, ${b}, ${a})`; };
+// smooth in-and-out between keys, so a change never looks like a jump
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+/** The light at a moment. `hourOverride` (0 to 24) is for the Dev panel and previews. */
+export function lightAt(ms: number, hourOverride?: number): Light {
+  const d = new Date(ms);
+  const h = hourOverride ?? d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  let i = 0;
+  while (i < KEYS.length - 2 && KEYS[i + 1][0] <= h) i++;
+  const [h0, a] = KEYS[i], [h1, b] = KEYS[i + 1];
+  const t = ease(Math.max(0, Math.min(1, (h - h0) / (h1 - h0))));
+  const out = {} as Record<string, string | number>;
+  for (const k of Object.keys(a) as (keyof Key)[]) {
+    const va = a[k], vb = b[k];
+    out[k] = typeof va === "number" ? va + ((vb as number) - va) * t : mix(va, vb as string, t);
+  }
+  const k = out as unknown as Key;
+
+  // the sun crosses from 6:00 to 19:00; the moon from 19:30 to 5:30 the next morning
+  const moon = h >= 19.4 || h < 5.6;
+  const arc = moon ? ((h >= 19.4 ? h - 19.4 : h + 24 - 19.4) / 10.2) : (h - 5.6) / 13.8;
+  const p = Math.max(0, Math.min(1, arc));
+  const ox = 0.1 + 0.8 * p;
+  const oy = 0.6 - Math.sin(Math.PI * p) * (moon ? 0.44 : 0.48);
+
+  // the vellum panels: the sky's own hue, deepened, so they always belong to the scene
+  const base = mix(mix(k.sky0, k.tree, 0.45), "#0d0c0a", 0.58);
+  const phase: Light["phase"] = h < 5.4 || h >= 20.2 ? "night" : h < 8 ? "dawn" : h < 16 ? "day" : h < 18.6 ? "golden" : "dusk";
+  return {
+    ...k, ox, oy, moon, phase,
+    panel: rgba(base, 0.72), panelEdge: rgba(mix(k.sky2, "#f1e7d2", 0.5), 0.22),
+    ink: "#f4ecda", inkSoft: mix("#f4ecda", base, 0.32),
+  };
+}
+
+/** CSS variables for the shared look, set on the app frame so every panel and button uses them. */
+export function lightVars(L: Light): string {
+  return [
+    `--paper-panel: ${L.panel}`,
+    `--paper-edge: ${L.panelEdge}`,
+    `--ink-on-panel: ${L.ink}`,
+    `--ink-soft: ${L.inkSoft}`,
+    `--hover-on-panel: rgba(244, 236, 218, 0.13)`,
+    `--sky0: ${L.sky0}`, `--sky2: ${L.sky2}`, `--world-ground: ${L.ground}`, `--world-tuft: ${L.tuft}`,
+  ].join("; ");
+}

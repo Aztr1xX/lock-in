@@ -1,5 +1,7 @@
 # Lock In
 
+> **In development.** A personal project, not a finished app. The desktop builds are password protected.
+
 A study focus app. Open it, press **Start**, study.
 
 The app is the Windows desktop app in `desktop/` (Tauri 2 + Svelte 5, with the Guard service that does
