@@ -2,17 +2,8 @@
 
 A study focus app. Open it, press **Start**, study.
 
-- `src/` – the web app (Vite + TypeScript, React code built with Preact). Everything is saved in the browser on your PC.
-- `extension/` – **Lock In Blocker** for Chrome. Blocks Twitch, game sites and non-study YouTube while a session runs.
-- `helper/` – **Lock In game closer** for Windows. Closes Steam, Minecraft and Valorant mid-session. Run `Install.cmd`.
+The app is the Windows desktop app in `desktop/` (Tauri 2 + Svelte 5, with the Guard service that does
+the blocking). See `desktop/README.md` for how it's built and released.
 
-The app talks to the extension with window messages, and the extension talks to the game closer on `127.0.0.1:47821`.
-
-## Develop
-
-```
-npm install
-npm run dev
-python3 pack.py   # rebuilds public/lock-in-blocker.zip and public/lock-in-game-closer.zip
-npm run build
-```
+The original web app, its Chrome blocker extension and the PowerShell game closer were removed in
+December 2026. They are still in this repo's history if ever needed.
