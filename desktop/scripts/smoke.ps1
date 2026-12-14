@@ -146,7 +146,10 @@ Check ($hosts -match "127\.0\.0\.1 example\.com") "hosts file has the Lock In se
 $ips = [System.Net.Dns]::GetHostAddresses("example.com") | ForEach-Object { $_.ToString() }
 Check (($ips | Where-Object { $_ -ne "127.0.0.1" -and $_ -ne "::1" }).Count -eq 0) "example.com now resolves to the Guard ($($ips -join ', '))"
 
-curl.exe -s --max-time 5 https://example.com/ | Out-Null
+# a background request (an image, as a tracker pixel sends) isn't someone opening the site, so it isn't an attempt
+curl.exe -s --max-time 5 -H "Sec-Fetch-Mode: no-cors" -H "Sec-Fetch-Dest: image" https://www.example.com/pixel.gif | Out-Null
+# opening the page is
+curl.exe -s --max-time 5 -H "Accept: text/html" https://example.com/ | Out-Null
 if ($st.sinkhole -contains "127.0.0.1:80") {
   curl.exe -s --max-time 5 http://example.org/ -o page.html
   Check ((Get-Content page.html -Raw) -match "Locked in") "plain http shows the Locked in page"
@@ -158,6 +161,7 @@ if ($st.sinkhole -contains "127.0.0.1:80") {
 $st = Guard @{ cmd = "status" }
 $seen = $st.attempts | ForEach-Object { $_.host }
 Check ($seen -contains "example.com") "HTTPS attempt was seen through SNI ($($seen -join ', '))"
+Check (-not ($seen -contains "www.example.com")) "a background request isn't counted as an attempt ($($seen -join ', '))"
 
 # The test game is on the round's list, so opening it gets it closed again. Notepad is on the
 # list too, but it lives in the Windows folder, so the Guard leaves it alone.
