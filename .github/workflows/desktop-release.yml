@@ -46,6 +46,17 @@ jobs:
           $conf.version = $v
           $conf | ConvertTo-Json -Depth 20 | Set-Content desktop/src-tauri/tauri.conf.json
 
+      - name: Stop if this version was already released
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A push that only carries another branch's version bump must not rebuild and overwrite
+          # a release people already have. Raise desktop/release-version.txt to release.
+          gh release view "desktop-v${{ steps.v.outputs.version }}" --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host "desktop-v${{ steps.v.outputs.version }} already exists; nothing to release."; exit 1 }
+          exit 0
+
       - name: Build the Guard
         working-directory: desktop
         env:
