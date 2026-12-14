@@ -22,9 +22,15 @@ if (-not $Old) {
 $oldVersion = (Get-Item $Old).VersionInfo.ProductVersion
 Write-Host "Old installer: $Old ($oldVersion, $([math]::Round((Get-Item $Old).Length / 1MB)) MB)"
 
+# Waits for the installer alone (Start-Process -Wait would also wait for the app it opens again).
+function WaitFor($p) {
+  if (-not $p.WaitForExit(300000)) { $p | Stop-Process -Force; throw "installer still running after 5 minutes" }
+  $p.WaitForExit()   # fills in ExitCode
+}
 function Install($setup, [string]$dir = "") {
   $a = "/S"; if ($dir) { $a += " /D=$dir" }   # NSIS wants /D last and unquoted
-  $p = Start-Process $setup -ArgumentList $a -PassThru -Wait
+  $p = Start-Process $setup -ArgumentList $a -PassThru
+  WaitFor $p
   if ($p.ExitCode -ne 0) { throw "install failed ($($p.ExitCode))" }
 }
 function Ver($dir) { (Get-Item (Join-Path $dir $exeName)).VersionInfo.ProductVersion }
@@ -40,7 +46,8 @@ function Lnk($lnk, $target) { New-Item -ItemType Directory -Force (Split-Path $l
 # What the in-app updater runs (tauri-plugin-updater, quiet mode, with our /D added last).
 function Update($dir) {
   $t = Get-Date
-  $p = Start-Process $New -ArgumentList "/S /UPDATE /R /ARGS /D=$dir" -PassThru -Wait
+  $p = Start-Process $New -ArgumentList "/S /UPDATE /R /ARGS /D=$dir" -PassThru
+  WaitFor $p
   $secs = [math]::Round(((Get-Date) - $t).TotalSeconds)
   Write-Host "....  installer finished in $secs s (exit $($p.ExitCode))"
   return $p.ExitCode
