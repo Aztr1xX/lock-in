@@ -10,7 +10,7 @@ $fails = 0
 function Check($ok, $what) {
   if ($ok) { Write-Host "PASS  $what" } else { Write-Host "FAIL  $what"; $script:fails++ }
 }
-$exeName = "Study Shrub.exe"
+$exeName = ""   # read from the registry after the first install (the installer records it)
 $newVersion = (Get-Item $New).VersionInfo.ProductVersion
 Write-Host "New installer: $New ($newVersion, $([math]::Round((Get-Item $New).Length / 1MB)) MB)"
 
@@ -32,7 +32,7 @@ function Running($dir) {
   $want = (Join-Path $dir $exeName).ToLower()
   @(Get-CimInstance Win32_Process -Filter "Name = '$exeName'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.ToLower() -eq $want }).Count -gt 0
 }
-function StopAll { Get-Process "Study Shrub" -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1 }
+function StopAll { Get-Process ([IO.Path]::GetFileNameWithoutExtension($exeName)) -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1 }
 $shell = New-Object -ComObject WScript.Shell
 function Target($lnk) { if (Test-Path $lnk) { $shell.CreateShortcut($lnk).TargetPath } else { "" } }
 function Lnk($lnk, $target) { New-Item -ItemType Directory -Force (Split-Path $lnk) | Out-Null; $s = $shell.CreateShortcut($lnk); $s.TargetPath = $target; $s.Save() }
@@ -54,6 +54,8 @@ $pins = Join-Path $env:APPDATA "Microsoft\Internet Explorer\Quick Launch\User Pi
 # ---------- 1. one copy ----------
 Write-Host "`n== One copy: $oldVersion -> $newVersion with the app open"
 Install $Old
+$exeName = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Study Shrub").MainBinaryName
+Write-Host "....  the app is $exeName"
 Check ((Ver $default) -eq $oldVersion) "old version installed in $default"
 # what an older install can leave behind: an old-name pin and desktop shortcut, a model no longer shipped
 Lnk "$pins\Study Shrub.lnk" "C:\Nowhere\Study Shrub.exe"
