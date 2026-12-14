@@ -6,7 +6,6 @@
   import { subjectColor } from "../../game/view";
   import { addDays, daysBetween } from "../../game/engine";
   import { estimateGoalMin, sizeFromTopics, makePlan, SIZE_TEXT, HARD_TEXT, type Size, type Hard } from "../../game/planner";
-  import { planNow } from "../../game/planView";
 
   let { onclose }: { onclose?: () => void } = $props();
   const g = $derived(store.game);
@@ -35,7 +34,7 @@
   const day = $derived(/^\d{4}-\d{2}-\d{2}$/.test(date) && date > g.today ? date : null);
   const preview = $derived.by(() => {
     if (!day || !subj) return null;
-    const now = planNow(g, store.data.exams, set);
+    const now = store.plan;
     const others = (now?.plan.exams ?? []).map((p) => { const e = now!.byExam.get(p.id)!; return { id: e.id, subject: e.subject, title: e.title, day: addDays(p.finish, 2), goalMin: e.goalMin, done: e.goalMin - p.needMin }; });
     const week = set.planWeek.map((v) => v ?? set.goalMin);
     const p = makePlan({ today: g.today, roundMin: set.roundMin, week, off: set.planOff, exams: [...others, { id: "new", subject: subj, title: name, day, goalMin, done: 0 }] });

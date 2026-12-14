@@ -10,6 +10,8 @@ import { replay, MIN, HOUR, DAY, type Game } from "./engine";
 import { T } from "./tuning";
 import type { Choice, Deduction, Exam, Look, RoundRecord } from "./types";
 import { ALL_SHIRTS, BASE_SHIRTS, SHOP, GIFTS } from "./extras";
+import { planNow, blocksToFix, type PlanNow } from "./planView";
+import { estimateGoalMin } from "./planner";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 export const DEV_TOOLS = typeof __DEV_TOOLS__ === "undefined" ? true : __DEV_TOOLS__;
@@ -117,10 +119,11 @@ function cleanRound(x: unknown): RoundRecord | null {
     camera: bool(r.camera, false),
     ended: oneOf(r.ended, ["done", "early"] as const, "done"),
     test: bool(r.test, false) || undefined,
+    topic: r.topic === undefined ? undefined : str(r.topic, 40).replace(/[<>{}\[\]`\\]/g, "").trim() || undefined,
   };
 }
 
-const CHOICE_KINDS = ["grow", "rename", "move", "plant", "clear", "equip", "learn", "resetTree", "challenge", "buy", "ascend", "devExplore", "devRaider"] as const;
+const CHOICE_KINDS = ["grow", "rename", "move", "plant", "clear", "equip", "learn", "resetTree", "challenge", "buy", "ascend", "devExplore", "devRaider", "planDay"] as const;
 /** A nickname: letters, numbers, spaces and simple punctuation, nothing that could be markup. */
 const cleanName = (x: unknown) => str(x, 24).replace(/[^\p{L}\p{N} .,'!?&-]/gu, "").replace(/\s+/g, " ").trim();
 function cleanChoice(x: unknown): Choice | null {
@@ -142,6 +145,21 @@ function cleanChoice(x: unknown): Choice | null {
     case "buy": return { ...base, kind, item: str(c.item, 40), ...(c.trait === undefined ? {} : { trait: str(c.trait, 20) }) };
     case "ascend": return { ...base, kind, perk: str(c.perk, 20) };
     case "devExplore": return { ...base, kind, minutes: num(c.minutes, 0, 2000, 0) };
+    case "planDay": {
+      const day = str(c.day, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+      const blocks = arr(c.blocks, 8).flatMap((b) => {
+        const o = obj(b);
+        const subject = str(o.subject, 40).trim();
+        const rounds = num(o.rounds, 1, 12, 1) | 0;
+        if (!subject) return [];
+        return [{ examId: str(o.examId, 64), subject, rounds, min: num(o.min, 5, 720, 25) | 0,
+          kind: oneOf(o.kind, ["learn", "review", "mixed", "eve", "fresh"] as const, "review"),
+          topics: arr(o.topics, 6).map((t) => str(t, 40).replace(/[<>{}\[\]`\\]/g, "").trim()).filter(Boolean) }];
+      });
+      if (!blocks.length) return null;
+      return { ...base, kind, day, blocks };
+    }
     default: return { ...base, kind } as Choice;
   }
 }
@@ -247,6 +265,14 @@ class Store {
   tick = $state(Date.now());
   now = $derived(this.tick + this.data.dev.clock);
   game: Game = $derived(replay({ rounds: this.data.rounds, choices: this.data.choices, exams: this.data.exams, created: this.data.profile.created }, this.now));
+  /** The exam plan (worked out, never saved, except today's, which is fixed once a day). */
+  plan: PlanNow | null = $derived(planNow(this.game, this.data));
+  /** Fix today's plan the first time it's shown, so keeping it means what you saw. */
+  fixTodayPlan() {
+    const p = this.plan;
+    if (!p || p.fixed || !p.today.length) return;
+    this.choose("planDay", { day: this.game.today, blocks: blocksToFix(p, this.data.settings.roundMin) });
+  }
   /** Your gardener as drawn: a shirt you don't own (a hand-edited save) shows as the sage one. */
   look: Look = $derived.by(() => {
     const l = this.data.profile.look;
@@ -398,6 +424,25 @@ class Store {
   }
   devRestartOnboarding() { this.setProfile({ onboarded: false }); }
   devReset() { this.set(freshSave()); }
+  /** Four test exams over the next 3 weeks, one with topics, to try the planner. */
+  devExamSeason() {
+    if (!DEV_TOOLS) return;
+    const at = (n: number) => { const d = new Date(this.now + n * DAY); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    const subj = (n: string) => (this.data.settings.subjects.includes(n) ? n : null);
+    const list = [
+      { s: subj("English") ?? "English", title: "English essay test", kind: "test", days: 6, size: "medium", hard: "okay" },
+      { s: subj("Maths") ?? "Maths", title: "Maths paper 1", kind: "exam", days: 10, size: "large", hard: "okay", topics: ["Algebra", "Functions", "Trigonometry", "Calculus", "Probability", "Sequences"] },
+      { s: subj("Physical Sciences") ?? "Physical Sciences", title: "Physics paper", kind: "exam", days: 15, size: "medium", hard: "hard" },
+      { s: subj("Life Sciences") ?? "Life Sciences", title: "Life Sciences paper", kind: "exam", days: 19, size: "medium", hard: "okay" },
+    ] as const;
+    const add = list.flatMap((x) => {
+      const goal = estimateGoalMin(x.size, x.hard, "topics" in x ? x.topics.length : 0);
+      const c = cleanExam({ id: uid(), subject: x.s, kind: x.kind, title: x.title, date: at(x.days), goalMin: goal, created: this.now, test: true, size: x.size, hard: x.hard, topics: "topics" in x ? x.topics.map((name) => ({ name, conf: 0 })) : undefined });
+      return c ? [c] : [];
+    });
+    const subjects = [...new Set([...this.data.settings.subjects, ...add.map((e) => e.subject)])].slice(0, 20);
+    this.set({ ...this.data, exams: [...this.data.exams, ...add], settings: { ...this.data.settings, subjects } });
+  }
   devAddExam(daysAhead: number) {
     if (!DEV_TOOLS) return;
     const d = new Date(this.now + daysAhead * DAY);

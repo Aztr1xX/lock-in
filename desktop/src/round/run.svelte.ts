@@ -5,6 +5,7 @@
 import { store, DEV_TOOLS, inTauri, MIN } from "../game/store.svelte";
 import { T } from "../game/tuning";
 import { dayKey } from "../game/engine";
+import { topicFor } from "../game/planView";
 import type { Deduction, RoundOutcome, RoundRecord } from "../game/types";
 import { guardBlock, guardStatus, guardUnblock } from "./guard";
 import { announce } from "../lib/alerts";
@@ -36,6 +37,9 @@ const GRACE_SECS = 60; // blocked sites and apps in a round's first minute don't
 class Run {
   phase = $state<Phase>("idle");
   subject = $state("General");
+  /** The exam topic today's plan gave this round, if any, and whether you've said how it felt. */
+  topic = $state<string | undefined>(undefined);
+  topicRated = $state(false);
   planned = $state(25); // minutes
   /** No set length: the clock counts up and you finish when you're ready (Flowtime). */
   countUp = $state(false);
@@ -111,6 +115,8 @@ class Run {
     this.stopBreak();
     const st = store.data.settings;
     this.subject = subject || st.subject || st.subjects[0] || "General";
+    this.topic = topicFor(store.plan, this.subject);
+    this.topicRated = false;
     this.countUp = st.countUp;
     this.planned = st.countUp ? T.maxRoundMin : st.roundMin;
     this.startAt = store.now;
@@ -357,7 +363,7 @@ class Run {
           start, end, planned: this.countUp ? Math.max(1, Math.ceil(focused)) : this.planned, focused, subject: this.subject,
           // a camera that couldn't see for most of the round is a timer round
           camera: (this.camStatus === "on" || !!this.camSummary) && (this.camSummary?.camera_blind_secs ?? 0) < focused * 30,
-          ended: how, deductions: this.deductions.map((d) => ({ ...d, at: Math.min(end, Math.max(start, d.at)) })),
+          ended: how, topic: this.topic, deductions: this.deductions.map((d) => ({ ...d, at: Math.min(end, Math.max(start, d.at)) })),
           test: devTime || undefined,
         });
         if (devTime && end > store.now) store.devClock(end - store.now);
@@ -413,9 +419,19 @@ class Run {
     this.breakLeft = this.breakSecs;
     this.breakStart = store.now;
     this.extended = false;
-    this.nextSubject = this.subject;
+    // straight into the next round of today's plan, unless the plan is done
+    this.nextSubject = store.plan?.next?.subject ?? this.subject;
     this.phase = "break";
     this.lastWall = performance.now();
+  }
+  /** "How did it feel?" after a round with a topic: Shaky, Okay or Solid. Shaky comes back sooner. */
+  rateTopic(conf: 1 | 2 | 3) {
+    const t = this.record?.topic;
+    if (!t || this.topicRated) return;
+    const subj = this.record!.subject.toLowerCase();
+    const e = store.data.exams.find((x) => x.subject.toLowerCase() === subj && x.topics?.some((y) => y.name === t));
+    if (e?.topics) store.updateExam(e.id, { topics: e.topics.map((y) => (y.name === t ? { ...y, conf } : y)) });
+    this.topicRated = true;
   }
   extend() {
     if (this.extended) return;

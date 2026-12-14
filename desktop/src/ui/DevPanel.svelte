@@ -67,6 +67,7 @@
       <div class="row">
         <button onclick={() => store.devAddExam(3)}>Test exam in 3 days</button>
         <button onclick={() => store.devAddExam(21)}>in 3 weeks</button>
+        <button onclick={() => store.devExamSeason()}>Exam season (4 exams, with topics)</button>
       </div>
       {#if store.data.dev.clock}<p class="note">App clock is {Math.round((store.data.dev.clock / DAY) * 10) / 10} days ahead.</p>{/if}
     </section>

@@ -24,14 +24,17 @@ class Component extends DCLogic {
     const fight = st === 'closing in' || st === 'after a round' || st === 'exam day';
     const hpCls = left === 0 ? 'hp-done' : pct < 25 ? 'hp-low' : pct < 50 || X.size === 'shower' ? 'hp-mid' : 'hp-full';
     const face = st === 'passed' ? '' : left === 0 ? 'fc-calm' : pct < 25 ? 'fc-worry' : 'fc-grump';
-    const per = X.daysLeft > 0 ? Math.ceil(left / X.daysLeft / 5) * 5 : left;
+    // with an exam plan the pace comes from the plan (so it matches Home); without one, an even split
+    const P = X.plan ?? null;
+    const per = P ? P.per : X.daysLeft > 0 ? Math.ceil(left / X.daysLeft / 5) * 5 : left;
+    const byDay = P ? P.by : X.examDay;
     const week = X.log.slice(-7).reduce((a, b) => a + b, 0) / 7;
-    const onPace = week >= per;
+    const onPace = P ? !P.tight : week >= per;
     const top = Math.max(75, ...X.log);
     const chart = X.log.map((m, i) => ({ h: Math.round(m / top * 44), d: X.logDays[i], bg: i === X.log.length - 1 && st === 'after a round' ? '#C4E08A' : X.color }));
     const subj = X.subject;
     const lines = {
-      'closing in': left <= X.roundMin ? 'One more round of ' + subj + ' and it is gone!' : (per <= X.roundMin ? 'A round of ' + subj : hm(per) + ' of ' + subj) + ' a day and it is gone by ' + X.examDay + '.',
+      'closing in': left <= X.roundMin ? 'One more round of ' + subj + ' and it is gone!' : (per <= X.roundMin ? 'A round of ' + subj : hm(per) + ' of ' + subj) + ' a day and it is gone by ' + byDay + '.',
       'after a round': 'Ha! That round knocked a chunk off it.',
       'exam day': 'You have got this. Tell me how it went after!',
       'weathered': 'It rained on the whole garden! Look at everything grow.',
@@ -53,10 +56,10 @@ class Component extends DCLogic {
       ofText: st === 'passed' ? hm(done) + ' of ' + hm(hp) + ' revised' : hm(done) + ' of ' + hm(hp) + ' done',
       hpMax: hp, hpNow: left, pct: pct.toFixed(1), fromPct: fromPct.toFixed(1),
       showPace: fight,
-      paceChip: X.daysLeft === 0 ? 'Exam day' : onPace ? 'On pace' : 'A bit behind',
+      paceChip: X.daysLeft === 0 ? 'Exam day' : P ? (onPace ? 'On plan' : 'Tight') : onPace ? 'On pace' : 'A bit behind',
       paceBg: X.daysLeft === 0 ? '#E3B341' : onPace ? '#C4E08A' : '#F2D98A',
-      paceMain: X.daysLeft === 0 ? 'Rounds today still count.' : hm(per) + ' a day breaks it by ' + X.examDay,
-      paceSub: X.daysLeft === 0 ? 'A short warm-up is plenty. You did ' + hm(done) + '.' : 'Your last 7 days averaged ' + hm(week) + ' of ' + subj + '.',
+      paceMain: X.daysLeft === 0 ? 'Rounds today still count.' : P && P.tight ? hm(P.short) + ' of it won\'t fit at your hours' : hm(per) + ' a day breaks it by ' + byDay,
+      paceSub: X.daysLeft === 0 ? 'A short warm-up is plenty. You did ' + hm(done) + '.' : P ? P.today : 'Your last 7 days averaged ' + hm(week) + ' of ' + subj + '.',
       chart, chartLabel: subj + ' minutes on each of the last 14 days',
       ruleText: 'Every focused minute of ' + subj + ' takes 1 off. Grades and gear don\'t change it.',
       isFight: fight, isWon: st === 'weathered', isPassed: st === 'passed',

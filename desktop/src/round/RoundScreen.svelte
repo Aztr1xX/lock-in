@@ -169,6 +169,31 @@
 {#if run.phase === "focus" || run.phase === "break"}
   <div class="rd-grow sc-{st.scene}" style="--nook-x: {nookX}px">
     <div class="ui-glass gwrap"><GrowingCard growing={growLive} bank={g.bank} held={g.held.growth} compact /></div>
+    {#if run.phase === "break" && (store.plan?.today.length || run.record?.topic)}
+      {@const pn = store.plan}
+      <section class="ui-glass plancard" aria-label="Today's plan">
+        {#if run.record?.topic && !run.topicRated}
+          <h3>How did {run.record.topic} feel?</h3>
+          <div class="feel">
+            <button type="button" onclick={() => run.rateTopic(1)}>Shaky</button>
+            <button type="button" onclick={() => run.rateTopic(2)}>Okay</button>
+            <button type="button" onclick={() => run.rateTopic(3)}>Solid</button>
+          </div>
+        {:else if run.record?.topic}
+          <p class="thanks">Noted. Shaky topics come back sooner.</p>
+        {/if}
+        {#if run.outcome?.planKept}
+          <p class="kept"><strong>Today's plan is done!</strong> +{run.outcome.planKept} Nectar{run.outcome.held ? " (held)" : ""}. Anything more is extra.</p>
+        {:else if pn?.today.length}
+          <h3>Today's plan · {pn.doneToday} of {pn.roundsToday}</h3>
+          <ul class="pl">
+            {#each pn.today as b (b.examId + b.kind)}
+              <li class:done={b.done >= b.rounds}><i style="background: {subjectColor(b.subject, subjects)}"></i><span>{b.subject}</span><em>{b.done}/{b.rounds}</em></li>
+            {/each}
+          </ul>
+        {/if}
+      </section>
+    {/if}
     {#if run.phase === "break" && review.length}
       <section class="ui-glass review" aria-label="Flagged this round">
         <h3>Flagged this round</h3>
@@ -195,6 +220,21 @@
   .over { position: absolute; inset: 0; }
   .rd-grow { position: absolute; left: 28px; top: 96px; width: 280px; z-index: 3; display: flex; flex-direction: column; gap: 10px; }
   .gwrap { padding: 4px; border-radius: calc(var(--r-card) + 4px); }
+  .plancard { padding: 12px 14px; border-radius: var(--r-card); color: var(--ink-on-panel); display: flex; flex-direction: column; gap: 8px; }
+  .plancard h3 { margin: 0; font: 700 12px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }
+  .plancard p { margin: 0; font-size: 13.5px; }
+  .feel { display: flex; gap: 6px; }
+  .feel button { flex: 1; height: 32px; border-radius: 999px; border: 1px solid rgba(241, 231, 210, 0.3); background: transparent; color: var(--ink-on-panel); font: 600 13px var(--font-body); cursor: pointer; }
+  .feel button:hover { background: rgba(241, 231, 210, 0.12); }
+  .feel button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .thanks { color: var(--ink-soft); }
+  .kept { color: #f3d58a; }
+  .pl { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 13.5px; }
+  .pl li { display: flex; align-items: center; gap: 8px; }
+  .pl i { width: 8px; height: 8px; border-radius: 50%; }
+  .pl span { flex: 1; }
+  .pl em { font-style: normal; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .pl li.done span { text-decoration: line-through; color: var(--ink-soft); }
   .review { padding: 12px 14px; border-radius: var(--r-card); color: var(--ink-on-panel); }
   .review h3 { margin: 0 0 6px; font: 700 12px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }
   .review ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }

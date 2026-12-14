@@ -23,6 +23,7 @@ export interface RoundRecord {
   ended: "done" | "early";
   deductions: Deduction[];
   test?: boolean; // added by a Dev shortcut
+  topic?: string; // the exam topic the plan gave this round
 }
 
 export type Choice =
@@ -37,9 +38,13 @@ export type Choice =
   | { id: string; at: number; kind: "ascend"; perk: string } // start again at level 1 with a Legacy perk
   | { id: string; at: number; kind: "devExplore"; minutes: number } // Dev: fill region hours
   | { id: string; at: number; kind: "devRaider" } // Dev: make the next raider due now
+  // today's exam plan, fixed when the day's first plan is shown: what keeping it means
+  | { id: string; at: number; kind: "planDay"; day: string; blocks: PlanDayBlock[] }
   // From before 0.3 (seeds and plots). Only kept so old gardens can move into the new one.
   | { id: string; at: number; kind: "plant"; plot: number; species: string; golden: boolean }
   | { id: string; at: number; kind: "clear"; plot: number };
+
+export interface PlanDayBlock { examId: string; subject: string; min: number; rounds: number; kind: "learn" | "review" | "mixed" | "eve" | "fresh"; topics: string[] }
 
 export interface Exam {
   id: string;
@@ -210,6 +215,7 @@ export interface RoundOutcome {
   exams: ExamHit[];
   todayMin: number;
   perks: string[]; // short lines: "River stone: +1 Nectar"
+  planKept?: number; // this round finished today's exam plan: the Nectar it gave
 }
 
 export interface StreakInfo {

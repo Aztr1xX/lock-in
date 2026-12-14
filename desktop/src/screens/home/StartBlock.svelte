@@ -10,7 +10,6 @@
   import { subjectColor, hm } from "../../game/view";
   import { addDays, dayKey } from "../../game/engine";
   import { T } from "../../game/tuning";
-  import { planNow } from "../../game/planView";
 
   let { line, against = "", cameras = [], camId = "", guard = "ok", keys = true, onstart, onpress, oncancel, onpickcam, onsetupguard }:
     { line: string; against?: string; keys?: boolean; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown";
@@ -20,7 +19,7 @@
   const set = $derived(store.data.settings);
   // the exam plan picks the subject: whenever the next block in today's plan changes, Start
   // switches to it (once, so a subject you pick yourself stays picked)
-  const pn = $derived(planNow(g, store.data.exams, set));
+  const pn = $derived(store.plan);
   const next = $derived(pn?.next ?? null);
   $effect(() => {
     if (!next) return;

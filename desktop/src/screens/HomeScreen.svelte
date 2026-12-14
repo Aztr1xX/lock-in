@@ -14,6 +14,7 @@
   import { shrubAwake, shrubAsleep } from "../art/shrubert-home";
   import { BLIGHT } from "../art/blight-home";
   import * as V from "../game/view";
+  import { T } from "../game/tuning";
   import type { Light } from "../ui/daylight";
   import { mix } from "../ui/daylight";
   import MonthPanel from "./home/MonthPanel.svelte";
@@ -39,12 +40,17 @@
   // days since you last studied (0 if never), for the welcome back
   const awayDays = $derived.by(() => { const last = store.data.rounds.at(-1); return last ? Math.max(0, daysBetween(dayKey(last.end), g.today)) : 0; });
 
+  // finishing today's exam plan: Shrubert cheers once, the first time you're back on Home
+  const planCheer = $derived(!!store.plan?.kept && store.plan.next === null && (store.data.seen[`plankept:${g.today}`] ?? store.now) >= store.now - 8000 && !!g.planDays.get(g.today) && [...g.outcomes.values()].some((o) => o.planKept && dayKey(o.round.start) === g.today));
+  $effect(() => { if (planCheer && !store.data.seen[`plankept:${g.today}`]) store.markSeen(`plankept:${g.today}`); });
+
   // Shrubert's speech bubble in the scene
   const bubble = $derived.by(() => {
     if (mode === "warn") return [g.tutorialDone ? "Something's rustling by the fence." : "Something's sliding past the fence.", "It'll be here next round."];
     if (mode === "arrive") return [cap(boss.the) + "! It's after the beds.", V.tip(boss, tool)];
     if (mode === "siege") return roundsLeft === 1 ? ["It's nearly done for.", "One more Good round does it."] : [V.tip(boss, tool), `About ${roundsLeft} Good rounds to go.`];
     if (mode === "win") return [g.growing ? "We did it! Your plant's growing again." : "We did it! The garden's ours again.", "Your Nectar came back with extra."];
+    if (planCheer) return ["That's today's plan done!", `+${T.planKeptNectar} Nectar. Anything more is extra.`];
     if (awayDays >= 7 && (g.days.get(g.today)?.min ?? 0) === 0)
       return ["You're back! The garden waited.", g.wanderedOff ? `${cap(g.wanderedOff.the)} got bored and left.` : g.growing ? `Your ${speciesOf(g.growing.species).name.toLowerCase()} waited too.` : "Nothing was lost."];
     return null;
@@ -60,6 +66,13 @@
     if (mode === "win") return `You beat ${boss.the}!`;
     const today = g.days.get(g.today)?.min ?? 0, left = set.goalMin - today;
     if (today === 0 && awayDays >= 7) return `${greet} Welcome back.`;
+    // with an exam plan, the line says what's next
+    const pn = store.plan;
+    if (pn && pn.today.length) {
+      if (!pn.next) return "Today's plan is done. Anything more is extra.";
+      const t = pn.next.topics.length ? pn.next.topics[Math.min(pn.next.done, pn.next.topics.length - 1)] : "";
+      return `${today === 0 ? greet + " " : ""}Next up: ${pn.next.subject}${t ? `, ${t}` : ""}.`;
+    }
     return today === 0 ? `${greet} Ready when you are.` : left > 0 ? `${greet} ${fmtLeft(left)} to go today.` : `${greet} Goal met. Anything more is extra.`;
   });
 
@@ -81,7 +94,9 @@
     if (g.guardianReady) return { kind: "gate", name: V.regionAt(g.region).guardian.name, region: V.regionAt(g.region + 1).name };
     const ex = g.exams.find((e) => e.visible);
     if (ex) {
-      const leftMin = Math.max(0, ex.exam.goalMin - ex.progress), perDay = Math.ceil(leftMin / Math.max(1, ex.daysLeft));
+      const leftMin = Math.max(0, ex.exam.goalMin - ex.progress);
+      const pe = store.plan?.plan.exams.find((p) => p.id === ex.exam.id);
+      const perDay = pe && pe.needMin > 0 ? Math.ceil(pe.perDayMin / 5) * 5 : Math.ceil(leftMin / Math.max(1, ex.daysLeft));
       return { kind: "storm", id: ex.exam.id, name: ex.exam.title || ex.exam.subject, size: ex.size,
         when: ex.daysLeft === 0 ? "Today" : ex.daysLeft === 1 ? "Tomorrow" : `In ${ex.daysLeft} days`, leftText: `${V.hm(leftMin)} left of ${V.hm(ex.exam.goalMin)}`,
         pct: Math.round((100 * leftMin) / ex.exam.goalMin), hint: `Every focused minute of ${ex.exam.subject} takes one off. ${V.hm(perDay)} a day breaks it in time.` };

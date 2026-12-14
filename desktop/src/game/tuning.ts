@@ -86,11 +86,14 @@ export const T = {
   regionHours: (i: number) => ([8, 12, 16, 20][i] ?? 22),
 
   // ---------- exams ----------
-  examShowDays: 21,
+  examShowDays: 21, // a storm shows and counts from 3 weeks out...
+  examMaxDays: 28, // ...or up to 4 weeks for a big goal (it needs more than an hour a day to fit in 3)
   examFaceDays: 7,
   defaultGoalMin: { test: 240, exam: 600 },
   stormSizes: { shower: 300, storm: 900 }, // under 5 h shower, 5 to 15 h storm, over is big
   examNectarPerHour: 1,
+  planKeptNectar: 2, // finishing the day's exam plan (a small thank-you, once a day)
+  planKeptMinMin: 50, // only a plan of 2 rounds or more counts, so a tiny plan can't farm it
 
   // ---------- streak ----------
   streakDayMin: 25,

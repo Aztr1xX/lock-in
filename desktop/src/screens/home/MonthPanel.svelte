@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  const tried = new Set<string>();
+</script>
+
 <script lang="ts">
   // Home's left column: today at a glance, the whole month (shaded by how long you studied, a
   // gold dot on exam days), the day you pick, and what's coming up.
@@ -5,7 +9,6 @@
   import { subjectColor, dayKeyOfDate, hm } from "../../game/view";
   import { T } from "../../game/tuning";
 
-  import { planNow } from "../../game/planView";
   import AddExam from "./AddExam.svelte";
 
   let { onstorm, onplan }: { onstorm?: (id: string) => void; onplan?: () => void } = $props();
@@ -13,7 +16,9 @@
   const g = $derived(store.game);
   const set = $derived(store.data.settings);
   // the exam plan: today's blocks, and the subjects planned on each day ahead
-  const pn = $derived(planNow(g, store.data.exams, set));
+  const pn = $derived(store.plan);
+  // fix today's plan the first time it's shown (once a day, so keeping it means what you saw)
+  $effect(() => { if (pn && !pn.fixed && pn.today.length && !tried.has(g.today)) { tried.add(g.today); store.fixTodayPlan(); } });
   const plannedOn = $derived(new Map((pn?.plan.days ?? []).map((d) => [d.key, d])));
   const now = $derived(new Date(store.now));
   const fmt = (m: number) => { m = Math.round(m); return m <= 0 ? "0 min" : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
@@ -69,7 +74,7 @@
   const pips = (n: number) => Array.from({ length: n }, (_, i) => i);
 
   // coming up
-  const upcoming = $derived(g.exams.slice(0, 2));
+  const upcoming = $derived(g.exams.slice(0, 3));
   let adding = $state(false);
 </script>
 
@@ -103,47 +108,65 @@
   <p class="mtot">{monthTotal.m ? `${fmt(monthTotal.m)} this month, over ${monthTotal.days} ${monthTotal.days === 1 ? "day" : "days"}` : "Nothing logged this month yet"}</p>
 
   <div class="selday">
-    {#if sel === g.today && pn && pn.today.length}
-      <div class="plhead"><span class="lbl">Today's plan</span><span class="pcount">{pn.doneToday} of {pn.roundsToday} rounds</span></div>
-      <ul class="plan">
-        {#each pn.today as b (b.examId + b.kind)}
-          <li class:done={b.done >= b.rounds} class:now={pn.next === b}>
-            <i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i>
-            <span class="pt"><span class="ps">{b.subject}</span><span class="pk">{kindText(b.kind, b.topics)}</span></span>
-            <span class="pips" aria-label="{b.done} of {b.rounds} rounds">{#each pips(b.rounds) as i}<i class:on={i < b.done} style="--c: {subjectColor(b.subject, set.subjects)}"></i>{/each}</span>
-          </li>
-        {/each}
-      </ul>
-      <button type="button" class="addbtn" onclick={() => onplan?.()}>See the whole plan</button>
-    {:else if selPlan && selPlan.blocks.length}
-      <span class="lbl">{selTitle}, planned</span>
-      <ul class="plan">
-        {#each selPlan.blocks as b (b.examId + b.kind)}
-          <li><i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i><span class="pt"><span class="ps">{b.subject}</span><span class="pk">{kindText(b.kind, b.topics)}</span></span><span class="pr">{b.rounds} {b.rounds === 1 ? "round" : "rounds"}</span></li>
-        {/each}
-      </ul>
-    {:else}
-    <span class="lbl">{selTitle}{selRec ? `, ${fmt(selRec.min)}` : ""}</span>
-    {#if selParts.length}
-      <div class="parts" aria-hidden="true">{#each selParts as p}<span style="width: {p.pct}%; background: {p.c}"></span>{/each}</div>
-      <ul class="legend">{#each selParts.slice(0, 3) as p}<li><i style="background: {p.c}"></i>{p.n} <span>{hm(p.m)}</span></li>{/each}</ul>
-    {:else}
-      {#if selExam && sel >= g.today}
-        <button type="button" class="exam" onclick={() => onstorm?.(selExam.id)}><i style="background: {subjectColor(selExam.subject, set.subjects)}"></i><span class="en">{selExam.title || selExam.subject}</span><span class="when">Open</span></button>
+    {#if sel === g.today}
+      {#if pn && pn.today.length}
+        <div class="plhead"><span class="lbl">Today's plan</span>{#if pn.kept || (pn.next === null)}<span class="pdone">Done</span>{:else}<span class="pcount">{pn.doneToday} of {pn.roundsToday} rounds</span>{/if}</div>
+        <ul class="plan">
+          {#each pn.today as b (b.examId + b.kind)}
+            <li class:done={b.done >= b.rounds} class:now={pn.next === b}>
+              <i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i>
+              <span class="pt"><span class="ps">{b.subject}{#if pn.next === b}<span class="nexttag">Next</span>{/if}</span><span class="pk">{kindText(b.kind, b.topics)}</span></span>
+              <span class="pips" role="img" aria-label="{b.done} of {b.rounds} rounds done">{#each pips(b.rounds) as i}<i class:on={i < b.done} style="--c: {subjectColor(b.subject, set.subjects)}"></i>{/each}</span>
+            </li>
+          {/each}
+        </ul>
+      {:else if pn}
+        <span class="lbl">Today's plan</span>
+        <span class="note">{set.planOff.includes(g.today) ? "Day off. The plan works around it." : "Nothing planned today. Your exams are on track."}</span>
       {:else}
-        <span class="note">{selExam ? `${selExam.title || selExam.subject} was on this day.` : selPlan?.off ? "Day off. The plan works around it." : sel > g.today ? "Nothing planned yet." : sel === g.today ? "Your first round shows up here." : "No study this day."}</span>
+        <span class="lbl">Today{selRec ? `, ${fmt(selRec.min)}` : ""}</span>
+        {#if selParts.length}
+          <div class="parts" aria-hidden="true">{#each selParts as p}<span style="width: {p.pct}%; background: {p.c}"></span>{/each}</div>
+          <ul class="legend">{#each selParts.slice(0, 3) as p}<li><i style="background: {p.c}"></i>{p.n} <span>{hm(p.m)}</span></li>{/each}</ul>
+        {:else}
+          <span class="note">Got exams coming up? Add one below and Study Shrub plans your revision, day by day.</span>
+        {/if}
       {/if}
-    {/if}
+    {:else if sel > g.today}
+      <span class="lbl">{selTitle}</span>
+      {#if selExam}
+        <button type="button" class="exam" onclick={() => onstorm?.(selExam.id)}><i style="background: {subjectColor(selExam.subject, set.subjects)}"></i><span class="en">{selExam.title || selExam.subject}</span><span class="when">{selExam.kind === "test" ? "Test day" : "Exam day"}</span></button>
+      {/if}
+      {#if selPlan && selPlan.blocks.length}
+        <ul class="plan">
+          {#each selPlan.blocks as b (b.examId + b.kind)}
+            <li><i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i><span class="pt"><span class="ps">{b.subject}</span><span class="pk">{kindText(b.kind, b.topics)}</span></span><span class="pr">{b.rounds} {b.rounds === 1 ? "round" : "rounds"}</span></li>
+          {/each}
+        </ul>
+      {:else if !selExam}
+        <span class="note">{selPlan?.off ? "Day off. The plan works around it." : pn ? "Nothing planned this day." : "Nothing planned yet."}</span>
+      {/if}
+    {:else}
+      <span class="lbl">{selTitle}{selRec ? `, ${fmt(selRec.min)}` : ""}</span>
+      {#if selParts.length}
+        <div class="parts" aria-hidden="true">{#each selParts as p}<span style="width: {p.pct}%; background: {p.c}"></span>{/each}</div>
+        <ul class="legend">{#each selParts.slice(0, 3) as p}<li><i style="background: {p.c}"></i>{p.n} <span>{hm(p.m)}</span></li>{/each}</ul>
+      {:else}
+        <span class="note">{selExam ? `${selExam.title || selExam.subject} was on this day.` : "No study this day."}</span>
+      {/if}
     {/if}
   </div>
 
   <div class="coming">
-    <span class="lbl">Coming up</span>
+    <div class="plhead"><span class="lbl">Coming up</span>{#if pn}<button type="button" class="mini" onclick={() => onplan?.()}>Full plan</button>{/if}</div>
     {#each upcoming as x (x.exam.id)}
-      <button type="button" class="exam" onclick={() => onstorm?.(x.exam.id)} aria-label="Open the {x.exam.title || x.exam.subject} storm">
+      {@const ep = pn?.plan.exams.find((p) => p.id === x.exam.id)}
+      {@const tight = !!ep && ep.shortMin > 0}
+      <button type="button" class="exam up" onclick={() => onstorm?.(x.exam.id)} aria-label="{x.exam.title || x.exam.subject}, {x.daysLeft === 0 ? 'today' : x.daysLeft === 1 ? 'tomorrow' : `in ${x.daysLeft} days`}, {fmt(x.progress)} of {fmt(x.exam.goalMin)} revised{tight ? ', more than your plan can fit' : ''}. Open its storm">
         <i style="background: {subjectColor(x.exam.subject, set.subjects)}"></i>
         <span class="en">{x.exam.title || x.exam.subject}</span>
-        <span class="when">{x.daysLeft === 0 ? "Today" : x.daysLeft === 1 ? "Tomorrow" : `in ${x.daysLeft} days`}</span>
+        <span class="upbar" class:tight title="{fmt(x.progress)} of {fmt(x.exam.goalMin)} revised"><span style="width: {Math.min(100, (100 * x.progress) / x.exam.goalMin)}%; background: {subjectColor(x.exam.subject, set.subjects)}"></span></span>
+        <span class="when">{x.daysLeft === 0 ? "Today" : x.daysLeft === 1 ? "Tomorrow" : `${x.daysLeft} days`}</span>
       </button>
     {/each}
     <button type="button" class="addbtn" onclick={() => (adding = true)}>+ Add an exam or test</button>
@@ -196,6 +219,16 @@
   .pdots { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; }
   .pdots i { width: 4px; height: 4px; border-radius: 50%; }
   .plhead { display: flex; justify-content: space-between; align-items: baseline; }
+  .pdone { font-size: 12.5px; font-weight: 700; color: #e3b341; }
+  .nexttag { margin-left: 7px; padding: 0 6px; border-radius: 999px; background: #e3b341; color: #1e1a14; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+  .up { gap: 8px; padding: 6px 9px; }
+  .up i { margin-right: 0; flex: none; }
+  .upbar { flex: none; width: 44px; height: 5px; border-radius: 999px; background: rgba(244, 236, 218, 0.14); overflow: hidden; }
+  .upbar.tight { box-shadow: 0 0 0 1.5px rgba(242, 195, 138, 0.8); }
+  .upbar span { display: block; height: 100%; border-radius: 999px; }
+  .up .when { width: 62px; text-align: right; flex: none; }
+  .mini { padding: 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 12.5px var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
+  .mini:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .pcount { font-size: 12.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .plan { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
   .plan li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; background: rgba(244, 236, 218, 0.07); }

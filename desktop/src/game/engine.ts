@@ -6,7 +6,7 @@ import { T, RARITIES, type Grade, type Rarity } from "./tuning";
 import { REGIONS, BASES, BRANCHES, MECHANICS, RAIDERS, RARE_TRAITS, SLOT_BASES, TRAITS, region as regionAt, nodeId, kindOf, type Family, type Mechanic, type Slot } from "./content";
 import { hash, pick, rng } from "./rng";
 import { SHOP, GIFTS, LEGACY_KEYS, LEGACY_MAX, ACT_REGIONS, RARE_TRAIT_KEYS, type LegacyKey } from "./extras";
-import type { Boss, Choice, DamageReport, Exam, ExamHit, ExamState, GardenPlant, Growing, GrowthReport, Held, Item, LevelGain, RoundOutcome, RoundRecord, StreakInfo } from "./types";
+import type { Boss, Choice, DamageReport, Exam, ExamHit, ExamState, GardenPlant, Growing, GrowthReport, Held, Item, LevelGain, PlanDayBlock, RoundOutcome, RoundRecord, StreakInfo } from "./types";
 
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
@@ -38,6 +38,13 @@ export function daysBetween(a: string, b: string): number {
   const [y1, m1, d1] = a.split("-").map(Number);
   const [y2, m2, d2] = b.split("-").map(Number);
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / DAY);
+}
+
+/** How many days before an exam its storm shows and counts rounds (and the plan starts): three
+ *  weeks, or up to four for a goal that would need more than an hour a day in three. Worked out
+ *  from the goal alone, so changing your settings never changes what past rounds counted for. */
+export function examWindowDays(goalMin: number): number {
+  return Math.min(T.examMaxDays, Math.max(T.examShowDays, Math.ceil(goalMin / 60) + 2));
 }
 
 // ---------- scoring ----------
@@ -159,6 +166,8 @@ export interface Game {
   jars: ExamState[];
   streak: StreakInfo;
   days: Map<string, { min: number; rounds: number; subjects: Record<string, number> }>;
+  /** Each day's exam plan as it was fixed that morning, and whether you kept it. */
+  planDays: Map<string, { blocks: PlanDayBlock[]; at: number; kept: boolean }>;
   subjects: Record<string, number>;
   lastStudied: Record<string, number>;
   outcomes: Map<string, RoundOutcome>;
@@ -213,7 +222,7 @@ export function replay(input: ReplayInput, now: number): Game {
     tutorialDone: false, raiderDue: false, raiderBlockedByExam: null, nextRaiderIn: T.tutorialAtMin, forceRaider: false,
     pity: 0, dropMisses: 0,
     exams: [], jars: [], streak: { current: 0, best: 0, freezes: 0, restUsedThisWeek: false, todayCounts: false, milestones: [], fullWeeks: 0, weeks: 0, bestWeeks: 0, weekDays: 0, weekMilestones: [] },
-    days: new Map(), subjects: {}, lastStudied: {}, outcomes: new Map(), bossesBeaten: [], rejected: [], kindsFinished: new Set(),
+    days: new Map(), planDays: new Map(), subjects: {}, lastStudied: {}, outcomes: new Map(), bossesBeaten: [], rejected: [], kindsFinished: new Set(),
     cleanRounds: 0, goodRounds: 0, nectarCarry: 0, wanderedOff: null, longRounds: 0, lastStoneDay: null, firstDropWeeks: new Set(),
     owned: new Set(), nectarShop: 0, gifts: [], maxLevel: 1, ascensions: 0, legacy: {}, peakLevel: 0, actAtAscend: 0, ascendReady: false,
   };
@@ -431,6 +440,7 @@ class Sim {
     out.exams = this.examHits(r, fm);
 
     this.book(r, out, day, dayRec, fm);
+    this.planCheck(day, dayRec, out, sieged);
 
     // the flower crown for a 30 day streak
     if (!g.items.some((i) => i.base === "crown")) {
@@ -438,6 +448,26 @@ class Sim {
       if (s.current >= 30) this.addItem({ base: "crown", rarity: "common", from: "A 30 day streak" }, `u-crown`, r.end);
       else if (s.weeks >= T.crownWeeks) this.addItem({ base: "crown", rarity: "common", from: `A ${T.crownWeeks} week streak` }, `u-crown`, r.end);
     }
+  }
+
+  /** Today's exam plan: once every block's subject has its minutes, the plan is kept and pays a
+   *  little Nectar (held during a siege, like the rest). Once a day, and only for a real plan. */
+  planCheck(day: string, dayRec: { subjects: Record<string, number> }, out: RoundOutcome, sieged: boolean) {
+    const pd = this.g.planDays.get(day);
+    if (!pd || pd.kept) return;
+    const need: Record<string, number> = {};
+    for (const b of pd.blocks) need[b.subject.toLowerCase()] = (need[b.subject.toLowerCase()] ?? 0) + b.min;
+    const have: Record<string, number> = {};
+    for (const [k, v] of Object.entries(dayRec.subjects)) have[k.toLowerCase()] = (have[k.toLowerCase()] ?? 0) + v;
+    if (!Object.entries(need).every(([k, m]) => (have[k] ?? 0) >= m - 1)) return;
+    pd.kept = true;
+    const total = Object.values(need).reduce((a, b) => a + b, 0);
+    if (total < T.planKeptMinMin) return;
+    const nectar = T.planKeptNectar;
+    if (sieged) this.g.held.nectar += nectar;
+    else this.g.nectar += nectar;
+    out.planKept = nectar;
+    out.perks.push(`Today's plan done: +${nectar} Nectar`);
   }
 
   /** Time studied: the day, the subject and the total. */
@@ -765,7 +795,7 @@ class Sim {
     const subj = (r.subject || "").toLowerCase();
     if (!subj || subj === "general") return [];
     const list = this.input.exams
-      .filter((e) => e.subject.toLowerCase() === subj && e.created <= r.end && r.start < e.date + DAY && r.start >= e.date - T.examShowDays * DAY)
+      .filter((e) => e.subject.toLowerCase() === subj && e.created <= r.end && r.start < e.date + DAY && r.start >= e.date - examWindowDays(e.goalMin) * DAY)
       .sort((a, b) => a.date - b.date);
     let left = fm;
     const hits: ExamHit[] = [];
@@ -968,6 +998,27 @@ class Sim {
         if (g.explored >= g.exploreNeed) g.guardianReady = true;
         return;
       }
+      case "planDay": {
+        if (dayKey(c.at) !== c.day) return this.reject(c, "a plan is only for its own day");
+        if (g.planDays.has(c.day)) return this.reject(c, "today's plan is already set");
+        // every block has to belong to an exam you're revising for that day
+        const ok = c.blocks.every((b) => this.input.exams.some((e) => {
+          const examDay = dayKey(e.date + T.dayStartsHour * HOUR);
+          return e.subject.toLowerCase() === b.subject.toLowerCase() && e.created <= c.at && examDay >= c.day && c.day >= addDays(examDay, -examWindowDays(e.goalMin));
+        }));
+        if (!ok) return this.reject(c, "that plan doesn't match your exams");
+        g.planDays.set(c.day, { blocks: c.blocks, at: c.at, kept: false });
+        // rounds already done today count (the plan is fixed from the start of the day)
+        const rec = g.days.get(c.day);
+        if (rec) {
+          const pd = g.planDays.get(c.day)!, need: Record<string, number> = {};
+          for (const b of pd.blocks) need[b.subject.toLowerCase()] = (need[b.subject.toLowerCase()] ?? 0) + b.min;
+          const have: Record<string, number> = {};
+          for (const [k, v] of Object.entries(rec.subjects)) have[k.toLowerCase()] = (have[k.toLowerCase()] ?? 0) + v;
+          if (Object.entries(need).every(([k, m]) => (have[k] ?? 0) >= m - 1)) pd.kept = true; // already done: no reward for a plan set afterwards
+        }
+        return;
+      }
       case "devRaider": {
         if (!g.siege) g.forceRaider = true;
         return;
@@ -1012,7 +1063,7 @@ class Sim {
       return {
         exam: e, progress: p.progress, beaten: p.beatenAt !== null, beatenAt: p.beatenAt, passed: daysLeft < 0, daysLeft,
         size: e.goalMin < T.stormSizes.shower ? "shower" : e.goalMin <= T.stormSizes.storm ? "storm" : "big",
-        visible: daysLeft >= 0 && daysLeft <= T.examShowDays,
+        visible: daysLeft >= 0 && daysLeft <= examWindowDays(e.goalMin),
       };
     });
     g.exams = all.filter((x) => !x.passed && !x.beaten).sort((a, b) => a.exam.date - b.exam.date);

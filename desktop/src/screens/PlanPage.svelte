@@ -5,13 +5,12 @@
   import { store } from "../game/store.svelte";
   import { subjectColor } from "../game/view";
   import { addDays, daysBetween } from "../game/engine";
-  import { planNow } from "../game/planView";
   import { SIZE_TEXT, HARD_TEXT, estimateGoalMin, type Size, type Hard } from "../game/planner";
 
   let { onclose, onstorm }: { onclose?: () => void; onstorm?: (id: string) => void } = $props();
   const g = $derived(store.game);
   const set = $derived(store.data.settings);
-  const pn = $derived(planNow(g, store.data.exams, set));
+  const pn = $derived(store.plan);
   const col = (s: string) => subjectColor(s, set.subjects);
   const hm = (m: number) => { m = Math.round(m); return m <= 0 ? "0 min" : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ""}` : `${m} min`; };
   const parse = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d, 12); };
@@ -24,13 +23,20 @@
     for (let i = 0; i < 14; i++) {
       const key = addDays(g.today, i);
       const d = pn?.plan.days.find((x) => x.key === key);
-      const rounds = (d?.blocks ?? []).flatMap((b) => Array.from({ length: b.rounds }, (_, j) => ({ c: col(b.subject), done: i === 0 && j < (pn!.today.find((t) => t.examId === b.examId && t.kind === b.kind)?.done ?? 0), s: b.subject })));
+      const blocks = i === 0 && pn ? pn.today : d?.blocks ?? [];
+      const rounds = blocks.flatMap((b) => Array.from({ length: b.rounds }, (_, j) => ({ c: col(b.subject), done: i === 0 && j < (pn!.today.find((t) => t.examId === b.examId && t.kind === b.kind)?.done ?? 0), s: b.subject })));
       const date = parse(key);
       out.push({ key, i, rounds, off: set.planOff.includes(key), exam: examDays.get(key) ?? null, dow: DOW[(date.getDay() + 6) % 7], n: date.getDate(), min: rounds.length * set.roundMin,
-        label: `${date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}: ` + (d?.blocks.length ? d.blocks.map((b) => `${b.subject} ${b.rounds} ${b.rounds === 1 ? "round" : "rounds"}`).join(", ") : set.planOff.includes(key) ? "day off" : "nothing planned") });
+        label: `${date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}: ` + (blocks.length ? blocks.map((b) => `${b.subject} ${b.rounds} ${b.rounds === 1 ? "round" : "rounds"}`).join(", ") : set.planOff.includes(key) ? "day off" : "nothing planned") });
     }
     return out;
   });
+  let picked = $state<string | null>(null);
+  const selKey = $derived(picked ?? g.today);
+  const selDay = $derived(strip.find((d) => d.key === selKey) ?? strip[0]);
+  const selBlocks = $derived(selKey === g.today && pn ? pn.today : pn?.plan.days.find((d) => d.key === selKey)?.blocks ?? []);
+  const kindText = (k: string, topics: string[]) => (topics.length ? topics.join(", ") : k === "eve" ? "Quick quiz, then an early night" : k === "mixed" ? "Mixed questions, like a past paper" : k === "fresh" ? "A quick round to keep it fresh" : k === "learn" ? "New material" : "Quiz yourself");
+  const studiedToday = $derived((g.days.get(g.today)?.min ?? 0) > 0);
   const maxRounds = $derived(Math.max(4, ...strip.map((s) => s.rounds.length)));
   function toggleOff(key: string) {
     if (key === g.today && (g.days.get(g.today)?.min ?? 0) > 0) return; // you've already studied today
@@ -52,6 +58,18 @@
     const e = store.data.exams.find((x) => x.id === id);
     if (!e?.topics) return;
     store.updateExam(id, { topics: e.topics.map((t) => (t.name === name ? { ...t, conf: ((t.conf + 1) % 4) as 0 | 1 | 2 | 3 } : t)) });
+  }
+  let editing = $state<string | null>(null), topicText = $state("");
+  function addTopics(id: string) {
+    const e = store.data.exams.find((x) => x.id === id);
+    if (!e) return;
+    const add = topicText.split(/[\n,;]+/).map((t) => t.trim()).filter(Boolean).map((name) => ({ name: name.slice(0, 40), conf: 0 as const }));
+    store.updateExam(id, { topics: [...(e.topics ?? []), ...add] });
+    topicText = "";
+  }
+  function removeTopic(id: string, name: string) {
+    const e = store.data.exams.find((x) => x.id === id);
+    if (e?.topics) store.updateExam(id, { topics: e.topics.filter((t) => t.name !== name) });
   }
   function setSize(id: string, size: Size) { const e = store.data.exams.find((x) => x.id === id)!; store.updateExam(id, { size, goalMin: estimateGoalMin(size, e.hard ?? "okay", e.topics?.length ?? 0) }); }
   function setHard(id: string, hard: Hard) { const e = store.data.exams.find((x) => x.id === id)!; store.updateExam(id, { hard, goalMin: estimateGoalMin(e.size ?? "medium", hard, e.topics?.length ?? 0) }); }
@@ -95,10 +113,10 @@
     {/if}
 
     <section class="panel two" aria-label="The next two weeks">
-      <div class="th"><h2>Next two weeks</h2><span class="hint">Click a day to take it off. Its rounds move to other days.</span></div>
+      <div class="th"><h2>Next two weeks</h2><span class="hint">Pick a day to see what's planned.</span></div>
       <div class="cols" style="--max: {maxRounds}">
         {#each strip as d (d.key)}
-          <button type="button" class="col" class:today={d.i === 0} class:off={d.off} aria-label={d.label + (d.off ? ". Click to study this day" : ". Click to take this day off")} title={d.label} onclick={() => toggleOff(d.key)}>
+          <button type="button" class="col" class:today={d.i === 0} class:off={d.off} class:sel={d.key === selKey} aria-pressed={d.key === selKey} aria-label={d.label} onclick={() => (picked = d.key)}>
             <span class="stack">
               {#if d.off}<span class="offt">Off</span>{/if}
               {#each d.rounds as r}<i class:done={r.done} style="--c: {r.c}"></i>{/each}
@@ -111,6 +129,27 @@
         {/each}
       </div>
       <ul class="key">{#each rows as r}<li><i style="background: {col(r.e.subject)}"></i>{r.e.subject}</li>{/each}</ul>
+
+      <div class="dayd" aria-live="polite">
+        <div class="ddh">
+          <h3>{selDay.i === 0 ? "Today" : parse(selDay.key).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}{selDay.min ? `, ${hm(selDay.min)}` : ""}</h3>
+          {#if !(selDay.i === 0 && studiedToday)}
+            <button type="button" class="ghost-btn sm" onclick={() => toggleOff(selDay.key)}>{selDay.off ? "Study this day after all" : "Take this day off"}</button>
+          {/if}
+        </div>
+        {#if selDay.exam}<p class="exday"><i style="background: {col(selDay.exam.subject)}"></i>{selDay.exam.title || selDay.exam.subject} is this day. Good luck!</p>{/if}
+        {#if selDay.off}
+          <p class="muted">Day off. Its rounds are spread over the other days.</p>
+        {:else if selBlocks.length}
+          <ul class="dl">
+            {#each selBlocks as b (b.examId + b.kind)}
+              <li><i style="background: {col(b.subject)}"></i><span class="ds">{b.subject}</span><span class="dk">{kindText(b.kind, b.topics)}</span><span class="dr">{b.rounds} {b.rounds === 1 ? "round" : "rounds"}</span></li>
+            {/each}
+          </ul>
+        {:else}
+          <p class="muted">Nothing planned this day.</p>
+        {/if}
+      </div>
     </section>
 
     <div class="lower">
@@ -130,9 +169,19 @@
               <label>Difficulty<select value={r.e.hard ?? "okay"} onchange={(ev) => setHard(r.e.id, ev.currentTarget.value as Hard)}>{#each ["easy", "okay", "hard"] as const as k}<option value={k}>{HARD_TEXT[k]}</option>{/each}</select></label>
             </div>
             {#if r.e.topics?.length}
-              <ul class="topics" aria-label="Topics: click one to say how sure you feel">
-                {#each r.e.topics as t (t.name)}<li><button type="button" class="tp c{t.conf}" onclick={() => cycleTopic(r.e.id, t.name)} aria-label="{t.name}: {CONF[t.conf]}. Click to change">{t.name}<span>{CONF[t.conf]}</span></button></li>{/each}
+              <p class="thint">Topics. Click one to say how sure you feel: Shaky ones come back sooner.</p>
+              <ul class="topics">
+                {#each r.e.topics as t (t.name)}<li class="tpw"><button type="button" class="tp c{t.conf}" onclick={() => cycleTopic(r.e.id, t.name)} aria-label="{t.name}: {CONF[t.conf]}. Click to change">{t.name}<span>{CONF[t.conf]}</span></button>{#if editing === r.e.id}<button type="button" class="tx" aria-label="Remove {t.name}" onclick={() => removeTopic(r.e.id, t.name)}>×</button>{/if}</li>{/each}
               </ul>
+            {/if}
+            {#if editing === r.e.id}
+              <form class="tadd" onsubmit={(ev) => { ev.preventDefault(); addTopics(r.e.id); }}>
+                <input bind:value={topicText} maxlength="400" placeholder="Add topics, split with commas" aria-label="Add topics to {r.e.title || r.e.subject}" />
+                <button type="submit" class="chip-btn sm">Add</button>
+                <button type="button" class="ghost-btn sm" onclick={() => { editing = null; topicText = ""; }}>Done</button>
+              </form>
+            {:else}
+              <button type="button" class="link" onclick={() => { editing = r.e.id; topicText = ""; }}>{r.e.topics?.length ? "Edit topics" : "+ Add topics (optional)"}</button>
             {/if}
           </article>
         {/each}
@@ -186,6 +235,25 @@
   .exm { display: flex; align-items: center; gap: 3px; height: 18px; margin-top: 3px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--c) 30%, transparent); font-size: 11px; font-weight: 700; max-width: 100%; overflow: hidden; }
   .exm.none { background: none; }
   .exm svg { flex: none; fill: #e9e4da; }
+  .col.sel { background: rgba(244, 236, 218, 0.16); }
+  .dayd { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--paper-edge); display: flex; flex-direction: column; gap: 8px; }
+  .ddh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  h3 { margin: 0; font: 600 16px var(--font-body); }
+  .sm { height: 32px; font-size: 13px; padding: 0 12px; }
+  .exday { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 600; color: #f3d58a; }
+  .exday i, .dl i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .muted { margin: 0; color: var(--ink-soft); font-size: 14px; }
+  .dl { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; }
+  .dl li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(244, 236, 218, 0.07); font-size: 14px; }
+  .ds { font-weight: 600; }
+  .dk { flex: 1; min-width: 0; color: var(--ink-soft); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dr { color: var(--ink-soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .thint { margin: 0; font-size: 12.5px; color: var(--ink-soft); }
+  .tpw { display: inline-flex; align-items: center; gap: 2px; }
+  .tx { width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(244, 236, 218, 0.12); color: var(--ink-on-panel); cursor: pointer; font-size: 14px; line-height: 1; }
+  .tadd { display: flex; gap: 6px; }
+  .tadd input { flex: 1; height: 32px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.3); color: var(--ink-on-panel); font: 14px var(--font-body); color-scheme: dark; }
+  .link { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 13px var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
   .key { margin: 10px 0 0; padding: 0; list-style: none; display: flex; gap: 14px; font-size: 13px; color: var(--ink-soft); }
   .key i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
 

@@ -14,6 +14,16 @@
   const st = $derived([...g.exams, ...g.jars].find((x) => x.exam.id === examId) ?? null);
   const DOW = ["M", "T", "W", "T", "F", "S", "S"];
 
+  // the exam plan's pace for this storm (Storm.svelte shows it in place of the even split)
+  const planPace = $derived.by(() => {
+    const p = store.plan?.plan.exams.find((x) => x.id === examId);
+    if (!p || p.needMin <= 0) return null;
+    const [y, m, d] = p.finish.split("-").map(Number);
+    const tb = store.plan!.today.filter((b) => b.examId === examId);
+    const tr = tb.reduce((a, b) => a + b.rounds, 0), td = tb.reduce((a, b) => a + b.done, 0);
+    const today = tr === 0 ? "Nothing for it in today's plan. It comes back in a day or two." : td >= tr ? "Today's rounds for it are done." : `Today's plan: ${tr - td} more ${tr - td === 1 ? "round" : "rounds"} of it.`;
+    return { per: Math.ceil(p.perDayMin / 5) * 5, by: new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long" }), tight: p.shortMin > 0, short: p.shortMin, today };
+  });
   const X = $derived.by(() => {
     if (!st) return null;
     const e = st.exam;
@@ -41,9 +51,22 @@
       log, logDays, roundMin: store.data.settings.roundMin,
       how: e.how ?? null, mark: e.mark ?? null,
       heroSvg: heroSvg(store.look, gearOf(g), "stormh"),
+      plan: planPace,
     };
   });
 
+  // the plan's pace for this storm, in words
+  const pace = $derived.by(() => {
+    const p = store.plan?.plan.exams.find((x) => x.id === examId);
+    if (!p || !st || st.passed) return null;
+    const hm = (m: number) => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
+    const by = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric" }); };
+    if (st.beaten || p.needMin <= 0) return { text: "Goal reached. Your plan keeps it fresh with a round every other day.", behind: false };
+    if (p.shortMin > 0) return { text: `It won't all fit at your hours. Add time on some days in the plan, or lower the goal.`, behind: true };
+    if (g.today < p.start) return { text: `Your plan starts on it ${by(p.start)}.`, behind: false };
+    void hm;
+    return null;
+  });
   let confirmDel = $state(false);
   const subjects = $derived(store.data.settings.subjects.filter((s) => s.toLowerCase() !== "general"));
   const needsSubject = $derived(!!st && st.exam.subject.toLowerCase() === "general");
@@ -63,6 +86,7 @@
 {#if X && st}
   <div class="scroll">
     <Storm {X} {A} />
+    {#if pace}<p class="pace" class:behind={pace.behind}>{pace.text}</p>{/if}
     {#if !st.passed && !st.beaten}
       <div class="edit" aria-label="Change this exam">
         {#if confirmDel}
@@ -91,6 +115,8 @@
   .scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; }
   .scroll > :global(.dc-root) { flex: 1 0 auto; display: flex; flex-direction: column; }
   .scroll > :global(.dc-root > div:first-child) { flex: 1 0 auto; }
+  .pace { flex: none; align-self: center; margin: 0 auto 10px; padding: 8px 16px; border-radius: 999px; background: rgba(28, 34, 40, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(241, 231, 210, 0.2); color: #f1e7d2; font: 600 14px var(--font-body); }
+  .pace.behind { color: #f2c38a; }
   .edit { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin: 0 auto 16px; padding: 10px 18px; border-radius: 999px; background: rgba(28, 34, 40, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(241, 231, 210, 0.2); color: #f1e7d2; font: 600 13px var(--font-body); }
   .edit label { display: flex; align-items: center; gap: 8px; }
   .edit select, .edit input { height: 32px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(241, 231, 210, 0.3); background: rgba(12, 10, 8, 0.35); color: #f1e7d2; font: 14px var(--font-body); color-scheme: dark; }

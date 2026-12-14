@@ -12,7 +12,7 @@
 // (interleaving, Brunmair & Richter 2019), finish a day early because plans run late (Buehler
 // et al. 1994), and keep the last evening light: a short self-quiz, then sleep.
 
-import { addDays, daysBetween } from "./engine";
+import { addDays, daysBetween, examWindowDays } from "./engine";
 
 export type Size = "small" | "medium" | "large" | "huge";
 export type Hard = "easy" | "okay" | "hard";
@@ -75,26 +75,18 @@ export interface ExamPlan {
 export interface Plan { days: PlanDay[]; exams: ExamPlan[]; shortMin: number; extraPerDayMin: number }
 
 const MAX_SUBJECTS_A_DAY = 3;
-export const PLAN_WINDOW = { min: 21, max: 42 };
 
 const weekday = (key: string) => { const [y, m, d] = key.split("-").map(Number); return (new Date(y, m - 1, d, 12).getDay() + 6) % 7; };
-
-/** How many days ahead the plan starts for an exam: three weeks, longer if it can't fit in half your time. */
-export function windowDays(goalMin: number, dailyMin: number): number {
-  const days = Math.ceil(goalMin / Math.max(15, dailyMin * 0.5)) + 2;
-  return Math.min(PLAN_WINDOW.max, Math.max(PLAN_WINDOW.min, days));
-}
 
 export function makePlan(input: PlanInput): Plan {
   const R = Math.max(5, input.roundMin);
   const off = new Set(input.off);
-  const avgDaily = input.week.reduce((a, b) => a + b, 0) / 7;
   const capOf = (key: string) => (off.has(key) ? 0 : Math.round((input.week[weekday(key)] ?? 0) / R));
 
   const ex = input.exams
     .filter((e) => e.day > input.today)
     .map((e) => {
-      const start = addDays(e.day, -windowDays(e.goalMin, avgDaily));
+      const start = addDays(e.day, -examWindowDays(e.goalMin));
       // the goal is due two days early: the day before is a light quiz, and plans run late
       const finish = addDays(e.day, -2);
       return { e, start, finish, need: Math.max(0, e.goalMin - e.done), left: Math.max(0, e.goalMin - e.done) / R, carry: 0, last: "" as string, topicLast: { ...(e.topicLast ?? {}) } };
@@ -120,11 +112,23 @@ export function makePlan(input: PlanInput): Plan {
     }
 
     // 2. each exam's share of today: what's left, spread over the study time left before it's due
+    // Nearer exams come first: what they still need is taken out of the time a later exam can count on.
     const want: { x: (typeof ex)[number]; n: number; pressure: number; nice: boolean }[] = [];
+    let reserved = 0;
+    // how full the days ahead are: only when it's tight do the nearer exams claim time first
+    let load = 0;
+    for (const x of ex) {
+      if (key < x.start || key > x.finish || x.left < 0.5 || cap === 0) continue;
+      let c = 0;
+      for (let k = key; k <= x.finish; k = addDays(k, 1)) c += capOf(k);
+      load += x.left / Math.max(1, c);
+    }
+    const tight = load > 0.85;
     for (const x of ex) {
       if (key < x.start || key > x.finish || x.left < 0.5 || cap === 0) continue;
       let capLeft = 0;
       for (let k = key; k <= x.finish; k = addDays(k, 1)) capLeft += capOf(k);
+      if (tight) { capLeft = Math.max(1, capLeft - reserved); reserved += x.left; }
       const share = capLeft > 0 ? (x.left * cap) / capLeft : x.left;
       x.carry += share;
       // whole rounds only; a small share builds up over a few days, which spaces the subject out
@@ -138,30 +142,23 @@ export function makePlan(input: PlanInput): Plan {
       if (n > 0) want.push({ x, n, pressure: x.left / Math.max(1, capLeft), nice });
     }
 
-    // 3. fit them in: most pressing first, at most 3 subjects, no one subject taking the whole day
-    want.sort((a, b) => Number(a.nice) - Number(b.nice) || b.pressure - a.pressure || (a.x.e.day < b.x.e.day ? -1 : 1));
+    // 3. fit them in: nearest exam first, at most 3 subjects, no one subject taking the whole day
+    want.sort((a, b) => Number(a.nice) - Number(b.nice) || (tight ? (a.x.finish < b.x.finish ? -1 : a.x.finish > b.x.finish ? 1 : 0) : 0) || b.pressure - a.pressure);
     // when the day is already over-asked, the nice-to-have spacing rounds wait
     const asked = want.filter((w) => !w.nice).reduce((a, w) => a + w.n, 0);
     const chosen = want.filter((w) => !w.nice || asked < free).slice(0, MAX_SUBJECTS_A_DAY);
     const maxOne = chosen.length > 1 ? Math.max(2, Math.ceil(free * 0.6)) : free;
     const give = new Map<(typeof ex)[number], number>();
     for (const w of chosen) give.set(w.x, 0);
-    // one round at a time to whichever subject is furthest from its share, weighted by how
-    // pressing it is. A subject that can't finish in time may go past its share and the 60% cap.
-    for (;;) {
-      if (free <= 0) break;
-      let best: (typeof chosen)[number] | null = null, bestScore = 0;
-      for (const w of chosen) {
-        const have = give.get(w.x)!;
-        const behind = w.pressure > 0.95;
-        const limit = behind ? Math.ceil(w.x.left) : Math.min(w.n, maxOne);
-        if (have >= limit) continue;
-        const score = w.pressure * (have < w.n ? 1 - have / w.n : 0.01);
-        if (!best || score > bestScore) { best = w; bestScore = score; }
-      }
-      if (!best) break;
-      give.set(best.x, give.get(best.x)! + 1);
-      free--;
+    // each gets its share in turn, nearest exam first (so when time is short, the nearest wins)
+    for (const w of chosen) {
+      const n = Math.min(w.n, maxOne, free);
+      give.set(w.x, n);
+      free -= n;
+    }
+    // a subject that can't finish in time otherwise may use what's left of the day
+    for (const w of chosen) {
+      while (free > 0 && w.pressure > 0.95 && give.get(w.x)! < Math.ceil(w.x.left)) { give.set(w.x, give.get(w.x)! + 1); free--; }
     }
 
     for (const w of chosen) {
