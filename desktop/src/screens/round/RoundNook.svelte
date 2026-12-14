@@ -84,7 +84,7 @@ class Component extends DCLogic {
       previewAria: cam ? 'What the camera sees' : 'No camera this round',
       personOp: 0, phoneOp: 0, camOffOp: 1, hiddenOp: 0,
       camOffText: cam ? (R.pip ? 'Showing in the floating window' : R.camStatus === 'starting' ? 'Starting the camera...' : 'Checking. No picture yet.') : R.camProblem ? 'The camera could not start' : 'No camera this round',
-      camShort: cam ? (R.camStatus === 'starting' ? 'Starting...' : 'Camera on') : 'No camera', nowRows, events, noEvents: events.length === 0,
+      camLive: cam || !!R.camProblem, camShort: cam ? (R.camStatus === 'starting' ? 'Starting...' : 'Camera on') : 'Timer only this round', nowRows, events, noEvents: events.length === 0,
       focusSummary: 'Focused ' + focusedM + ' of ' + Math.max(focusedM, Math.round(span / 60000)) + ' min',
       timelineAria: 'This round so far, with ' + events.length + ' moments flagged',
       progPct: (prog * 100).toFixed(1),
@@ -672,7 +672,7 @@ class Component extends DCLogic {
   </div>
   <span style="font-size: 12px; line-height: 1.4; color: #B9AE95">Checked on this PC twice a second. Nothing is saved or sent.</span>
 </section></div>{/if}<div style="width: 300px; box-sizing: border-box; padding: 12px; border-radius: 20px; background: {v.glass}; backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); border: 1px solid rgba(241,231,210,0.22); display: flex; flex-direction: column; gap: 12px">
-  {#if v.camView && !v.pipOn}{#if v.picture}<img src={v.picture} alt="What the camera sees" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #2A231C" />{:else}<svg role="img" aria-label={v.previewAria} width="100%" viewBox="0 0 320 180" style="display: block; border-radius: 12px; background: #2A231C">
+  {#if v.camView && !v.pipOn && v.camLive}{#if v.picture}<img src={v.picture} alt="What the camera sees" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #2A231C" />{:else}<svg role="img" aria-label={v.previewAria} width="100%" viewBox="0 0 320 180" style="display: block; border-radius: 12px; background: #2A231C">
   <defs><radialGradient id="cam-lamp" cx="0.82" cy="0.2" r="0.6"><stop offset="0" stop-color="#E9B871" stop-opacity="0.55"></stop><stop offset="1" stop-color="#E9B871" stop-opacity="0"></stop></radialGradient>
   <filter id="cam-blur"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter></defs>
   <g filter="url(#cam-blur)"><rect width="320" height="180" fill="#3A3027"></rect><rect x="20" y="20" width="90" height="70" rx="6" fill="#4A4034"></rect><rect x="230" y="10" width="70" height="110" fill="#43382D"></rect></g>

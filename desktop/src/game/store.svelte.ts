@@ -34,6 +34,12 @@ export interface Settings {
   flipV: boolean;
   /** Rounds count up from zero with no set length (Flowtime); the break is a fifth of the focus. */
   countUp: boolean;
+  /** A soft chime when a round or break ends. */
+  chime: boolean;
+  /** A Windows notification and a flashing taskbar button when a round or break ends out of sight. */
+  alerts: boolean;
+  /** A longer break after every 4th round of the day. */
+  longBreak: boolean;
 }
 
 export interface SaveData {
@@ -52,6 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   roundMin: 25, breakMin: 5, goalMin: 120, scene: "garden", timer: "stem", numbers: true, shrubert: true,
   subjects: ["General", "Maths", "Physical Sciences", "Life Sciences", "English"], subject: "General",
   blocking: true, camera: true, flipH: false, flipV: false, countUp: false,
+  chime: true, alerts: true, longBreak: true,
 };
 
 export function freshSave(now = Date.now()): SaveData {
@@ -197,6 +204,9 @@ export function cleanSave(raw: unknown, now = Date.now()): SaveData {
       flipH: bool(st.flipH, false),
       flipV: bool(st.flipV, false),
       countUp: bool(st.countUp, false),
+      chime: bool(st.chime, true),
+      alerts: bool(st.alerts, true),
+      longBreak: bool(st.longBreak, true),
     },
     seen,
     // the Dev clock only exists in builds with the Dev panel

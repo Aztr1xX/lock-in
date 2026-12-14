@@ -82,7 +82,7 @@
   <section class="bed" style="left: {PAD}px; top: {TOP}px; width: {plotW}px; height: {plotH}px" aria-label="Your plants" in:riseIn={{ i: 1 }}>
     <Terraces plants={g.garden} growing={g.growing} width={plotW} height={plotH} {L} {selId} {filtering} {matches} ornaments={owned} {focus}
       onselect={(id) => (selId = selId === id ? null : id)} />
-    {#if g.garden.length === 0}
+    {#if g.garden.length === 0 && !picking}
       <div class="empty panel">
         <p>{g.growing ? `Your ${speciesOf(g.growing.species).name.toLowerCase()} moves into the garden when it's fully grown.` : "Pick your first plant. When it's fully grown it moves into the garden."}</p>
         {#if !g.growing}<button type="button" class="chip-btn" onclick={() => (picking = true)}>Pick a plant</button>{/if}

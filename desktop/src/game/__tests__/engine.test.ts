@@ -54,6 +54,23 @@ describe("Nectar", () => {
     const o = [...g.outcomes.values()];
     expect(o.map((x) => x.nectar)).toEqual([4, 1, 0]);
   });
+  it("is paid by the minute: short rounds earn the same per hour as 25 minute ones", () => {
+    const short = run(Array.from({ length: 25 }, (_, i) => round(Math.floor(i / 5), i % 5, { grade: "clean", focused: 13 })));
+    const long = run(Array.from({ length: 13 }, (_, i) => round(Math.floor(i / 5), i % 5, { grade: "clean", focused: 25 })));
+    // 25 x 13 min and 13 x 25 min are the same 325 minutes
+    expect(Math.abs(short.nectar + short.nectarCarry - (long.nectar + long.nectarCarry))).toBeLessThan(1e-6);
+  });
+});
+
+describe("coming back", () => {
+  it("a raider camped while you were away has left when you open the app", () => {
+    const rs = Array.from({ length: 6 }, (_, i) => round(0, i));
+    const camped = run(rs);
+    expect(camped.siege).not.toBeNull();
+    const back = run(rs, [], [], rs[5].end + 9 * DAY);
+    expect(back.siege).toBeNull();
+    expect(back.wanderedOff?.key).toBe(camped.siege!.key);
+  });
 });
 
 describe("bosses", () => {

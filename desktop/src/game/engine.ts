@@ -167,6 +167,8 @@ export interface Game {
   kindsFinished: Set<string>; // species you have finished at least once
   // counters
   cleanRounds: number;
+  /** A raider that left while you were away, shown when you open the app (not saved). */
+  wanderedOff: Boss | null;
   /** Part of a Nectar drop earned but not yet paid (carried to the next round). */
   nectarCarry: number;
   goodRounds: number;
@@ -212,7 +214,7 @@ export function replay(input: ReplayInput, now: number): Game {
     pity: 0, dropMisses: 0,
     exams: [], jars: [], streak: { current: 0, best: 0, freezes: 0, restUsedThisWeek: false, todayCounts: false, milestones: [], fullWeeks: 0, weeks: 0, bestWeeks: 0, weekDays: 0, weekMilestones: [] },
     days: new Map(), subjects: {}, lastStudied: {}, outcomes: new Map(), bossesBeaten: [], rejected: [], kindsFinished: new Set(),
-    cleanRounds: 0, goodRounds: 0, nectarCarry: 0, longRounds: 0, lastStoneDay: null, firstDropWeeks: new Set(),
+    cleanRounds: 0, goodRounds: 0, nectarCarry: 0, wanderedOff: null, longRounds: 0, lastStoneDay: null, firstDropWeeks: new Set(),
     owned: new Set(), nectarShop: 0, gifts: [], maxLevel: 1, ascensions: 0, legacy: {}, peakLevel: 0, actAtAscend: 0, ascendReady: false,
   };
   const sim = new Sim(g, input);
@@ -985,6 +987,18 @@ class Sim {
     g.todayMin = g.days.get(g.today)?.min ?? 0;
     g.streak = this.streakAsOf(g.today);
     g.raiderBlockedByExam = null;
+    // opening the app after a week or more away shows a calm garden: the raider has already
+    // wandered off (the next round settles it the same way, so the replay stays the same)
+    if (g.siege && this.lastDay && daysBetween(this.lastDay, g.today) > T.siegeLeavesAfterDays) {
+      const h = g.held;
+      g.wanderedOff = { ...g.siege };
+      g.siege = null;
+      g.held = { nectar: 0, growth: 0 };
+      g.nectar += h.nectar;
+      if (h.growth > 0) this.grow(h.growth, g.now);
+      g.siegeClock = 0;
+      g.tutorialDone = true;
+    }
     if (g.siege) { g.raiderDue = false; g.nextRaiderIn = 0; }
     else {
       const need = g.tutorialDone ? g.raiderEvery : T.tutorialAtMin;

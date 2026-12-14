@@ -7,6 +7,7 @@ import { T } from "../game/tuning";
 import { dayKey } from "../game/engine";
 import type { Deduction, RoundOutcome, RoundRecord } from "../game/types";
 import { guardBlock, guardStatus, guardUnblock } from "./guard";
+import { announce } from "../lib/alerts";
 import {
   DEFAULT_CHECK, listCameras, liveOwner, onLive, pauseRound, preferred, savedSpeed, setPreview, startLive, stopLive,
   type RoundState, type RoundSummary, type State as CamState, type Update,
@@ -86,6 +87,10 @@ class Run {
   private finishing = false;
   private devFinished = false;
   private camStartAt = 0;
+  private warned = false; // the count-up cap warning was shown
+  private breakAnnounced = false;
+  /** This break is the longer one after every 4th round. */
+  longBreak = $state(false);
 
   get speed() { return DEV_TOOLS ? Math.max(1, store.data.dev.speed) : 1; }
   get plannedSecs() { return this.planned * 60; }
@@ -129,6 +134,7 @@ class Run {
     this.graceUntil = this.guardSince + GRACE_SECS;
     this.finishing = false;
     this.devFinished = false;
+    this.warned = false;
     this.phase = "focus";
     this.lastWall = performance.now();
     clearInterval(this.ticker);
@@ -270,9 +276,21 @@ class Run {
       } else if (!this.paused && !(this.camOn && this.camStatus === "starting")) {
         this.focusedSecs = Math.min(this.plannedSecs, this.focusedSecs + dt * this.speed);
       }
+      // a counted-up round stops at its cap, so say so a few minutes before
+      if (this.countUp && !this.warned && this.plannedSecs - this.focusedSecs <= T.countUpWarnMin * 60) {
+        this.warned = true;
+        this.showToast("app", `This round stops at ${Math.round(T.maxRoundMin / 60)} hours, in ${T.countUpWarnMin} minutes. Start another after the break to keep going.`);
+      }
       if (this.focusedSecs >= this.plannedSecs - 1e-3) this.finish("done");
     } else if (this.phase === "break" || this.phase === "after") {
-      if (this.phase === "break") this.breakLeft = Math.max(0, this.breakLeft - dt * this.speed);
+      if (this.phase === "break") {
+        const was = this.breakLeft;
+        this.breakLeft = Math.max(0, this.breakLeft - dt * this.speed);
+        if (was > 0 && this.breakLeft === 0 && !this.breakAnnounced) {
+          this.breakAnnounced = true;
+          void announce("break", `Ready for round ${(store.game.days.get(store.game.today)?.rounds ?? 0) + 1}? ${this.nextSubject} is up next.`);
+        }
+      }
     }
   }
 
@@ -356,6 +374,7 @@ class Run {
       return;
     }
     this.phase = "after";
+    void announce("round", rec ? `${Math.floor(focused)} minutes of ${this.subject} done. Time for a break.` : "Time for a break.");
   }
 
   /** "That wasn't me": takes back one flag from the round that just ended, so its grade and
@@ -384,9 +403,13 @@ class Run {
   startBreak() {
     const st = store.data.settings;
     const cu = T.countUpBreak;
+    // after every 4th counted round of the day, a longer rest (if it's on in Settings)
+    const roundsToday = store.game.days.get(store.game.today)?.rounds ?? 0;
+    this.longBreak = st.longBreak && this.lastCountUpMin === 0 && roundsToday > 0 && roundsToday % T.longBreakEvery === 0 && T.longBreakMin > st.breakMin;
     this.breakSecs = this.lastCountUpMin > 0
       ? Math.round(Math.min(cu.max, Math.max(cu.min, this.lastCountUpMin * cu.share))) * 60
-      : st.breakMin * 60;
+      : (this.longBreak ? T.longBreakMin : st.breakMin) * 60;
+    this.breakAnnounced = false;
     this.breakLeft = this.breakSecs;
     this.breakStart = store.now;
     this.extended = false;

@@ -1152,6 +1152,7 @@ pub fn run() {
         // Updates: the app checks GitHub for a newer signed version and installs it itself.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_notification::init())
         // The camera is allowed for the app's own window without asking every time.
         // The microphone and everything else keep the normal behaviour.
         .on_permission_request(|_, kind| match kind {

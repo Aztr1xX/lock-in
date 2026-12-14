@@ -30,9 +30,8 @@ class Component extends DCLogic {
     const top = Math.max(75, ...X.log);
     const chart = X.log.map((m, i) => ({ h: Math.round(m / top * 44), d: X.logDays[i], bg: i === X.log.length - 1 && st === 'after a round' ? '#C4E08A' : X.color }));
     const subj = X.subject;
-    const rounds = Math.max(1, Math.round(per / X.roundMin));
     const lines = {
-      'closing in': left <= X.roundMin ? 'One more round of ' + subj + ' and it is gone!' : (rounds === 1 ? 'A round of ' : rounds + ' rounds of ') + subj + ' a day and it is gone by ' + X.examDay + '.',
+      'closing in': left <= X.roundMin ? 'One more round of ' + subj + ' and it is gone!' : (per <= X.roundMin ? 'A round of ' + subj : hm(per) + ' of ' + subj) + ' a day and it is gone by ' + X.examDay + '.',
       'after a round': 'Ha! That round knocked a chunk off it.',
       'exam day': 'You have got this. Tell me how it went after!',
       'weathered': 'It rained on the whole garden! Look at everything grow.',

@@ -7,6 +7,7 @@
   import AppList from "../lib/AppList.svelte";
   import { store, inTauri } from "../game/store.svelte";
   import { T } from "../game/tuning";
+  import { playChime } from "../lib/alerts";
   import { subjectColor } from "../game/content";
   import { loadSites } from "../lib/sites";
   import { buildRows, type AppRow, type InstalledApp } from "../lib/apps";
@@ -116,6 +117,15 @@
             <span class="stepper"><button type="button" aria-label="15 minutes less" onclick={() => step("goalMin", -15, 15, 720)}>−</button><output aria-live="polite">{hm(st.goalMin)}</output><button type="button" aria-label="15 minutes more" onclick={() => step("goalMin", 15, 15, 720)}>+</button></span></div>
         </section>
         <section class="card">
+          <b>When a round or break ends</b><small>So you notice even when you're working on paper or another screen.</small>
+          <button type="button" class="sw" role="switch" aria-checked={st.chime} onclick={() => { store.setSettings({ chime: !st.chime }); if (!st.chime) playChime("round"); }}>
+            <span>Play a soft chime</span><span class="knob" class:on={st.chime}><span></span></span></button>
+          <button type="button" class="sw" role="switch" aria-checked={st.alerts} onclick={() => store.setSettings({ alerts: !st.alerts })}>
+            <span>Notify me and flash the taskbar when the app isn't in front</span><span class="knob" class:on={st.alerts}><span></span></span></button>
+          <button type="button" class="sw" role="switch" aria-checked={st.longBreak} onclick={() => store.setSettings({ longBreak: !st.longBreak })}>
+            <span>A {T.longBreakMin} minute break after every {T.longBreakEvery}th round of the day</span><span class="knob" class:on={st.longBreak}><span></span></span></button>
+        </section>
+        <section class="card">
           <b>Subjects</b><small>Pick one before a round on Home. Exams and the Stats page use them.</small>
           <ul class="chips">
             {#each st.subjects as n (n)}<li><i style="background: {subjectColor(n, st.subjects)}"></i>{n}{#if n !== "General"}<button type="button" aria-label="Remove {n}" onclick={() => removeSubject(n)}>×</button>{/if}</li>{/each}
@@ -137,7 +147,7 @@
       {:else}
         <section class="card">
           <button type="button" class="sw" role="switch" aria-checked={st.camera} onclick={() => store.setSettings({ camera: !st.camera })}>
-            <span><b>Use the camera in rounds</b><small>Off means every minute counts and the phone isn't checked.</small></span><span class="knob" class:on={st.camera}><span></span></span></button>
+            <span><b>Use the camera in rounds</b><small>The clock waits while you're away and your phone gets noticed. Off, the timer just runs.</small></span><span class="knob" class:on={st.camera}><span></span></span></button>
         </section>
         <section class="card">
           <b>Camera</b><small>If you use NVIDIA Broadcast, pick its camera so the blur stays on.</small>

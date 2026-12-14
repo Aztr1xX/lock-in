@@ -9,7 +9,7 @@
   import { heroSvg, heroSideSvg } from "../art/hero";
   import { foeSvg } from "../art/guardians";
   import { stormCloud, RAINBOW } from "../art/skystorm";
-  import { dayKey, speciesOf, growStage } from "../game/engine";
+  import { dayKey, daysBetween, speciesOf, growStage } from "../game/engine";
   import { plantSvg } from "../art/plants";
   import { shrubAwake, shrubAsleep } from "../art/shrubert-home";
   import { BLIGHT } from "../art/blight-home";
@@ -36,23 +36,30 @@
   const tool = $derived(g.items.find((i) => i.id === g.equipped.tool)!);
   const roundsLeft = $derived(boss ? Math.max(1, Math.ceil(boss.hp / Math.max(1, V.previewDamage(boss, tool, "good")))) : 0);
 
+  // days since you last studied (0 if never), for the welcome back
+  const awayDays = $derived.by(() => { const last = store.data.rounds.at(-1); return last ? Math.max(0, daysBetween(dayKey(last.end), g.today)) : 0; });
+
   // Shrubert's speech bubble in the scene
   const bubble = $derived.by(() => {
     if (mode === "warn") return [g.tutorialDone ? "Something's rustling by the fence." : "Something's sliding past the fence.", "It'll be here next round."];
     if (mode === "arrive") return [cap(boss.the) + "! It's after the beds.", V.tip(boss, tool)];
     if (mode === "siege") return roundsLeft === 1 ? ["It's nearly done for.", "One more Good round does it."] : [V.tip(boss, tool), `About ${roundsLeft} Good rounds to go.`];
     if (mode === "win") return [g.growing ? "We did it! Your plant's growing again." : "We did it! The garden's ours again.", "Your Nectar came back with extra."];
+    if (awayDays >= 7 && (g.days.get(g.today)?.min ?? 0) === 0)
+      return ["You're back! The garden waited.", g.wanderedOff ? `${cap(g.wanderedOff.the)} got bored and left.` : g.growing ? `Your ${speciesOf(g.growing.species).name.toLowerCase()} waited too.` : "Nothing was lost."];
     return null;
   });
 
   // the one quiet line above Start
   const line = $derived.by(() => {
-    const greet = { dawn: "Good morning.", day: L.oy < 0.3 && new Date(store.now).getHours() >= 12 ? "Good afternoon." : "Good morning.", golden: "Good afternoon.", dusk: "Good evening.", night: "Late one tonight." }[L.phase];
+    const hr = new Date(store.now).getHours();
+    const greet = { dawn: "Good morning.", day: L.oy < 0.3 && hr >= 12 ? "Good afternoon." : "Good morning.", golden: "Good afternoon.", dusk: "Good evening.", night: hr >= 23 || hr < 4 ? "Late one tonight." : "Good evening." }[L.phase];
     if (mode === "warn") return `${greet} A raider arrives next round.`;
     if (mode === "arrive") return `${cap(boss.the)} has moved into your garden.`;
     if (mode === "siege") return `${cap(boss.the)} is camped in your garden.`;
     if (mode === "win") return `You beat ${boss.the}!`;
     const today = g.days.get(g.today)?.min ?? 0, left = set.goalMin - today;
+    if (today === 0 && awayDays >= 7) return `${greet} Welcome back.`;
     return today === 0 ? `${greet} Ready when you are.` : left > 0 ? `${greet} ${fmtLeft(left)} to go today.` : `${greet} Goal met. Anything more is extra.`;
   });
 
@@ -185,7 +192,7 @@
     <div class="cols">
       <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} /></aside>
       <main class="mid">
-        <StartBlock {line} {against} {cameras} {camId} {guard} {onstart} {onpress} {oncancel} {onpickcam} {onsetupguard} />
+        <StartBlock {line} {against} {cameras} {camId} {guard} keys={!touring} {onstart} {onpress} {oncancel} {onpickcam} {onsetupguard} />
       </main>
       <aside class="right">
         <div class="panel grow"><GrowingCard growing={g.growing} bank={g.bank} held={g.siege ? 1 : 0} onpick={() => onplot?.()} onopen={() => onplot?.()} /></div>

@@ -157,6 +157,11 @@
   const dragBand = () => 96 * scale;
   // Shrubert's tour: after first launch, and again from Settings. Each step opens its screen.
   let tourAt = $state<number | null>(null);
+  /** A new gardener's first round should grow something you can see, so a daisy goes in straight
+   *  away (swap it any time in the Garden). */
+  function firstSeed() {
+    if (!store.game.growing && store.data.rounds.length === 0 && !store.data.choices.some((c) => c.kind === "grow")) store.choose("grow", { species: "daisy" });
+  }
   function tourTo(i: number) { tourAt = i; go(STEPS[i].screen); }
   function endTour() { tourAt = null; go("home"); }
   devBus.startTour = () => tourTo(0);
@@ -238,8 +243,8 @@
         <World L={light} width={stageW} height={stageH} />
         <div class="screen"><OnboardHero look={store.data.profile.look} name={store.data.profile.name}
           onsave={(p: { name: string; look: any }) => store.setProfile(p)}
-          onstart={() => { store.setProfile({ onboarded: true }); tourTo(0); }}
-          onskip={() => { store.setProfile({ onboarded: true }); screen = "home"; }} /></div>
+          onstart={() => { store.setProfile({ onboarded: true }); firstSeed(); tourTo(0); }}
+          onskip={() => { store.setProfile({ onboarded: true }); firstSeed(); screen = "home"; }} /></div>
       {:else}
         {#if inRound}
           <div class="screen"><RoundScreen L={light} {stageW} {stageH} onleave={leaveRound} />

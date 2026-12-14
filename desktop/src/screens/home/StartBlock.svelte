@@ -4,10 +4,11 @@
   // 3, 2, 1 so a mis-click can be cancelled.
   import { store } from "../../game/store.svelte";
   import { subjectColor, hm } from "../../game/view";
-  import { addDays } from "../../game/engine";
+  import { addDays, dayKey } from "../../game/engine";
+  import { T } from "../../game/tuning";
 
-  let { line, against = "", cameras = [], camId = "", guard = "ok", onstart, onpress, oncancel, onpickcam, onsetupguard }:
-    { line: string; against?: string; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown";
+  let { line, against = "", cameras = [], camId = "", guard = "ok", keys = true, onstart, onpress, oncancel, onpickcam, onsetupguard }:
+    { line: string; against?: string; keys?: boolean; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown";
       onstart?: () => void; onpress?: () => void; oncancel?: () => void; onpickcam?: (id: string) => void; onsetupguard?: () => void } = $props();
 
   const g = $derived(store.game);
@@ -15,6 +16,19 @@
   const rounds = $derived(g.days.get(g.today)?.rounds ?? 0);
   const label = $derived(rounds === 0 ? "Start focusing" : `Start round ${rounds + 1}`);
   const lenText = $derived(set.countUp ? "Count up" : `${set.roundMin} min`);
+
+  // the week streak: weeks in a row with 2 or more study days (25+ min each)
+  const sk = $derived(g.streak);
+  const need = $derived(Math.max(0, T.weekStreakDays - sk.weekDays));
+  const wk = (n: number) => `${n} ${n === 1 ? "week" : "weeks"}`;
+  const streakText = $derived(
+    sk.weeks > 0
+      ? need === 0 ? `${wk(sk.weeks)} in a row` : `${wk(sk.weeks)} in a row · ${need === 1 ? "1 more day" : need + " more days"} this week keeps it`
+      : need === 0 ? "1 week in a row" : `${need === 1 ? "1 more day" : need + " study days"} this week ${need === 1 ? "starts" : "start"} a streak`,
+  );
+  // a milestone (4, 12, 26, 52 weeks) glows for the day it's reached
+  const milestone = $derived([...sk.weekMilestones].reverse().find((m) => { if (sk.weeks < m) return false; const at = store.data.seen[`weekms:${m}`]; return !at || dayKey(at) === g.today; }) ?? null);
+  $effect(() => { if (milestone && !store.data.seen[`weekms:${milestone}`]) store.markSeen(`weekms:${milestone}`); });
 
   // 3, 2, 1
   let count = $state(0);
@@ -52,7 +66,15 @@
     store.setSettings({ subjects: found ? set.subjects : [...set.subjects, name], subject: found ?? name });
     newSubject = ""; adding = false; open = null;
   }
-  function onkey(e: KeyboardEvent) { if (e.key === "Escape" && open) open = null; }
+  function onkey(e: KeyboardEvent) {
+    if (e.key === "Escape" && open) open = null;
+    // Space starts a round from anywhere on Home that isn't a control of its own
+    const el = e.target as HTMLElement | null;
+    if (keys && e.key === " " && !e.repeat && count === 0 && !open && !adding && (!el || el === document.body || !el.closest("button, input, select, textarea, a, [role=dialog], [contenteditable]"))) {
+      e.preventDefault();
+      start();
+    }
+  }
   function outside(node: HTMLElement) {
     const f = (e: PointerEvent) => { if (open && !node.contains(e.target as Node)) open = null; };
     document.addEventListener("pointerdown", f);
@@ -64,6 +86,10 @@
 
 <div class="sb">
   <p class="line">{line}</p>
+  <p class="wkstreak" class:ms={milestone} title="Weeks in a row with {T.weekStreakDays} or more study days of 25 minutes or more. Your daily streak is in Stats.">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 14.5C4 12 2.5 9 3.5 5.5 5.5 6 7 7.5 8 9.5 9 7.5 10.5 6 12.5 5.5 13.5 9 12 12 8 14.5Z"></path><path d="M8 9.5V2.5" fill="none"></path></svg>
+    {#if milestone}<strong>{wk(milestone)} in a row!</strong>{:else}{streakText}{/if}
+  </p>
   <div class="go">
     {#if count === 0}
       <button type="button" class="start" onclick={start} aria-label="{label}: {set.subject}, {set.countUp ? 'counting up' : set.roundMin + ' minutes'}{against}">
@@ -133,6 +159,10 @@
 <style>
   .sb { display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .line { margin: 0; font: 500 19px/1.3 var(--font-display); font-variation-settings: "SOFT" 100; color: #fbf4e4; text-shadow: 0 1px 2px rgba(24, 18, 12, 0.5), 0 0 16px rgba(24, 18, 12, 0.42), 0 0 38px rgba(24, 18, 12, 0.3); text-align: center; max-width: 560px; }
+  .wkstreak { margin: -6px 0 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(20, 16, 10, 0.42); color: #f4ecda; font: 600 13px var(--font-body); }
+  .wkstreak svg { fill: #9dbb6a; stroke: #9dbb6a; stroke-width: 1.4; stroke-linecap: round; }
+  .wkstreak.ms { background: #e3b341; color: #241b0c; }
+  .wkstreak.ms svg { fill: #3f5a22; stroke: #3f5a22; }
   .go { display: flex; align-items: center; gap: 10px; height: 76px; }
   .start { height: 72px; min-width: 300px; padding: 0 44px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; cursor: pointer;
     box-shadow: 0 5px 0 var(--cta-shadow), 0 18px 34px -16px rgba(0, 0, 0, 0.6); transition: transform 120ms, box-shadow 120ms, background-color 140ms; display: grid; place-items: center; }

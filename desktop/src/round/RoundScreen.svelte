@@ -110,7 +110,7 @@
     result,
     breakLeft: run.breakLeft, breakSecs: run.breakSecs, extended: run.extended,
     nextSubject: run.nextSubject, nextColor: subjectColor(run.nextSubject, subjects),
-    breakNote: [st.blocking ? `Sites open until ${fmtClock(store.now + (wall - store.tick) + run.breakLeft * 1000)}` : `Break until ${fmtClock(store.now + (wall - store.tick) + run.breakLeft * 1000)}`, run.record?.camera ? "Camera resting" : ""].filter(Boolean).join(" · "),
+    breakNote: [run.longBreak ? "A longer break, 4 rounds done" : "", st.blocking ? `Sites open until ${fmtClock(store.now + (wall - store.tick) + run.breakLeft * 1000)}` : `Break until ${fmtClock(store.now + (wall - store.tick) + run.breakLeft * 1000)}`, run.record?.camera ? "Camera resting" : ""].filter(Boolean).join(" · "),
     endedLine: run.record
       ? `${fmtMin(run.record.focused)} of ${run.subject} still ${Math.floor(run.record.focused) === 1 ? "counts" : "count"} toward today.${st.blocking ? " Blocking is off until your next round." : ""}`
       : "That was under a minute, so nothing was saved.",
