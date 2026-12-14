@@ -3,7 +3,7 @@
   // and hosts the Dev button. Screens are built from the approved mockups.
   import { onMount } from "svelte";
   import { store, DEV_TOOLS, inTauri } from "./game/store.svelte";
-  import { CHECK_EVERY_MS, RECHECK_ON_SHOW_MS, RETRY_AFTER_ERROR_MS, checkAndDownload, installNow, lastCheck, type UpdateState } from "./lib/updates";
+  import { updater, startUpdater, announceIfUpdated } from "./lib/updater.svelte";
   import UpdatingCard from "./lib/UpdatingCard.svelte";
   import Nav, { type Tab } from "./ui/Nav.svelte";
   import DevPanel from "./ui/DevPanel.svelte";
@@ -82,15 +82,14 @@
   function devHourParam() { const v = new URLSearchParams(location.search).get("hour"); return v === null ? undefined : Number(v); }
   const labDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 
-  // ---------- updates (checked in the background, offered on Home) ----------
-  let upd = $state<UpdateState>({ kind: "idle" });
-  let checkUpdatesNow = $state<() => void>(() => {});
-  let updating = $state<{ version: string; error?: string } | null>(null);
-  async function installUpdate() {
-    if (upd.kind !== "ready") return;
-    updating = { version: upd.version };
-    try { await installNow(); } catch (e) { updating = { version: upd.kind === "ready" ? upd.version : "", error: String(e) }; }
-  }
+  // ---------- updates (checked in the background, see lib/updater; shown on Home, the tab bar and Settings) ----------
+  let announced = false;
+  /** Which Settings section opens next ("updates" from Home's version tag and update card). */
+  let settingsSection = $state<"focus" | "updates">("focus");
+  function openUpdates() { go("settings"); settingsSection = "updates"; }
+  $effect(() => {
+    if (store.loaded && !announced) { announced = true; announceIfUpdated(store.data.profile.onboarded || store.data.rounds.length > 0); }
+  });
 
   onMount(() => {
     store.load();
@@ -127,7 +126,6 @@
     };
     devBus.playOutcome = (id: string) => { const o = store.game.outcomes.get(id); if (o && !inRound) devOutcome = o; };
     loadDevices();
-    let u = 0;
     let relist = 0;
     const onDevices = () => loadDevices();
     if (inTauri) {
@@ -136,24 +134,8 @@
       relist = window.setTimeout(loadDevices, 2000);
       navigator.mediaDevices?.addEventListener("devicechange", onDevices);
     }
-    let retry = 0, offShown: (() => void) | null = null;
-    const onShow = () => { if (document.visibilityState === "visible" && (upd.kind === "error" || Date.now() - lastCheck > RECHECK_ON_SHOW_MS)) check(); };
-    function check() {
-      clearTimeout(retry);
-      checkAndDownload((s) => {
-        upd = s;
-        if (s.kind === "error") retry = window.setTimeout(check, RETRY_AFTER_ERROR_MS);
-      });
-    }
-    if (inTauri) {
-      check();
-      u = window.setInterval(check, CHECK_EVERY_MS);
-      // the window coming back from the tray (Rust tells us), or just becoming visible again
-      document.addEventListener("visibilitychange", onShow);
-      import("@tauri-apps/api/event").then(({ listen }) => listen("lockin://shown", onShow)).then((off) => (offShown = off)).catch(() => {});
-    }
-    checkUpdatesNow = () => { clearTimeout(retry); if (upd.kind !== "ready") check(); };
-    return () => { clearTimeout(retry); offShown?.(); document.removeEventListener("visibilitychange", onShow); clearTimeout(relist); navigator.mediaDevices?.removeEventListener("devicechange", onDevices); window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); clearInterval(u); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
+    const stopUpdater = startUpdater();
+    return () => { stopUpdater(); clearTimeout(relist); navigator.mediaDevices?.removeEventListener("devicechange", onDevices); window.removeEventListener("resize", onResize); window.removeEventListener("beforeunload", flush); devBus.openLab = null; devBus.playOutcome = null; devBus.showMoment = null; };
   });
 
   // the window can be dragged by any empty spot above the first row of panels (96 design px)
@@ -168,7 +150,7 @@
   function tourTo(i: number) { tourAt = i; go(STEPS[i].screen); }
   function endTour() { tourAt = null; go("home"); }
   devBus.startTour = () => tourTo(0);
-  const go = (t: Tab) => { if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; planOpen = false; screen = t; };
+  const go = (t: Tab) => { settingsSection = "focus"; if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; planOpen = false; screen = t; };
   // ---------- rounds ----------
   const inRound = $derived(run.phase !== "idle");
   function startRound() { clearPending(); run.start(); }
@@ -257,11 +239,11 @@
           <World L={light} width={stageW} height={stageH} />
           {#key screen}
           <div class="screen" in:tabIn={{ dir }} out:tabOut={{ dir }}>
-          {#if screen === "home"}<HomeScreen L={light} touring={tourAt !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} />
+          {#if screen === "home"}<HomeScreen L={light} touring={tourAt !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={openUpdates} />
           {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage L={light} preview={devReveal} onpreviewdone={() => (devReveal = false)} />
-          {:else if screen === "settings"}<SettingsPage L={light} {cameras} {camId} {guard} {upd} oncheckupdates={() => checkUpdatesNow()} oninstallupdate={installUpdate} onpickcam={pickCamera} onsetupguard={setupGuard} ontour={() => tourTo(0)} />
+          {:else if screen === "settings"}<SettingsPage L={light} {cameras} {camId} {guard} section={settingsSection} onpickcam={pickCamera} onsetupguard={setupGuard} ontour={() => tourTo(0)} />
           {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} />
           {/if}
           </div>
@@ -276,12 +258,9 @@
       {#if showControls}<div class="wc-slot"><WindowControls /></div>{/if}
     </div>
   </div>
-  {#if upd.kind === "ready" && !updating}
-    <button class="update" onclick={installUpdate}>Study Shrub {upd.version} is ready. Restart to update</button>
-  {/if}
 {/if}
 
-{#if updating}<UpdatingCard version={updating.version} error={updating.error} onclose={() => (updating = null)} />{/if}
+{#if updater.installing}<UpdatingCard version={updater.installing.version} error={updater.installing.error} onclose={() => (updater.installing = null)} />{/if}
 {#if DEV_TOOLS && store.loaded}<DevPanel />{/if}
 
 <style>
@@ -298,5 +277,4 @@
   .loading { position: absolute; inset: 0; background: #1e1a14; }
   .placeholder { position: absolute; inset: 0; display: grid; place-items: center; background: #2a241b; }
   .placeholder h1 { font: 500 48px Fraunces, serif; }
-  .update { position: fixed; right: 16px; bottom: 16px; z-index: 80; height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #f1e7d2; color: #1e1a14; font: 600 14px Figtree, sans-serif; cursor: pointer; }
 </style>

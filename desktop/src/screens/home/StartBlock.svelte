@@ -119,7 +119,7 @@
 
   <div class="setup" use:outside role="group" aria-label="This round">
     <div class="seg">
-      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i>{set.subject}{#if fromPlan && next}<span class="plantag">{next.topics.length ? next.topics[Math.min(next.done, next.topics.length - 1)] : "plan"}</span>{/if}</button>
+      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i>{set.subject}{#if fromPlan && next}<span class="plantag">{next.topics.length ? next.topics[Math.min(next.done, next.topics.length - 1)] : "planned"}</span>{/if}</button>
       {#if open === "subject"}
         <div class="pop" role="radiogroup" aria-label="Subject">
           {#each set.subjects as n (n)}

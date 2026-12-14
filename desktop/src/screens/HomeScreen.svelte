@@ -21,10 +21,12 @@
   import StartBlock from "./home/StartBlock.svelte";
   import EventCard from "./home/EventCard.svelte";
   import GrowingCard from "../garden/GrowingCard.svelte";
+  import UpdateCard from "./home/UpdateCard.svelte";
+  import VersionTag from "./home/VersionTag.svelte";
 
-  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", touring = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard }:
+  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", touring = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard, onupdates }:
     { L: Light; stageW: number; stageH: number; siegeAnim?: "arrive" | "win" | null; lastWin?: any; lastDrop?: any; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; touring?: boolean;
-      onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: () => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void } = $props();
+      onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: () => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void; onupdates?: () => void } = $props();
 
   const g = $derived(store.game);
   const set = $derived(store.data.settings);
@@ -212,8 +214,10 @@
       <aside class="right">
         <div class="panel grow"><GrowingCard growing={g.growing} bank={g.bank} held={g.siege ? 1 : 0} onpick={() => onplot?.()} onopen={() => onplot?.()} /></div>
         <EventCard {strip} onaction={(a, arg) => onstrip?.(a, arg)} />
+        {#if !touring}<UpdateCard onmore={() => onupdates?.()} />{/if}
       </aside>
     </div>
+    {#if !touring}<div class="ver"><VersionTag onopen={() => onupdates?.()} /></div>{/if}
   </div>
 </div>
 
@@ -231,5 +235,6 @@
   .mid > :global(*) { pointer-events: auto; }
   .right { display: flex; flex-direction: column; gap: 14px; }
   .grow { padding: 6px; }
+  .ver { position: absolute; right: 28px; bottom: 22px; z-index: 3; }
   .grow :global(.gc) { border: 0; background: transparent; }
 </style>

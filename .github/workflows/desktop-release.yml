@@ -36,6 +36,12 @@ jobs:
         run: |
           $v = (Get-Content desktop/release-version.txt -Raw).Trim()
           "version=$v" >> $env:GITHUB_OUTPUT
+          # what's new: desktop/whats-new.txt (also baked into the app) becomes the release notes,
+          # which installed copies show on their "Update ready" card
+          $notes = (Get-Content desktop/whats-new.txt -Raw).Trim()
+          "notes<<NOTES_END" >> $env:GITHUB_OUTPUT
+          $notes >> $env:GITHUB_OUTPUT
+          "NOTES_END" >> $env:GITHUB_OUTPUT
           $conf = Get-Content desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
           $conf.version = $v
           $conf | ConvertTo-Json -Depth 20 | Set-Content desktop/src-tauri/tauri.conf.json
@@ -77,7 +83,7 @@ jobs:
           tagName: desktop-v${{ steps.v.outputs.version }}
           commitish: ${{ github.sha }}
           releaseName: Study Shrub ${{ steps.v.outputs.version }} (in development)
-          releaseBody: "In development: an early test build, password protected. Download the setup file below and run it; installed copies update themselves."
+          releaseBody: ${{ steps.v.outputs.notes }}
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
