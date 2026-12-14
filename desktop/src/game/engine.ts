@@ -11,6 +11,7 @@ import type { Boss, Choice, DamageReport, Exam, ExamHit, ExamState, GardenPlant,
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
 export const DAY = 24 * HOUR;
+const FIRST_MIN = 25; // first-round-of-the-day bonuses cover this many focused minutes
 
 // ---------- days ----------
 /** The study day a moment belongs to. The day rolls over at 4 AM local time. */
@@ -166,6 +167,8 @@ export interface Game {
   kindsFinished: Set<string>; // species you have finished at least once
   // counters
   cleanRounds: number;
+  /** Part of a Nectar drop earned but not yet paid (carried to the next round). */
+  nectarCarry: number;
   goodRounds: number;
   longRounds: number;
   lastStoneDay: string | null;
@@ -209,7 +212,7 @@ export function replay(input: ReplayInput, now: number): Game {
     pity: 0, dropMisses: 0,
     exams: [], jars: [], streak: { current: 0, best: 0, freezes: 0, restUsedThisWeek: false, todayCounts: false, milestones: [], fullWeeks: 0, weeks: 0, bestWeeks: 0, weekDays: 0, weekMilestones: [] },
     days: new Map(), subjects: {}, lastStudied: {}, outcomes: new Map(), bossesBeaten: [], rejected: [], kindsFinished: new Set(),
-    cleanRounds: 0, goodRounds: 0, longRounds: 0, lastStoneDay: null, firstDropWeeks: new Set(),
+    cleanRounds: 0, goodRounds: 0, nectarCarry: 0, longRounds: 0, lastStoneDay: null, firstDropWeeks: new Set(),
     owned: new Set(), nectarShop: 0, gifts: [], maxLevel: 1, ascensions: 0, legacy: {}, peakLevel: 0, actAtAscend: 0, ascendReady: false,
   };
   const sim = new Sim(g, input);
@@ -370,9 +373,12 @@ class Sim {
     out.levelAfter = g.level; out.xpAfter = g.xp; out.costAfter = g.xpCost;
 
     // Nectar
-    // whole drops only, so the number on the round card is the number added to your total
-    let nectar = Math.round(T.grades[grade].nectarPer25 * fm / 25);
-    if (grade === "clean" && r.camera) nectar += T.cameraCleanBonusNectar;
+    // paid by the minute: parts of a drop carry over to the next round, so how you split your
+    // study doesn't change what it earns. Whole drops only on the card, so it matches your total.
+    let raw = T.grades[grade].nectarPer25 * fm / 25 + g.nectarCarry;
+    if (grade === "clean" && r.camera) raw += T.cameraCleanBonusNectar * fm / 25;
+    let nectar = Math.floor(raw + 1e-9);
+    g.nectarCarry = Math.max(0, raw - nectar);
     const charm = this.eq("charm");
     if (grade === "clean") g.cleanRounds++;
     if (grade === "good") g.goodRounds++;
@@ -474,7 +480,8 @@ class Sim {
     if (this.has(N.deepRoots)) m *= 1.08;
     if (this.has(N.bumperCrop)) m *= 1.12;
     if (this.has(N.sunLover) && fm >= T.longRoundMin) m *= 1.1;
-    if (this.has(N.morningDew) && firstToday) m *= 1.5;
+    // Morning Dew: the first 25 focused minutes of the day, so one long round isn't worth more than several
+    if (this.has(N.morningDew) && firstToday) m *= 1 + 0.5 * Math.min(fm, FIRST_MIN) / Math.max(fm, 1);
     if (this.has(N.patient)) m *= 1 + Math.min(0.1, 0.02 * this.streakAsOf(day).current);
     const outfit = this.eq("outfit");
     if (outfit.base === "apron") m *= 1 + T.apronGrowth[outfit.rarity];
@@ -616,7 +623,7 @@ class Sim {
     if (this.has(N.longSwing) && fm >= T.longRoundMin) bonuses.push({ label: "Long Swing", x: 1.25 });
     if (this.has(N.guardiansBane) && boss.kind === "guardian") bonuses.push({ label: "Guardian's Bane", x: 1.15 });
     if (this.lg("slayer") && boss.kind === "guardian") bonuses.push({ label: "Giant slayer", x: 1 + 0.05 * this.lg("slayer") });
-    if (this.has(N.quickStudy) && firstToday) bonuses.push({ label: "Quick Study", x: 1.1 });
+    if (this.has(N.quickStudy) && firstToday) bonuses.push({ label: "Quick Study", x: 1 + 0.1 * Math.min(fm, FIRST_MIN) / Math.max(fm, 1) });
     if (this.has(N.rally) && grade === "clean") bonuses.push({ label: "Rally", x: 1.05 });
     // mechanics
     const tries = r.deductions.filter((d) => !d.undone && (d.kind === "site" || d.kind === "app")).length;

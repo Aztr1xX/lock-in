@@ -206,6 +206,7 @@ export function cleanSave(raw: unknown, now = Date.now()): SaveData {
 
 // ---------- the store ----------
 const LS_KEY = "lockin.save.v1";
+const CLOCK_MAX = "clock.max";
 const uid = () => (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
 
 class Store {
@@ -240,6 +241,9 @@ class Store {
   }
 
   private set(next: SaveData) {
+    // remember the latest time this save has seen, so a clock moved back can't log rounds in the past
+    const real = this.tick + next.dev.clock;
+    if (!(next.seen[CLOCK_MAX] >= real)) next = { ...next, seen: { ...next.seen, [CLOCK_MAX]: real } };
     this.data = next;
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.flush(), 250);
@@ -271,6 +275,7 @@ class Store {
     if (!clean) throw new Error("That round doesn't add up.");
     const last = this.data.rounds.at(-1);
     if (last && clean.start < last.end - CLOCK_SLACK) throw new Error("Your PC's clock looks like it moved back, so this round can't be logged.");
+    if (clean.end < (this.data.seen[CLOCK_MAX] ?? 0) - CLOCK_SLACK) throw new Error("Your PC's clock looks like it moved back, so this round can't be logged.");
     this.set({ ...this.data, rounds: [...this.data.rounds, clean] });
     return clean;
   }
@@ -305,7 +310,7 @@ class Store {
   }
   /** Change an exam's goal (whole hours, never below what is already revised plus one minute), or
    *  how it went and the mark afterwards. */
-  updateExam(id: string, patch: { goalMin?: number; how?: Exam["how"]; mark?: number | null }) {
+  updateExam(id: string, patch: { goalMin?: number; how?: Exam["how"]; mark?: number | null; subject?: string; title?: string; date?: number }) {
     const e = this.data.exams.find((x) => x.id === id);
     if (!e) return;
     const next: Record<string, unknown> = { ...e };
@@ -315,6 +320,9 @@ class Store {
       const done = live.progress;
       next.goalMin = Math.max(patch.goalMin, Math.ceil((done + 1) / 60) * 60);
     }
+    if (patch.subject !== undefined && patch.subject.trim() && patch.subject.trim().toLowerCase() !== "general") next.subject = patch.subject.trim().slice(0, 40);
+    if (patch.title !== undefined && patch.title.trim()) next.title = patch.title.trim().slice(0, 60);
+    if (patch.date !== undefined && Number.isFinite(patch.date)) next.date = patch.date;
     if (patch.how !== undefined) next.how = patch.how;
     if (patch.mark !== undefined) { if (patch.mark === null) delete next.mark; else next.mark = patch.mark; }
     const clean = cleanExam(next);

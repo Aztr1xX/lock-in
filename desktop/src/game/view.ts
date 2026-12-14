@@ -25,11 +25,13 @@ export const plantName = (p: { species: string; nickname?: string }) => (p.nickn
 export const plantLook = (p: GardenPlant) => `${p.golden ? "Golden " + speciesOf(p.species).name.toLowerCase() : speciesOf(p.species).name}${p.trait ? `, ${traitName(p.trait).toLowerCase()}` : ""}`;
 export const dayKeyOfDate = (ms: number) => dayKey(ms + 12 * HOUR);
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** Shrubert's one-line boss tip: which tool hits this family harder. */
 export function tip(boss: Boss, tool: Item): string {
   const strong = Object.values(BASES).find((b) => b.slot === "tool" && b.family === boss.family);
   if (BASES[tool.base].family === boss.family) return `Your ${BASES[tool.base].name} is strong against ${FAMILY_NAMES[boss.family]}.`;
-  if (strong) return `A ${strong.name} would hit it harder.`;
+  if (strong) return `${/s$/.test(strong.name) ? cap(strong.name) : (/^[aeiou]/i.test(strong.name) ? "An " : "A ") + strong.name} would hit it harder.`;
   return "Clean rounds hit it hardest.";
 }
 

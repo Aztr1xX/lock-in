@@ -3,6 +3,7 @@
   // gold dot on exam days), the day you pick, and what's coming up.
   import { store } from "../../game/store.svelte";
   import { subjectColor, dayKeyOfDate, hm } from "../../game/view";
+  import { T } from "../../game/tuning";
 
   let { onstorm }: { onstorm?: (id: string) => void } = $props();
 
@@ -59,15 +60,28 @@
   // coming up
   const upcoming = $derived(g.exams.slice(0, 2));
   let adding = $state(false);
-  let exName = $state(""), exDate = $state(""), exErr = $state(false);
+  let exName = $state(""), exDate = $state(""), exErr = $state(""), exSubj = $state(""), exTouched = $state(false);
+  // an exam needs a real subject: General rounds never count towards a storm
+  const realSubjects = $derived(set.subjects.filter((s) => s.toLowerCase() !== "general"));
+  /** The subject a name points at ("Maths exam" gives Maths), else the one you study now. */
+  function guessSubject(name: string): string {
+    const n = name.toLowerCase();
+    const hit = realSubjects.find((s) => n.includes(s.toLowerCase()) || n.split(/\W+/).some((w) => w.length > 3 && s.toLowerCase().startsWith(w)));
+    if (hit) return hit;
+    return realSubjects.includes(set.subject) ? set.subject : realSubjects[0] ?? "";
+  }
+  $effect(() => { if (adding && !exTouched) exSubj = guessSubject(exName); });
   function addExam(e: SubmitEvent) {
     e.preventDefault();
     const name = exName.trim().slice(0, 60);
-    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(exDate) || exDate < g.today) { exErr = true; return; }
+    const subj = exSubj.trim().slice(0, 40);
+    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(exDate) || exDate < g.today) { exErr = "Give it a name and a date from today on."; return; }
+    if (!subj || subj.toLowerCase() === "general") { exErr = "Pick the subject you'll revise for it."; return; }
+    if (!set.subjects.includes(subj)) store.setSettings({ subjects: [...set.subjects, subj].slice(0, 20) });
     const [y, m, d] = exDate.split("-").map(Number);
     const isTest = /test|quiz/i.test(name);
-    store.addExam({ title: name, subject: set.subject, kind: isTest ? "test" : "exam", date: new Date(y, m - 1, d).getTime(), goalMin: isTest ? 240 : 600 });
-    exName = ""; exDate = ""; adding = false; exErr = false;
+    store.addExam({ title: name, subject: subj, kind: isTest ? "test" : "exam", date: new Date(y, m - 1, d).getTime(), goalMin: isTest ? T.defaultGoalMin.test : T.defaultGoalMin.exam });
+    exName = ""; exDate = ""; exSubj = ""; exTouched = false; adding = false; exErr = "";
   }
 </script>
 
@@ -106,7 +120,11 @@
       <div class="parts" aria-hidden="true">{#each selParts as p}<span style="width: {p.pct}%; background: {p.c}"></span>{/each}</div>
       <ul class="legend">{#each selParts.slice(0, 3) as p}<li><i style="background: {p.c}"></i>{p.n} <span>{hm(p.m)}</span></li>{/each}</ul>
     {:else}
-      <span class="note">{selExam ? `${selExam.title || selExam.subject} is on this day.` : sel > g.today ? "Nothing planned yet." : sel === g.today ? "Your first round shows up here." : "No study this day."}</span>
+      {#if selExam && sel >= g.today}
+        <button type="button" class="exam" onclick={() => onstorm?.(selExam.id)}><i style="background: {subjectColor(selExam.subject, set.subjects)}"></i><span class="en">{selExam.title || selExam.subject}</span><span class="when">Open</span></button>
+      {:else}
+        <span class="note">{selExam ? `${selExam.title || selExam.subject} was on this day.` : sel > g.today ? "Nothing planned yet." : sel === g.today ? "Your first round shows up here." : "No study this day."}</span>
+      {/if}
     {/if}
   </div>
 
@@ -123,8 +141,16 @@
       <form class="add" onsubmit={addExam}>
         <input bind:value={exName} maxlength="60" placeholder="Maths exam" aria-label="Exam or test name" />
         <input type="date" bind:value={exDate} min={g.today} aria-label="Date" />
-        <div class="addrow"><button type="submit" class="chip-btn">Add</button><button type="button" class="ghost-btn" onclick={() => { adding = false; exErr = false; }}>Cancel</button></div>
-        {#if exErr}<span class="err" role="alert">Give it a name and a date from today on.</span>{/if}
+        {#if realSubjects.length}
+          <select bind:value={exSubj} onchange={() => (exTouched = true)} aria-label="Subject to revise">
+            {#each realSubjects as s}<option value={s}>{s}</option>{/each}
+          </select>
+        {:else}
+          <input bind:value={exSubj} oninput={() => (exTouched = true)} maxlength="40" placeholder="Subject, like Maths" aria-label="Subject to revise" />
+        {/if}
+        <span class="hint">Rounds of {exSubj || "this subject"} count towards it.</span>
+        <div class="addrow"><button type="submit" class="chip-btn">Add</button><button type="button" class="ghost-btn" onclick={() => { adding = false; exErr = ""; exTouched = false; }}>Cancel</button></div>
+        {#if exErr}<span class="err" role="alert">{exErr}</span>{/if}
       </form>
     {:else}
       <button type="button" class="addbtn" onclick={() => (adding = true)}>+ Add an exam or test</button>
@@ -173,6 +199,8 @@
   .when { font-size: 12.5px; font-weight: 500; color: var(--ink-soft); }
   .addbtn { align-self: flex-start; padding: 4px 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 13.5px var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
   .add { display: flex; flex-direction: column; gap: 6px; }
+  .hint { font-size: 12.5px; color: var(--ink-soft); }
+  .add select { height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.3); color: var(--ink-on-panel); font: 14px var(--font-body); color-scheme: dark; }
   .add input { height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.3); color: var(--ink-on-panel); font: 14px var(--font-body); color-scheme: dark; }
   .addrow { display: flex; gap: 6px; }
   .addrow .chip-btn, .addrow .ghost-btn { height: 34px; }

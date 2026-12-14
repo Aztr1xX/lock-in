@@ -4,6 +4,7 @@
 
 import { store, DEV_TOOLS, inTauri, MIN } from "../game/store.svelte";
 import { T } from "../game/tuning";
+import { dayKey } from "../game/engine";
 import type { Deduction, RoundOutcome, RoundRecord } from "../game/types";
 import { guardBlock, guardStatus, guardUnblock } from "./guard";
 import {
@@ -24,10 +25,12 @@ function readPip() { try { return localStorage.getItem(PIP_KEY) === "1"; } catch
 
 export type Phase = "idle" | "focus" | "ended" | "after" | "break";
 /** Something flagged during the round, for the timeline and the result. */
-export interface Flag { kind: Deduction["kind"]; at: number; secs: number; what: string; counted: boolean }
+export interface Flag { kind: Deduction["kind"]; at: number; secs: number; what: string; counted: boolean; undone?: boolean }
 
 const SITE_GAP = 5 * 60; // one deduction per site every 5 minutes
 const APP_GAP = 5 * 60;
+const UNDOS_PER_DAY = 3;
+const GRACE_SECS = 60; // blocked sites and apps in a round's first minute don't count against you
 
 class Run {
   phase = $state<Phase>("idle");
@@ -75,7 +78,10 @@ class Run {
   private siteSeen = new Map<string, number>();
   private appSeen = new Map<string, number>();
   private guardSince = 0; // unix seconds
+  private graceUntil = 0; // unix seconds: blocked sites and apps before this don't count
   private phoneFrom = 0;
+  private phoneForgiven = false;
+  private interrupted = false;
   private toastTimer = 0;
   private finishing = false;
   private devFinished = false;
@@ -115,8 +121,12 @@ class Run {
     this.camState = null;
     this.picture = "";
     this.siteSeen.clear();
+    this.phoneFrom = 0;
+    this.phoneForgiven = false;
+    this.interrupted = false;
     this.appSeen.clear();
     this.guardSince = Math.floor(Date.now() / 1000);
+    this.graceUntil = this.guardSince + GRACE_SECS;
     this.finishing = false;
     this.devFinished = false;
     this.phase = "focus";
@@ -179,9 +189,19 @@ class Run {
       case "picture": this.picture = u.jpeg; break;
       case "events":
         for (const e of u.events) {
-          if (e.kind === "phone_start") { this.phoneFrom = store.now; this.showToast("phone", `Phone spotted. Back to ${this.subject}?`); }
-          if (e.kind === "phone_end") this.addFlag("phone", this.phoneFrom || store.now, e.secs, "Phone in your hand", true);
-          if (e.kind === "back") this.addFlag("away", store.now - e.away_secs * 1000, e.away_secs, "Away from the desk", e.away_secs >= T.score.awayMinMin * 60);
+          if (e.kind === "interrupt_start") this.interrupted = true;
+          if (e.kind === "interrupt_end") this.interrupted = false;
+          // paused time is yours: nothing seen while paused is held against you
+          if (this.paused) { if (e.kind === "phone_start") this.phoneFrom = 0; continue; }
+          if (e.kind === "phone_start") { this.phoneFrom = store.now; this.phoneForgiven = this.interrupted; this.showToast("phone", `Phone spotted. Back to ${this.subject}?`); }
+          // someone else in the room: a phone then isn't held against you (it counts as interrupted)
+          if (e.kind === "phone_end" && this.phoneFrom) {
+            const forgiven = this.phoneForgiven || this.interrupted;
+            this.addFlag("phone", this.phoneFrom, e.secs, forgiven ? "Phone while someone was here" : "Phone in your hand", !forgiven);
+            this.phoneFrom = 0;
+          }
+          // the clock already stops while you're away, so being away costs nothing more
+          if (e.kind === "back") this.addFlag("away", store.now - e.away_secs * 1000, e.away_secs, "Away from the desk (the clock waited)", false);
         }
         break;
       case "round_done": this.camSummary = u.summary; if (this.speed === 1) this.finish("done"); break;
@@ -210,8 +230,10 @@ class Run {
       const last = this.siteSeen.get(a.host) ?? -1e9;
       if (a.at - last < SITE_GAP) continue;
       this.siteSeen.set(a.host, a.at);
-      this.addFlag("site", a.at * 1000 + store.data.dev.clock, 0, a.host.replace(/^www\./, ""), true);
-      this.showToast("site", `${a.host.replace(/^www\./, "")} is blocked. Back to ${this.subject}?`);
+      // the first minute is tabs left open from before the round reconnecting, not you
+      const settling = a.at < this.graceUntil || this.paused;
+      this.addFlag("site", a.at * 1000 + store.data.dev.clock, 0, a.host.replace(/^www\./, ""), !settling);
+      if (!settling) this.showToast("site", `${a.host.replace(/^www\./, "")} is blocked. Back to ${this.subject}?`);
     }
     for (const c of s.closed ?? []) {
       if (c.at < this.guardSince) continue;
@@ -219,8 +241,10 @@ class Run {
       if (c.at - last < APP_GAP) continue;
       this.appSeen.set(c.name, c.at);
       const name = c.name.replace(/\.exe$/i, "");
-      this.addFlag("app", c.at * 1000 + store.data.dev.clock, 0, name, true);
-      this.showToast("app", `${name} was closed for the round.`);
+      // apps already open when the round started (a launcher from Windows startup) are just tidied away
+      const tidied = c.at < this.graceUntil || this.paused;
+      this.addFlag("app", c.at * 1000 + store.data.dev.clock, 0, tidied ? `${name} (closed at the start)` : name, !tidied);
+      this.showToast("app", tidied ? `${name} is closed until the round ends.` : `${name} was closed for the round.`);
     }
   }
 
@@ -256,6 +280,12 @@ class Run {
     if (this.phase !== "focus") return;
     this.paused = !this.paused;
     if (this.camOn) await pauseRound(this.paused).catch(() => {});
+    // a long pause could outlast the block, so blocking is renewed for the rest of the round
+    if (!this.paused && this.blockOn && inTauri) {
+      this.graceUntil = Math.floor(Date.now() / 1000) + GRACE_SECS;
+      const err = await guardBlock(Math.ceil(this.remainSecs / 60) + 15);
+      if (err) this.showToast("site", `Sites couldn't be blocked again. ${err}`);
+    }
   }
   setPip(on: boolean) {
     this.pip = on;
@@ -306,7 +336,9 @@ class Run {
     if (focused >= 1) {
       try {
         rec = store.addRound({
-          start, end, planned: this.countUp ? Math.max(1, Math.ceil(focused)) : this.planned, focused, subject: this.subject, camera: this.camStatus === "on" || !!this.camSummary,
+          start, end, planned: this.countUp ? Math.max(1, Math.ceil(focused)) : this.planned, focused, subject: this.subject,
+          // a camera that couldn't see for most of the round is a timer round
+          camera: (this.camStatus === "on" || !!this.camSummary) && (this.camSummary?.camera_blind_secs ?? 0) < focused * 30,
           ended: how, deductions: this.deductions.map((d) => ({ ...d, at: Math.min(end, Math.max(start, d.at)) })),
           test: devTime || undefined,
         });
@@ -324,6 +356,28 @@ class Run {
       return;
     }
     this.phase = "after";
+  }
+
+  /** "That wasn't me": takes back one flag from the round that just ended, so its grade and
+   *  rewards are worked out again without it. A few a day, so it stays honest. */
+  undoFlag(i: number): boolean {
+    const rec = this.record, f = this.flags[i];
+    if (!rec || !f || !f.counted || this.undosLeft <= 0) return false;
+    const di = this.flags.slice(0, i).filter((x) => x.counted).length;
+    store.undoDeduction(rec.id, di);
+    store.markSeen(`undo:${rec.id}:${di}`);
+    this.flags = this.flags.map((x, j) => (j === i ? { ...x, counted: false, undone: true } : x));
+    // the deductions list is index-matched to counted flags, so the record keeps its own copy
+    this.record = store.data.rounds.find((r) => r.id === rec.id) ?? rec;
+    this.outcome = store.game.outcomes.get(rec.id) ?? this.outcome;
+    return true;
+  }
+  /** Undos left today (3 a day). */
+  get undosLeft(): number {
+    const day = dayKey(store.now);
+    let used = 0;
+    for (const [k, v] of Object.entries(store.data.seen)) if (k.startsWith("undo:") && dayKey(v) === day) used++;
+    return Math.max(0, UNDOS_PER_DAY - used);
   }
 
   // ---------- break ----------

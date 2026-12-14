@@ -44,6 +44,12 @@
     };
   });
 
+  let confirmDel = $state(false);
+  const subjects = $derived(store.data.settings.subjects.filter((s) => s.toLowerCase() !== "general"));
+  const needsSubject = $derived(!!st && st.exam.subject.toLowerCase() === "general");
+  const pad = (n: number) => (n < 10 ? "0" : "") + n;
+  const dateValue = $derived.by(() => { if (!st) return ""; const d = new Date(st.exam.date); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; });
+
   const A = {
     setGoal: (m: number) => store.updateExam(examId, { goalMin: m }),
     pick: (s: string) => { store.setSettings({ subject: s }); onpick?.(s); },
@@ -54,10 +60,43 @@
   };
 </script>
 
-{#if X}<div class="scroll"><Storm {X} {A} /></div>{/if}
+{#if X && st}
+  <div class="scroll">
+    <Storm {X} {A} />
+    {#if !st.passed && !st.beaten}
+      <div class="edit" aria-label="Change this exam">
+        {#if confirmDel}
+          <span>Delete {X.name}? Your study time stays in your stats.</span>
+          <button type="button" class="danger" onclick={() => { store.removeExam(examId); onclose?.(); }}>Delete it</button>
+          <button type="button" onclick={() => (confirmDel = false)}>Keep it</button>
+        {:else}
+          {#if needsSubject}<span class="warn">Pick a subject so your rounds count towards it.</span>{/if}
+          <label>Subject
+            <select value={needsSubject ? "" : st.exam.subject} onchange={(e) => store.updateExam(examId, { subject: e.currentTarget.value })}>
+              {#if needsSubject}<option value="" disabled>Pick one</option>{/if}
+              {#each subjects as s}<option value={s}>{s}</option>{/each}
+            </select>
+          </label>
+          <label>Date
+            <input type="date" min={g.today} value={dateValue} onchange={(e) => { const v = e.currentTarget.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= g.today) { const [y, m, d] = v.split("-").map(Number); store.updateExam(examId, { date: new Date(y, m - 1, d).getTime() }); } }} />
+          </label>
+          <button type="button" onclick={() => (confirmDel = true)}>Delete exam</button>
+        {/if}
+      </div>
+    {/if}
+  </div>
+{/if}
 
 <style>
   .scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; }
   .scroll > :global(.dc-root) { flex: 1 0 auto; display: flex; flex-direction: column; }
   .scroll > :global(.dc-root > div:first-child) { flex: 1 0 auto; }
+  .edit { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; padding: 12px 20px 18px; background: #1d2530; color: #f1e7d2; font: 600 13px var(--font-body); }
+  .edit label { display: flex; align-items: center; gap: 8px; }
+  .edit select, .edit input { height: 32px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(241, 231, 210, 0.3); background: rgba(12, 10, 8, 0.35); color: #f1e7d2; font: 14px var(--font-body); color-scheme: dark; }
+  .edit button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(241, 231, 210, 0.3); background: transparent; color: #f1e7d2; font: 600 13px var(--font-body); cursor: pointer; }
+  .edit button:hover { background: rgba(241, 231, 210, 0.1); }
+  .edit .danger { background: #b4553a; border-color: #b4553a; }
+  .edit .warn { color: #f2c38a; }
+  .edit :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

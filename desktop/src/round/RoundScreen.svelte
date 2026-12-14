@@ -125,6 +125,12 @@
     return { ...gw, grown: Math.min(gw.need * 0.999, gw.grown + (run.focusedSecs / 60) * 1.5) };
   });
 
+  // what was held against you this round, each with a way to take it back
+  const review = $derived(run.flags.map((f, i) => ({ ...f, i })).filter((f) => f.counted || f.undone).map((f) => ({
+    i: f.i, counted: f.counted, undone: !!f.undone,
+    label: f.kind === "phone" ? `Phone in your hand${f.secs >= 60 ? `, ${Math.round(f.secs / 60)} min` : ""}` : f.kind === "site" ? `Tried ${f.what}` : f.kind === "app" ? `Opened ${f.what}` : f.what,
+  })));
+
   const A = {
     togglePause: () => run.togglePause(),
     endEarly: () => run.finish("early"),
@@ -161,7 +167,24 @@
 {:else if st.scene === "greenhouse"}<World {L} width={stageW} height={stageH} /><GreenhouseScene {L} width={stageW} height={stageH} /><div class="over"><RoundGreenhouse {R} {A} /></div>
 {:else}<World {L} width={stageW} height={stageH} /><div class="over"><RoundGarden {R} {A} /></div>{/if}
 {#if run.phase === "focus" || run.phase === "break"}
-  <div class="rd-grow ui-glass sc-{st.scene}" style="--nook-x: {nookX}px"><GrowingCard growing={growLive} bank={g.bank} held={g.held.growth} compact /></div>
+  <div class="rd-grow sc-{st.scene}" style="--nook-x: {nookX}px">
+    <div class="ui-glass gwrap"><GrowingCard growing={growLive} bank={g.bank} held={g.held.growth} compact /></div>
+    {#if run.phase === "break" && review.length}
+      <section class="ui-glass review" aria-label="Flagged this round">
+        <h3>Flagged this round</h3>
+        <ul>
+          {#each review as f (f.i)}
+            <li>
+              <span>{f.label}</span>
+              {#if f.undone}<em>Taken back</em>
+              {:else if f.counted && run.undosLeft > 0}<button type="button" onclick={() => run.undoFlag(f.i)}>That wasn't me</button>{/if}
+            </li>
+          {/each}
+        </ul>
+        {#if review.some((f) => f.counted) && run.undosLeft === 0}<p>You've taken back 3 flags today, the most for one day.</p>{/if}
+      </section>
+    {/if}
+  </div>
 {/if}
 {#if run.pip && run.camOn && run.phase === "focus"}
   <CameraPip picture={run.picture && run.viewOn ? "data:image/jpeg;base64," + run.picture : ""}
@@ -170,7 +193,17 @@
 
 <style>
   .over { position: absolute; inset: 0; }
-  .rd-grow { position: absolute; left: 28px; top: 96px; width: 280px; z-index: 3; padding: 4px; border-radius: calc(var(--r-card) + 4px); }
+  .rd-grow { position: absolute; left: 28px; top: 96px; width: 280px; z-index: 3; display: flex; flex-direction: column; gap: 10px; }
+  .gwrap { padding: 4px; border-radius: calc(var(--r-card) + 4px); }
+  .review { padding: 12px 14px; border-radius: var(--r-card); color: var(--ink-on-panel); }
+  .review h3 { margin: 0 0 6px; font: 700 12px var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }
+  .review ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .review li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 600 13.5px var(--font-body); }
+  .review button { flex: none; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--paper-edge); background: transparent; color: var(--ink-on-panel); font: 600 12.5px var(--font-body); cursor: pointer; }
+  .review button:hover { background: var(--hover-on-panel); }
+  .review button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .review em { font-style: normal; font-size: 12.5px; color: var(--ink-soft); }
+  .review p { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-soft); }
   /* clear of each scene's own timer: under the camera in Quiet sky, beside the window in the nook */
   .rd-grow.sc-sky { top: 330px; left: auto; right: 28px; }
   .rd-grow.sc-nook { top: 420px; left: var(--nook-x, 784px); }

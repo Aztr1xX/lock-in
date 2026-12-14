@@ -149,14 +149,14 @@ export interface ItemBase {
 export const BASES: Record<string, ItemBase> = {
   trowel: { key: "trowel", slot: "tool", name: "trowel", family: "rot", art: "trowel", how: "Your starter tool", fromRegion: 0 },
   shears: { key: "shears", slot: "tool", name: "shears", family: "brambles", art: "shears", how: "Dropped by bosses", fromRegion: 0 },
-  hoe: { key: "hoe", slot: "tool", name: "hoe", allRounder: true, art: "hoe", how: "Dropped by bosses from the Orchard on", fromRegion: 1 },
-  can: { key: "can", slot: "tool", name: "watering can", family: "weather", art: "can", how: "Dropped by bosses from the Orchard on", fromRegion: 1 },
+  hoe: { key: "hoe", slot: "tool", name: "hoe", allRounder: true, art: "hoe", how: "Dropped by bosses from the Orchard onwards", fromRegion: 1 },
+  can: { key: "can", slot: "tool", name: "watering can", family: "weather", art: "can", how: "Dropped by bosses from the Orchard onwards", fromRegion: 1 },
   apron: { key: "apron", slot: "outfit", name: "work apron", art: "apron", how: "Your starter outfit", fromRegion: 0 },
   bee: { key: "bee", slot: "outfit", name: "beekeeper suit", family: "swarms", art: "bee", how: "Dropped by bosses, often by swarms", fromRegion: 0 },
-  cloak: { key: "cloak", slot: "outfit", name: "rain cloak", family: "weather", art: "cloak", how: "Dropped by bosses from the Pond on", fromRegion: 2 },
+  cloak: { key: "cloak", slot: "outfit", name: "rain cloak", family: "weather", art: "cloak", how: "Dropped by bosses from the Pond onwards", fromRegion: 2 },
   acorn: { key: "acorn", slot: "charm", name: "acorn", art: "acorn", how: "Your starter charm", fromRegion: 0 },
-  stone: { key: "stone", slot: "charm", name: "river stone", art: "stone", how: "Dropped by bosses from the Orchard on", fromRegion: 1 },
-  sundial: { key: "sundial", slot: "charm", name: "sundial", art: "sundial", how: "Dropped by bosses from the Pond on", fromRegion: 2 },
+  stone: { key: "stone", slot: "charm", name: "river stone", art: "stone", how: "Dropped by bosses from the Orchard onwards", fromRegion: 1 },
+  sundial: { key: "sundial", slot: "charm", name: "sundial", art: "sundial", how: "Dropped by bosses from the Pond onwards", fromRegion: 2 },
   straw: { key: "straw", slot: "hat", name: "straw hat", art: "straw", how: "Your starter hat", fromRegion: 0 },
   beanie: { key: "beanie", slot: "hat", name: "wool beanie", art: "beanie", how: "Dropped by bosses", fromRegion: 0 },
   crown: { key: "crown", slot: "hat", name: "flower crown", art: "crown", how: "A 30 day streak", fromRegion: Infinity },
@@ -188,7 +188,7 @@ export const RARE_TRAITS = [
 export interface Branch { key: "grower" | "warden" | "seeker"; name: string; about: string; color: string; nodes: { name: string; rule: string; later?: boolean }[] }
 export const BRANCHES: Branch[] = [
   { key: "grower", name: "Grower", about: "Faster growing, golden and rare plants", color: "#9DBB6A", nodes: [
-    { name: "Green Thumb", rule: "+3% growth" }, { name: "Soft Soil", rule: "Each new plant starts 5% grown" }, { name: "Morning Dew", rule: "Your first round each day grows 50% more" },
+    { name: "Green Thumb", rule: "+3% growth" }, { name: "Soft Soil", rule: "Each new plant starts 5% grown" }, { name: "Morning Dew", rule: "The first 25 minutes you study each day grow 50% more" },
     { name: "Deep Roots", rule: "+8% growth" }, { name: "Sun Lover", rule: "+10% growth in rounds of 50 minutes or more" }, { name: "Sharp Eyes", rule: "Rare looks 1 time in 14 instead of 1 in 20" },
     { name: "Golden Hour", rule: "A plant turns golden at 65% Clean minutes instead of 70%" }, { name: "Patient Gardener", rule: "+2% growth for each streak day, up to +10%" }, { name: "Steady Growth", rule: "Good rounds grow x1.75 instead of x1.5" },
     { name: "Rain Barrel", rule: "Growth held during a siege comes back 25% bigger" }, { name: "Keen Eye", rule: "Rare looks 1 time in 10" }, { name: "Storm Rain", rule: "Beating an exam storm grows your plant twice as much" },
@@ -198,7 +198,7 @@ export const BRANCHES: Branch[] = [
     { name: "Firm Grip", rule: "+3% damage" }, { name: "First Strike", rule: "+10% damage in your first round against a new raider" }, { name: "Weak Spot", rule: "Family bonuses on your gear count 5% more" },
     { name: "Steady Hands", rule: "Shields drop after 20 clean minutes, even after one slip" }, { name: "Sharp Edges", rule: "+10% damage" }, { name: "Long Swing", rule: "+25% damage in rounds of 50 minutes or more" },
     { name: "Know Your Foe", rule: "See the next raider's family one round before it arrives" }, { name: "Clean Cut", rule: "Clean rounds hit x2.2 instead of x2" }, { name: "Second Wind", rule: "Once per raider, a Rough round hits like a Good one" },
-    { name: "Guardian's Bane", rule: "+15% damage to guardians" }, { name: "Quick Study", rule: "+10% damage in your first round each day" }, { name: "Steady Pace", rule: "Good rounds hit x1.6 instead of x1.5" },
+    { name: "Guardian's Bane", rule: "+15% damage to guardians" }, { name: "Quick Study", rule: "+10% damage for the first 25 minutes you study each day" }, { name: "Steady Pace", rule: "Good rounds hit x1.6 instead of x1.5" },
     { name: "Pest Ward", rule: "Raiders come every 9 focused hours instead of 8" }, { name: "Rally", rule: "Shrubert's cheer adds 5% damage to Clean rounds" }, { name: "Last Stand", rule: "The last 20% of any boss takes double damage from Clean rounds" },
   ] },
   { key: "seeker", name: "Seeker", about: "Gear drops, rarity and Nectar", color: "#7FB0D9", nodes: [

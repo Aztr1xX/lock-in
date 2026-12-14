@@ -136,18 +136,65 @@ pub fn accept(stream: TcpStream) -> Option<rustls::StreamOwned<rustls::ServerCon
     Some(rustls::StreamOwned::new(conn, stream))
 }
 
-/// Serves the page to a browser that connected to the sinkhole over HTTPS.
-pub fn serve_tls(stream: TcpStream, host: &str, seconds_left: u64) {
-    let Some(mut tls) = accept(stream) else { return };
+/// Serves the page to a browser that connected to the sinkhole over HTTPS. True if the request was
+/// someone opening the page (not a tracker, embed or background request).
+pub fn serve_tls(stream: TcpStream, host: &str, seconds_left: u64) -> bool {
+    let Some(mut tls) = accept(stream) else { return false };
     let mut buf = [0u8; 4096];
     // Read the request (the handshake happens inside this read), then answer whatever was asked.
-    if tls.read(&mut buf).unwrap_or(0) == 0 {
-        return;
+    let n = tls.read(&mut buf).unwrap_or(0);
+    if n == 0 {
+        return false;
     }
+    let visit = is_page_visit(&buf[..n]);
     let _ = tls.write_all(&response(host, seconds_left));
     let _ = tls.flush();
     tls.conn.send_close_notify();
     let _ = tls.flush();
+    visit
+}
+
+/// Whether an HTTP request is a person opening a page: browsers mark those with
+/// `Sec-Fetch-Mode: navigate` and `Sec-Fetch-Dest: document`. Trackers, images, embeds (iframes) and
+/// background requests are not. A request with no Sec-Fetch headers counts if it asks for HTML.
+pub fn is_page_visit(req: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(req).to_ascii_lowercase();
+    let head = text.split("\r\n\r\n").next().unwrap_or("");
+    let header = |name: &str| {
+        head.lines().skip(1).find_map(|l| l.split_once(':').filter(|(k, _)| k.trim() == name).map(|(_, v)| v.trim().to_string()))
+    };
+    if !head.starts_with("get ") {
+        return false;
+    }
+    match (header("sec-fetch-mode"), header("sec-fetch-dest")) {
+        (Some(mode), dest) => mode == "navigate" && dest.map_or(true, |d| d == "document"),
+        (None, Some(dest)) => dest == "document",
+        (None, None) => header("accept").is_some_and(|a| a.contains("text/html")),
+    }
+}
+
+#[cfg(test)]
+mod visit_tests {
+    use super::is_page_visit;
+
+    #[test]
+    fn page_opens_count() {
+        let r = b"GET / HTTP/1.1\r\nHost: www.reddit.com\r\nSec-Fetch-Mode: navigate\r\nSec-Fetch-Dest: document\r\nAccept: text/html\r\n\r\n";
+        assert!(is_page_visit(r));
+        let old = b"GET / HTTP/1.1\r\nHost: reddit.com\r\nAccept: text/html,application/xhtml+xml\r\n\r\n";
+        assert!(is_page_visit(old));
+    }
+
+    #[test]
+    fn trackers_and_embeds_dont() {
+        let pixel = b"GET /tr?id=1 HTTP/1.1\r\nHost: www.facebook.com\r\nSec-Fetch-Mode: no-cors\r\nSec-Fetch-Dest: image\r\n\r\n";
+        assert!(!is_page_visit(pixel));
+        let embed = b"GET /embed HTTP/1.1\r\nHost: www.instagram.com\r\nSec-Fetch-Mode: navigate\r\nSec-Fetch-Dest: iframe\r\n\r\n";
+        assert!(!is_page_visit(embed));
+        let xhr = b"POST /api HTTP/1.1\r\nHost: www.tiktok.com\r\nSec-Fetch-Mode: cors\r\n\r\n";
+        assert!(!is_page_visit(xhr));
+        assert!(!is_page_visit(b""));
+    }
 }
 
 /// The HTTP response carrying the page.

@@ -574,11 +574,16 @@ fn serve_sink(mut stream: TcpStream, tls: bool) {
         ytproxy::serve(stream, &h, || state().lock().unwrap().saved.until.saturating_sub(now()));
         return;
     }
-    record_attempt(h.clone());
+    // Only someone opening the site counts as an attempt, not trackers or embeds on other pages.
     let left = state().lock().unwrap().saved.until.saturating_sub(now());
     if tls {
-        page::serve_tls(stream, &h, left);
+        if page::serve_tls(stream, &h, left) {
+            record_attempt(h.clone());
+        }
     } else {
+        if page::is_page_visit(data) {
+            record_attempt(h.clone());
+        }
         let _ = stream.write_all(&page::response(&h, left));
     }
 }
