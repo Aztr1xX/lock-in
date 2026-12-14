@@ -20,6 +20,7 @@
   import HeroPage from "./screens/HeroPage.svelte";
   import MapPage from "./screens/MapPage.svelte";
   import StormPage from "./screens/StormPage.svelte";
+  import PlanPage from "./screens/PlanPage.svelte";
   import StatsPage from "./screens/StatsPage.svelte";
   import SettingsPage from "./screens/SettingsPage.svelte";
   import OnboardHero from "./screens/Onboard.svelte";
@@ -46,8 +47,10 @@
     if (a === "garden") screen = "garden";
     if (a === "equip" && arg) store.choose("equip", { item: arg });
     if (a === "storm" && arg) stormId = arg;
+    if (a === "plan") planOpen = true;
   }
   let stormId = $state<string | null>(null);
+  let planOpen = $state(false);
   // the first time you open the app after an exam, Shrubert asks how it went (within a week of it)
   $effect(() => {
     if (!store.loaded || inRound || screen !== "home" || stormId) return;
@@ -165,7 +168,7 @@
   function tourTo(i: number) { tourAt = i; go(STEPS[i].screen); }
   function endTour() { tourAt = null; go("home"); }
   devBus.startTour = () => tourTo(0);
-  const go = (t: Tab) => { if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; screen = t; };
+  const go = (t: Tab) => { if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; planOpen = false; screen = t; };
   // ---------- rounds ----------
   const inRound = $derived(run.phase !== "idle");
   function startRound() { clearPending(); run.start(); }
@@ -265,6 +268,7 @@
           {/key}
         {/if}
         {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} onspend={() => { devOutcome = null; heroTab = "abilities"; screen = "hero"; }} /></div>{/if}
+        {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24"><PlanPage onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
         {#if tourAt !== null && !inRound}<Tour at={tourAt} {scale} {stageW} {stageH} onnext={() => tourTo(Math.min(STEPS.length - 1, tourAt! + 1))} onback={() => tourTo(Math.max(0, tourAt! - 1))} onclose={endTour} onstart={() => { endTour(); startRound(); }} />{/if}

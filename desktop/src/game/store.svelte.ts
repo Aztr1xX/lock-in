@@ -40,6 +40,9 @@ export interface Settings {
   alerts: boolean;
   /** A longer break after every 4th round of the day. */
   longBreak: boolean;
+  /** The exam planner: minutes you have each weekday (Monday first; null = your daily goal), and days off. */
+  planWeek: (number | null)[];
+  planOff: string[];
 }
 
 export interface SaveData {
@@ -59,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   subjects: ["General", "Maths", "Physical Sciences", "Life Sciences", "English"], subject: "General",
   blocking: true, camera: true, flipH: false, flipV: false, countUp: false,
   chime: true, alerts: true, longBreak: true,
+  planWeek: [null, null, null, null, null, null, null], planOff: [],
 };
 
 export function freshSave(now = Date.now()): SaveData {
@@ -142,6 +146,18 @@ function cleanChoice(x: unknown): Choice | null {
   }
 }
 
+/** Topic names are plain text (no markup characters), 40 at most, no repeats. */
+export function cleanTopics(list: unknown[]): { name: string; conf: 0 | 1 | 2 | 3 }[] {
+  const out: { name: string; conf: 0 | 1 | 2 | 3 }[] = [];
+  for (const t of list.slice(0, 40)) {
+    const o = obj(t);
+    const name = str(o.name, 40).replace(/[<>{}\[\]`\\]/g, "").trim();
+    if (!name || out.some((x) => x.name.toLowerCase() === name.toLowerCase())) continue;
+    out.push({ name, conf: (num(o.conf, 0, 3, 0) | 0) as 0 | 1 | 2 | 3 });
+  }
+  return out;
+}
+
 function cleanExam(x: unknown): Exam | null {
   const e = obj(x);
   const id = str(e.id, 64);
@@ -157,6 +173,9 @@ function cleanExam(x: unknown): Exam | null {
     test: bool(e.test, false) || undefined,
     how: e.how === undefined ? undefined : oneOf(e.how, ["Rough", "Okay", "Went well"] as const, "Okay"),
     mark: e.mark === undefined ? undefined : num(e.mark, 0, 100, 0) | 0,
+    size: e.size === undefined ? undefined : oneOf(e.size, ["small", "medium", "large", "huge"] as const, "medium"),
+    hard: e.hard === undefined ? undefined : oneOf(e.hard, ["easy", "okay", "hard"] as const, "okay"),
+    topics: Array.isArray(e.topics) ? cleanTopics(e.topics) : undefined,
   };
 }
 
@@ -207,6 +226,8 @@ export function cleanSave(raw: unknown, now = Date.now()): SaveData {
       chime: bool(st.chime, true),
       alerts: bool(st.alerts, true),
       longBreak: bool(st.longBreak, true),
+      planWeek: Array.from({ length: 7 }, (_, i) => { const v = Array.isArray(st.planWeek) ? st.planWeek[i] : null; return v === null || v === undefined ? null : num(v, 0, 720, 120) | 0; }),
+      planOff: [...new Set(arr(st.planOff, 120).filter((k): k is string => typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k)))],
     },
     seen,
     // the Dev clock only exists in builds with the Dev panel
@@ -320,7 +341,7 @@ class Store {
   }
   /** Change an exam's goal (whole hours, never below what is already revised plus one minute), or
    *  how it went and the mark afterwards. */
-  updateExam(id: string, patch: { goalMin?: number; how?: Exam["how"]; mark?: number | null; subject?: string; title?: string; date?: number }) {
+  updateExam(id: string, patch: { goalMin?: number; how?: Exam["how"]; mark?: number | null; subject?: string; title?: string; date?: number; size?: Exam["size"]; hard?: Exam["hard"]; topics?: Exam["topics"] }) {
     const e = this.data.exams.find((x) => x.id === id);
     if (!e) return;
     const next: Record<string, unknown> = { ...e };
@@ -334,6 +355,9 @@ class Store {
     if (patch.title !== undefined && patch.title.trim()) next.title = patch.title.trim().slice(0, 60);
     if (patch.date !== undefined && Number.isFinite(patch.date)) next.date = patch.date;
     if (patch.how !== undefined) next.how = patch.how;
+    if (patch.size !== undefined) next.size = patch.size;
+    if (patch.hard !== undefined) next.hard = patch.hard;
+    if (patch.topics !== undefined) next.topics = patch.topics;
     if (patch.mark !== undefined) { if (patch.mark === null) delete next.mark; else next.mark = patch.mark; }
     const clean = cleanExam(next);
     if (clean) this.set({ ...this.data, exams: this.data.exams.map((x) => (x.id === id ? clean : x)) });

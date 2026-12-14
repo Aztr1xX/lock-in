@@ -1,3 +1,7 @@
+<script lang="ts" module>
+  const picked = new Set<string>();
+</script>
+
 <script lang="ts">
   // The middle of Home: one quiet line, the Start button, and under it the round's settings as
   // a single line you can click into (subject, length, camera, blocking). Start counts down
@@ -6,6 +10,7 @@
   import { subjectColor, hm } from "../../game/view";
   import { addDays, dayKey } from "../../game/engine";
   import { T } from "../../game/tuning";
+  import { planNow } from "../../game/planView";
 
   let { line, against = "", cameras = [], camId = "", guard = "ok", keys = true, onstart, onpress, oncancel, onpickcam, onsetupguard }:
     { line: string; against?: string; keys?: boolean; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown";
@@ -13,6 +18,18 @@
 
   const g = $derived(store.game);
   const set = $derived(store.data.settings);
+  // the exam plan picks the subject: whenever the next block in today's plan changes, Start
+  // switches to it (once, so a subject you pick yourself stays picked)
+  const pn = $derived(planNow(g, store.data.exams, set));
+  const next = $derived(pn?.next ?? null);
+  $effect(() => {
+    if (!next) return;
+    const k = `${g.today}:${next.examId}:${next.kind}`;
+    if (picked.has(k)) return;
+    picked.add(k);
+    if (set.subject !== next.subject) store.setSettings({ subject: next.subject });
+  });
+  const fromPlan = $derived(!!next && next.subject === set.subject);
   const rounds = $derived(g.days.get(g.today)?.rounds ?? 0);
   const label = $derived(rounds === 0 ? "Start focusing" : `Start round ${rounds + 1}`);
   const lenText = $derived(set.countUp ? "Count up" : `${set.roundMin} min`);
@@ -103,7 +120,7 @@
 
   <div class="setup" use:outside role="group" aria-label="This round">
     <div class="seg">
-      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i>{set.subject}</button>
+      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i>{set.subject}{#if fromPlan && next}<span class="plantag">{next.topics.length ? next.topics[Math.min(next.done, next.topics.length - 1)] : "plan"}</span>{/if}</button>
       {#if open === "subject"}
         <div class="pop" role="radiogroup" aria-label="Subject">
           {#each set.subjects as n (n)}
@@ -157,6 +174,7 @@
 </div>
 
 <style>
+  .plantag { margin-left: 7px; padding: 1px 7px; border-radius: 999px; background: rgba(244, 236, 218, 0.14); font-size: 12px; font-weight: 600; color: var(--ink-soft); }
   .sb { display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .line { margin: 0; font: 500 19px/1.3 var(--font-display); font-variation-settings: "SOFT" 100; color: #fbf4e4; text-shadow: 0 1px 2px rgba(24, 18, 12, 0.5), 0 0 16px rgba(24, 18, 12, 0.42), 0 0 38px rgba(24, 18, 12, 0.3); text-align: center; max-width: 560px; }
   .wkstreak { margin: -6px 0 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(20, 16, 10, 0.42); color: #f4ecda; font: 600 13px var(--font-body); }

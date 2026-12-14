@@ -190,7 +190,7 @@
     <button type="button" class="plot" style="left: {plotHit.left}px; top: {plotHit.top}px; width: {80 * sc}px; height: {90 * sc}px" aria-label={growAria} onclick={() => onplot?.()}></button>
 
     <div class="cols">
-      <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} /></aside>
+      <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} onplan={() => onstrip?.("plan")} /></aside>
       <main class="mid">
         <StartBlock {line} {against} {cameras} {camId} {guard} keys={!touring} {onstart} {onpress} {oncancel} {onpickcam} {onsetupguard} />
       </main>

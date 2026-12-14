@@ -5,10 +5,16 @@
   import { subjectColor, dayKeyOfDate, hm } from "../../game/view";
   import { T } from "../../game/tuning";
 
-  let { onstorm }: { onstorm?: (id: string) => void } = $props();
+  import { planNow } from "../../game/planView";
+  import AddExam from "./AddExam.svelte";
+
+  let { onstorm, onplan }: { onstorm?: (id: string) => void; onplan?: () => void } = $props();
 
   const g = $derived(store.game);
   const set = $derived(store.data.settings);
+  // the exam plan: today's blocks, and the subjects planned on each day ahead
+  const pn = $derived(planNow(g, store.data.exams, set));
+  const plannedOn = $derived(new Map((pn?.plan.days ?? []).map((d) => [d.key, d])));
   const now = $derived(new Date(store.now));
   const fmt = (m: number) => { m = Math.round(m); return m <= 0 ? "0 min" : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
   const pad = (n: number) => (n < 10 ? "0" : "") + n;
@@ -29,12 +35,14 @@
   const cells = $derived.by(() => {
     const yr = first.getFullYear(), mo = first.getMonth();
     const lead = (first.getDay() + 6) % 7, n = new Date(yr, mo + 1, 0).getDate();
-    const out: ({ blank: true } | { blank: false; key: string; d: number; lv: number; fut: boolean; ex: boolean; label: string })[] = [];
+    const out: ({ blank: true } | { blank: false; key: string; d: number; lv: number; fut: boolean; ex: boolean; dots: string[]; off: boolean; label: string })[] = [];
     for (let i = 0; i < lead; i++) out.push({ blank: true });
     for (let d = 1; d <= n; d++) {
       const key = `${yr}-${pad(mo + 1)}-${pad(d)}`, rec = g.days.get(key), mins = rec?.min ?? 0, ex = examByKey[key];
       const fut = key > g.today;
-      out.push({ blank: false, key, d, lv: level(mins), fut, ex: !!ex,
+      const pd = fut ? plannedOn.get(key) : undefined;
+      const dots = pd ? [...new Set(pd.blocks.map((b) => b.subject))].slice(0, 3).map((n) => subjectColor(n, set.subjects)) : [];
+      out.push({ blank: false, key, d, lv: level(mins), fut, ex: !!ex, dots, off: !!pd?.off,
         label: new Date(yr, mo, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (mins ? fmt(mins) + " studied" : fut ? "not yet" : "no study") + (ex ? ", " + (ex.title || ex.subject) : "") });
     }
     return out;
@@ -56,33 +64,13 @@
   });
   const selParts = $derived(selRec ? Object.entries(selRec.subjects).sort((a, b) => b[1] - a[1]).map(([n, m]) => ({ n, m, c: subjectColor(n, set.subjects), pct: (100 * m) / Math.max(1, selRec.min) })) : []);
   const selExam = $derived(examByKey[sel]);
+  const selPlan = $derived(sel > g.today ? plannedOn.get(sel) ?? null : null);
+  const kindText = (k: string, topics: string[]) => (topics.length ? topics.join(", ") : k === "eve" ? "Quick quiz, then an early night" : k === "mixed" ? "Mixed questions" : k === "fresh" ? "Keep it fresh" : k === "learn" ? "New material" : "Quiz yourself");
+  const pips = (n: number) => Array.from({ length: n }, (_, i) => i);
 
   // coming up
   const upcoming = $derived(g.exams.slice(0, 2));
   let adding = $state(false);
-  let exName = $state(""), exDate = $state(""), exErr = $state(""), exSubj = $state(""), exTouched = $state(false);
-  // an exam needs a real subject: General rounds never count towards a storm
-  const realSubjects = $derived(set.subjects.filter((s) => s.toLowerCase() !== "general"));
-  /** The subject a name points at ("Maths exam" gives Maths), else the one you study now. */
-  function guessSubject(name: string): string {
-    const n = name.toLowerCase();
-    const hit = realSubjects.find((s) => n.includes(s.toLowerCase()) || n.split(/\W+/).some((w) => w.length > 3 && s.toLowerCase().startsWith(w)));
-    if (hit) return hit;
-    return realSubjects.includes(set.subject) ? set.subject : realSubjects[0] ?? "";
-  }
-  $effect(() => { if (adding && !exTouched) exSubj = guessSubject(exName); });
-  function addExam(e: SubmitEvent) {
-    e.preventDefault();
-    const name = exName.trim().slice(0, 60);
-    const subj = exSubj.trim().slice(0, 40);
-    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(exDate) || exDate < g.today) { exErr = "Give it a name and a date from today on."; return; }
-    if (!subj || subj.toLowerCase() === "general") { exErr = "Pick the subject you'll revise for it."; return; }
-    if (!set.subjects.includes(subj)) store.setSettings({ subjects: [...set.subjects, subj].slice(0, 20) });
-    const [y, m, d] = exDate.split("-").map(Number);
-    const isTest = /test|quiz/i.test(name);
-    store.addExam({ title: name, subject: subj, kind: isTest ? "test" : "exam", date: new Date(y, m - 1, d).getTime(), goalMin: isTest ? T.defaultGoalMin.test : T.defaultGoalMin.exam });
-    exName = ""; exDate = ""; exSubj = ""; exTouched = false; adding = false; exErr = "";
-  }
 </script>
 
 <section class="panel mp" aria-label="Your month">
@@ -109,12 +97,32 @@
     {#each cells as c}
       {#if c.blank}<span></span>
       {:else}<button type="button" class="day lv{c.lv}" class:fut={c.fut} class:today={c.key === g.today} class:sel={c.key === sel && picked} aria-label={c.label} aria-pressed={c.key === sel}
-        onclick={() => (picked = picked === c.key ? null : c.key)}>{c.d}{#if c.ex}<i class="ex"></i>{/if}</button>{/if}
+        onclick={() => (picked = picked === c.key ? null : c.key)}>{c.d}{#if c.ex}<i class="ex"></i>{/if}{#if c.dots.length}<span class="pdots" aria-hidden="true">{#each c.dots as col}<i style="background: {col}"></i>{/each}</span>{/if}</button>{/if}
     {/each}
   </div>
   <p class="mtot">{monthTotal.m ? `${fmt(monthTotal.m)} this month, over ${monthTotal.days} ${monthTotal.days === 1 ? "day" : "days"}` : "Nothing logged this month yet"}</p>
 
   <div class="selday">
+    {#if sel === g.today && pn && pn.today.length}
+      <div class="plhead"><span class="lbl">Today's plan</span><span class="pcount">{pn.doneToday} of {pn.roundsToday} rounds</span></div>
+      <ul class="plan">
+        {#each pn.today as b (b.examId + b.kind)}
+          <li class:done={b.done >= b.rounds} class:now={pn.next === b}>
+            <i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i>
+            <span class="pt"><span class="ps">{b.subject}</span><span class="pk">{kindText(b.kind, b.topics)}</span></span>
+            <span class="pips" aria-label="{b.done} of {b.rounds} rounds">{#each pips(b.rounds) as i}<i class:on={i < b.done} style="--c: {subjectColor(b.subject, set.subjects)}"></i>{/each}</span>
+          </li>
+        {/each}
+      </ul>
+      <button type="button" class="addbtn" onclick={() => onplan?.()}>See the whole plan</button>
+    {:else if selPlan && selPlan.blocks.length}
+      <span class="lbl">{selTitle}, planned</span>
+      <ul class="plan">
+        {#each selPlan.blocks as b (b.examId + b.kind)}
+          <li><i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i><span class="pt"><span class="ps">{b.subject}</span><span class="pk">{kindText(b.kind, b.topics)}</span></span><span class="pr">{b.rounds} {b.rounds === 1 ? "round" : "rounds"}</span></li>
+        {/each}
+      </ul>
+    {:else}
     <span class="lbl">{selTitle}{selRec ? `, ${fmt(selRec.min)}` : ""}</span>
     {#if selParts.length}
       <div class="parts" aria-hidden="true">{#each selParts as p}<span style="width: {p.pct}%; background: {p.c}"></span>{/each}</div>
@@ -123,8 +131,9 @@
       {#if selExam && sel >= g.today}
         <button type="button" class="exam" onclick={() => onstorm?.(selExam.id)}><i style="background: {subjectColor(selExam.subject, set.subjects)}"></i><span class="en">{selExam.title || selExam.subject}</span><span class="when">Open</span></button>
       {:else}
-        <span class="note">{selExam ? `${selExam.title || selExam.subject} was on this day.` : sel > g.today ? "Nothing planned yet." : sel === g.today ? "Your first round shows up here." : "No study this day."}</span>
+        <span class="note">{selExam ? `${selExam.title || selExam.subject} was on this day.` : selPlan?.off ? "Day off. The plan works around it." : sel > g.today ? "Nothing planned yet." : sel === g.today ? "Your first round shows up here." : "No study this day."}</span>
       {/if}
+    {/if}
     {/if}
   </div>
 
@@ -137,26 +146,11 @@
         <span class="when">{x.daysLeft === 0 ? "Today" : x.daysLeft === 1 ? "Tomorrow" : `in ${x.daysLeft} days`}</span>
       </button>
     {/each}
-    {#if adding}
-      <form class="add" onsubmit={addExam}>
-        <input bind:value={exName} maxlength="60" placeholder="Maths exam" aria-label="Exam or test name" />
-        <input type="date" bind:value={exDate} min={g.today} aria-label="Date" />
-        {#if realSubjects.length}
-          <select bind:value={exSubj} onchange={() => (exTouched = true)} aria-label="Subject to revise">
-            {#each realSubjects as s}<option value={s}>{s}</option>{/each}
-          </select>
-        {:else}
-          <input bind:value={exSubj} oninput={() => (exTouched = true)} maxlength="40" placeholder="Subject, like Maths" aria-label="Subject to revise" />
-        {/if}
-        <span class="hint">Rounds of {exSubj || "this subject"} count towards it.</span>
-        <div class="addrow"><button type="submit" class="chip-btn">Add</button><button type="button" class="ghost-btn" onclick={() => { adding = false; exErr = ""; exTouched = false; }}>Cancel</button></div>
-        {#if exErr}<span class="err" role="alert">{exErr}</span>{/if}
-      </form>
-    {:else}
-      <button type="button" class="addbtn" onclick={() => (adding = true)}>+ Add an exam or test</button>
-    {/if}
+    <button type="button" class="addbtn" onclick={() => (adding = true)}>+ Add an exam or test</button>
   </div>
 </section>
+
+{#if adding}<AddExam onclose={() => (adding = false)} />{/if}
 
 <style>
   .mp { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 14px; }
@@ -198,11 +192,21 @@
   .en { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .when { font-size: 12.5px; font-weight: 500; color: var(--ink-soft); }
   .addbtn { align-self: flex-start; padding: 4px 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 13.5px var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
-  .add { display: flex; flex-direction: column; gap: 6px; }
-  .hint { font-size: 12.5px; color: var(--ink-soft); }
-  .add select { height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.3); color: var(--ink-on-panel); font: 14px var(--font-body); color-scheme: dark; }
-  .add input { height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.3); color: var(--ink-on-panel); font: 14px var(--font-body); color-scheme: dark; }
-  .addrow { display: flex; gap: 6px; }
-  .addrow .chip-btn, .addrow .ghost-btn { height: 34px; }
   .err { font-size: 12.5px; color: #f2b8a8; }
+  .pdots { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; }
+  .pdots i { width: 4px; height: 4px; border-radius: 50%; }
+  .plhead { display: flex; justify-content: space-between; align-items: baseline; }
+  .pcount { font-size: 12.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .plan { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .plan li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; background: rgba(244, 236, 218, 0.07); }
+  .plan li.now { box-shadow: inset 0 0 0 1.5px rgba(244, 236, 218, 0.45); }
+  .plan li.done .ps { text-decoration: line-through; text-decoration-color: rgba(244, 236, 218, 0.5); color: var(--ink-soft); }
+  .plan .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+  .ps { font: 600 14px var(--font-body); }
+  .pk { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pr { font-size: 12.5px; color: var(--ink-soft); }
+  .pips { display: flex; gap: 3px; }
+  .pips i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--c); }
+  .pips i.on { background: var(--c); }
 </style>

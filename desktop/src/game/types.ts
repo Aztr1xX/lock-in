@@ -52,6 +52,10 @@ export interface Exam {
   test?: boolean;
   how?: "Rough" | "Okay" | "Went well"; // asked after the exam
   mark?: number; // 0 to 100, optional
+  /** For the planner: how much is on it, how hard it is for you, and the topics (optional). */
+  size?: "small" | "medium" | "large" | "huge";
+  hard?: "easy" | "okay" | "hard";
+  topics?: { name: string; conf: 0 | 1 | 2 | 3 }[];
 }
 
 export interface Look {
