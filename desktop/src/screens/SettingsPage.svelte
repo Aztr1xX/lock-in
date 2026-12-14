@@ -17,7 +17,7 @@
 
   type Section = "focus" | "rounds" | "blocking" | "camera" | "updates";
   let { cameras = [], camId = "", guard = "ok", section: first = "focus", onpickcam, onsetupguard, ontour, L }:
-    { L: Light; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; section?: Section; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void } = $props();
+    { L: Light; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; section?: Section; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void } = $props();
 
   // ---------- updates ----------
   const upd = $derived(updater.s);
@@ -35,7 +35,7 @@
     upd.kind === "error" ? "No connection to the update server. Study Shrub tries again by itself in a couple of minutes."
     : upd.kind === "ready" ? "Restarting takes a few seconds. Your garden, hero and rounds stay as they are."
     : upd.kind === "downloading" ? "It downloads in the background. Keep studying; you can install it when it's done."
-    : inTauri ? `Study Shrub looks by itself when it opens and every hour${updater.checkedAt ? `. Last checked ${ago(updater.checkedAt, now)}.` : "."}` : "");
+    : inTauri ? `Study Shrub looks by itself when it opens and every 15 minutes${updater.checkedAt ? `. Last checked ${ago(updater.checkedAt, now)}.` : "."}` : "");
 
   let section = $state<Section>(first);
   const TABS: [Section, string][] = [["focus", "Focus screen"], ["rounds", "Rounds"], ["blocking", "Blocking"], ["camera", "Camera"], ["updates", "Updates"]];
@@ -120,6 +120,7 @@
           <div class="ver">
             <span class="ver-l">You're on</span>
             <span class="ver-n">{updater.current ? `Study Shrub ${updater.current}` : "Study Shrub"}</span>
+            {#if updater.dir}<small class="dir">Installed in {updater.dir}</small>{/if}
           </div>
           <div class="state" aria-live="polite">
             <i class="sdot {upd.kind}" aria-hidden="true"></i>
@@ -185,14 +186,17 @@
         <section class="card">
           <button type="button" class="sw" role="switch" aria-checked={st.blocking} onclick={() => store.setSettings({ blocking: !st.blocking })}>
             <span><b>Block during rounds</b><small>Distracting sites and apps stay closed until the break.</small></span><span class="knob" class:on={st.blocking}><span></span></span></button>
-          {#if guard !== "ok"}
+          {#if guard === "outdated"}
+            <div class="warn"><span>Blocking has an update too. It keeps working meanwhile; Windows asks you to allow the update once.</span>
+              <button type="button" class="btn" onclick={() => onsetupguard?.()}>Update blocking</button></div>
+          {:else if guard !== "ok"}
             <div class="warn"><span>{inTauri ? "Blocking needs the Guard, a small helper Windows asks you to allow once." : "Blocking works in the installed app on Windows."}</span>
               {#if inTauri}<button type="button" class="btn" onclick={() => onsetupguard?.()}>Set up blocking</button>{/if}</div>
           {/if}
         </section>
         <section class="card lists"><SiteList bind:sites /></section>
         <section class="card lists"><AppList bind:rows={appRows} {installed} loading={appsLoading} needGuard={appsNeedGuard} onlookagain={loadApps} /></section>
-      {:else}
+      {:else if section === "camera"}
         <section class="card">
           <button type="button" class="sw" role="switch" aria-checked={st.camera} onclick={() => store.setSettings({ camera: !st.camera })}>
             <span><b>Use the camera in rounds</b><small>The clock waits while you're away and your phone gets noticed. Off, the timer just runs.</small></span><span class="knob" class:on={st.camera}><span></span></span></button>
@@ -278,6 +282,7 @@
   .ver { display: flex; flex-direction: column; gap: 2px; }
   .ver-l { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   .ver-n { font: 600 28px/1.15 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+  .dir { overflow-wrap: anywhere; }
   .state { display: flex; gap: 10px; align-items: flex-start; }
   .state small { margin-top: 2px; line-height: 1.45; }
   .sdot { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #8F846E; }

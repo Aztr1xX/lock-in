@@ -31,6 +31,32 @@ export async function guardStatus(): Promise<GuardStatus | null> {
   }
 }
 
+/** "1.2.3" is older than "1.2.10"? Anything that isn't a version counts as not older. */
+export function olderVersion(a: string, b: string): boolean {
+  const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+  if (pa.length !== 3 || pb.length !== 3 || [...pa, ...pb].some((n) => !Number.isFinite(n))) return false;
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] < pb[i];
+  return false;
+}
+
+/** The oldest Guard this app works fully with. The Guard lives in Program Files and only changes
+ *  when Windows' admin prompt lets it, so app updates leave it behind. RAISE THIS to the release
+ *  version whenever desktop/guard changes, and Home offers "Update blocking" once. */
+export const MIN_GUARD = "0.4.19";
+
+/** Is the Guard there, working, and new enough? */
+export async function guardState(): Promise<"ok" | "missing" | "outdated"> {
+  if (!inTauri) return "missing";
+  try {
+    const s = await call<Partial<GuardStatus> & { error?: string }>({ cmd: "status" });
+    if (!s || typeof s.version !== "string") return "missing";
+    if (olderVersion(s.version, MIN_GUARD)) return "outdated";
+    return s.ok === false ? "missing" : "ok";
+  } catch {
+    return "missing";
+  }
+}
+
 /** The programs to keep closed: the Guard's list of installed apps, with your switches applied. */
 async function appsToClose(): Promise<string[]> {
   try {

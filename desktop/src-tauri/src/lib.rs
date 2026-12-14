@@ -1041,9 +1041,30 @@ mod clips {
 fn about(app: tauri::AppHandle) -> Value {
     serde_json::json!({
         "app": app.package_info().version.to_string(),
+        "dir": install_dir().map(|d| d.display().to_string()),
         "webview": tauri::webview_version().unwrap_or_else(|_| "unknown".into()),
         "os": std::env::consts::OS,
     })
+}
+
+/// The updater, told to install over THIS copy of the app. Without /D the installer picks the
+/// folder from the registry (the last install), so a second copy (an old shortcut or pin pointing
+/// somewhere else) would never be updated and would keep opening an old version with an old icon.
+/// NSIS wants /D last and unquoted, even with spaces; the updater adds our arguments last.
+fn updater_plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R, tauri_plugin_updater::Config> {
+    let mut b = tauri_plugin_updater::Builder::new();
+    if let Some(dir) = install_dir() {
+        b = b.installer_arg(format!("/D={}", dir.display()));
+    }
+    b.build()
+}
+
+/// The folder this copy was installed into, if it looks like an installed copy (the installer
+/// leaves uninstall.exe beside the app). None for development builds.
+fn install_dir() -> Option<std::path::PathBuf> {
+    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    let s = dir.to_string_lossy();
+    (dir.join("uninstall.exe").exists() && !s.contains('"')).then_some(dir)
 }
 
 #[cfg(windows)]
@@ -1150,7 +1171,7 @@ pub fn run() {
         // running one back from the tray instead of starting a second, and that looks for updates.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         // Updates: the app checks GitHub for a newer signed version and installs it itself.
-        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(updater_plugin())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_notification::init())
         // The camera is allowed for the app's own window without asking every time.

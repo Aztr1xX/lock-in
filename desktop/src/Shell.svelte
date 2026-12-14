@@ -30,7 +30,7 @@
   import AfterRound from "./moments/AfterRound.svelte";
   import { sampleOutcome } from "./moments/samples";
   import type { RoundOutcome } from "./game/types";
-  import { guardStatus } from "./round/guard";
+  import { guardState } from "./round/guard";
   import { listCameras, preferred } from "./lib/live";
   import { initPageCamera } from "./lib/pagecam";
   import { invoke } from "@tauri-apps/api/core";
@@ -181,7 +181,7 @@
   // cameras and the Guard, for the pills on Home
   let cameras = $state<{ id: string; name: string }[]>([]);
   let camId = $state(savedCamera());
-  let guard = $state<"ok" | "missing" | "unknown">(inTauri ? "unknown" : "missing");
+  let guard = $state<"ok" | "missing" | "outdated" | "unknown">(inTauri ? "unknown" : "missing");
   async function loadDevices() {
     if (!inTauri) return;
     try {
@@ -191,7 +191,7 @@
       camId = p?.id ?? "";
       if (p?.broadcast && p.id !== savedCamera()) saveCamera(p.id);
     } catch { cameras = []; }
-    guard = (await guardStatus()) ? "ok" : "missing";
+    guard = await guardState();
   }
   function pickCamera(id: string) { camId = id; saveCamera(id); }
   async function setupGuard() {

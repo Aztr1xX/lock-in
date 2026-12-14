@@ -2,11 +2,14 @@
 name = "lockin-guard"
 version = "0.0.1"
 edition = "2021"
-description = "Lock In Guard: blocks sites and closes games during focus rounds"
+description = "Study Shrub Guard: blocks sites and closes games during focus rounds"
 
 [[bin]]
 name = "lockin-guard"
 path = "src/main.rs"
+
+[build-dependencies]
+winresource = "0.1"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

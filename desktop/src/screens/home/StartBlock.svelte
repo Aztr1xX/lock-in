@@ -12,7 +12,7 @@
   import { T } from "../../game/tuning";
 
   let { line, against = "", cameras = [], camId = "", guard = "ok", keys = true, onstart, onpress, oncancel, onpickcam, onsetupguard }:
-    { line: string; against?: string; keys?: boolean; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown";
+    { line: string; against?: string; keys?: boolean; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown";
       onstart?: () => void; onpress?: () => void; oncancel?: () => void; onpickcam?: (id: string) => void; onsetupguard?: () => void } = $props();
 
   const g = $derived(store.game);
@@ -162,9 +162,9 @@
       {/if}
     </div>
     <span class="sep" aria-hidden="true"></span>
-    {#if guard === "missing"}
-      <button type="button" class="opt warn" onclick={() => onsetupguard?.()}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path></svg>Set up blocking</button>
+    {#if guard === "missing" || guard === "outdated"}
+      <button type="button" class="opt warn" title={guard === "outdated" ? "Blocking has an update too. Windows asks you to allow it once." : undefined} onclick={() => onsetupguard?.()}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path></svg>{guard === "outdated" ? "Update blocking" : "Set up blocking"}</button>
     {:else}
       <button type="button" class="opt" role="switch" aria-checked={set.blocking} onclick={() => store.setSettings({ blocking: !set.blocking })}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path>{#if set.blocking}<path d="M8.5 12l2.5 2.5 4.5-5"></path>{/if}</svg>{set.blocking ? "Blocking on" : "Blocking off"}</button>

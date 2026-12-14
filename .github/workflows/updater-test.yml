@@ -1,0 +1,72 @@
+name: Updater test
+
+# Builds the installer the way a release does (but publishes nothing), then plays out real updates
+# on a clean Windows machine: from the latest release to this build, with the app open, the way
+# the in-app updater runs the installer. Checks the right copy is updated, the app opens again,
+# shortcuts and pins point at it, and leftovers are cleared. See desktop/scripts/update-test.ps1.
+
+on:
+  push:
+    paths: [".github/workflows/updater-test.yml", "desktop/scripts/update-test.ps1", "desktop/src-tauri/installer/**"]
+  workflow_dispatch:
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+
+      - name: Test version number
+        shell: pwsh
+        run: |
+          $conf = Get-Content desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $conf.version = "0.9.99"
+          $conf | ConvertTo-Json -Depth 20 | Set-Content desktop/src-tauri/tauri.conf.json
+      - name: Build the Guard
+        working-directory: desktop
+        env:
+          LOCKIN_VERSION: "0.9.99"
+        run: cargo build -p lockin-guard --release
+      - name: Bundle the Guard
+        working-directory: desktop
+        shell: pwsh
+        run: Copy-Item target/release/lockin-guard.exe src-tauri/binaries/lockin-guard-x86_64-pc-windows-msvc.exe
+      - name: Camera models and ONNX Runtime
+        working-directory: desktop
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/camera-assets.ps1
+      - name: Build the camera worker
+        working-directory: desktop
+        run: cargo build -p lockin-camera --release
+      - name: Bundle the camera worker
+        working-directory: desktop
+        shell: pwsh
+        run: Copy-Item target/release/lockin-camera.exe src-tauri/binaries/lockin-camera-x86_64-pc-windows-msvc.exe
+      - name: Install packages
+        working-directory: desktop
+        run: npm ci
+      - name: Build the installer (not published)
+        working-directory: desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: npx tauri build
+
+      - name: Play out updates
+        working-directory: desktop
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/update-test.ps1 -New (Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1).FullName

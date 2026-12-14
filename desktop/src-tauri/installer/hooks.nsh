@@ -3,20 +3,60 @@
 ; Replace the "Nullsoft Install System" credit line at the bottom of every page.
 BrandingText "Study Shrub"
 
-; The app used to be called "Lock In". Its files lived in their own folder with their own Start menu
-; and desktop shortcuts and an entry in Installed apps. The first Study Shrub install (usually a quiet
-; update) clears those away so there's one copy. Saves and settings are kept: they live in the app's
-; data folder, which is named after the identifier (app.lockin.desktop) and is never touched here.
+; Points one shortcut at this install, if the shortcut is there. Used for the desktop, the Start
+; menu and the taskbar pin, under both the old and new names, so whatever you click opens the
+; copy that was just installed (with its icon), not an older copy somewhere else.
+; Rewriting the file in place keeps a taskbar pin pinned.
+!macro STUDYSHRUB_RETARGET LNK
+  IfFileExists "${LNK}" 0 +2
+    CreateShortcut "${LNK}" "$INSTDIR\${MAINBINARYNAME}.exe" "" "$INSTDIR\${MAINBINARYNAME}.exe" 0
+!macroend
+; An old "Lock In" shortcut on the desktop or in Start becomes a "Study Shrub" one.
+!macro STUDYSHRUB_RENAME OLD NEW
+  IfFileExists "${OLD}" 0 +3
+    CreateShortcut "${NEW}" "$INSTDIR\${MAINBINARYNAME}.exe" "" "$INSTDIR\${MAINBINARYNAME}.exe" 0
+    Delete "${OLD}"
+!macroend
+
 !macro NSIS_HOOK_POSTINSTALL
+  ; The app used to be called "Lock In". Its files lived in their own folder with their own Start menu
+  ; and desktop shortcuts and an entry in Installed apps. The first Study Shrub install (usually a quiet
+  ; update) clears those away so there's one copy. Saves and settings are kept: they live in the app's
+  ; data folder, which is named after the identifier (app.lockin.desktop) and is never touched here.
   StrCmp "$INSTDIR" "$LOCALAPPDATA\Lock In" lockin_done
   IfFileExists "$LOCALAPPDATA\Lock In\Lock In.exe" 0 lockin_done
     nsExec::Exec 'taskkill /F /IM "Lock In.exe"'
     Pop $0
     Sleep 500
     RMDir /r "$LOCALAPPDATA\Lock In"
-    Delete "$SMPROGRAMS\Lock In.lnk"
-    Delete "$DESKTOP\Lock In.lnk"
     DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Lock In"
     DeleteRegKey HKCU "Software\lockin\Lock In"
   lockin_done:
+
+  ; Camera models that rounds don't use (they were for picking a detector) no longer ship, and an
+  ; update doesn't remove files on its own. They took about 150 MB.
+  Delete "$INSTDIR\models\rfdetr-n-384.onnx"
+  Delete "$INSTDIR\models\rfdetr-n-320.onnx"
+  Delete "$INSTDIR\models\rfdetr-n-384-int8.onnx"
+  Delete "$INSTDIR\models\nanodet-m15-320.onnx"
+  Delete "$INSTDIR\models\nanodet-m15-416.onnx"
+  Delete "$INSTDIR\models\yolox-nano-416.onnx"
+  Delete "$INSTDIR\models\yolox-tiny-416.onnx"
+  Delete "$INSTDIR\models\dfine-n-320.onnx"
+  Delete "$INSTDIR\models\dfine-n-416.onnx"
+
+  ; Old "Lock In" shortcuts become Study Shrub ones; existing Study Shrub ones are pointed here.
+  !insertmacro STUDYSHRUB_RENAME "$DESKTOP\Lock In.lnk" "$DESKTOP\${PRODUCTNAME}.lnk"
+  !insertmacro STUDYSHRUB_RENAME "$SMPROGRAMS\Lock In.lnk" "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+  !insertmacro STUDYSHRUB_RETARGET "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Lock In.lnk"
+  !insertmacro STUDYSHRUB_RETARGET "$DESKTOP\${PRODUCTNAME}.lnk"
+  !insertmacro STUDYSHRUB_RETARGET "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+  !insertmacro STUDYSHRUB_RETARGET "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\${PRODUCTNAME}.lnk"
+
+  ; Windows keeps a picture of each app's icon and doesn't notice when the program behind it
+  ; changes. Tell it to look again, so the taskbar, Start and desktop show the new icon.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)'
+  IfFileExists "$SYSDIR\ie4uinit.exe" 0 +3
+    nsExec::Exec '"$SYSDIR\ie4uinit.exe" -show'
+    Pop $0
 !macroend

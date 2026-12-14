@@ -14,7 +14,7 @@ export type UpdateState =
   | { kind: "error"; message: string };
 
 /** How often a running app looks for updates while it stays open. */
-export const CHECK_EVERY_MS = 60 * 60 * 1000;
+export const CHECK_EVERY_MS = 15 * 60 * 1000;
 /** Opening the window (from the tray, the taskbar or a new launch) looks again if the last look
  * was longer ago than this. Closing the window only hides Study Shrub in the tray, so "close and
  * open again" must count as a reason to look. */

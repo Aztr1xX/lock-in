@@ -7,7 +7,7 @@
 // The release notes come from latest.json, which isn't signed, so they are only ever shown as
 // plain text, cut to a few short lines, and never treated as HTML or links.
 
-import { inTauri } from "../game/store.svelte";
+import { inTauri, store } from "../game/store.svelte";
 import { CHECK_EVERY_MS, RECHECK_ON_SHOW_MS, RETRY_AFTER_ERROR_MS, checkAndDownload, installNow, lastCheck, type UpdateState } from "./updates";
 
 import WHATS_NEW from "../../whats-new.txt?raw";
@@ -20,6 +20,8 @@ export const updater = $state({
   s: { kind: "idle" } as UpdateState,
   /** The version running now ("" until Tauri answers, or in a browser). */
   current: "",
+  /** The folder this copy runs from (shown in Settings, so a second, older copy is easy to spot). */
+  dir: "",
   /** When the last look finished, 0 = not yet. */
   checkedAt: 0,
   /** The ready version the person said "Later" to; the Home card stays away until the next one. */
@@ -67,6 +69,7 @@ function look() {
 export function startUpdater(): () => void {
   if (started || !inTauri) return () => {};
   started = true;
+  import("@tauri-apps/api/core").then(({ invoke }) => invoke("about")).then((a: any) => { if (typeof a?.dir === "string") updater.dir = a.dir; }).catch(() => {});
   versionP = import("@tauri-apps/api/app").then((m) => m.getVersion()).then((v) => { updater.current = v; }).catch(() => {});
   look();
   timer = window.setInterval(look, CHECK_EVERY_MS);
@@ -97,6 +100,10 @@ export async function installUpdate() {
   const s = updater.s;
   if (s.kind !== "ready" || s.fake) return;
   updater.installing = { version: s.version };
+  // The installer closes the app at once (no goodbye), so save now and let the camera go, so
+  // nothing is lost and no file the installer replaces is still in use.
+  try { await store.flush(); } catch { /* saved 250 ms after every change anyway */ }
+  try { const { invoke } = await import("@tauri-apps/api/core"); await Promise.allSettled([invoke("camera_live_stop"), invoke("camera_peek_stop")]); } catch { /* not running */ }
   try { await installNow(); } catch (e) { updater.installing = { version: s.version, error: String(e) }; }
 }
 

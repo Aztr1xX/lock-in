@@ -640,7 +640,7 @@ fn main() {
     let result: Result<(), String> = match arg.as_str() {
         "run" => {
             let stop = start_workers();
-            println!("Lock In Guard {VERSION} running on {CONTROL_ADDR}. Press Ctrl+C to stop.");
+            println!("Study Shrub Guard {VERSION} running on {CONTROL_ADDR}. Press Ctrl+C to stop.");
             loop {
                 thread::sleep(Duration::from_secs(3600));
                 if stop.load(Ordering::Relaxed) {
@@ -656,7 +656,7 @@ fn main() {
         #[cfg(windows)]
         "uninstall" => service::uninstall(),
         _ => {
-            println!("Lock In Guard {VERSION}\nusage: lockin-guard install | uninstall | run");
+            println!("Study Shrub Guard {VERSION}\nusage: lockin-guard install | uninstall | run");
             Ok(())
         }
     };
@@ -775,7 +775,7 @@ mod service {
         }
         let info = ServiceInfo {
             name: NAME.into(),
-            display_name: "Lock In Guard".into(),
+            display_name: "Study Shrub Guard".into(),
             service_type: ServiceType::OWN_PROCESS,
             start_type: ServiceStartType::AutoStart,
             error_control: ServiceErrorControl::Normal,
@@ -793,10 +793,10 @@ mod service {
             None => manager.create_service(&info, access).map_err(e)?,
         };
         browsers::prepare();
-        let _ = svc.set_description("Blocks distracting sites and closes games during Lock In focus rounds.");
+        let _ = svc.set_description("Blocks distracting sites and closes games during Study Shrub focus rounds.");
         svc.start::<&str>(&[]).map_err(e)?;
         wait_for(&svc, ServiceState::Running);
-        println!("Lock In Guard installed and running.");
+        println!("Study Shrub Guard installed and running.");
         Ok(())
     }
 
@@ -815,7 +815,7 @@ mod service {
         save(&Saved::default());
         let _ = hosts::clear_block();
         hosts::flush_dns();
-        println!("Lock In Guard removed.");
+        println!("Study Shrub Guard removed.");
         Ok(())
     }
 }
