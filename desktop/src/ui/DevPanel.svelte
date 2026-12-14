@@ -5,6 +5,7 @@
   import { T } from "../game/tuning";
   import { region } from "../game/content";
   import { devBus } from "./devbus.svelte";
+  import { devFake } from "../lib/updater.svelte";
 
   let open = $state(false);
   let confirmReset = $state(false);
@@ -91,6 +92,18 @@
         <dt>Pity</dt><dd>{g.pity} of {T.pityAfter} below Rare</dd>
         <dt>Streak</dt><dd>{g.streak.current} days (best {g.streak.best}), {g.streak.freezes} freezes</dd>
       </dl>
+    </section>
+
+    <section>
+      <h3>Updates</h3>
+      <div class="chips">
+        <button onclick={() => devFake("downloading")}>Downloading</button>
+        <button onclick={() => devFake("ready")}>Ready</button>
+        <button onclick={() => devFake("fresh")}>Just updated</button>
+        <button onclick={() => devFake("none")}>Up to date</button>
+        <button onclick={() => devFake("error")}>Offline</button>
+      </div>
+      <p class="note">Test cards only; the real check runs again within the hour.</p>
     </section>
 
     <section>

@@ -1,0 +1,4 @@
+- Your version now shows in Home's bottom corner. Click it to open the new Updates tab in Settings
+- When an update is ready, Home says so, with what's new and a Restart to update button
+- Check for updates any time from Settings, Updates, which also says when the app last looked
+- After an update, Home shows what changed, once

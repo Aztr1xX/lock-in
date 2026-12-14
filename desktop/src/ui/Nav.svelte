@@ -5,6 +5,7 @@
 <script lang="ts">
   // The tab bar on every main screen: icons only, with the name in a small label on hover or
   // keyboard focus. The open tab sits on a cream paper chip.
+  import { updater } from "../lib/updater.svelte";
   let { current, onnav }: { current: Tab; onnav: (t: Tab) => void } = $props();
   const TABS: { key: Tab; label: string; icon: string }[] = [
     { key: "home", label: "Home", icon: '<path d="M4 11.5 12 5l8 6.5"/><path d="M6 10v9h12v-9"/><path d="M10 19v-5h4v5"/>' },
@@ -18,9 +19,11 @@
 
 <nav aria-label="Main" class="nav">
   {#each TABS as t (t.key)}
-    <button type="button" class="tab" class:on={current === t.key} aria-label={t.label} aria-current={current === t.key ? "page" : undefined} onclick={() => onnav(t.key)}>
+    {@const dot = t.key === "settings" && updater.s.kind === "ready"}
+    <button type="button" class="tab" class:on={current === t.key} aria-label={dot ? `${t.label}, update ready` : t.label} aria-current={current === t.key ? "page" : undefined} onclick={() => onnav(t.key)}>
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{@html t.icon}</svg>
-      <span class="tip" aria-hidden="true">{t.label}</span>
+      {#if dot}<i class="dot" aria-hidden="true"></i>{/if}
+      <span class="tip" aria-hidden="true">{dot ? `${t.label}: update ready` : t.label}</span>
     </button>
   {/each}
 </nav>
@@ -31,6 +34,7 @@
   .tab:hover { background: var(--hover-on-panel); }
   .tab:active { transform: scale(0.92); }
   .tab.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
+  .dot { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(28, 30, 26, 0.85); }
   .tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .tip { position: absolute; top: calc(100% + 8px); left: 50%; transform: translate(-50%, -4px); padding: 4px 10px; border-radius: var(--r-pill); background: var(--chip); color: var(--chip-ink); font: 600 13px Figtree, "Segoe UI", sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms, transform 160ms var(--ease-out); box-shadow: 0 2px 0 var(--chip-shadow); z-index: 5; }
   .tab:hover .tip, .tab:focus-visible .tip { opacity: 1; transform: translate(-50%, 0); transition-delay: 250ms; }

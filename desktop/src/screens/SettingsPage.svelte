@@ -12,25 +12,33 @@
   import { loadSites } from "../lib/sites";
   import { buildRows, type AppRow, type InstalledApp } from "../lib/apps";
   import { invoke } from "@tauri-apps/api/core";
-  import type { UpdateState } from "../lib/updates";
+  import { updater, checkNow, installUpdate, ago, THIS_VERSION_NOTES } from "../lib/updater.svelte";
+  import { onMount } from "svelte";
 
-  let { cameras = [], camId = "", guard = "ok", upd = { kind: "idle" }, onpickcam, onsetupguard, ontour, oncheckupdates, oninstallupdate, L }:
-    { L: Light; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; upd?: UpdateState; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void; oncheckupdates?: () => void; oninstallupdate?: () => void } = $props();
+  type Section = "focus" | "rounds" | "blocking" | "camera" | "updates";
+  let { cameras = [], camId = "", guard = "ok", section: first = "focus", onpickcam, onsetupguard, ontour, L }:
+    { L: Light; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "unknown"; section?: Section; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void } = $props();
 
-  // the version you're running, for the Updates card
-  let version = $state("");
-  if (inTauri) import("@tauri-apps/api/app").then((m) => m.getVersion()).then((v) => (version = v)).catch(() => {});
-  const updLine = $derived(
+  // ---------- updates ----------
+  const upd = $derived(updater.s);
+  // "checked 3 min ago" stays true while the page is open
+  let now = $state(Date.now());
+  onMount(() => { const t = setInterval(() => (now = Date.now()), 30_000); return () => clearInterval(t); });
+  const updTitle = $derived(
     upd.kind === "checking" ? "Looking for a newer version…"
-    : upd.kind === "downloading" ? `Downloading ${upd.version}… ${Math.round(upd.pct * 100)}%`
-    : upd.kind === "ready" ? `${upd.version} is downloaded and ready.`
-    : upd.kind === "none" ? "You have the newest version."
-    : upd.kind === "error" ? "Couldn't reach the update server. Study Shrub tries again in a couple of minutes."
-    : inTauri ? "Study Shrub looks for updates when it opens and every hour." : "Updates come with the installed app.");
+    : upd.kind === "downloading" ? `Downloading ${upd.version}`
+    : upd.kind === "ready" ? `${upd.version} is ready to install`
+    : upd.kind === "none" ? "You have the newest version"
+    : upd.kind === "error" ? "Couldn't check for updates"
+    : inTauri ? "Updates switch on when the app opens" : "Updates come with the installed app");
+  const updSub = $derived(
+    upd.kind === "error" ? "No connection to the update server. Study Shrub tries again by itself in a couple of minutes."
+    : upd.kind === "ready" ? "Restarting takes a few seconds. Your garden, hero and rounds stay as they are."
+    : upd.kind === "downloading" ? "It downloads in the background. Keep studying; you can install it when it's done."
+    : inTauri ? `Study Shrub looks by itself when it opens and every hour${updater.checkedAt ? `. Last checked ${ago(updater.checkedAt, now)}.` : "."}` : "");
 
-  type Section = "focus" | "rounds" | "blocking" | "camera";
-  let section = $state<Section>("focus");
-  const TABS: [Section, string][] = [["focus", "Focus screen"], ["rounds", "Rounds"], ["blocking", "Blocking"], ["camera", "Camera"]];
+  let section = $state<Section>(first);
+  const TABS: [Section, string][] = [["focus", "Focus screen"], ["rounds", "Rounds"], ["blocking", "Blocking"], ["camera", "Camera"], ["updates", "Updates"]];
   const st = $derived(store.data.settings);
 
   // ---------- focus screen: the mockup's keys <-> saved settings ----------
@@ -93,7 +101,7 @@
 
 {#snippet tabs()}
   <div class="tabs" role="tablist" aria-label="Settings sections">
-    {#each TABS as [k, label]}<button type="button" role="tab" aria-selected={section === k} class:on={section === k} onclick={() => (section = k)}>{label}</button>{/each}
+    {#each TABS as [k, label]}<button type="button" role="tab" aria-selected={section === k} class:on={section === k} onclick={() => (section = k)}>{label}{#if k === "updates" && upd.kind === "ready"}<span class="tdot" role="img" aria-label="update ready"></span>{/if}</button>{/each}
   </div>
 {/snippet}
 
@@ -103,9 +111,49 @@
   <div class="frame page">
     <div class="col">
       <div class="head">{@render tabs()}
-        <h1>{section === "rounds" ? "Rounds" : section === "blocking" ? "Blocking" : "Camera"}</h1>
-        <span class="sub">{section === "rounds" ? "How long you focus, rest and aim for each day, and what you study." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
+        <h1>{section === "rounds" ? "Rounds" : section === "blocking" ? "Blocking" : section === "updates" ? "Updates" : "Camera"}</h1>
+        <span class="sub">{section === "rounds" ? "How long you focus, rest and aim for each day, and what you study." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : section === "updates" ? "Which version you're on, and anything newer." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
       </div>
+
+      {#if section === "updates"}
+        <section class="card upd">
+          <div class="ver">
+            <span class="ver-l">You're on</span>
+            <span class="ver-n">{updater.current ? `Study Shrub ${updater.current}` : "Study Shrub"}</span>
+          </div>
+          <div class="state" aria-live="polite">
+            <i class="sdot {upd.kind}" aria-hidden="true"></i>
+            <span><b>{updTitle}</b>{#if updSub}<small>{updSub}</small>{/if}</span>
+          </div>
+          {#if upd.kind === "downloading"}
+            <div class="bar" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(upd.pct * 100)}><div style="width: {Math.max(3, Math.round(upd.pct * 100))}%"></div></div>
+          {/if}
+          {#if inTauri || upd.kind === "ready"}
+            <div class="acts">
+              {#if upd.kind === "ready"}
+                <button type="button" class="btn" disabled={upd.fake} onclick={installUpdate}>Restart to update</button>
+              {:else}
+                <button type="button" class="btn" disabled={upd.kind === "checking" || upd.kind === "downloading"} onclick={checkNow}>{upd.kind === "checking" ? "Checking…" : "Check for updates"}</button>
+              {/if}
+            </div>
+          {/if}
+        </section>
+        {#if (upd.kind === "ready" || upd.kind === "downloading") && upd.notes?.length}
+          <section class="card">
+            <b>What's new in {upd.version}</b>
+            <ul class="notes">{#each upd.notes as n}<li>{n}</li>{/each}</ul>
+          </section>
+        {/if}
+        {#if THIS_VERSION_NOTES.length}
+          <section class="card">
+            <b>New in {updater.current ? `${updater.current}, the version you have` : "this version"}</b>
+            <ul class="notes">{#each THIS_VERSION_NOTES as n}<li>{n}</li>{/each}</ul>
+          </section>
+        {/if}
+        <section class="card">
+          <small>Study Shrub only installs updates signed with its own key, so a download that's been tampered with is refused.</small>
+        </section>
+      {/if}
 
       {#if section === "rounds"}
         <section class="card">
@@ -169,11 +217,6 @@
     {#if section === "rounds"}
       <div class="col side">
         <section class="card">
-          <div class="line"><span><b>Updates</b><small>{version ? `You have Study Shrub ${version}. ` : ""}{updLine}</small></span>
-            {#if upd.kind === "ready"}<button type="button" class="btn" onclick={() => oninstallupdate?.()}>Restart to update</button>
-            {:else if inTauri}<button type="button" class="btn" disabled={upd.kind === "checking" || upd.kind === "downloading"} onclick={() => oncheckupdates?.()}>Check now</button>{/if}</div>
-        </section>
-        <section class="card">
           <div class="line"><span><b>Shrubert's tour</b><small>A minute's walk round the app, the same as on first launch.</small></span>
             <button type="button" class="btn" onclick={() => ontour?.()}>Take the tour again</button></div>
         </section>
@@ -229,6 +272,25 @@
   .lists :global(h3) { margin: 0; font-size: 15px; }
   .lists :global(button) { color: #E3B341; background: transparent; border: 0; cursor: pointer; font: inherit; }
   .lists :global(input[type="text"]), .lists :global(input:not([type])) { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: rgba(12,10,8,0.26); color: #F1E7D2; }
+  .tabs button { position: relative; }
+  .tdot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #E3B341; vertical-align: 1px; }
+  .upd { gap: 12px; }
+  .ver { display: flex; flex-direction: column; gap: 2px; }
+  .ver-l { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+  .ver-n { font: 600 28px/1.15 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+  .state { display: flex; gap: 10px; align-items: flex-start; }
+  .state small { margin-top: 2px; line-height: 1.45; }
+  .sdot { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: #8F846E; }
+  .sdot.none { background: #9DBB6A; }
+  .sdot.ready { background: #E3B341; }
+  .sdot.downloading, .sdot.checking { background: #9fb4c8; }
+  .sdot.error { background: #d98a5f; }
+  .bar { height: 8px; border-radius: 999px; background: rgba(12,10,8,0.4); overflow: hidden; }
+  .bar > div { height: 100%; border-radius: 999px; background: #9DBB6A; transition: width 300ms ease-out; }
+  .acts { display: flex; gap: 8px; }
+  .btn:disabled { opacity: 0.55; cursor: default; }
+  .notes { margin: 2px 0 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.45; }
+  .notes li::marker { color: #9DBB6A; }
   button:focus-visible, input:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { .knob, .knob span { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .knob, .knob span, .bar > div { transition: none; } }
 </style>

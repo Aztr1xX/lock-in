@@ -3,13 +3,14 @@
 
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { parseNotes } from "./notes";
 
 export type UpdateState =
   | { kind: "idle" }
   | { kind: "checking" }
   | { kind: "none" }
-  | { kind: "downloading"; version: string; pct: number }
-  | { kind: "ready"; version: string }
+  | { kind: "downloading"; version: string; pct: number; notes?: string[] }
+  | { kind: "ready"; version: string; notes?: string[]; fake?: boolean }
   | { kind: "error"; message: string };
 
 /** How often a running app looks for updates while it stays open. */
@@ -27,24 +28,26 @@ let busy = false;
 export let lastCheck = 0;
 
 export async function checkAndDownload(on: (s: UpdateState) => void) {
-  if (pending) return on({ kind: "ready", version: pending.version });
+  if (pending) return on({ kind: "ready", version: pending.version, notes: parseNotes(pending.body) });
   if (busy) return;
   busy = true;
   on({ kind: "checking" });
   try {
     const u = await check();
     if (!u) return on({ kind: "none" });
+    const notes = parseNotes(u.body);
+    on({ kind: "downloading", version: u.version, pct: 0, notes });
     let total = 0;
     let got = 0;
     await u.download((ev) => {
       if (ev.event === "Started") total = ev.data.contentLength ?? 0;
       else if (ev.event === "Progress") {
         got += ev.data.chunkLength;
-        on({ kind: "downloading", version: u.version, pct: total ? got / total : 0 });
+        on({ kind: "downloading", version: u.version, pct: total ? got / total : 0, notes });
       }
     });
     pending = u;
-    on({ kind: "ready", version: u.version });
+    on({ kind: "ready", version: u.version, notes });
   } catch (e) {
     on({ kind: "error", message: String(e) });
   } finally {
