@@ -147,9 +147,9 @@ $ips = [System.Net.Dns]::GetHostAddresses("example.com") | ForEach-Object { $_.T
 Check (($ips | Where-Object { $_ -ne "127.0.0.1" -and $_ -ne "::1" }).Count -eq 0) "example.com now resolves to the Guard ($($ips -join ', '))"
 
 # a background request (an image, as a tracker pixel sends) isn't someone opening the site, so it isn't an attempt
-curl.exe -s --max-time 5 -H "Sec-Fetch-Mode: no-cors" -H "Sec-Fetch-Dest: image" https://www.example.com/pixel.gif | Out-Null
+curl.exe -s --ssl-no-revoke --max-time 5 -H "Sec-Fetch-Mode: no-cors" -H "Sec-Fetch-Dest: image" https://www.example.com/pixel.gif | Out-Null
 # opening the page is
-curl.exe -s --max-time 5 -H "Accept: text/html" https://example.com/ | Out-Null
+curl.exe -s --ssl-no-revoke --max-time 5 -H "Accept: text/html" https://example.com/ | Out-Null
 if ($st.sinkhole -contains "127.0.0.1:80") {
   curl.exe -s --max-time 5 http://example.org/ -o page.html
   Check ((Get-Content page.html -Raw) -match "Locked in") "plain http shows the Locked in page"
