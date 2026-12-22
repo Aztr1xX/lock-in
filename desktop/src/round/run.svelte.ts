@@ -35,6 +35,7 @@ const UNDOS_PER_DAY = 3;
 const SLEEP_SECS = 90; // no tick for this long means the PC slept (a hidden window still ticks once a minute)
 const CAM_LAG_SECS = 5; // the camera's clock is moved on by at most this between its updates
 const GUARD_MISSES = 3; // checks in a row without blocking before it counts as stopped
+const NOTE_SECS = 60; // how often the running round is noted in the save, in case the app closes
 const GRACE_SECS = 60; // blocked sites and apps in a round's first minute don't count against you
 
 function asleep(secs: number) {
@@ -103,6 +104,7 @@ class Run {
   private finishing = false;
   private devFinished = false;
   private camStartAt = 0;
+  private noted = 0; // focused seconds at the last note
   private warned = false; // the count-up cap warning was shown
   private breakAnnounced = false;
   /** This break is the longer one after every 4th round. */
@@ -123,7 +125,7 @@ class Run {
 
   // ---------- focus ----------
   async start(subject?: string) {
-    if (this.phase === "focus") return;
+    if (this.phase === "focus" || store.leftover) return;
     this.stopBreak();
     const st = store.data.settings;
     this.subject = subject || st.subject || st.subjects[0] || "General";
@@ -154,6 +156,7 @@ class Run {
     this.finishing = false;
     this.devFinished = false;
     this.warned = false;
+    this.noted = 0;
     this.phase = "focus";
     this.lastWall = performance.now();
     clearInterval(this.ticker);
@@ -338,6 +341,7 @@ class Run {
         this.showToast("app", `This round stops at ${Math.round(T.maxRoundMin / 60)} hours, in ${T.countUpWarnMin} minutes. Start another after the break to keep going.`);
       }
       if (this.focusedSecs >= this.plannedSecs - 1e-3) this.finish("done");
+      else if (this.focusedSecs - this.noted >= NOTE_SECS) this.note();
     } else if (this.phase === "break" || this.phase === "after") {
       if (this.phase === "break") {
         const was = this.breakLeft;
@@ -348,6 +352,25 @@ class Run {
         }
       }
     }
+  }
+
+  /** Notes the round in the save as it stands, so it can be kept if the app closes before it ends. */
+  note() {
+    if (this.phase !== "focus" || this.finishing || this.speed > 1 || this.focusedSecs < 60) return;
+    this.noted = this.focusedSecs;
+    const end = Math.max(store.now, Date.now() + store.data.dev.clock, this.startAt + 1000);
+    store.noteRunning(this.recordTo(end, "early", this.camOn && this.camStatus === "on" && !this.camRound?.camera_blind, this.blockOn && this.guarded));
+  }
+
+  /** The round as it is saved, ending at `end`. */
+  private recordTo(end: number, ended: "done" | "early", camera: boolean, guarded: boolean): Omit<RoundRecord, "id"> {
+    const focused = Math.min(this.planned, this.focusedSecs / 60);
+    const start = Math.max(end - T.maxRoundMin * 4 * MIN + MIN, this.startAt);
+    return {
+      start, end, planned: this.countUp ? Math.max(1, Math.ceil(focused)) : this.planned, focused, subject: this.subject,
+      camera, ended, topic: this.topic, guarded: guarded || undefined,
+      deductions: this.deductions.map((d) => ({ ...d, at: Math.min(end, Math.max(start, d.at)) })),
+    };
   }
 
   async togglePause() {
@@ -406,23 +429,20 @@ class Run {
     // fast Dev rounds take seconds, so log them as if they took their real time
     const devTime = this.speed > 1 || this.devFinished;
     const end = devTime ? Math.max(now, this.startAt + this.focusedSecs * 1000) : now;
-    const start = Math.max(end - T.maxRoundMin * 4 * MIN + MIN, this.startAt);
     let rec: RoundRecord | null = null;
     if (focused >= 1) {
       try {
         rec = store.addRound({
-          start, end, planned: this.countUp ? Math.max(1, Math.ceil(focused)) : this.planned, focused, subject: this.subject,
           // a camera that couldn't see for most of the round is a timer round
-          camera: (this.camStatus === "on" || !!this.camSummary) && (this.camSummary?.camera_blind_secs ?? 0) < focused * 30,
-          ended: how, topic: this.topic, deductions: this.deductions.map((d) => ({ ...d, at: Math.min(end, Math.max(start, d.at)) })),
-          guarded: wasGuarded || undefined, test: devTime || undefined,
+          ...this.recordTo(end, how, (this.camStatus === "on" || !!this.camSummary) && (this.camSummary?.camera_blind_secs ?? 0) < focused * 30, wasGuarded),
+          test: devTime || undefined,
         });
         if (devTime && end > store.now) store.devClock(end - store.now);
       } catch (e) {
         rec = null;
         this.saveProblem = e instanceof Error ? e.message : String(e);
       }
-    }
+    } else store.clearRunning();
     this.record = rec;
     this.outcome = rec ? store.game.outcomes.get(rec.id) ?? null : null;
     this.camStatus = "off";
@@ -442,7 +462,7 @@ class Run {
     if (!rec || !f || !f.counted || this.undosLeft <= 0) return false;
     // the saved list keeps the ones already taken back, so they still take up a place in it
     const di = this.flags.slice(0, i).filter((x) => x.counted || x.undone).length;
-    store.undoDeduction(rec.id, di);
+    if (!store.undoDeduction(rec.id, di)) return false;
     store.markSeen(`undo:${rec.id}:${di}`);
     this.flags = this.flags.map((x, j) => (j === i ? { ...x, counted: false, undone: true } : x));
     // the deductions list is index-matched to counted flags, so the record keeps its own copy

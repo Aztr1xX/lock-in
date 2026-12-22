@@ -231,17 +231,6 @@ describe("growing", () => {
     expect(g.garden.map((p) => p.species)).toEqual(["grass", "daisy"]);
     expect(g.garden.find((p) => p.id === "p-g")?.nickname).toBe("Sunny");
   });
-  it("old plots move into the garden as finished plants", () => {
-    const r0 = round(0, 0);
-    const old: Choice[] = [
-      { id: "a", at: r0.end + 1, kind: "plant", plot: 0, species: "daisy", golden: true },
-      { id: "b", at: r0.end + 2, kind: "plant", plot: 1, species: "poppy", golden: false },
-      { id: "c", at: r0.end + 3, kind: "clear", plot: 1 },
-    ];
-    const g = run([r0], old, [], r0.end + MIN);
-    expect(g.garden.map((p) => [p.species, p.golden, p.legacy])).toEqual([["daisy", true, true]]);
-    expect(g.rejected).toEqual([]);
-  });
   it("a siege holds growth and the win pays it back", () => {
     const rs = Array.from({ length: 5 }, (_, i) => round(0, i, { grade: "rough" })); // 131.25 growth, then the slug arrives
     const fight = [round(1, 0, { grade: "clean" }), round(1, 1, { grade: "clean" })];

@@ -25,6 +25,8 @@ jobs:
 
       - name: Guard unit tests
         run: cargo test -p lockin-guard
+      - name: Saved game unit tests (sealing, backups, recovery)
+        run: cargo test -p lockin-savefile
       - name: Build the Guard
         run: cargo build -p lockin-guard --release
       - name: Guard smoke test (install, block, close a program, uninstall)

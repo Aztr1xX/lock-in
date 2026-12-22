@@ -2,6 +2,7 @@
 
 import type { Grade, Rarity } from "./tuning";
 import type { Family, Mechanic, Slot } from "./content";
+import type { LegacyKey } from "./extras";
 
 // ---------- saved ----------
 export type DeductionKind = "site" | "app" | "phone" | "away";
@@ -25,6 +26,19 @@ export interface RoundRecord {
   guarded?: boolean; // sites were blocked for the whole round
   test?: boolean; // added by a Dev shortcut
   topic?: string; // the exam topic the plan gave this round
+  paid?: Paid; // what it earned, written once when it was settled
+}
+
+/** What a round paid, by the rules of the day it was done. */
+export interface Paid {
+  score: number;
+  grade: Grade;
+  xp: number;
+  nectar: number;
+  growth: number; // growth minutes
+  held?: boolean; // a siege held its Nectar and growth
+  drop?: string; // the id of the gear it won
+  exams?: Record<string, number>; // minutes that counted towards each exam
 }
 
 export type Choice =
@@ -40,12 +54,38 @@ export type Choice =
   | { id: string; at: number; kind: "devExplore"; minutes: number } // Dev: fill region hours
   | { id: string; at: number; kind: "devRaider" } // Dev: make the next raider due now
   // today's exam plan, fixed when the day's first plan is shown: what keeping it means
-  | { id: string; at: number; kind: "planDay"; day: string; blocks: PlanDayBlock[] }
-  // From before 0.3 (seeds and plots). Only kept so old gardens can move into the new one.
-  | { id: string; at: number; kind: "plant"; plot: number; species: string; golden: boolean }
-  | { id: string; at: number; kind: "clear"; plot: number };
+  | { id: string; at: number; kind: "planDay"; day: string; blocks: PlanDayBlock[] };
 
 export interface PlanDayBlock { examId: string; subject: string; min: number; rounds: number; kind: "learn" | "review" | "mixed" | "eve" | "fresh"; topics: string[] }
+
+export interface DayRec {
+  min: number;
+  rounds: number;
+  subjects: Record<string, number>;
+  counts?: boolean; // enough study for the streak
+}
+
+/** The saved game: everything you have earned and chosen so far, as plain data. The engine's Game
+ *  says what each part means. */
+export interface Ledger {
+  rules: number; // engine RULES when it was last settled
+  totalMin: number;
+  level: number; xp: number; xpCost: number; maxLevel: number; peakLevel: number;
+  nectar: number; nectarCarry: number; nectarSpent: number; nectarShop: number;
+  learned: string[]; owned: string[]; gifts: string[];
+  growing: Growing | null; garden: GardenPlant[]; bank: number; kindsFinished: string[]; firstStarted: boolean;
+  items: Item[]; equipped: Record<Slot, string>; pity: number; dropMisses: number; firstDropWeeks: string[];
+  region: number; explored: number; exploreNeed: number; guardianReady: boolean; guardian: Boss | null;
+  siege: Boss | null; held: Held; siegeClock: number; raiderEvery: number; tutorialDone: boolean; forceRaider: boolean;
+  bossesBeaten: { boss: Boss; at: number; rounds: number }[];
+  days: Record<string, DayRec>;
+  planDays: Record<string, { blocks: PlanDayBlock[]; at: number; kept: boolean }>;
+  subjects: Record<string, number>; lastStudied: Record<string, number>; lastDay: string | null;
+  cleanRounds: number; goodRounds: number; longRounds: number; lastStoneDay: string | null;
+  ascensions: number; legacy: Partial<Record<LegacyKey, number>>; actAtAscend: number;
+  exams: Record<string, { progress: number; beatenAt: number | null; nectar: number }>;
+  recent: RoundOutcome[]; // the latest rounds in full, for moments still to be shown
+}
 
 export interface Exam {
   id: string;
@@ -238,6 +278,7 @@ export interface ExamState {
   progress: number;
   beaten: boolean;
   beatenAt: number | null;
+  nectar: number; // what beating it gave
   passed: boolean; // the date has gone
   daysLeft: number;
   size: "shower" | "storm" | "big";

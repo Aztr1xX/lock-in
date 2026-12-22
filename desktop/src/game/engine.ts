@@ -1,12 +1,17 @@
-// The game engine. Everything earned is worked out by replaying the round log and the stored
-// choices in time order (progression doc: "Everything earned is calculated from the session
-// log. Only choices are stored separately"). Pure TypeScript, no UI, no storage.
+// The game engine. Each round and each choice is settled once, with the rules of the day it
+// happened: it changes the ledger (the saved game), and the round keeps a receipt of what it paid.
+// Nothing already earned is ever worked out again, so changing a number in tuning.ts only changes
+// what new rounds earn. Pure TypeScript, no UI, no storage.
+//
+//   settle(ledger, events, exams)  the ledger after some rounds or choices
+//   view(ledger, exams, now)       the game as the screens show it right now
+//   replay(input, now)             both, from an empty ledger (tests and tools/sim)
 
 import { T, RARITIES, type Grade, type Rarity } from "./tuning";
 import { REGIONS, BASES, BRANCHES, MECHANICS, RAIDERS, RARE_TRAITS, SLOT_BASES, TRAITS, region as regionAt, nodeId, kindOf, type Family, type Mechanic, type Slot } from "./content";
 import { hash, pick, rng } from "./rng";
 import { SHOP, GIFTS, LEGACY_KEYS, LEGACY_MAX, ACT_REGIONS, RARE_TRAIT_KEYS, type LegacyKey } from "./extras";
-import type { Boss, Choice, DamageReport, Exam, ExamHit, ExamState, GardenPlant, Growing, GrowthReport, Held, Item, LevelGain, PlanDayBlock, RoundOutcome, RoundRecord, StreakInfo } from "./types";
+import type { Boss, Choice, DamageReport, DayRec, Exam, ExamHit, ExamState, GardenPlant, Growing, GrowthReport, Held, Item, Ledger, LevelGain, Paid, PlanDayBlock, RoundOutcome, RoundRecord, StreakInfo } from "./types";
 
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
@@ -165,7 +170,7 @@ export interface Game {
   exams: ExamState[];
   jars: ExamState[];
   streak: StreakInfo;
-  days: Map<string, { min: number; rounds: number; subjects: Record<string, number> }>;
+  days: Map<string, DayRec>;
   /** Each day's exam plan as it was fixed that morning, and whether you kept it. */
   planDays: Map<string, { blocks: PlanDayBlock[]; at: number; kept: boolean }>;
   subjects: Record<string, number>;
@@ -210,12 +215,15 @@ const STARTERS: Item[] = [
   { id: "s-straw", base: "straw", slot: "hat", rarity: "common", region: 0, traits: [], from: "Your starter hat", got: 0 },
 ];
 
-export function replay(input: ReplayInput, now: number): Game {
+/** Bumped when a release changes what a saved ledger means, so it can be moved over (see upgradeLedger). */
+export const RULES = 1;
+
+function newGame(created: number): Game {
   const g: Game = {
-    now, today: dayKey(now), totalMin: 0, todayMin: 0,
+    now: 0, today: "", totalMin: 0, todayMin: 0,
     level: 1, xp: 0, xpCost: T.levelCost(1), learned: new Set(), nectar: 0, nectarSpent: 0,
     growing: null, garden: [], bank: 0,
-    items: STARTERS.map((x) => ({ ...x, traits: [...x.traits], got: input.created ?? 0 })),
+    items: STARTERS.map((x) => ({ ...x, traits: [...x.traits], got: created })),
     equipped: { tool: "s-trowel", outfit: "s-apron", charm: "s-acorn", hat: "s-straw" },
     region: 0, explored: 0, exploreNeed: T.regionHours(0) * 60, guardianReady: false, guardian: null,
     siege: null, held: { nectar: 0, growth: 0 }, siegeClock: 0, raiderEvery: T.raiderEveryMin,
@@ -226,20 +234,142 @@ export function replay(input: ReplayInput, now: number): Game {
     cleanRounds: 0, goodRounds: 0, nectarCarry: 0, wanderedOff: null, longRounds: 0, lastStoneDay: null, firstDropWeeks: new Set(),
     owned: new Set(), nectarShop: 0, gifts: [], maxLevel: 1, ascensions: 0, legacy: {}, peakLevel: 0, actAtAscend: 0, ascendReady: false,
   };
-  const sim = new Sim(g, input);
-  sim.run();
   return g;
 }
 
-type Ev = { t: number; o: number; r?: RoundRecord; c?: Choice };
+/** A game nobody has played yet. */
+export const freshLedger = (created = 0): Ledger => freeze(new Sim(newGame(created), []));
+
+/** Something to settle: a finished round, or a choice. */
+export type Move = { round: RoundRecord } | { choice: Choice };
+
+export interface Settled {
+  ledger: Ledger;
+  paid: Map<string, Paid>; // by round id
+  rejected: { choice: Choice; why: string }[];
+}
+
+/** The ledger after these rounds and choices, in the order given. The ledger passed in isn't changed.
+ *  They don't have to be in time order: a round dated by a wrong clock is paid like any other. */
+export function settle(ledger: Ledger, moves: Move[], exams: Exam[]): Settled {
+  const sim = thaw(ledger, exams);
+  const paid = new Map<string, Paid>();
+  for (const m of moves) {
+    if ("round" in m) { sim.round(m.round); paid.set(m.round.id, receipt(sim.g.outcomes.get(m.round.id)!)); }
+    else sim.choice(m.choice);
+  }
+  return { ledger: freeze(sim), paid, rejected: sim.g.rejected };
+}
+
+/** The game right now: the ledger, plus everything that depends on the date and the exam list. */
+export function view(ledger: Ledger, exams: Exam[], now: number): Game {
+  const sim = thaw(ledger, exams);
+  sim.finish(now);
+  return sim.g;
+}
+
+/** Settles a whole history in time order from nothing, and shows it at `now`. */
+export function replay(input: ReplayInput, now: number): Game {
+  const sim = new Sim(newGame(input.created ?? 0), input.exams);
+  const evs = [
+    ...input.rounds.map((r) => ({ t: r.end, o: 0, r, c: null })),
+    ...input.choices.map((c) => ({ t: c.at, o: 1, r: null, c })),
+  ].sort((a, b) => a.t - b.t || a.o - b.o);
+  for (const e of evs) {
+    if (e.t > now) break;
+    if (e.r) sim.round(e.r); else sim.choice(e.c!);
+  }
+  sim.finish(now);
+  return sim.g;
+}
+
+/** What a round paid, kept on the round for good. */
+export function receipt(o: Omit<RoundOutcome, "round">): Paid {
+  const exams: Record<string, number> = {};
+  for (const h of o.exams) exams[h.exam.id] = h.minutes;
+  return {
+    score: o.score, grade: o.grade, xp: o.xp, nectar: o.nectar, growth: o.growth?.added ?? 0,
+    ...(o.held ? { held: true } : {}), ...(o.drop ? { drop: o.drop.id } : {}), ...(o.exams.length ? { exams } : {}),
+  };
+}
+
+/** After an exam's subject or date changed: which rounds count for it now. Minutes another exam
+ *  already had stay there, and a goal is only ever reached by a new round. */
+export function recountExam(ledger: Ledger, exam: Exam, rounds: RoundRecord[]): Ledger {
+  const was = ledger.exams[exam.id];
+  if (was?.beatenAt) return ledger;
+  let min = 0;
+  for (const r of rounds) {
+    const fm = wholeMin(r.focused);
+    if (fm < T.minRoundMin || !countsFor(exam, r)) continue;
+    min += Math.max(0, fm - Object.entries(r.paid?.exams ?? {}).reduce((a, [id, m]) => a + (id === exam.id ? 0 : m), 0));
+  }
+  return { ...ledger, exams: { ...ledger.exams, [exam.id]: { progress: Math.min(min, exam.goalMin - 1), beatenAt: null, nectar: 0 } } };
+}
+
+/** Does a round count towards this exam: its subject, after it was added, and inside its weeks. */
+function countsFor(e: Exam, r: RoundRecord): boolean {
+  const subj = (r.subject || "").toLowerCase();
+  return !!subj && subj !== "general" && e.subject.toLowerCase() === subj && e.created <= r.end && r.start < e.date + DAY && r.start >= e.date - examWindowDays(e.goalMin) * DAY;
+}
+
+// ---------- the ledger: a game as plain data ----------
+const RECENT = 12; // outcomes kept for the screens (a raider's arrival still to be shown, today's plan)
+const RECENT_MAX = 40;
+
+function freeze(sim: Sim): Ledger {
+  const g = sim.g;
+  const all = [...g.outcomes.values()];
+  const lastStart = all.length ? dayKey(all[all.length - 1].round.start) : "";
+  const recent = all.slice(-RECENT_MAX).filter((o, i, a) => i >= a.length - RECENT || dayKey(o.round.start) === lastStart);
+  return structuredClone({
+    rules: RULES,
+    totalMin: g.totalMin, level: g.level, xp: g.xp, xpCost: g.xpCost, maxLevel: g.maxLevel, peakLevel: g.peakLevel,
+    nectar: g.nectar, nectarCarry: g.nectarCarry, nectarSpent: g.nectarSpent, nectarShop: g.nectarShop,
+    learned: [...g.learned], owned: [...g.owned], gifts: g.gifts,
+    growing: g.growing, garden: g.garden, bank: g.bank, kindsFinished: [...g.kindsFinished], firstStarted: sim.firstStarted,
+    items: g.items, equipped: g.equipped, pity: g.pity, dropMisses: g.dropMisses, firstDropWeeks: [...g.firstDropWeeks],
+    region: g.region, explored: g.explored, exploreNeed: g.exploreNeed, guardianReady: g.guardianReady, guardian: g.guardian,
+    siege: g.siege, held: g.held, siegeClock: g.siegeClock, raiderEvery: g.raiderEvery, tutorialDone: g.tutorialDone, forceRaider: g.forceRaider,
+    bossesBeaten: g.bossesBeaten,
+    days: Object.fromEntries(g.days), planDays: Object.fromEntries(g.planDays), subjects: g.subjects, lastStudied: g.lastStudied, lastDay: sim.lastDay,
+    cleanRounds: g.cleanRounds, goodRounds: g.goodRounds, longRounds: g.longRounds, lastStoneDay: g.lastStoneDay,
+    ascensions: g.ascensions, legacy: g.legacy, actAtAscend: g.actAtAscend,
+    exams: Object.fromEntries(sim.examProg), recent,
+  } satisfies Ledger);
+}
+
+function thaw(ledger: Ledger, exams: Exam[]): Sim {
+  const { rules: _, learned, owned, kindsFinished, firstStarted, firstDropWeeks, days, planDays, lastDay, exams: progress, recent, ...rest } = structuredClone(ledger);
+  const g: Game = {
+    ...newGame(0), ...rest,
+    learned: new Set(learned), owned: new Set(owned), kindsFinished: new Set(kindsFinished), firstDropWeeks: new Set(firstDropWeeks),
+    days: new Map(Object.entries(days)), planDays: new Map(Object.entries(planDays)),
+    outcomes: new Map(recent.map((o) => [o.round.id, o])),
+  };
+  const sim = new Sim(g, exams);
+  sim.firstStarted = firstStarted;
+  sim.lastDay = lastDay;
+  sim.examProg = new Map(Object.entries(progress));
+  return sim;
+}
+
+/** Moves a ledger from an older release on to today's rules. Nothing to do yet: when a release
+ *  changes what the ledger holds (abilities refunded, say), raise RULES and convert it here. */
+export function upgradeLedger(ledger: Ledger): Ledger {
+  return ledger;
+}
 
 class Sim {
   lastDay: string | null = null; // the study day of the last round
   autoEquipped: string | null = null;
   firstStarted = false; // the first plant you ever picked has started
-  examProg = new Map<string, { progress: number; beatenAt: number | null }>();
-  constructor(public g: Game, public input: ReplayInput) {
-    for (const e of input.exams) this.examProg.set(e.id, { progress: 0, beatenAt: null });
+  examProg = new Map<string, Ledger["exams"][string]>();
+  constructor(public g: Game, public exams: Exam[]) {}
+  prog(id: string) {
+    let p = this.examProg.get(id);
+    if (!p) this.examProg.set(id, (p = { progress: 0, beatenAt: null, nectar: 0 }));
+    return p;
   }
 
   has(n: string) { return this.g.learned.has(n); }
@@ -250,27 +380,11 @@ class Sim {
   eq(slot: Slot) { return this.item(this.g.equipped[slot])!; }
   equippedItems() { return (["tool", "outfit", "charm", "hat"] as Slot[]).map((s) => this.eq(s)); }
   hasTrait(t: string) { return this.equippedItems().some((i) => i.traits.includes(t)); }
-  /** Plants in the old plots (before 0.3), by plot. They join the garden at the end. */
-  legacy = new Map<number, { species: string; golden: boolean; at: number; id: string }>();
-
-  run() {
-    const evs: Ev[] = [
-      ...this.input.rounds.map((r) => ({ t: r.end, o: 0, r })),
-      ...this.input.choices.map((c) => ({ t: c.at, o: 1, c })),
-    ].sort((a, b) => a.t - b.t || a.o - b.o);
-    for (const e of evs) {
-      if (e.t > this.g.now) break; // the Dev clock can move back; ignore the future
-      if (e.r) this.round(e.r);
-      else if (e.c) this.choice(e.c);
-    }
-    this.moveLegacy();
-    this.finish();
-  }
 
   // ---------- rounds ----------
   examNear(at: number): Exam | null {
     const today = dayKey(at);
-    for (const e of this.input.exams) {
+    for (const e of this.exams) {
       const d = daysBetween(today, dayKey(e.date + T.dayStartsHour * HOUR));
       if (d >= 0 && d <= T.noRaidersBeforeExamDays) return e;
     }
@@ -340,7 +454,7 @@ class Sim {
     const score = focusScore(r);
     const grade = gradeOf(score);
     const counted = fm >= T.minRoundMin;
-    const dayRec = g.days.get(day) ?? { min: 0, rounds: 0, subjects: {} };
+    const dayRec: DayRec = g.days.get(day) ?? { min: 0, rounds: 0, subjects: {} };
     const todayBefore = dayRec.min;
     const out: RoundOutcome = {
       round: r, counted, score, grade, xp: 0, xpDoubled: 0, levelBefore: g.level, xpBefore: g.xp, levelAfter: g.level, xpAfter: g.xp, costAfter: g.xpCost,
@@ -395,7 +509,7 @@ class Sim {
     if (grade === "good") g.goodRounds++;
     if (charm.base === "stone" && grade === "clean") {
       const every = T.stoneEveryDays[charm.rarity];
-      const ok = every === 7 ? !g.lastStoneDay || weekKey(g.lastStoneDay) !== weekKey(day) : !g.lastStoneDay || daysBetween(g.lastStoneDay, day) >= every;
+      const ok = every === 7 ? !g.lastStoneDay || weekKey(g.lastStoneDay) !== weekKey(day) : !g.lastStoneDay || Math.abs(daysBetween(g.lastStoneDay, day)) >= every;
       if (ok) { g.lastStoneDay = day; nectar += T.stoneNectar[charm.rarity]; out.perks.push(`River stone: +${T.stoneNectar[charm.rarity]} Nectar`); }
     }
     if (fm >= T.longRoundMin) {
@@ -471,9 +585,10 @@ class Sim {
   }
 
   /** Time studied: the day, the subject and the total. */
-  book(r: RoundRecord, out: RoundOutcome, day: string, dayRec: { min: number; rounds: number; subjects: Record<string, number> }, fm: number) {
+  book(r: RoundRecord, out: RoundOutcome, day: string, dayRec: DayRec, fm: number) {
     const g = this.g;
     dayRec.min += fm; dayRec.rounds++;
+    if (dayRec.min >= T.streakDayMin) dayRec.counts = true; // for good, whatever the number is later
     const subj = r.subject || "General";
     dayRec.subjects[subj] = (dayRec.subjects[subj] ?? 0) + fm;
     g.days.set(day, dayRec);
@@ -620,18 +735,6 @@ class Sim {
     const fromBank = Math.min(g.bank, need * T.bankStartMax - need * start);
     g.bank -= Math.max(0, fromBank);
     g.growing = { id, species, started: at, grown: need * start + Math.max(0, fromBank), need, rounds: 0, focusMin: 0, cleanMin: 0, subjects: {}, best: null };
-  }
-
-  /** Old plots: whatever was still planted moves into the garden as a finished plant. */
-  moveLegacy() {
-    const g = this.g;
-    for (const [, p] of [...this.legacy.entries()].sort((a, b) => a[1].at - b[1].at)) {
-      const sp = ALL_SPECIES.find((x) => x.key === p.species);
-      if (!sp) continue;
-      g.garden.push({ id: `l-${p.id}`, species: sp.key, region: sp.region, started: p.at, finished: p.at, rounds: 0, focusMin: 0, subjects: {}, best: null, golden: p.golden, trait: null, nickname: "", spot: this.nextSpot(), legacy: true });
-    }
-    this.legacy.clear();
-    g.garden.sort((a, b) => a.spot - b.spot);
   }
 
   // ---------- bosses ----------
@@ -792,15 +895,13 @@ class Sim {
 
   // ---------- exams ----------
   examHits(r: RoundRecord, fm: number): ExamHit[] {
-    const subj = (r.subject || "").toLowerCase();
-    if (!subj || subj === "general") return [];
-    const list = this.input.exams
-      .filter((e) => e.subject.toLowerCase() === subj && e.created <= r.end && r.start < e.date + DAY && r.start >= e.date - examWindowDays(e.goalMin) * DAY)
+    const list = this.exams
+      .filter((e) => countsFor(e, r))
       .sort((a, b) => a.date - b.date);
     let left = fm;
     const hits: ExamHit[] = [];
     for (const e of list) {
-      const p = this.examProg.get(e.id)!;
+      const p = this.prog(e.id);
       if (left <= 0) break;
       if (p.progress >= e.goalMin) continue;
       const take = Math.min(left, e.goalMin - p.progress);
@@ -812,6 +913,7 @@ class Sim {
       if (beaten) {
         p.beatenAt = r.end;
         nectar = Math.round(T.examNectarPerHour * e.goalMin / 60 * (this.has(N.honeyPot) ? 1.5 : 1));
+        p.nectar = nectar;
         this.g.nectar += nectar;
         // the rainbow: your plant grows a quarter of its grow time
         const twice = this.has(N.stormRain) ? 2 : 1;
@@ -832,7 +934,7 @@ class Sim {
     if (!keys.length) return info;
     let d = keys[0];
     let week = weekKey(d), weekDays = 0, restUsed = false, weeksDone = 0;
-    const counts = (k: string) => (days.get(k)?.min ?? 0) >= T.streakDayMin;
+    const counts = (k: string) => !!days.get(k)?.counts;
     while (daysBetween(d, untilDay) >= 0) {
       const wk = weekKey(d);
       if (wk !== week) {
@@ -906,16 +1008,6 @@ class Sim {
         if (other) other.spot = p.spot;
         p.spot = c.spot;
         g.garden.sort((a, b) => a.spot - b.spot);
-        return;
-      }
-      case "plant": {
-        // before 0.3: remember it so it can move into the garden
-        if (!ALL_SPECIES.some((x) => x.key === c.species)) return;
-        this.legacy.set(c.plot, { species: c.species, golden: c.golden, at: c.at, id: c.id });
-        return;
-      }
-      case "clear": {
-        this.legacy.delete(c.plot);
         return;
       }
       case "equip": {
@@ -1002,7 +1094,7 @@ class Sim {
         if (dayKey(c.at) !== c.day) return this.reject(c, "a plan is only for its own day");
         if (g.planDays.has(c.day)) return this.reject(c, "today's plan is already set");
         // every block has to belong to an exam you're revising for that day
-        const ok = c.blocks.every((b) => this.input.exams.some((e) => {
+        const ok = c.blocks.every((b) => this.exams.some((e) => {
           const examDay = dayKey(e.date + T.dayStartsHour * HOUR);
           return e.subject.toLowerCase() === b.subject.toLowerCase() && e.created <= c.at && examDay >= c.day && c.day >= addDays(examDay, -examWindowDays(e.goalMin));
         }));
@@ -1023,17 +1115,16 @@ class Sim {
         if (!g.siege) g.forceRaider = true;
         return;
       }
-      default:
-        // choices from before 0.3 (harvests, crafting, upgrades...) no longer do anything
-        return;
     }
   }
 
   // ---------- after replay: things that depend on "now" ----------
   canAscend() { return Math.floor(this.g.region / ACT_REGIONS) > this.g.actAtAscend; }
 
-  finish() {
+  finish(now: number) {
     const g = this.g;
+    g.now = now;
+    g.today = dayKey(now);
     g.ascendReady = this.canAscend();
     g.todayMin = g.days.get(g.today)?.min ?? 0;
     g.streak = this.streakAsOf(g.today);
@@ -1057,11 +1148,11 @@ class Sim {
       g.raiderDue = g.nextRaiderIn === 0;
       if (g.raiderDue) { const e = this.examNear(g.now); if (e) { g.raiderDue = false; g.raiderBlockedByExam = e; } }
     }
-    const all: ExamState[] = this.input.exams.map((e) => {
-      const p = this.examProg.get(e.id)!;
+    const all: ExamState[] = this.exams.map((e) => {
+      const p = this.prog(e.id);
       const daysLeft = daysBetween(g.today, dayKey(e.date + T.dayStartsHour * HOUR));
       return {
-        exam: e, progress: p.progress, beaten: p.beatenAt !== null, beatenAt: p.beatenAt, passed: daysLeft < 0, daysLeft,
+        exam: e, progress: p.progress, beaten: p.beatenAt !== null, beatenAt: p.beatenAt, nectar: p.nectar, passed: daysLeft < 0, daysLeft,
         size: e.goalMin < T.stormSizes.shower ? "shower" : e.goalMin <= T.stormSizes.storm ? "storm" : "big",
         visible: daysLeft >= 0 && daysLeft <= examWindowDays(e.goalMin),
       };
