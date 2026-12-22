@@ -1,0 +1,9 @@
+node_modules
+dist
+target
+# Camera models and ONNX Runtime: downloaded by scripts/camera-assets.ps1 in CI
+camera-assets
+src-tauri/camera
+__pycache__
+test-results
+playwright-report

@@ -1,0 +1,6 @@
+- Updates now install over the copy of Study Shrub you actually open, so an older copy with the old icon stops coming back
+- Your desktop, Start menu and taskbar shortcuts are pointed at the updated app, and Windows is told to refresh the icon
+- Updates are much smaller (about 64 MB instead of 179 MB), so they arrive sooner
+- The app looks for updates every 15 minutes
+- The blocking helper now shows as Study Shrub Guard, with the Study Shrub icon. If it needs an update, Home offers Update blocking
+- Settings, Updates no longer shows the Camera settings underneath, and it shows where the app is installed
