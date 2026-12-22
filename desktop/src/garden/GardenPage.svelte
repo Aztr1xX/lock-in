@@ -170,7 +170,7 @@
   .empty p { margin: 0; font-size: var(--fs-body); }
   /* the side sheet: title, what's growing, highlights, then the picked plant's story */
   .side { position: absolute; right: 28px; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 18px; border-radius: 22px; overflow: hidden; }
-  header h1 { margin: 0; font: 600 28px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
+  header h1 { margin: 0; font: 600 var(--fs-display)/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
   header p { margin: 2px 0 0; font-size: var(--fs-small); color: var(--ink-soft); }
   .part { display: flex; flex-direction: column; gap: 8px; padding: 14px 0 0; margin-top: 14px; border-top: 1px solid rgba(241, 231, 210, 0.12); }
   .shop-btn { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px; border-radius: 999px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
@@ -192,9 +192,9 @@
   .story { gap: 12px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
   .story-top { display: flex; gap: 12px; align-items: center; }
   .who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .who h2 { margin: 0; font: 600 21px var(--font-display); font-variation-settings: "SOFT" 100; overflow: hidden; text-overflow: ellipsis; }
+  .who h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; overflow: hidden; text-overflow: ellipsis; }
   .who form { display: flex; gap: 6px; }
-  .who input { width: 130px; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 500 14px var(--font-body); }
+  .who input { width: 130px; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
   .look { font-size: var(--fs-small); color: var(--ink-soft); }
   dl { margin: 0; display: flex; flex-direction: column; gap: 6px; }
   dl div { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-small); }

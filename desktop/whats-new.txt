@@ -1,11 +1,8 @@
-- The garden is simpler. A new gardener starts with Home, Garden and Settings, and the rest opens as you go
-- The 45 small abilities are now six choices, each one from two. All the Nectar you spent on them is back in your pocket
-- You can swap an ability for free, and the swap starts the next day
-- When a plant blooms you pick what grows next from three seeds. If you don't, Shrubert plants something you haven't grown
-- Pests only slow your plant to half speed now, they never stop it. The other half comes back when you beat them
-- Pests and guardians wait along one path on your map, and turn up by themselves
-- Turning on blocking or the camera can now earn you a Clean round. With just the timer, a round is Good. Flags never pay less than the timer alone
-- One full screen at most after a round. Everything else is a small card on your break
-- One streak instead of two: weeks with 2 or more study days
-- The first tool you win goes straight into your hand
-- Your level, plants, gear and looks are just as you left them
+- Stats starts with your week in one sentence, and has a new year view with a square for every day
+- Hero shows your gardener big, with your gear around them
+- Change your gardener's hair, shirt, skin and name any time, with Change looks in Hero
+- Settings uses the whole window, and Rounds shows what your daily goal adds up to with breaks
+- New gardeners are studying in three clicks. Shrubert's long tour is now one short tip the first time each tab opens
+- Text is the same five sizes everywhere, a little bigger in most places
+- New to blocking? It no longer installs a network driver. YouTube is shut in rounds until our browser add-on is out
+- Already blocking? You keep what you have, with one update to allow. Settings, Blocking has the new lighter mode

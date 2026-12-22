@@ -77,6 +77,7 @@
 </script>
 
 {#if page === "main"}
+  <div class="stack">
   <section class="card">
     <button type="button" class="sw" role="switch" aria-checked={st.blocking} onclick={() => store.setSettings({ blocking: !st.blocking })}>
       <span><b>Block during rounds</b><small>Distracting sites and apps stay closed until the break.</small></span><span class="knob" class:on={st.blocking}><span></span></span></button>
@@ -89,7 +90,12 @@
     {/if}
     {#if note}<p class="msg" role="status">{note}</p>{/if}
   </section>
-
+  {#if there && mode === "normal" && youtubeOn}
+    <section class="card">
+      <div role="status"><b>{youtube[0]}</b><small>{youtube[1]}</small></div>
+    </section>
+  {/if}
+  </div>
   <section class="card">
     <b>How it blocks</b>
     <div class="modes">
@@ -107,14 +113,8 @@
     {#if there}<button type="button" class="quiet out" onclick={() => go("remove")}>Remove blocking from this PC</button>{/if}
   </section>
 
-  {#if there && mode === "normal" && youtubeOn}
-    <section class="card">
-      <div role="status"><b>{youtube[0]}</b><small>{youtube[1]}</small></div>
-    </section>
-  {/if}
-
-  <section class="card lists wide"><SiteList bind:sites {notes} /></section>
-  <section class="card lists wide"><AppList bind:rows={appRows} {installed} loading={appsLoading} needGuard={appsNeedGuard} onlookagain={loadApps} /></section>
+  <section class="card lists"><SiteList bind:sites {notes} /></section>
+  <section class="card lists"><AppList bind:rows={appRows} {installed} loading={appsLoading} needGuard={appsNeedGuard} onlookagain={loadApps} /></section>
 {:else if page === "strong"}
   <section class="card wide plain">
     <button type="button" class="quiet back" onclick={() => go("main")}>Back to blocking</button>
@@ -161,6 +161,7 @@
 {/if}
 
 <style>
+  .stack { min-width: 0; }
   .card { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid rgba(241,231,210,0.12); }
   .card b { font-size: var(--fs-body); }
   small { display: block; font-size: var(--fs-small); color: var(--ink-soft); }

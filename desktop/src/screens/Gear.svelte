@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Your gear: what your gardener wears, everything you own for each slot, and what swapping would
-  // change. Gear only comes from pests.
+  // Your gear: your gardener with a slot for each piece around them, everything you own for the slot
+  // you picked, and what swapping would change. Gear only comes from pests. Looks change here too.
   import "./Hero.css";
   import { store } from "../game/store.svelte";
   import { BASES, SLOT_BASES, type Slot } from "../game/content";
@@ -8,7 +8,9 @@
   import { RARITIES } from "../game/tuning";
   import { gearOf } from "../game/view";
   import { heroSvg, gearSvg } from "../art/hero";
+  import { cleanName } from "../game/check";
   import { fit } from "../lib/fit";
+  import LookPicker from "./LookPicker.svelte";
   import type { Item } from "../game/types";
 
   const g = $derived(store.game);
@@ -16,6 +18,7 @@
   const hatOn = $derived(look.hat !== false);
   const SLOTS: [Slot, string, string][] = [["tool", "Tool", "Tools"], ["outfit", "Outfit", "Outfits"], ["charm", "Charm", "Charms"], ["hat", "Hat", "Hats"]];
   let slot = $state<Slot>("tool");
+  let looks = $state(false); // the right side shows your looks instead of a slot
   let selKey = $state<string | null>(null);
   let msg = $state("");
 
@@ -44,7 +47,7 @@
     };
   });
 
-  function show(s: Slot) { slot = s; selKey = null; msg = ""; }
+  function show(s: Slot) { looks = false; slot = s; selKey = null; msg = ""; }
   function pick(key: string, fresh = false) { if (fresh) store.markSeen(`item:${key}`); selKey = key; msg = ""; }
   function equip() {
     const why = store.choose("equip", { item: sel.id });
@@ -56,11 +59,31 @@
 
 <div class="gear">
   <section class="panel me dc-HeroScreen" aria-label="Your gardener">
-    <svg aria-hidden="true" class="hi-idle hi-pop" viewBox="0 0 176 200" width="250" height="284" style="overflow: visible"><g transform="translate(14 -6)"><g class="hx-calm">{@html heroSvg(look, gearOf(g), "herohero")}</g></g></svg>
-    <div class="slots">
-      {#each SLOTS as [k, label]}<button type="button" aria-pressed={slot === k} onclick={() => show(k)}><span>{label}</span><b>{itemName(on(k))}{k === "hat" && !hatOn ? " (off)" : ""}</b></button>{/each}
+    <h2>{store.data.profile.name || "Your gardener"}</h2>
+    <div class="body">
+      <svg aria-hidden="true" class="you hi-idle hi-pop" viewBox="0 0 176 200" style="overflow: visible"><g transform="translate(14 -6)"><g class="hx-calm">{@html heroSvg(look, gearOf(g), "herohero")}</g></g></svg>
+      {#each SLOTS as [k, label] (k)}
+        {@const it = on(k)}
+        <button type="button" class="slot {k}" aria-pressed={!looks && slot === k} onclick={() => show(k)}>
+          <span class="box" class:off={k === "hat" && !hatOn} style="--r: {RARITY_COLORS[it.rarity]}" aria-hidden="true"><svg use:fit width="60" height="60" style="overflow: visible">{@html gearSvg(k, BASES[it.base].art, it.rarity, look, "slot" + k)}</svg></span>
+          <span class="lbl">{label}{k === "hat" && !hatOn ? " (off)" : ""}</span><b>{itemName(it)}</b>
+        </button>
+      {/each}
     </div>
+    <ul class="does" aria-label="What your gear does">
+      <li>A Clean round hits for {roundDamage(on("tool"), "clean")}, a Good one for {roundDamage(on("tool"), "good")}</li>
+      {#each SLOTS.map(([k]) => itemPerk(on(k))).filter((p) => p && p !== "Looks only") as p (p)}<li>{p}</li>{/each}
+    </ul>
+    <button type="button" class="ghost-btn change" aria-pressed={looks} onclick={() => { looks = !looks; msg = ""; }}>{looks ? "Back to gear" : "Change looks"}</button>
   </section>
+  {#if looks}
+  <section class="panel list" aria-label="Looks">
+    <h2>Looks</h2>
+    <label class="name">Name<input maxlength="24" value={store.data.profile.name} placeholder="gardener" autocomplete="off" onchange={(e) => store.setProfile({ name: cleanName(e.currentTarget.value) })} /></label>
+    <LookPicker {look} owned={g.owned} onpick={(p) => store.setLook(p)} />
+    <p>Looks are only for show. The Nectar shop in your garden sells more shirts.</p>
+  </section>
+  {:else}
   <section class="panel list" aria-label={SLOTS.find((s) => s[0] === slot)![2]}>
     <h2>{SLOTS.find((s) => s[0] === slot)![2]}</h2>
     <div class="items">
@@ -86,34 +109,46 @@
     </div>
     <p>Gear only comes from pests. Small ones drop a piece about one time in three, guardians always drop a tool. Later regions drop stronger ones.</p>
   </section>
+  {/if}
 </div>
 
 <style>
   .gear { display: flex; gap: 22px; align-items: stretch; }
   .panel { padding: 20px 22px; }
-  .me { flex: none; width: 340px; display: flex; flex-direction: column; align-items: center; gap: 38px; }
-  .slots { width: 100%; margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .me { flex: none; width: 500px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .body { position: relative; width: 100%; height: 400px; }
+  .you { position: absolute; left: 50%; top: 14px; width: 330px; height: 375px; margin-left: -160px; }
   button { font: inherit; color: inherit; text-align: left; cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .slots button { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 14px; border: 2px solid rgba(241, 231, 210, 0.18); background: transparent; }
-  .slots span { font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); }
-  .slots b { font-size: 14px; line-height: 1.25; }
-  .slots button[aria-pressed="true"], .item[aria-pressed="true"] { border-color: var(--gold); background: var(--hover-on-panel); }
-  .slots button:hover, .item:hover { background: var(--hover-on-panel); }
+  .slot { position: absolute; width: 116px; display: flex; flex-direction: column; align-items: center; padding: 6px 4px 8px; border: 2px solid transparent; border-radius: 16px; background: transparent; text-align: center; font-size: var(--fs-small); line-height: 1.25; }
+  .slot.hat { left: 0; top: 0; }
+  .slot.outfit { left: 0; bottom: 0; }
+  .slot.charm { right: 0; top: 0; }
+  .slot.tool { right: 0; bottom: 0; }
+  .box { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 6px; border: 2px solid var(--r); border-radius: 18px; background: rgba(20, 17, 12, 0.35); }
+  .box.off { opacity: 0.45; }
+  .lbl { color: var(--ink-soft); }
+  .does { align-self: stretch; margin: auto 0 0; padding: 12px 0 0; border-top: 1px solid var(--paper-edge); list-style: none; display: grid; gap: 4px; text-align: center; font-size: var(--fs-small); color: var(--ink-soft); }
+  .slot[aria-pressed="true"], .item[aria-pressed="true"] { border-color: var(--gold); background: var(--hover-on-panel); }
+  .slot:hover, .item:hover { background: var(--hover-on-panel); }
+  .change { flex: none; }
+  .name { font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
+  .name input { display: block; width: 100%; max-width: 320px; height: 42px; margin-top: 8px; padding: 0 14px; border: 1px solid rgba(241, 231, 210, 0.3); border-radius: 12px; background: rgba(20, 17, 12, 0.35); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
+  .name input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-  h2 { margin: 0; font: 600 22px/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
-  .items { display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto; padding: 2px; }
+  h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
+  .items { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow-y: auto; padding: 2px; }
   .item { flex: none; display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 16px; border: 2px solid rgba(241, 231, 210, 0.14); background: rgba(20, 17, 12, 0.18); }
   .pic { flex: none; width: 50px; height: 50px; border-radius: 12px; background: rgba(20, 17, 12, 0.35); display: grid; place-items: center; overflow: hidden; }
-  .q { font: 600 20px var(--font-display); color: var(--ink-soft); }
+  .q { font: 600 var(--fs-title) var(--font-display); color: var(--ink-soft); }
   .txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-small); color: var(--ink-soft); }
   .nm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink-on-panel); }
   .nm b { font-size: var(--fs-body); }
-  .nm i { padding: 1px 8px; border-radius: var(--r-pill); color: #1e1a14; font: 700 12px var(--font-body); }
+  .nm i { padding: 1px 8px; border-radius: var(--r-pill); color: #1e1a14; font: 700 var(--fs-small) var(--font-body); }
   .nm .new { background: var(--gold); }
   .nm .none { background: rgba(241, 231, 210, 0.16); color: var(--ink-on-panel); }
   .nm em { font-style: normal; font-weight: 700; color: #c4e08a; }
-  .cmp { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(20, 17, 12, 0.3); font-size: 14px; }
+  .cmp { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(20, 17, 12, 0.3); font-size: var(--fs-body); }
   .cmp > div { flex: 1 1 260px; display: flex; flex-direction: column; gap: 3px; }
   .cmp > div span { color: var(--ink-soft); }
   .cmp .msg { flex-basis: 100%; font-size: var(--fs-small); font-weight: 600; color: #f2d98a; }

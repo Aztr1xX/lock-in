@@ -142,28 +142,28 @@
 
   .words { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 420px; text-align: center; }
   .kicker { margin: 0; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f4ecda; }
-  h2 { margin: 0; font: 600 36px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
+  h2 { margin: 0; font: 600 var(--fs-display)/1.1 var(--font-display); font-variation-settings: "SOFT" 100; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
   .colour { margin: 4px 0 0; display: flex; align-items: center; gap: 10px; animation: rise 420ms var(--ease-out) both; }
-  .cw { display: inline-flex; align-items: center; gap: 8px; font: italic 600 24px var(--font-display); color: #fff4e0; }
+  .cw { display: inline-flex; align-items: center; gap: 8px; font: italic 600 var(--fs-title) var(--font-display); color: #fff4e0; }
   .sw { width: 16px; height: 16px; border-radius: 50%; background: var(--p); box-shadow: 0 0 0 2px #fff4e0, 0 0 0 3.5px rgba(43, 33, 24, 0.6); }
   .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--r) 30%, rgba(20, 17, 12, 0.6)); box-shadow: inset 0 0 0 1.5px var(--r); font-size: var(--fs-small); font-weight: 700; }
   .chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--r); }
   .chip i.s1 { border-radius: 2px; rotate: 45deg; width: 9px; height: 9px; }
   .chip i.s2 { width: 13px; height: 13px; border-radius: 0; clip-path: polygon(50% 0, 63% 33%, 98% 36%, 71% 59%, 80% 95%, 50% 76%, 20% 95%, 29% 59%, 2% 36%, 37% 33%); }
   .t2 .chip { animation: shine 2.4s 600ms ease-in-out infinite; }
-  .extra { margin: 0; display: flex; gap: 14px; font-size: 14px; color: #e6dcc6; animation: rise 420ms 120ms var(--ease-out) both; }
+  .extra { margin: 0; display: flex; gap: 14px; font-size: var(--fs-body); color: #e6dcc6; animation: rise 420ms 120ms var(--ease-out) both; }
   .gold { color: #f2cf5b; font-weight: 700; }
   .stamp { margin-top: 2px; padding: 3px 10px; border: 2px solid #e8796b; border-radius: 6px; background: rgba(28, 24, 18, 0.55); color: #ffb9ad; font-size: var(--fs-small); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; rotate: -4deg; animation: stamp 520ms 380ms var(--ease-spring) both; }
-  .ask { margin: 8px 0 6px; font-size: 16px; animation: rise 420ms 200ms var(--ease-out) both; }
+  .ask { margin: 8px 0 6px; font-size: var(--fs-body); animation: rise 420ms 200ms var(--ease-out) both; }
   .seeds { display: grid; grid-template-columns: repeat(3, 200px); gap: 18px; animation: rise 420ms 240ms var(--ease-out) both; }
   .seeds.five { grid-template-columns: repeat(5, 172px); gap: 14px; }
-  .seed { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px; border: 0; border-radius: 20px; background: var(--chip); color: var(--chip-ink); box-shadow: 0 5px 0 #b9a888; font: 14.5px/1.35 var(--font-body); cursor: pointer; transition: transform var(--t-quick), box-shadow var(--t-quick); }
+  .seed { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px; border: 0; border-radius: 20px; background: var(--chip); color: var(--chip-ink); box-shadow: 0 5px 0 #b9a888; font: var(--fs-body)/1.35 var(--font-body); cursor: pointer; transition: transform var(--t-quick), box-shadow var(--t-quick); }
   .seed:hover { transform: translateY(-3px); box-shadow: 0 8px 0 #b9a888; }
   .seed:active { transform: translateY(2px); box-shadow: 0 3px 0 #b9a888; }
-  .seed b { margin-top: 6px; font: 600 20px/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
+  .seed b { margin-top: 6px; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
   .new { position: absolute; top: 10px; left: 10px; padding: 2px 9px; border-radius: 999px; background: #b8402f; color: #fff6e6; font: 700 var(--fs-small) var(--font-body); }
   .btns { display: flex; gap: 10px; margin-top: 10px; animation: rise 420ms 260ms var(--ease-out) both; }
-  .btns button { height: 42px; padding: 0 20px; border-radius: 999px; font: 700 14.5px var(--font-body); cursor: pointer; }
+  .btns button { height: 42px; padding: 0 20px; border-radius: 999px; font: 700 var(--fs-body) var(--font-body); cursor: pointer; }
   .go { border: 0; background: var(--cta); color: #f4ecda; box-shadow: 0 3px 0 var(--cta-shadow); }
   .go:hover { background: var(--cta-hi); }
   .ghost { border: 1px solid rgba(241, 231, 210, 0.35); background: rgba(20, 17, 12, 0.35); color: #f4ecda; }

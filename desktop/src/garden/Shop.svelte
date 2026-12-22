@@ -121,10 +121,10 @@
   header { display: flex; gap: 16px; align-items: flex-start; }
   header > div { flex: 1; }
   h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
-  header p { margin: 4px 0 0; font-size: 14px; color: var(--ink-soft); }
-  .purse { flex: none; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; background: rgba(241, 231, 210, 0.1); font: 700 16px var(--font-body); font-variant-numeric: tabular-nums; }
+  header p { margin: 4px 0 0; font-size: var(--fs-body); color: var(--ink-soft); }
+  .purse { flex: none; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; background: rgba(241, 231, 210, 0.1); font: 700 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; }
   .purse i { width: 12px; height: 15px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #E9C25A; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.18); }
-  .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: 22px; line-height: 1; cursor: pointer; }
+  .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
   .x:hover { background: rgba(241, 231, 210, 0.12); }
   .chips, .traits { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button, .traits button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
@@ -138,7 +138,7 @@
   .card.locked .pic { filter: grayscale(0.8); }
   .pic { height: 92px; display: flex; align-items: flex-end; justify-content: center; }
   .pic svg { overflow: visible; }
-  .nm { font-size: 14px; font-weight: 700; }
+  .nm { font-size: var(--fs-body); font-weight: 700; }
   .meta { font-size: var(--fs-small); color: var(--ink-soft); min-height: 30px; }
   .have { margin-top: 4px; font-size: var(--fs-small); font-weight: 700; color: #C4E08A; }
   .buy { margin-top: 4px; height: 32px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--cream); color: var(--ink); font: 700 var(--fs-small) var(--font-body); cursor: pointer; white-space: nowrap; }
@@ -150,7 +150,7 @@
   .now span, .txt span { font-size: var(--fs-small); color: var(--ink-soft); }
   .row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-card); border: 1px solid var(--glass-line); }
   .txt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-  .note { margin: 0; font-size: 14px; color: var(--ink-soft); }
+  .note { margin: 0; font-size: var(--fs-body); color: var(--ink-soft); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .msg { margin: 0; font-size: 14px; color: #C4E08A; }
+  .msg { margin: 0; font-size: var(--fs-body); color: #C4E08A; }
 </style>

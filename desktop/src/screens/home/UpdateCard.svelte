@@ -39,12 +39,12 @@
   .eyebrow { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   .eyebrow.ok { color: #b8d48a; }
   .eyebrow.gold { color: #f2d98a; }
-  h2 { margin: 0; font: 600 19px/1.25 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums; }
+  h2 { margin: 0; font: 600 var(--fs-lead)/1.25 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums; }
   ul { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); line-height: 1.4; }
   li::marker { color: var(--leaf); }
   p { margin: 0; font-size: var(--fs-small); line-height: 1.45; color: var(--ink-soft); }
   .acts { display: flex; gap: 8px; margin-top: 4px; }
-  .acts .chip-btn, .acts .ghost-btn { height: 36px; font-size: 14px; }
+  .acts .chip-btn, .acts .ghost-btn { height: 36px; font-size: var(--fs-body); }
   .chip-btn:disabled { opacity: 0.55; cursor: default; }
   .link { align-self: flex-start; padding: 0; border: 0; background: none; color: #f2d98a; font: 600 var(--fs-small) var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }

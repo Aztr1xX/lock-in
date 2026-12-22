@@ -198,16 +198,16 @@ class Component extends DCLogic {
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-ess)"><path d="M33 121 L41.5 160 L98.5 160 L107 121"></path><rect x="25" y="105" width="90" height="16" rx="6"></rect></g>
 </g></g></g></svg></div>
 
-<div class="es-bub" style="position: absolute; left: 96px; bottom: 232px; width: 300px; padding: 12px 16px; border-radius: 18px; background: #F6EEDC; color: #2A2418; border: 2px solid #2A2418; font-size: 16px; line-height: 1.4; box-shadow: 0 4px 0 rgba(20,17,12,0.25)">{v.shLine}<span aria-hidden="true" style="position: absolute; left: 80px; bottom: -12px; width: 20px; height: 20px; background: #F6EEDC; border-right: 2px solid #2A2418; border-bottom: 2px solid #2A2418; transform: rotate(45deg)"></span></div>
+<div class="es-bub" style="position: absolute; left: 96px; bottom: 232px; width: 300px; padding: 12px 16px; border-radius: 18px; background: #F6EEDC; color: #2A2418; border: 2px solid #2A2418; font-size: var(--fs-body); line-height: 1.4; box-shadow: 0 4px 0 rgba(20,17,12,0.25)">{v.shLine}<span aria-hidden="true" style="position: absolute; left: 80px; bottom: -12px; width: 20px; height: 20px; background: #F6EEDC; border-right: 2px solid #2A2418; border-bottom: 2px solid #2A2418; transform: rotate(45deg)"></span></div>
 
 <section aria-label={v.aria} style="position: absolute; right: 28px; top: 88px; width: 392px; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; border-radius: 22px; background: var(--paper-panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--paper-edge); box-sizing: border-box">
   <div style="display: flex; justify-content: space-between; gap: 10px; align-items: flex-start">
     <div><span style="font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; color: #F2D98A">{v.tag}</span>
-    <h1 style="margin: 2px 0 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 30px">{v.title}</h1></div>
+    <h1 style="margin: 2px 0 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: var(--fs-title)">{v.title}</h1></div>
     <span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 8px"><span style="margin-top: 4px; padding: 5px 12px; border-radius: 999px; background: {v.whenBg}; color: {v.whenFg}; font-size: var(--fs-small); font-weight: 700">{v.whenText}</span>{#if !v.isWon}<button type="button" class="ex-ghost" onclick={v.close} style="height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer; white-space: nowrap">Back to the garden</button>{/if}</span>
   </div>
   <div style="display: flex; flex-direction: column; gap: 6px">
-    <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 22px">{v.leftText}</span><span style="font-size: var(--fs-small); color: var(--ink-soft)">{v.ofText}</span></div>
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: var(--fs-title)">{v.leftText}</span><span style="font-size: var(--fs-small); color: var(--ink-soft)">{v.ofText}</span></div>
     <div role="progressbar" aria-label="Storm health left" aria-valuemin="0" aria-valuemax={v.hpMax} aria-valuenow={v.hpNow} style="position: relative; height: 14px; border-radius: 999px; background: rgba(16,14,10,0.55); overflow: hidden">
       <div class="es-fill" style="--from: {v.fromPct}%; --to: {v.pct}%; width: {v.pct}%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6E7684, #8D96A4)"></div>
       <span style="position: absolute; left: 25%; top: 0; bottom: 0; width: 2px; background: rgba(241,231,210,0.45)"></span><span style="position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: rgba(241,231,210,0.45)"></span>
@@ -216,10 +216,10 @@ class Component extends DCLogic {
   </div>
   {#if v.showPace}
     <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(16,14,10,0.32)">
-      <div style="display: flex; gap: 8px; align-items: center"><span style="padding: 3px 10px; border-radius: 999px; background: {v.paceBg}; color: #1E1A14; font-size: var(--fs-small); font-weight: 700">{v.paceChip}</span><span style="font-size: 14px; font-weight: 600">{v.paceMain}</span></div>
+      <div style="display: flex; gap: 8px; align-items: center"><span style="padding: 3px 10px; border-radius: 999px; background: {v.paceBg}; color: #1E1A14; font-size: var(--fs-small); font-weight: 700">{v.paceChip}</span><span style="font-size: var(--fs-body); font-weight: 600">{v.paceMain}</span></div>
       <span style="font-size: var(--fs-small); color: var(--ink-soft)">{v.paceSub}</span>
       <div aria-label={v.chartLabel} role="img" style="display: flex; gap: 5px; align-items: flex-end; height: 64px; padding-top: 6px">
-        {#each v.chart as c}<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px"><div style="width: 100%; height: {c.h}px; min-height: 2px; border-radius: 4px 4px 2px 2px; background: {c.bg}"></div><span style="font-size: 10px; color: var(--ink-soft)">{c.d}</span></div>{/each}
+        {#each v.chart as c}<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px"><div style="width: 100%; height: {c.h}px; min-height: 2px; border-radius: 4px 4px 2px 2px; background: {c.bg}"></div><span style="font-size: var(--fs-small); color: var(--ink-soft)">{c.d}</span></div>{/each}
       </div>
     </div>
   {/if}
@@ -228,16 +228,16 @@ class Component extends DCLogic {
   {#if v.isFight}
     <div style="display: flex; flex-direction: column; gap: 10px">
       {#if v.editing}
-        <div style="display: flex; gap: 10px; align-items: center"><span id="es-goal" style="font-size: 14px; font-weight: 600">Revision goal</span>
-          <button type="button" class="ex-ghost" onclick={v.goalDown} aria-label="One hour less" style="width: 38px; height: 38px; border-radius: 12px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 700 18px Figtree, sans-serif; cursor: pointer">−</button>
-          <span aria-live="polite" style="min-width: 56px; text-align: center; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 22px">{v.goal} h</span>
-          <button type="button" class="ex-ghost" onclick={v.goalUp} aria-label="One hour more" style="width: 38px; height: 38px; border-radius: 12px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 700 18px Figtree, sans-serif; cursor: pointer">+</button>
+        <div style="display: flex; gap: 10px; align-items: center"><span id="es-goal" style="font-size: var(--fs-body); font-weight: 600">Revision goal</span>
+          <button type="button" class="ex-ghost" onclick={v.goalDown} aria-label="One hour less" style="width: 38px; height: 38px; border-radius: 12px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 700 var(--fs-lead) Figtree, sans-serif; cursor: pointer">−</button>
+          <span aria-live="polite" style="min-width: 56px; text-align: center; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: var(--fs-title)">{v.goal} h</span>
+          <button type="button" class="ex-ghost" onclick={v.goalUp} aria-label="One hour more" style="width: 38px; height: 38px; border-radius: 12px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 700 var(--fs-lead) Figtree, sans-serif; cursor: pointer">+</button>
         </div>
       {/if}
-      {#if v.picked}<div role="status" style="padding: 10px 14px; border-radius: 12px; background: rgba(157,187,106,0.22); font-size: 14px; font-weight: 600">{v.pickedText}</div>{/if}
+      {#if v.picked}<div role="status" style="padding: 10px 14px; border-radius: 12px; background: rgba(157,187,106,0.22); font-size: var(--fs-body); font-weight: 600">{v.pickedText}</div>{/if}
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
         <button type="button" class="ex-btn" onclick={v.pick} style="height: 46px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">{v.mainBtn}</button>
-        <button type="button" class="ex-ghost" onclick={v.toggleEdit} aria-expanded={v.editExp} style="height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer">{v.editBtn}</button>
+        <button type="button" class="ex-ghost" onclick={v.toggleEdit} aria-expanded={v.editExp} style="height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer">{v.editBtn}</button>
       </div>
     </div>
   {/if}
@@ -261,7 +261,7 @@ class Component extends DCLogic {
 <path d="M30 46 L90 46" stroke="#8A6A48" stroke-width="2"></path>
 
 </svg></div>
-      <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.1em; color: #C4E08A">{v.wonTag}</span><span style="font-size: 14px; line-height: 1.45">{v.wonLine}</span></div>
+      <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.1em; color: #C4E08A">{v.wonTag}</span><span style="font-size: var(--fs-body); line-height: 1.45">{v.wonLine}</span></div>
     </div>
     <div style="display: flex; gap: 8px"><button type="button" class="ex-btn" onclick={v.close} style="height: 46px; padding: 0 26px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">{v.last}</button></div>
   {/if}
@@ -285,14 +285,14 @@ class Component extends DCLogic {
 <path d="M30 46 L90 46" stroke="#8A6A48" stroke-width="2"></path>
 
 </svg></div>
-      <span style="font-size: 14px; line-height: 1.45">{v.passedLine}</span>
+      <span style="font-size: var(--fs-body); line-height: 1.45">{v.passedLine}</span>
     </div>
-    <div style="display: flex; flex-direction: column; gap: 8px"><span id="es-how" style="font-size: 14px; font-weight: 600">How did it go?</span>
+    <div style="display: flex; flex-direction: column; gap: 8px"><span id="es-how" style="font-size: var(--fs-body); font-weight: 600">How did it go?</span>
       <div role="radiogroup" aria-labelledby="es-how" style="display: flex; gap: 6px; flex-wrap: wrap">
-        {#each v.hows as hw}<button type="button" role="radio" class="ex-pick" aria-checked={hw.on} onclick={hw.pick} style="height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); font: 600 14px Figtree, sans-serif; cursor: pointer">{hw.label}</button>{/each}
+        {#each v.hows as hw}<button type="button" role="radio" class="ex-pick" aria-checked={hw.on} onclick={hw.pick} style="height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer">{hw.label}</button>{/each}
       </div>
       <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><label for="es-mark" style="font-size: var(--fs-small); color: var(--ink-soft)">Got your mark back? (optional)</label>
-        <input id="es-mark" class="ex-in" inputmode="numeric" value={v.mark} oninput={v.typeMark} placeholder="%" maxlength="3" style="width: 64px; height: 36px; padding: 0 10px; border-radius: 10px; border: 1.5px solid #8F846E; background: rgba(16,14,10,0.4); color: #F1E7D2; font: 600 14px Figtree, sans-serif">
+        <input id="es-mark" class="ex-in" inputmode="numeric" value={v.mark} oninput={v.typeMark} placeholder="%" maxlength="3" style="width: 64px; height: 36px; padding: 0 10px; border-radius: 10px; border: 1.5px solid #8F846E; background: rgba(16,14,10,0.4); color: #F1E7D2; font: 600 var(--fs-body) Figtree, sans-serif">
         {#if v.markOk}<span role="status" style="font-size: var(--fs-small); color: #C4E08A">Saved on the jar label.</span>{/if}
       </div>
     </div>

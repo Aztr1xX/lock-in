@@ -43,7 +43,7 @@
   .news { width: 300px; max-height: 100%; overflow-y: auto; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
   .item { flex: none; display: flex; gap: 12px; align-items: center; padding: 11px 15px 11px 11px; border-radius: 18px; }
   .pic { flex: none; width: 48px; min-height: 44px; display: grid; place-items: center; color: var(--gold); }
-  .lv { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #33502a; color: #f4ecda; box-shadow: 0 0 0 2px var(--gold); font: 600 18px var(--font-display); font-variant-numeric: lining-nums; }
+  .lv { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #33502a; color: #f4ecda; box-shadow: 0 0 0 2px var(--gold); font: 600 var(--fs-lead) var(--font-display); font-variant-numeric: lining-nums; }
   .txt { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: var(--fs-small); line-height: 1.4; }
   .txt > b { font-size: var(--fs-body); line-height: 1.3; }
   .txt > span { color: var(--ink-soft); }

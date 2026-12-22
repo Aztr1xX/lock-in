@@ -1,4 +1,4 @@
-/* gf-calm */
+/* Shrubert and the gardener as they move in the first run and the tips. */
 .dc-Onboard{
 
 *,*::before,*::after{box-sizing:border-box}
@@ -13,17 +13,10 @@ a{color:#C4E08A}a:hover{color:#E9DFC4}
 .shr .p-sprout{transform-origin:70px 32px}
 .shr .p-ec,.shr .p-eh,.shr .p-mo,.shr .p-my,.shr .p-mf,.shr .p-bd,.shr .p-br,.shr .p-lines{opacity:0}
 
-
-
-
-
-
-
 .sh-idle .p-body{animation:sh-breathe__Onboard 3.4s ease-in-out infinite}
 .sh-idle .p-sprout{animation:sh-sway__Onboard 3.8s ease-in-out infinite}
 .sh-idle .p-larm,.sh-idle .p-rarm{animation:sh-armsway__Onboard 3.4s ease-in-out infinite}
 .sh-idle .p-blink{animation:sh-blink__Onboard 4.6s linear infinite}
-
 
 .sh-cheer .p-fig{animation:sh-hop2__Onboard 3.6s ease-in-out infinite}
 
@@ -36,13 +29,10 @@ a{color:#C4E08A}a:hover{color:#E9DFC4}
 .sh-cheer .p-eh,.sh-cheer .p-mo{animation:sh-cheeron__Onboard 3.6s step-end infinite}
 .sh-cheer .p-blink,.sh-cheer .p-ms{animation:sh-cheeroff__Onboard 3.6s step-end infinite}
 
-
 .sh-cheer .p-cf{animation:sh-confetti__Onboard 3.6s ease-out infinite}
 .sh-cheer .p-cf1{animation-delay:0.04s}.sh-cheer .p-cf2{animation-delay:0.08s}.sh-cheer .p-cf3{animation-delay:0.03s}.sh-cheer .p-cf4{animation-delay:0.06s}
 
 .sh-cheer .p-sprout{animation:sh-sprbounce2__Onboard 3.6s ease-out infinite}
-
-
 
 .h-face .hx{opacity:0}
 svg .h-face .h-eyez{transform-box:fill-box;transform-origin:center}
@@ -87,45 +77,25 @@ svg .h-face .h-eyez{transform-box:fill-box;transform-origin:center}
 .ob-hopA{transform-origin:88px 191px;animation:ob-hopA__Onboard 0.55s ease-out}
 .ob-hopB{transform-origin:88px 191px;animation:ob-hopB__Onboard 0.55s ease-out}
 
-
 .ob-fA .h-squint,.ob-fA .h-grin{animation:ob-onA__Onboard 1s step-end}
 .ob-fA .h-eyes,.ob-fA .h-smile{animation:ob-offA__Onboard 1s step-end}
 .ob-fB .h-squint,.ob-fB .h-grin{animation:ob-onB__Onboard 1s step-end}
 .ob-fB .h-eyes,.ob-fB .h-smile{animation:ob-offB__Onboard 1s step-end}
 
-
 .sh-wave .p-rarm{animation:sh-wave__Onboard 0.5s ease-in-out infinite alternate}
 
 .ob-pop{animation:ob-pop__Onboard 0.7s cubic-bezier(.3,1.6,.5,1) both;transform-origin:50% 100%}
 
-.ob-bubble{animation:ob-in__Onboard 0.4s 0.5s ease-out both}
+.ob-bubble{position:relative;padding:14px 18px;border:2px solid #2A2418;border-radius:20px;background:#F6EEDC;color:#2A2418;font-size:var(--fs-lead);line-height:1.4;animation:ob-in__Onboard 0.4s 0.5s ease-out both}
+.ob-bubble::after{content:"";position:absolute;left:50%;bottom:-12px;width:20px;height:20px;margin-left:-10px;background:inherit;border:solid #2A2418;border-width:0 2px 2px 0;transform:rotate(45deg)}
 
 .ob-step{animation:ob-in__Onboard 0.35s ease-out both}
 .ob-walk{animation:ob-walk__Onboard 1.4s ease-out both}
 
 .ob-walk .ob-bob{animation:ob-bob__Onboard 0.35s ease-in-out 4}
 
-.ob-sign{transform-origin:640px 664px;animation:ob-sway__Onboard 3s ease-in-out infinite}
-
-.ob-sw{transition:transform 140ms}.ob-sw:hover{transform:scale(1.1)}
-.ob-sw[aria-pressed="true"]{box-shadow:0 0 0 3px #2B2620, 0 0 0 6px #E9C25A}
-.ob-chip{transition:background-color 140ms}.ob-chip:hover{background:rgba(241,231,210,0.14)}
-.ob-chip[aria-pressed="true"]{background:#F1E7D2 !important;color:#1E1A14 !important}
-.ob-btn{transition:background-color 140ms}.ob-btn:hover{background:#5A7942}
-/* small words over the sky sit on a panel of their own, since a cloud can drift behind them */
-.ob-ghost,.ob-tag{border:1px solid var(--paper-edge);border-radius:var(--r-pill);background:var(--paper-panel);color:var(--ink-on-panel)}
-.ob-tag{padding:4px 14px;font-size:var(--fs-body);font-weight:500}
-.ob-tag.eyebrow{width:max-content;font-size:var(--fs-small);font-weight:700;letter-spacing:0.1em;color:#F2D98A}
-.ob-ghost{height:40px;padding:0 16px;font:600 14px var(--font-body);cursor:pointer}
-.ob-ghost:hover{background-image:linear-gradient(var(--hover-on-panel),var(--hover-on-panel))}
-.ob-sw:focus-visible,.ob-chip:focus-visible,.ob-btn:focus-visible,.ob-ghost:focus-visible,.ob-in:focus-visible{outline:3px solid #E3B341;outline-offset:2px}
-.ob-in::placeholder{color:rgba(241,231,210,0.45)}
 @media (prefers-reduced-motion: reduce){.ob-root *{animation:none !important}}
 
-
-.gf-f{transform-box:fill-box;transform-origin:50% 100%;animation:gf-gust__Onboard 12s linear infinite}@media (prefers-reduced-motion: reduce){.gf-f{animation:none}}
-.gf-f{transform-box:fill-box;transform-origin:50% 100%;animation:gf-gust__Onboard 12s linear infinite}@media (prefers-reduced-motion: reduce){.gf-f{animation:none}}
-.gf-f{transform-box:fill-box;transform-origin:50% 100%;animation:gf-gust__Onboard 12s linear infinite}@media (prefers-reduced-motion: reduce){.gf-f{animation:none}}
 }
 @keyframes sh-breathe__Onboard{0%,100%{transform:scale(1,1)}50%{transform:scale(0.992,1.028)}}
 @keyframes sh-sway__Onboard{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
@@ -161,7 +131,3 @@ svg .h-face .h-eyez{transform-box:fill-box;transform-origin:center}
 @keyframes ob-in__Onboard{from{opacity:0;transform:translateY(8px) scale(0.96)}to{opacity:1;transform:none}}
 @keyframes ob-walk__Onboard{from{transform:translateX(-420px)}to{transform:none}}
 @keyframes ob-bob__Onboard{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@keyframes ob-sway__Onboard{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
-@keyframes gf-gust__Onboard{0%{transform:rotate(0deg);animation-timing-function:ease-in-out}17%{transform:rotate(3deg);animation-timing-function:ease-in-out}31%{transform:rotate(-0.8deg);animation-timing-function:ease-in-out}38%,100%{transform:rotate(0deg)}}
-@keyframes gf-gust__Onboard{0%{transform:rotate(0deg);animation-timing-function:ease-in-out}17%{transform:rotate(3deg);animation-timing-function:ease-in-out}31%{transform:rotate(-0.8deg);animation-timing-function:ease-in-out}38%,100%{transform:rotate(0deg)}}
-@keyframes gf-gust__Onboard{0%{transform:rotate(0deg);animation-timing-function:ease-in-out}17%{transform:rotate(3deg);animation-timing-function:ease-in-out}31%{transform:rotate(-0.8deg);animation-timing-function:ease-in-out}38%,100%{transform:rotate(0deg)}}

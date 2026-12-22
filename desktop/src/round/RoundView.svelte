@@ -157,7 +157,7 @@
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .center .row { justify-content: center; }
   .line { margin: 0; min-height: 34px; display: flex; align-items: center; gap: 6px; }
-  .line strong, p.tag strong { font: 600 20px var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+  .line strong, p.tag strong { font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
   p.tag { margin: 0; gap: 6px; }
   .tag { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: var(--r-pill); background: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--paper-edge); font-weight: 600; }
   .tag.note { background: var(--chip); color: var(--chip-ink); }

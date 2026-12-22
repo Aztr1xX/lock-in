@@ -38,9 +38,9 @@ class Component extends DCLogic {
 <div style="position: relative; display: flex; gap: 32px; padding: 36px 44px; box-sizing: border-box">
   <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 30px">
     <header style="display: flex; flex-direction: column; gap: 4px"><button type="button" class="jr-open" onclick={v.back} style="margin-bottom: 8px">← Back to your stats</button><span style="font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; color: #F2D98A">THE SHED</span>
-    <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 34px">Your storm jars</h1>
+    <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: var(--fs-display)">Your storm jars</h1>
     <p style="margin: 0; font-size: var(--fs-body); color: #E9DCBC">Every exam storm ends up here. The fuller the jar, the more of your goal you revised. A rainbow means you weathered it.</p></header>
-    {#if v.empty}<p style="margin: 24px 0 0; font-size: 16px; color: #E9DCBC">No jars yet. When an exam or test on your calendar has passed, its storm is bottled here.</p>{/if}
+    {#if v.empty}<p style="margin: 24px 0 0; font-size: var(--fs-body); color: #E9DCBC">No jars yet. When an exam or test on your calendar has passed, its storm is bottled here.</p>{/if}
     {#each v.shelves as sh}
     <div style="position: relative; display: flex; flex-direction: column; gap: 8px">
 <span style="font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; color: #F2D98A">{sh.label}</span>
@@ -53,12 +53,12 @@ class Component extends DCLogic {
   </div>
 {#if v.hasSel}  <section aria-label="Jar details" aria-live="polite" style="flex: none; width: 340px; align-self: flex-start; margin-top: 110px; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-radius: 20px; background: rgba(30,34,22,0.74); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(241,231,210,0.2); box-sizing: border-box">
     <div style="display: flex; gap: 8px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: {v.dCol}"></span><span style="font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; color: #F2D98A">{v.dTag}</span></div>
-    <h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 26px">{v.dName}</h2>
-    <span style="font-size: 14px; color: var(--ink-soft)">{v.dDate}</span>
-    <div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 700">{v.dRev}</span><span style="color: var(--ink-soft)">{v.dDays}</span></div>
+    <h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: var(--fs-title)">{v.dName}</h2>
+    <span style="font-size: var(--fs-body); color: var(--ink-soft)">{v.dDate}</span>
+    <div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; font-size: var(--fs-body)"><span style="font-weight: 700">{v.dRev}</span><span style="color: var(--ink-soft)">{v.dDays}</span></div>
       <div style="height: 10px; border-radius: 999px; background: rgba(16,14,10,0.5); overflow: hidden"><div style="width: {v.dPct}%; height: 100%; border-radius: 999px; background: {v.dCol}"></div></div></div>
     <button type="button" class="jr-open" onclick={v.openSel}>Open this storm</button>
-    <dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 14px"><dt style="color: var(--ink-soft)">Storm</dt><dd style="margin: 0; font-weight: 600">{v.dRes}</dd><dt style="color: var(--ink-soft)">How it went</dt><dd style="margin: 0; font-weight: 600">{v.dHow}</dd><dt style="color: var(--ink-soft)">Mark</dt><dd style="margin: 0; font-weight: 600">{v.dMark}</dd></dl>
+    <dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: var(--fs-body)"><dt style="color: var(--ink-soft)">Storm</dt><dd style="margin: 0; font-weight: 600">{v.dRes}</dd><dt style="color: var(--ink-soft)">How it went</dt><dd style="margin: 0; font-weight: 600">{v.dHow}</dd><dt style="color: var(--ink-soft)">Mark</dt><dd style="margin: 0; font-weight: 600">{v.dMark}</dd></dl>
   </section>{/if}
 </div>
 <div style="position: absolute; left: 1100px; bottom: 22px"><svg aria-hidden="true" viewBox="0 0 140 170" width="110" height="134" style="overflow: visible"><g class="shr sh-idle"><defs>

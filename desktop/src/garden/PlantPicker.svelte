@@ -57,8 +57,8 @@
   header { display: flex; gap: 16px; align-items: flex-start; }
   header > div { flex: 1; }
   h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
-  header p { margin: 4px 0 0; font-size: 14px; color: var(--ink-soft); }
-  .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: 22px; line-height: 1; cursor: pointer; }
+  header p { margin: 4px 0 0; font-size: var(--fs-body); color: var(--ink-soft); }
+  .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
   .x:hover { background: rgba(241, 231, 210, 0.12); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
@@ -71,10 +71,10 @@
   .card.locked { opacity: 0.5; cursor: default; }
   .card.locked .pic { filter: grayscale(0.7); }
   .card.current { border-color: var(--leaf); cursor: default; }
-  .nm { font-size: 14px; font-weight: 700; text-align: center; }
+  .nm { font-size: var(--fs-body); font-weight: 700; text-align: center; }
   .meta { font-size: var(--fs-small); color: var(--ink-soft); text-align: center; }
   .count { position: absolute; top: 8px; right: 10px; font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
-  .now { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--leaf); color: var(--ink); font-size: 11px; font-weight: 700; }
+  .now { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--leaf); color: var(--ink); font-size: var(--fs-small); font-weight: 700; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .msg { margin: 0; font-size: 14px; color: #f4c3cc; }
+  .msg { margin: 0; font-size: var(--fs-body); color: #f4c3cc; }
 </style>

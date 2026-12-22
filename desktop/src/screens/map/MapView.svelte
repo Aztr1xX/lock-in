@@ -360,7 +360,7 @@
   .pick:hover .rlab { text-decoration: underline; }
   .ring { animation: march 8s linear infinite; }
   @keyframes march { to { stroke-dashoffset: -130; } }
-  .rlab { font: italic 600 14px var(--font-display); fill: #3a2c1c; font-variation-settings: "SOFT" 100; }
+  .rlab { font: italic 600 var(--fs-body) var(--font-display); fill: #3a2c1c; font-variation-settings: "SOFT" 100; }
   .rlab.on { fill: #fffaf0; }
   .rlab.off { fill: #3a2c18; }
   .nlab { font: 700 var(--fs-small) var(--font-display); fill: #3a2c18; }
@@ -368,29 +368,29 @@
   .me.hop { animation: hop 0.5s 2.6s ease-out 2; }
   @keyframes hop { 50% { translate: 0 -8px; } }
   .opened { position: absolute; left: 50%; top: 16px; translate: -50% 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 18px; border-radius: 16px; text-align: center; animation: drop 3.4s ease forwards; }
-  .opened b { font: 600 18px var(--font-display); font-variation-settings: "SOFT" 100; }
+  .opened b { font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
   .opened span:last-child { font-size: var(--fs-small); color: var(--ink-soft); }
   @keyframes drop { 0% { opacity: 0; translate: -50% -8px; } 10%, 85% { opacity: 1; translate: -50% 0; } 100% { opacity: 0; } }
   .side { position: absolute; right: 28px; top: 88px; width: 352px; max-height: calc(100% - 108px); box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column; padding: 16px 18px; border-radius: 22px; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
-  header h1 { margin: 0; font: 600 28px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
+  header h1 { margin: 0; font: 600 var(--fs-display)/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
   header p { margin: 2px 0 0; font-size: var(--fs-small); color: var(--ink-soft); }
   .part { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; margin-top: 14px; border-top: 1px solid rgba(241, 231, 210, 0.12); }
   .eyebrow { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   .eyebrow.gold { color: #f2c46a; }
-  h2 { margin: 0; font: 600 24px/1.15 var(--font-display); font-variation-settings: "SOFT" 100; }
-  .status { margin: 0; font-size: 14px; line-height: 1.45; }
+  h2 { margin: 0; font: 600 var(--fs-title)/1.15 var(--font-display); font-variation-settings: "SOFT" 100; }
+  .status { margin: 0; font-size: var(--fs-body); line-height: 1.45; }
   .bar { height: 8px; border-radius: 999px; background: rgba(12, 10, 8, 0.4); overflow: hidden; }
   .bar > div { height: 100%; border-radius: 999px; background: #9dbb6a; }
   .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-small); line-height: 1.4; }
   .facts li { display: flex; gap: 8px; }
   .ico { flex: none; width: 16px; color: #e8a0b4; }
   .guard { flex-direction: row; align-items: flex-start; gap: 12px; }
-  .g-pic { flex: none; width: 60px; height: 54px; border-radius: 12px; background: rgba(12, 10, 8, 0.26); display: grid; place-items: center; font: 600 22px var(--font-display); color: var(--ink-soft); }
+  .g-pic { flex: none; width: 60px; height: 54px; border-radius: 12px; background: rgba(12, 10, 8, 0.26); display: grid; place-items: center; font: 600 var(--fs-title) var(--font-display); color: var(--ink-soft); }
   .g-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .g-txt b { font-size: 16px; }
+  .g-txt b { font-size: var(--fs-body); }
   .g-txt small { font-size: var(--fs-small); color: var(--ink-soft); line-height: 1.4; }
   .asc { gap: 8px; }
-  .asc button { flex: none; align-self: flex-start; height: 38px; padding: 0 18px; font-size: 14px; }
+  .asc button { flex: none; align-self: flex-start; height: 38px; padding: 0 18px; font-size: var(--fs-body); }
   .go { flex: 1; background: var(--cta); color: #f6eedc; box-shadow: 0 3px 0 var(--cta-shadow); }
   @media (prefers-reduced-motion: reduce) { .ring, .me.hop, .fog.clearing { animation: none; } .fog.clearing { opacity: 0; } .opened { animation: none; } }
 </style>

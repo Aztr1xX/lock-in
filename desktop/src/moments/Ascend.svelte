@@ -81,23 +81,23 @@
   header { display: flex; gap: 16px; align-items: flex-start; }
   header > div { flex: 1; }
   h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
-  header p { margin: 4px 0 0; font-size: 14px; color: var(--ink-soft); max-width: 640px; }
-  h3 { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+  header p { margin: 4px 0 0; font-size: var(--fs-body); color: var(--ink-soft); max-width: 640px; }
+  h3 { margin: 0 0 4px; font-size: var(--fs-body); font-weight: 700; }
   .sub { margin: 4px 0 0; }
   .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .cols > div { padding: 12px 14px; border-radius: var(--r-card); background: rgba(241, 231, 210, 0.06); }
   .cols p { margin: 0; font-size: var(--fs-small); color: var(--ink-soft); line-height: 1.4; }
-  .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: 22px; line-height: 1; cursor: pointer; }
+  .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
   .perk { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: var(--r-card); border: 1px solid var(--glass-line); background: rgba(241, 231, 210, 0.05); color: var(--cream); font: inherit; text-align: left; }
   button.perk { cursor: pointer; transition: background-color var(--t-quick); }
   button.perk:hover { background: rgba(241, 231, 210, 0.12); }
   .perk.on { border-color: #E9C25A; background: rgba(233, 194, 90, 0.16); }
-  .perk b { font-size: 14px; }
+  .perk b { font-size: var(--fs-body); }
   .perk span { font-size: var(--fs-small); color: var(--ink-soft); }
   footer { display: flex; align-items: center; gap: 10px; }
   .note { flex: 1; margin: 0; font-size: var(--fs-small); color: var(--ink-soft); }
-  .ghost, .go { height: 40px; padding: 0 18px; border-radius: 999px; font: 700 14px var(--font-body); cursor: pointer; }
+  .ghost, .go { height: 40px; padding: 0 18px; border-radius: 999px; font: 700 var(--fs-body) var(--font-body); cursor: pointer; }
   .ghost { border: 1px solid var(--glass-line); background: transparent; color: var(--cream); }
   .go { border: 0; background: var(--cream); color: var(--ink); }
   .go.ask { background: #E9C25A; }
