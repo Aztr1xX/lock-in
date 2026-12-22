@@ -38,7 +38,7 @@
     let nectar = 0, daysEarly = 0;
     if (st.beatenAt) {
       daysEarly = Math.max(0, daysBetween(dayKey(st.beatenAt), dayKey(e.date + T.dayStartsHour * 3600e3)));
-      for (const o of g.outcomes.values()) for (const h of o.exams ?? []) if (h.exam.id === e.id && h.beaten) nectar = h.nectar;
+      nectar = st.nectar;
     }
     const d = new Date(e.date);
     return {

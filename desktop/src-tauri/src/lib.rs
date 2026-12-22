@@ -18,8 +18,6 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{Manager, WindowEvent};
 
-mod seal;
-
 /// Lets the app's own page see camera names without opening a camera first. Chromium only names
 /// cameras once the page has camera permission, and asking for any camera to get it could open the
 /// webcam under NVIDIA Broadcast and knock Broadcast off it. So the permission is saved for the
@@ -116,90 +114,88 @@ async fn guard_setup(action: String) -> Result<String, String> {
         .map_err(|e| e.to_string())?
 }
 
-/// Your saved game: one JSON file in the app's own data folder, written safely (to a temporary
-/// file first, then swapped in) with the previous version kept as a backup. Every write is sealed
-/// (see seal.rs), and a file that was edited by hand is moved aside instead of loaded.
+/// Your saved game (see ../savefile): sealed files in the app's own data folder with daily backups,
+/// and backup files locked with a password. The page never sees a path or picks one: the Windows
+/// file window opens here.
 mod save {
-    use crate::seal::Sealer;
-    use std::path::PathBuf;
-    use std::sync::OnceLock;
+    use lockin_savefile::{backup, Copy, Read, Saves};
+    use std::sync::Mutex;
     use tauri::Manager;
+    use tauri_plugin_dialog::DialogExt;
 
-    fn sealer(app: &tauri::AppHandle) -> Result<&'static Sealer, String> {
-        static S: OnceLock<Sealer> = OnceLock::new();
-        if let Some(s) = S.get() {
-            return Ok(s);
-        }
-        let s = Sealer::load(&dir(app)?)?;
-        Ok(S.get_or_init(|| s))
+    /// One read or write at a time.
+    static BUSY: Mutex<()> = Mutex::new(());
+
+    fn with<R>(app: &tauri::AppHandle, f: impl FnOnce(&Saves) -> Result<R, String>) -> Result<R, String> {
+        let _one = BUSY.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("save");
+        f(&Saves::new(dir)?)
     }
 
-    const MAX: usize = 32 * 1024 * 1024;
-
-    fn dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-        let d = app
-            .path()
-            .app_local_data_dir()
-            .map_err(|e| e.to_string())?
-            .join("save");
-        std::fs::create_dir_all(&d).map_err(|e| e.to_string())?;
-        Ok(d)
-    }
-
-    fn read_valid(p: &PathBuf, seal: &Sealer) -> Option<String> {
-        let s = std::fs::read_to_string(p).ok()?;
-        if s.len() > MAX + 128 {
-            return None;
-        }
-        let body = seal.open(&s)?;
-        serde_json::from_str::<serde_json::Value>(body).ok()?.as_object()?;
-        Some(body.to_string())
-    }
-
-    /// Keeps a file that didn't pass, instead of letting a fresh save overwrite it.
-    fn set_aside(p: &PathBuf) {
-        if p.exists() {
-            let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-            let name = format!("{}.rejected-{t}", p.file_name().and_then(|n| n.to_str()).unwrap_or("save"));
-            let _ = std::fs::rename(p, p.with_file_name(name));
-        }
-    }
-
-    /// The saved game, or the backup if the main file is missing, damaged or was edited.
     #[tauri::command]
-    pub fn save_read(app: tauri::AppHandle) -> Result<Option<String>, String> {
-        let d = dir(&app)?;
-        let seal = sealer(&app)?;
-        let (main, bak) = (d.join("save.json"), d.join("save.bak"));
-        if let Some(s) = read_valid(&main, seal) {
-            return Ok(Some(s));
-        }
-        set_aside(&main);
-        let b = read_valid(&bak, seal);
-        if b.is_none() {
-            set_aside(&bak);
-        }
-        Ok(b)
+    pub fn save_read(app: tauri::AppHandle) -> Result<Read, String> {
+        with(&app, |s| Ok(s.read()))
     }
-
     #[tauri::command]
     pub fn save_write(app: tauri::AppHandle, data: String) -> Result<(), String> {
-        if data.len() > MAX {
-            return Err("save too large".into());
-        }
-        match serde_json::from_str::<serde_json::Value>(&data) {
-            Ok(v) if v.is_object() => {}
-            _ => return Err("not a save".into()),
-        }
-        let d = dir(&app)?;
-        let seal = sealer(&app)?;
-        let main = d.join("save.json");
-        let tmp = d.join("save.tmp");
-        std::fs::write(&tmp, seal.seal(&data).as_bytes()).map_err(|e| e.to_string())?;
-        if read_valid(&main, seal).is_some() {
-            let _ = std::fs::copy(&main, d.join("save.bak"));
-        }
-        std::fs::rename(&tmp, &main).map_err(|e| e.to_string())
+        with(&app, |s| s.write(&data))
+    }
+    #[tauri::command]
+    pub fn save_copies(app: tauri::AppHandle) -> Result<Vec<Copy>, String> {
+        with(&app, |s| Ok(s.copies()))
+    }
+    #[tauri::command]
+    pub fn save_copy(app: tauri::AppHandle, id: String) -> Result<String, String> {
+        with(&app, |s| s.copy(&id))
+    }
+    #[tauri::command]
+    pub fn save_keep(app: tauri::AppHandle) -> Result<(), String> {
+        with(&app, |s| s.keep())
+    }
+    #[tauri::command]
+    pub fn save_set_aside(app: tauri::AppHandle) -> Result<(), String> {
+        with(&app, |s| s.set_aside())
+    }
+
+    const KIND: &str = "Study Shrub backup";
+    const MAX_FILE: u64 = 40 * 1024 * 1024;
+
+    /// Asks where to put a backup file and writes it. The file's name, or None if they cancelled.
+    #[tauri::command]
+    pub async fn backup_export(app: tauri::AppHandle, password: String) -> Result<Option<String>, String> {
+        tauri::async_runtime::spawn_blocking(move || {
+            let data = with(&app, |s| s.current())?;
+            let locked = backup::lock(&data, &password)?;
+            let picked = app.dialog().file().set_title("Save your backup").add_filter(KIND, &["shrub"]).set_file_name("Study Shrub backup.shrub").blocking_save_file();
+            let Some(p) = picked else { return Ok(None) };
+            let p = p.into_path().map_err(|e| e.to_string())?;
+            std::fs::write(&p, &locked).map_err(|e| format!("The backup couldn't be saved there. {e}"))?;
+            // read back, so "saved" means it opens
+            let back = std::fs::read(&p).map_err(|e| e.to_string())?;
+            if back != locked {
+                return Err("The backup didn't save properly. Try another folder.".into());
+            }
+            Ok(Some(p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+
+    /// Asks for a backup file and opens it. The save inside, or None if they cancelled.
+    #[tauri::command]
+    pub async fn backup_import(app: tauri::AppHandle, password: String) -> Result<Option<String>, String> {
+        tauri::async_runtime::spawn_blocking(move || {
+            let picked = app.dialog().file().set_title("Open a backup").add_filter(KIND, &["shrub"]).blocking_pick_file();
+            let Some(p) = picked else { return Ok(None) };
+            let p = p.into_path().map_err(|e| e.to_string())?;
+            if std::fs::metadata(&p).map_err(|e| e.to_string())?.len() > MAX_FILE {
+                return Err("That isn't a Study Shrub backup.".into());
+            }
+            let file = std::fs::read(&p).map_err(|e| format!("That file couldn't be read. {e}"))?;
+            backup::unlock(&file, &password).map(Some)
+        })
+        .await
+        .map_err(|e| e.to_string())?
     }
 }
 
@@ -1174,6 +1170,8 @@ pub fn run() {
         .plugin(updater_plugin())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_notification::init())
+        // Only used from Rust, for backup files: the page has no permission to open file windows.
+        .plugin(tauri_plugin_dialog::init())
         // The camera is allowed for the app's own window without asking every time.
         // The microphone and everything else keep the normal behaviour.
         .on_permission_request(|_, kind| match kind {
@@ -1186,6 +1184,12 @@ pub fn run() {
             guard_setup,
             save::save_read,
             save::save_write,
+            save::save_copies,
+            save::save_copy,
+            save::save_keep,
+            save::save_set_aside,
+            save::backup_export,
+            save::backup_import,
             about,
             bring_forward,
             camera_bench,
