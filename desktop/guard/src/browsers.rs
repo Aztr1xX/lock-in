@@ -6,10 +6,9 @@
 //!      and a firewall rule blocks their addresses, so browsers fall back to normal Windows DNS.
 //!      This is what covers Opera, Vivaldi and anything else built on Chromium.
 //!   2. A browser keeps using connections it already has open, so a site that was open before the
-//!      round keeps working. Open TCP connections to blocked sites are cut when the round starts,
-//!      and QUIC (HTTP/3 over UDP 443) is blocked for the round so nothing can hide there.
+//!      round keeps working. The browsers' open connections are cut when the round starts, and QUIC (HTTP/3 over UDP 443) is blocked for the round so nothing can hide there.
 //!   3. Subdomains (music.youtube.com, old.reddit.com) aren't in the hosts file. The name layer
-//!      (divert.rs) catches those.
+//!      (divert.rs) catches those in strong mode; hosts.rs lists the common ones for normal mode.
 //!
 //! Everything added is written down in the Guard's saved state, so it is always removed again,
 //! even after a crash or a restart.
@@ -57,8 +56,15 @@ pub fn bases(names: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// Adds every layer. Returns what was added (to be removed later) and the names of the layers that took.
-pub fn apply(sites: &[String]) -> (Vec<String>, Vec<String>) {
+/// Servers Opera's built-in VPN starts from. Strong mode stops the whole domain by name; the hosts
+/// file can only list the ones we know.
+pub const VPN_NAMES: &[&str] = &[
+    "api.sec-tunnel.com", "api2.sec-tunnel.com", "eu0.sec-tunnel.com", "am0.sec-tunnel.com", "as0.sec-tunnel.com",
+    "opera-proxy.net",
+];
+
+/// Adds every layer. `certificate` is strong mode's, for Firefox. Returns what was added (to be removed later) and the names of the layers that took.
+pub fn apply(certificate: bool) -> (Vec<String>, Vec<String>) {
     let mut touched = vec![];
     let mut layers = vec![];
     // Secure DNS off, so every browser asks Windows (and so the hosts file) where a site is.
@@ -68,24 +74,37 @@ pub fn apply(sites: &[String]) -> (Vec<String>, Vec<String>) {
             layers.push(name.to_string());
         }
     }
-    // Firefox: secure DNS off, and trust the round's certificate from Windows so the page shows.
-    if reg::set_dword_if_absent(&format!(r"{FIREFOX}\DNSOverHTTPS"), "Enabled", 0, &mut touched)
-        & reg::set_dword_if_absent(&format!(r"{FIREFOX}\Certificates"), "ImportEnterpriseRoots", 1, &mut touched)
-    {
+    // Firefox: secure DNS off, and in strong mode trust the round's certificate so the page shows.
+    let dns = reg::set_dword_if_absent(&format!(r"{FIREFOX}\DNSOverHTTPS"), "Enabled", 0, &mut touched);
+    let cert = !certificate || reg::set_dword_if_absent(&format!(r"{FIREFOX}\Certificates"), "ImportEnterpriseRoots", 1, &mut touched);
+    if dns && cert {
         layers.push("Firefox".into());
     }
     if firewall_on() {
         layers.push("Firewall".into());
     }
-    let cut = net::cut_connections(&net::addresses_of(sites));
-    if cut > 0 {
-        log(&format!("cut {cut} open connections to blocked sites"));
-    }
     (touched, layers)
+}
+
+/// Cuts the browsers' open HTTPS connections, so a site that was already open has to ask for its
+/// address again and finds it blocked. Other sites reconnect by themselves. IPv4 only: Windows has
+/// no call for IPv6. Strong mode does this with the driver instead.
+pub fn cut_open() {
+    let pids: Vec<u32> = crate::processes()
+        .processes()
+        .iter()
+        .filter(|(_, p)| crate::addon::browser_name(&p.name().to_string_lossy()).is_some())
+        .map(|(pid, _)| pid.as_u32())
+        .collect();
+    let n = net::cut(&pids);
+    if n > 0 {
+        log(&format!("cut {n} open browser connections"));
+    }
 }
 
 /// Creates the browsers' (empty) policy keys once, at install. Chrome and Edge only notice policy
 /// changes straight away if the key already existed when they started; an empty key changes nothing.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn prepare() {
     for (_, key) in CHROMIUM {
         reg::ensure(key);
@@ -93,7 +112,40 @@ pub fn prepare() {
     reg::ensure(FIREFOX);
 }
 
+/// Takes the empty keys out again when the Guard is removed. Ones with anything in them are left.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn unprepare() {
+    for (_, key) in CHROMIUM {
+        reg::remove_if_empty(key);
+    }
+    reg::remove_if_empty(FIREFOX);
+}
+
+/// Where browsers look for an add-on's helper. Opera, Vivaldi and others look in Chrome's place.
+const HELPERS: &[&str] = &[
+    r"SOFTWARE\Google\Chrome\NativeMessagingHosts",
+    r"SOFTWARE\Microsoft\Edge\NativeMessagingHosts",
+    r"SOFTWARE\Chromium\NativeMessagingHosts",
+    r"SOFTWARE\BraveSoftware\Brave-Browser\NativeMessagingHosts",
+];
+
+/// Tells browsers where the add-on's helper is described.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn add_helper(name: &str, file: &std::path::Path) {
+    for k in HELPERS {
+        reg::set_default(&format!(r"{k}\{name}"), &file.to_string_lossy());
+    }
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn remove_helper(name: &str) {
+    for k in HELPERS {
+        reg::delete(&format!(r"{k}\{name}"));
+    }
+}
+
 /// Keys kept even when empty, so browsers keep watching them.
+#[cfg_attr(not(windows), allow(dead_code))]
 fn kept(key: &str) -> bool {
     CHROMIUM.iter().any(|(_, k)| *k == key) || key == FIREFOX
 }
@@ -184,6 +236,26 @@ mod reg {
         let _ = hklm().create_subkey(key);
     }
 
+    pub fn set_default(key: &str, value: &str) {
+        if let Ok((k, _)) = hklm().create_subkey(key) {
+            let _ = k.set_value("", &value);
+        }
+    }
+
+    pub fn delete(key: &str) {
+        let _ = hklm().delete_subkey(key);
+    }
+
+    pub fn remove_if_empty(key: &str) {
+        let empty = hklm()
+            .open_subkey(key)
+            .map(|k| k.enum_values().next().is_none() && k.enum_keys().next().is_none())
+            .unwrap_or(false);
+        if empty {
+            let _ = hklm().delete_subkey(key);
+        }
+    }
+
     /// Deletes the values we added, then any key left completely empty, deepest first.
     pub fn remove(touched: &[String]) {
         let mut keys: Vec<&str> = vec![];
@@ -212,18 +284,13 @@ mod reg {
         }
         all.sort_by_key(|k| std::cmp::Reverse(k.len()));
         for key in all {
-            let empty = hklm()
-                .open_subkey(&key)
-                .map(|k| k.enum_values().next().is_none() && k.enum_keys().next().is_none())
-                .unwrap_or(false);
-            if empty {
-                let _ = hklm().delete_subkey(&key);
-            }
+            remove_if_empty(&key);
         }
     }
 }
 
 #[cfg(not(windows))]
+#[allow(dead_code)]
 mod reg {
     pub fn set_if_absent(_: &str, _: &str, _: &str, _: &mut Vec<String>) -> bool {
         false
@@ -233,74 +300,64 @@ mod reg {
     }
     pub fn remove(_: &[String]) {}
     pub fn ensure(_: &str) {}
+    pub fn set_default(_: &str, _: &str) {}
+    pub fn delete(_: &str) {}
+    pub fn remove_if_empty(_: &str) {}
 }
 
 // ---------- open connections ----------
 
 mod net {
-    use std::net::{Ipv4Addr, ToSocketAddrs};
-
-    /// Where the blocked sites live right now, looked up before the hosts file changes.
-    pub fn addresses_of(names: &[String]) -> Vec<Ipv4Addr> {
-        let mut out = vec![];
-        for n in names {
-            if let Ok(addrs) = (n.as_str(), 443).to_socket_addrs() {
-                for a in addrs {
-                    if let std::net::IpAddr::V4(ip) = a.ip() {
-                        if !ip.is_loopback() && !out.contains(&ip) {
-                            out.push(ip);
-                        }
-                    }
-                }
-            }
-        }
-        out
-    }
-
-    /// Resets open TCP connections to those addresses, so a page that was already open stops loading.
-    /// Only IPv4 can be cut this way; IPv6 connections end on their own once the browser reconnects.
+    /// Resets these programs' open connections to port 443 anywhere but this PC. Returns how many.
     #[cfg(windows)]
-    pub fn cut_connections(ips: &[Ipv4Addr]) -> usize {
+    pub fn cut(pids: &[u32]) -> usize {
         use windows_sys::Win32::NetworkManagement::IpHelper::{
-            GetTcpTable, SetTcpEntry, MIB_TCPROW_LH, MIB_TCPTABLE, MIB_TCP_STATE_DELETE_TCB, MIB_TCP_STATE_ESTAB,
+            GetExtendedTcpTable, SetTcpEntry, MIB_TCPROW_LH, MIB_TCPTABLE_OWNER_PID, MIB_TCP_STATE_DELETE_TCB, MIB_TCP_STATE_ESTAB,
+            TCP_TABLE_OWNER_PID_CONNECTIONS,
         };
-        if ips.is_empty() {
+        use windows_sys::Win32::Networking::WinSock::AF_INET;
+        if pids.is_empty() {
             return 0;
         }
         let mut size = 0u32;
+        // SAFETY: the table is read only within the size Windows filled in, from a u32-aligned buffer.
         unsafe {
-            GetTcpTable(std::ptr::null_mut(), &mut size, 0);
+            GetExtendedTcpTable(std::ptr::null_mut(), &mut size, 0, AF_INET as u32, TCP_TABLE_OWNER_PID_CONNECTIONS, 0);
             if size == 0 {
                 return 0;
             }
-            // u32 buffer keeps the table aligned.
-            let mut buf = vec![0u32; (size as usize).div_ceil(4) + 16];
+            // Room to spare, in case more connections open in between.
+            let mut buf = vec![0u32; (size as usize).div_ceil(4) + 1024];
             size = (buf.len() * 4) as u32;
-            let table = buf.as_mut_ptr() as *mut MIB_TCPTABLE;
-            if GetTcpTable(table, &mut size, 0) != 0 {
+            let table = buf.as_mut_ptr() as *mut MIB_TCPTABLE_OWNER_PID;
+            if GetExtendedTcpTable(table.cast(), &mut size, 0, AF_INET as u32, TCP_TABLE_OWNER_PID_CONNECTIONS, 0) != 0 {
                 return 0;
             }
-            let n = (*table).dwNumEntries as usize;
-            let rows = std::slice::from_raw_parts((*table).table.as_ptr(), n);
-            let mut cut = 0;
+            let rows = std::slice::from_raw_parts((*table).table.as_ptr(), (*table).dwNumEntries as usize);
+            let mut n = 0;
             for r in rows {
-                // Addresses are in network byte order: the first octet is the lowest byte.
-                let remote = Ipv4Addr::from(u32::from_be(r.dwRemoteAddr));
-                if r.Anonymous.dwState as i32 != MIB_TCP_STATE_ESTAB || !ips.contains(&remote) {
+                // Ports and addresses are in network byte order, in the low bytes.
+                let port = u16::from_be(r.dwRemotePort as u16);
+                let loopback = r.dwRemoteAddr & 0xff == 127;
+                if r.dwState as i32 != MIB_TCP_STATE_ESTAB || port != 443 || loopback || !pids.contains(&r.dwOwningPid) {
                     continue;
                 }
-                let mut row: MIB_TCPROW_LH = *r;
+                let mut row: MIB_TCPROW_LH = std::mem::zeroed();
                 row.Anonymous.dwState = MIB_TCP_STATE_DELETE_TCB as u32;
+                row.dwLocalAddr = r.dwLocalAddr;
+                row.dwLocalPort = r.dwLocalPort;
+                row.dwRemoteAddr = r.dwRemoteAddr;
+                row.dwRemotePort = r.dwRemotePort;
                 if SetTcpEntry(&row) == 0 {
-                    cut += 1;
+                    n += 1;
                 }
             }
-            cut
+            n
         }
     }
 
     #[cfg(not(windows))]
-    pub fn cut_connections(_: &[Ipv4Addr]) -> usize {
+    pub fn cut(_: &[u32]) -> usize {
         0
     }
 }

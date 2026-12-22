@@ -15,6 +15,22 @@ fn path() -> PathBuf {
     root.join("System32").join("drivers").join("etc").join("hosts")
 }
 
+/// Other names the same sites answer to.
+const MORE: &[(&str, &[&str])] = &[
+    ("youtube.com", &["youtu.be", "music.youtube.com", "gaming.youtube.com", "tv.youtube.com"]),
+    ("reddit.com", &["old.reddit.com", "new.reddit.com", "sh.reddit.com", "np.reddit.com", "i.reddit.com", "amp.reddit.com"]),
+    ("facebook.com", &["web.facebook.com", "mbasic.facebook.com", "touch.facebook.com", "en-gb.facebook.com", "business.facebook.com"]),
+    ("x.com", &["mobile.x.com"]),
+    ("twitter.com", &["mobile.twitter.com"]),
+    ("tiktok.com", &["vm.tiktok.com", "vt.tiktok.com"]),
+    ("twitch.tv", &["clips.twitch.tv", "player.twitch.tv"]),
+    ("snapchat.com", &["web.snapchat.com"]),
+    ("discord.com", &["ptb.discord.com", "canary.discord.com", "discordapp.com"]),
+    ("roblox.com", &["web.roblox.com", "create.roblox.com"]),
+    ("primevideo.com", &["app.primevideo.com"]),
+    ("pinterest.com", &["za.pinterest.com", "uk.pinterest.com", "in.pinterest.com", "au.pinterest.com", "ca.pinterest.com", "pin.it"]),
+];
+
 /// Turns what a person typed ("https://www.reddit.com/r/x", "Reddit.com") into clean host names,
 /// adding the www. and m. versions so the obvious ways in are all covered.
 pub fn expand(input: &[String]) -> Vec<String> {
@@ -40,8 +56,9 @@ pub fn expand(input: &[String]) -> Vec<String> {
         if base.split('.').count() == 2 {
             names.push(format!("m.{base}"));
         }
-        if base == "youtube.com" {
-            names.push("youtu.be".into()); // YouTube's short links
+        // The hosts file has no wildcards, so the other ways into a site are listed by name.
+        if let Some((_, more)) = MORE.iter().find(|(site, _)| *site == base) {
+            names.extend(more.iter().map(|n| n.to_string()));
         }
         for n in names {
             if !out.contains(&n) {
@@ -99,16 +116,31 @@ fn read() -> Result<String, String> {
     }
 }
 
-pub fn write_block(names: &[String]) -> Result<(), String> {
-    let mut lines = without_block(&read()?);
-    lines.push(String::new());
-    lines.push(START.into());
+/// The whole Lock In section for these names, markers included.
+fn section(names: &[String]) -> Vec<String> {
+    let mut lines = vec![START.to_string()];
     for n in names {
         lines.push(format!("127.0.0.1 {n}"));
         lines.push(format!("::1 {n}"));
     }
     lines.push(END.into());
+    lines
+}
+
+pub fn write_block(names: &[String]) -> Result<(), String> {
+    let mut lines = without_block(&read()?);
+    lines.push(String::new());
+    lines.extend(section(names));
     write(&lines)
+}
+
+/// True if the section is there exactly as written, with nothing taken out.
+pub fn intact(names: &[String]) -> bool {
+    let Ok(text) = read() else { return false };
+    let lines: Vec<&str> = text.lines().map(str::trim).collect();
+    let want = section(names);
+    let Some(at) = lines.iter().position(|l| *l == START) else { return false };
+    lines[at..].len() >= want.len() && lines[at..].iter().zip(&want).all(|(a, b)| a == b)
 }
 
 /// True if the Lock In section is still in the hosts file.
@@ -139,8 +171,16 @@ mod tests {
 
     #[test]
     fn expands_and_cleans() {
-        let got = expand(&["https://www.Reddit.com/r/x".into(), "bad name".into(), "news.ycombinator.com".into()]);
-        assert_eq!(got, vec!["reddit.com", "www.reddit.com", "m.reddit.com", "news.ycombinator.com", "www.news.ycombinator.com"]);
+        let got = expand(&["https://www.Example.com/r/x".into(), "bad name".into(), "news.ycombinator.com".into()]);
+        assert_eq!(got, vec!["example.com", "www.example.com", "m.example.com", "news.ycombinator.com", "www.news.ycombinator.com"]);
+    }
+
+    #[test]
+    fn other_names_of_a_site_are_covered() {
+        let got = expand(&["youtube.com".into(), "reddit.com".into()]);
+        for n in ["youtu.be", "m.youtube.com", "music.youtube.com", "old.reddit.com"] {
+            assert!(got.iter().any(|g| g == n), "{n}");
+        }
     }
 
     #[test]
@@ -155,6 +195,9 @@ mod tests {
         let t = std::fs::read_to_string(&f).unwrap();
         assert!(t.contains("127.0.0.1 x.com") && !t.contains("reddit"));
         assert_eq!(t.matches(START).count(), 1);
+        assert!(intact(&["x.com".into()]) && !intact(&["x.com".into(), "y.com".into()]));
+        std::fs::write(&f, t.replace("127.0.0.1 x.com", "# 127.0.0.1 x.com")).unwrap();
+        assert!(has_block() && !intact(&["x.com".into()])); // someone edited inside the section
         clear_block().unwrap();
         assert_eq!(std::fs::read_to_string(&f).unwrap().replace("\r\n", "\n"), "# my hosts\n10.0.0.1 nas.local\n");
     }

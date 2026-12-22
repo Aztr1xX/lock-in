@@ -64,7 +64,7 @@
 {#if loading}
   <p class="msg">Looking for installed apps...</p>
 {:else if needGuard}
-  <p class="msg">Click Update the Guard above, and your games and launchers will show here.</p>
+  <p class="msg">Set up blocking, and your games and launchers will show here.</p>
 {:else if !rows.length}
   <p class="msg">No games, launchers or chat apps found on this PC. Add any app below, or <button class="link inline-link" onclick={() => onlookagain?.()}>look again</button>.</p>
 {:else}
@@ -94,7 +94,7 @@
 <style>
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .count { color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
-  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; margin: 4px 0 6px; }
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; margin: 4px 0 6px; padding: 0; list-style: none; }
   .apps li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); min-height: 40px; }
   .switch { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: var(--fs-body); color: var(--ink); cursor: pointer; padding: 6px 0; flex: 1; min-width: 0; }
   .switch input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--moss); cursor: pointer; }

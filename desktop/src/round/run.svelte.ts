@@ -7,7 +7,7 @@ import { T } from "../game/tuning";
 import { dayKey } from "../game/engine";
 import { topicFor } from "../game/planView";
 import type { Deduction, RoundOutcome, RoundRecord } from "../game/types";
-import { guardBlock, guardStatus, guardUnblock } from "./guard";
+import { blockHolds, guardBlock, guardStatus, guardUnblock } from "./guard";
 import { announce } from "../lib/alerts";
 import {
   DEFAULT_CHECK, listCameras, liveOwner, onLive, pauseRound, preferred, savedSpeed, setPreview, startLive, stopLive,
@@ -263,9 +263,10 @@ class Run {
     if (this.phase !== "focus") return;
     const s = await guardStatus();
     if (this.phase !== "focus") return;
-    if (s?.blocking && s.hosts?.length) this.blockedSecs += this.focusedSecs - this.polledAt;
+    const holds = !!s && blockHolds(s);
+    if (holds && s.hosts?.length) this.blockedSecs += this.focusedSecs - this.polledAt;
     this.polledAt = this.focusedSecs;
-    await this.checkGuard(!!s?.blocking);
+    await this.checkGuard(holds);
     if (!s) return;
     for (const a of s.attempts ?? []) {
       if (a.at < this.guardSince) continue;

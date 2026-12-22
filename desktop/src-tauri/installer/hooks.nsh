@@ -45,6 +45,11 @@ BrandingText "Study Shrub"
   Delete "$INSTDIR\models\dfine-n-320.onnx"
   Delete "$INSTDIR\models\dfine-n-416.onnx"
 
+  ; Strong blocking's driver no longer comes with the app: it's fetched only when someone turns strong
+  ; mode on. A Guard already in strong mode has its own copy in Program Files and keeps it.
+  Delete "$INSTDIR\WinDivert.dll"
+  Delete "$INSTDIR\WinDivert64.sys"
+
   ; Old "Lock In" shortcuts become Study Shrub ones; existing Study Shrub ones are pointed here.
   !insertmacro STUDYSHRUB_RENAME "$DESKTOP\Lock In.lnk" "$DESKTOP\${PRODUCTNAME}.lnk"
   !insertmacro STUDYSHRUB_RENAME "$SMPROGRAMS\Lock In.lnk" "$SMPROGRAMS\${PRODUCTNAME}.lnk"
@@ -59,4 +64,18 @@ BrandingText "Study Shrub"
   IfFileExists "$SYSDIR\ie4uinit.exe" 0 +3
     nsExec::Exec '"$SYSDIR\ie4uinit.exe" -show'
     Pop $0
+!macroend
+
+; Uninstalling the app offers to take blocking off the PC too: the service, the driver and everything
+; else the Guard added. Windows then asks for permission, since the Guard was installed with it. It
+; asks first because installing a newer version by hand can run the old uninstaller, and then blocking
+; should stay. An update never asks and never removes it.
+!macro NSIS_HOOK_PREUNINSTALL
+  StrCmp "$UpdateMode" "1" guard_done
+  IfFileExists "$PROGRAMFILES64\Lock In Guard\lockin-guard.exe" 0 guard_done
+  IfFileExists "$INSTDIR\lockin-guard.exe" 0 guard_done
+  MessageBox MB_YESNO|MB_ICONQUESTION "Remove Study Shrub's blocking from this PC as well?$\n$\nChoose No if you're only reinstalling. Windows will ask for permission to remove it." /SD IDNO IDNO guard_done
+    DetailPrint "Removing blocking"
+    ExecShellWait "runas" "$INSTDIR\lockin-guard.exe" "uninstall" SW_HIDE
+  guard_done:
 !macroend

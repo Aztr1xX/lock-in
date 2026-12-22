@@ -29,12 +29,27 @@ jobs:
         run: cargo test -p lockin-savefile
       - name: Build the Guard
         run: cargo build -p lockin-guard --release
-      - name: Guard smoke test (install, block, close a program, uninstall)
+      - run: npm ci
+      - name: Chromium, for the YouTube add-on
+        run: npx playwright install chromium
+      - name: Guard smoke test, normal mode (no driver, no certificate, the add-on with the real YouTube)
         shell: pwsh
         timeout-minutes: 12
         run: |
           Copy-Item guard/windivert/WinDivert.dll, guard/windivert/WinDivert64.sys target/release/
+          try { ./scripts/smoke-normal.ps1 } finally { Get-Content "$env:ProgramFiles\Lock In Guard\data\guard.log" -ErrorAction SilentlyContinue | Select-Object -Last 40 }
+      - name: Guard smoke test, strong mode (install, block, close a program, uninstall)
+        shell: pwsh
+        timeout-minutes: 12
+        run: |
           try { ./scripts/smoke.ps1 } finally { Get-Content "$env:ProgramFiles\Lock In Guard\data\guard.log" -ErrorAction SilentlyContinue | Select-Object -Last 30 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: study-shrub-youtube-add-on
+          path: |
+            desktop/extension
+            !desktop/extension/*.test.js
+            !desktop/extension/judge-cases.json
       - name: Bundle the Guard with the app
         shell: pwsh
         run: Copy-Item target/release/lockin-guard.exe src-tauri/binaries/lockin-guard-x86_64-pc-windows-msvc.exe
@@ -84,7 +99,6 @@ jobs:
         shell: pwsh
         run: Copy-Item target/release/lockin-camera.exe src-tauri/binaries/lockin-camera-x86_64-pc-windows-msvc.exe
 
-      - run: npm ci
       - name: Build the installer
         run: npx tauri build --config src-tauri/tauri.ci.conf.json
       - uses: actions/upload-artifact@v4

@@ -1,0 +1,68 @@
+# How blocking works
+
+Two modes. New people get normal. Strong is only turned on from its own page in Settings, Blocking.
+Someone who had blocking before there was a choice keeps strong until they change it.
+
+| | Normal | Strong |
+| --- | --- | --- |
+| Study Shrub Guard, a Windows service running as SYSTEM | yes | yes |
+| Sites in the hosts file, during a round | yes | yes |
+| Browsers' secure DNS off, resolvers and QUIC stopped by a firewall rule, during a round | yes | yes |
+| Chosen apps kept closed | yes | yes |
+| YouTube | shut, or filtered by the browser add-on | filtered by the Guard |
+| WinDivert driver | never on the PC | loaded during a round |
+| Certificate | never | a new one each round |
+
+## What normal mode can't stop
+
+- Addresses of a site that aren't in `MORE` in `src/hosts.rs`. The hosts file has no wildcards.
+- VPNs. Strong mode also only stops Opera's.
+- A browser using secure DNS from a resolver we don't list.
+- A site already open over IPv6, for as long as that connection lasts. IPv4 ones are cut.
+- A second profile of a browser that has the add-on in its first. Both look like one browser.
+- An admin who stops the service. That is true of strong mode too.
+
+It also can't show "This can wait" on a blocked site, or notice that someone tried one: both need
+the certificate. So in normal mode a blocked site never counts against a round.
+
+## When YouTube is open in normal mode
+
+`src/addon.rs` decides, every second. All of these must be true, or it goes back in the hosts file:
+
+- the add-on has reported in the last 8 seconds;
+- it is allowed in private windows;
+- every browser with a window open has it.
+
+## Security notes
+
+- **The add-on** can see YouTube only. It has no server and sends nothing out. It talks to the Guard
+  through a helper the browser starts, which accepts only our add-on's id. It can learn whether a round
+  is on and when it ends, and can't start, stop or change one.
+- **Someone who edits the add-on or fakes its messages** can open unfiltered YouTube on their own PC.
+  They would be cheating themselves, and gain no more than by removing blocking. They can't reach other
+  sites, other people or the Guard's admin rights this way.
+- **The mode** is a file only admins can write, so changing it always takes Windows' prompt.
+- **The driver** isn't in the installer. The app downloads it from its own release when strong is
+  chosen. The app and then the Guard check it against `windivert/SHA256SUMS`, and the Guard writes the
+  bytes it checked, so swapping the file in between does nothing.
+- **A round counts as blocked** only while the block really holds (`holding` in the Guard's status).
+  In normal mode that means the hosts file is exactly as written. If something changes it, the Guard
+  puts it back within a second or two.
+- **Still open, for the launch list:** any program on the PC can read the control key.
+
+## Removing it
+
+Settings, Blocking, Remove blocking, or uninstalling the app and answering Yes. Both run
+`lockin-guard uninstall`, which removes the service, its folder, the driver, any certificate, the
+browser settings and the add-on's link. `scripts/smoke-normal.ps1` checks that nothing is left.
+
+## Changing the Guard
+
+Raise `MIN_GUARD` in `src/round/guard.ts` to the next release's version, so Home offers the update.
+Word lists for YouTube live in `extension/words.json` and are used by both modes.
+
+## The add-on
+
+`../extension`, plain files with no build step. To try it: open `chrome://extensions`, turn on
+Developer mode, choose Load unpacked and pick the folder, then turn on Allow in Incognito. It isn't in
+a store yet. When it is, add the store's id to `IDS` in `src/addon.rs` and say so in Settings.

@@ -22,6 +22,8 @@ tauri-plugin-process = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-dialog = "2"
+# already here for the updater; also downloads strong mode's driver when someone asks for it
+reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
 lockin-savefile = { path = "../savefile" }
 lockin-sandbox = { path = "../sandbox" }
 lockin-live = { path = "../live" }

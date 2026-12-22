@@ -1,0 +1,30 @@
+/* What a round hides on YouTube. The same list as STYLE in guard/src/ytproxy.rs (strong mode),
+   and the hover previews, which strong mode stops as they load. */
+html[data-study-shrub] :is(
+  ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
+  ytd-browse[page-subtype="home"] ytd-feed-filter-chip-bar-renderer,
+  ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-renderer,
+  ytd-browse[page-subtype="trending"] #contents,
+  ytd-watch-flexy #related,
+  ytd-watch-next-secondary-results-renderer,
+  ytd-reel-shelf-renderer,
+  ytd-rich-shelf-renderer[is-shorts],
+  grid-shelf-view-model,
+  ytm-shorts-lockup-view-model,
+  ytd-guide-entry-renderer:has(a[title="Shorts"]),
+  ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+  ytd-guide-entry-renderer:has(a[href="/feed/trending"]),
+  ytd-search ytd-shelf-renderer,
+  ytd-search ytd-horizontal-card-list-renderer,
+  ytd-video-preview,
+  .ytp-endscreen-content,
+  .ytp-ce-element,
+  .ytp-suggestion-set,
+  .ytp-pause-overlay,
+  .ytp-autonav-endscreen-upnext-container,
+  .videowall-endscreen
+) { display: none !important; }
+html[data-study-shrub] ytd-browse[page-subtype="home"] #primary::before {
+  content: "Search for what you're studying."; display: block; text-align: center; padding: 28vh 16px 0;
+  font: 400 22px/1.4 Roboto, Arial, sans-serif; color: var(--yt-spec-text-secondary, #606060);
+}

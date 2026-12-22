@@ -4,21 +4,18 @@
   import FocusSettings from "./FocusSettings.svelte";
   import type { Light } from "../ui/daylight";
   import Backup from "./Backup.svelte";
-  import SiteList from "../lib/SiteList.svelte";
-  import AppList from "../lib/AppList.svelte";
+  import BlockingSettings from "./BlockingSettings.svelte";
   import { store, inTauri } from "../game/store.svelte";
   import { T } from "../game/tuning";
   import { playChime } from "../lib/alerts";
   import { subjectColor } from "../game/content";
-  import { loadSites } from "../lib/sites";
-  import { buildRows, type AppRow, type InstalledApp } from "../lib/apps";
   import { invoke } from "@tauri-apps/api/core";
   import { updater, checkNow, installUpdate, ago, THIS_VERSION_NOTES } from "../lib/updater.svelte";
   import { onMount } from "svelte";
 
   type Section = "focus" | "rounds" | "blocking" | "camera" | "backup" | "updates";
-  let { cameras = [], camId = "", guard = "ok", section: first = "focus", onpickcam, onsetupguard, ontour, L }:
-    { L: Light; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; section?: Section; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void } = $props();
+  let { cameras = [], camId = "", guard = "ok", section: first = "focus", onpickcam, onguardchanged, ontour, L }:
+    { L: Light; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; section?: Section; onpickcam?: (id: string) => void; onguardchanged?: () => void | Promise<void>; ontour?: () => void } = $props();
 
   // ---------- updates ----------
   const upd = $derived(updater.s);
@@ -67,24 +64,6 @@
     store.setSettings({ flipH: h, flipV: v });
     if (inTauri) invoke("camera_set_flip", { horizontal: h, vertical: v }).catch(() => {});
   }
-
-  // ---------- blocking ----------
-  let sites = $state(loadSites());
-  let installed = $state<InstalledApp[]>([]);
-  let appRows = $state<AppRow[]>(buildRows([]));
-  let appsLoading = $state(false);
-  let appsNeedGuard = $state(false);
-  async function loadApps() {
-    if (!inTauri) { appsNeedGuard = true; return; }
-    appsLoading = true;
-    try {
-      const r = (await invoke("guard", { req: { cmd: "apps" } })) as { ok: boolean; apps?: InstalledApp[] };
-      if (r.ok && Array.isArray(r.apps)) { installed = r.apps; appRows = buildRows(installed); appsNeedGuard = false; }
-      else appsNeedGuard = true;
-    } catch { appsNeedGuard = true; }
-    appsLoading = false;
-  }
-  $effect(() => { if (section === "blocking" && !installed.length && !appsLoading) loadApps(); });
 </script>
 
 {#snippet tabs()}
@@ -171,20 +150,7 @@
           <form class="add" onsubmit={addSubject}><input bind:value={newSubject} maxlength="40" placeholder="Add a subject" aria-label="New subject" /><button type="submit">Add</button></form>
           {#if subjectMsg}<p class="msg" role="status">{subjectMsg}</p>{/if}
         </section>
-      {:else if section === "blocking"}
-        <section class="card">
-          <button type="button" class="sw" role="switch" aria-checked={st.blocking} onclick={() => store.setSettings({ blocking: !st.blocking })}>
-            <span><b>Block during rounds</b><small>Distracting sites and apps stay closed until the break.</small></span><span class="knob" class:on={st.blocking}><span></span></span></button>
-          {#if guard === "outdated"}
-            <div class="warn"><span>Blocking has an update too. It keeps working meanwhile; Windows asks you to allow the update once.</span>
-              <button type="button" class="btn" onclick={() => onsetupguard?.()}>Update blocking</button></div>
-          {:else if guard !== "ok"}
-            <div class="warn"><span>{inTauri ? "Blocking needs the Guard, a small helper Windows asks you to allow once." : "Blocking works in the installed app on Windows."}</span>
-              {#if inTauri}<button type="button" class="btn" onclick={() => onsetupguard?.()}>Set up blocking</button>{/if}</div>
-          {/if}
-        </section>
-        <section class="card lists"><SiteList bind:sites /></section>
-        <section class="card lists"><AppList bind:rows={appRows} {installed} loading={appsLoading} needGuard={appsNeedGuard} onlookagain={loadApps} /></section>
+      {:else if section === "blocking"}<BlockingSettings {guard} onchanged={onguardchanged} />
       {:else if section === "camera"}
         <section class="card">
           <button type="button" class="sw" role="switch" aria-checked={st.camera} onclick={() => store.setSettings({ camera: !st.camera })}>
@@ -258,13 +224,9 @@
   .knob span { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #F6EEDC; transition: transform 140ms; }
   .knob.on { background: #6E8E48; }
   .knob.on span { transform: translateX(16px); }
-  .warn { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(217,138,95,0.18); font-size: 14px; }
   .cams { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
   .cams button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.16); background: rgba(12,10,8,0.26); color: #F1E7D2; font: var(--fs-body) Figtree, sans-serif; text-align: left; cursor: pointer; }
   .cams button.on { border-color: #E3B341; box-shadow: 0 0 0 2px #E3B341; }
-  .lists :global(h3) { margin: 0; font-size: var(--fs-body); }
-  .lists :global(button) { color: #E3B341; background: transparent; border: 0; cursor: pointer; font: inherit; }
-  .lists :global(input[type="text"]), .lists :global(input:not([type])) { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: rgba(12,10,8,0.26); color: #F1E7D2; }
   .tabs button { position: relative; }
   .tdot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #E3B341; vertical-align: 1px; }
   .upd { gap: 12px; }

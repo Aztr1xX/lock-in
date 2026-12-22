@@ -6,7 +6,8 @@ because installed copies depend on them.
 
 - `src/` the app's screens (Svelte 5 + TypeScript)
 - `src-tauri/` the app's core (Tauri 2, Rust): tray, window, talks to the Guard
-- `guard/` Lock In Guard, a small Windows service that blocks sites through the hosts file and closes games
+- `guard/` Lock In Guard, a small Windows service that blocks sites and closes games. `guard/BLOCKING.md` explains normal and strong mode
+- `extension/` the browser add-on that filters YouTube in normal mode
 - `camera/` the camera worker (`lockin-camera.exe`): runs the camera models with ONNX Runtime on frames it
   is handed and reports numbers only. No network code (CI checks its dependencies). `camera/models/export.py`
   makes the ONNX models in CI and publishes them, with ONNX Runtime's DirectML build, as the
@@ -35,6 +36,7 @@ because installed copies depend on them.
 - `src/lib/timelapse.ts` turns a round's pictures into an MP4 in the window (WebCodecs and
   `mp4-muxer`, nothing uploaded); the core saves it encrypted with DPAPI in the app's local data
   folder and deletes unkept ones after 30 days. Save video is the only way one leaves the app
+- `scripts/smoke-normal.ps1` does the same for normal mode, with the add-on and the real YouTube (runs in CI)
 - `scripts/smoke.ps1` installs the Guard, blocks a site, closes Notepad and removes it again (runs in CI)
 
 GitHub Actions builds the installer on every push that touches this folder

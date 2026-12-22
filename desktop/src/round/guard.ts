@@ -13,7 +13,21 @@ export type GuardStatus = {
   secondsLeft: number;
   attempts: { host: string; at: number }[]; // at: unix seconds
   closed?: { name: string; at: number }[];
+  // from 0.6.1 on
+  /** The block is really in place, not only asked for. */
+  holding?: boolean;
+  mode?: BlockMode;
+  /** Whether the browser add-on has YouTube covered, and if not, what's in the way. */
+  youtube?: YouTubeCover;
 };
+export type BlockMode = "normal" | "strong";
+export type YouTubeCover = { why: null | "addon" | "private" | "browser"; browser?: string; browsers: string[] };
+
+/** Does blocking hold right now? A round only counts as blocked while this is true. */
+export const blockHolds = (s: Pick<GuardStatus, "blocking" | "holding">): boolean => s.blocking && s.holding !== false;
+
+/** Which kind of blocking this PC has. A Guard from before there was a choice is always strong. */
+export const modeOf = (s: Pick<GuardStatus, "mode">): BlockMode => s.mode ?? "strong";
 
 const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -42,7 +56,7 @@ export function olderVersion(a: string, b: string): boolean {
 /** The oldest Guard this app works fully with. The Guard lives in Program Files and only changes
  *  when Windows' admin prompt lets it, so app updates leave it behind. RAISE THIS to the release
  *  version whenever desktop/guard changes, and Home offers "Update blocking" once. */
-export const MIN_GUARD = "0.4.19";
+export const MIN_GUARD = "0.6.1";
 
 /** Is the Guard there, working, and new enough? */
 export async function guardState(): Promise<"ok" | "missing" | "outdated"> {
@@ -54,6 +68,18 @@ export async function guardState(): Promise<"ok" | "missing" | "outdated"> {
     return s.ok === false ? "missing" : "ok";
   } catch {
     return "missing";
+  }
+}
+
+/** Sets blocking up, changes its mode or removes it. Windows asks for permission each time.
+ *  "install" keeps the mode it has, or starts in normal. Returns null, or what went wrong. */
+export async function guardSetup(action: "install" | BlockMode | "uninstall"): Promise<string | null> {
+  if (!inTauri) return "Blocking only works in the Windows app.";
+  try {
+    await invoke("guard_setup", { action });
+    return null;
+  } catch (e) {
+    return String(e);
   }
 }
 

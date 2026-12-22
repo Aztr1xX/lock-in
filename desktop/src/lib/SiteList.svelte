@@ -3,7 +3,8 @@
   // plus any the person adds. Changes are remembered on this computer.
   import { cleanSite, saveSites, type Site } from "./sites";
 
-  let { sites = $bindable(), locked = false }: { sites: Site[]; locked?: boolean } = $props();
+  // `notes` replaces a site's own note, by site id
+  let { sites = $bindable(), locked = false, notes = {} }: { sites: Site[]; locked?: boolean; notes?: Record<string, string> } = $props();
 
   let adding = $state("");
   let addError = $state("");
@@ -52,7 +53,7 @@
       <label class="switch">
         <input type="checkbox" checked={s.on} onchange={() => toggle(s.id)} />
         <span class="name">{s.name}</span>
-        {#if s.note}<span class="note">{s.note}</span>{/if}
+        {#if notes[s.id] ?? s.note}<span class="note">{notes[s.id] ?? s.note}</span>{/if}
       </label>
       {#if s.custom}<button class="link small-link" onclick={() => remove(s.id)} aria-label={`Remove ${s.name}`}>Remove</button>{/if}
     </li>
@@ -69,7 +70,7 @@
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .top h3 { margin-top: 4px; }
   .count { color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
-  .sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; margin: 4px 0 6px; }
+  .sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; margin: 4px 0 6px; padding: 0; list-style: none; }
   .sites li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); min-height: 40px; }
   .switch { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: var(--fs-body); color: var(--ink); cursor: pointer; padding: 6px 0; flex: 1; min-width: 0; }
   .switch input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--moss); cursor: pointer; }

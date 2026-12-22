@@ -15,16 +15,23 @@
 //! and Lock In itself can never be closed (see `protected`). Its data folder lives under Program
 //! Files, where only admins can write, so nobody can plant links there or edit a block.
 //!
+//! It works in one of two modes (see mode.rs): normal, or strong with a driver and certificates.
+//! BLOCKING.md, next to this folder, says what each one does, installs and can't stop.
+//!
 //! Usage:
-//!   lockin-guard install     copy to Program Files, register and start the service (needs admin)
-//!   lockin-guard uninstall   stop and remove the service, clean the hosts file (needs admin)
+//!   lockin-guard install [normal|strong]   copy to Program Files, register and start the service
+//!                                          (needs admin). Without a mode it keeps the one it had.
+//!   lockin-guard uninstall   stop the service and remove everything it added (needs admin)
 //!   lockin-guard run         run in the foreground, for testing
 //!   lockin-guard service     what Windows runs; not for people
+//!   lockin-guard chrome-extension://...   what a browser runs for the YouTube add-on (addon.rs)
 
+mod addon;
 mod apps;
 mod browsers;
 mod divert;
 mod hosts;
+mod mode;
 mod page;
 mod sni;
 mod web;
@@ -81,6 +88,10 @@ struct Attempt {
 struct State {
     saved: Saved,
     attempts: Vec<Attempt>,
+    /// Normal mode: YouTube is out of the hosts file, because the browser add-on is filtering it.
+    youtube_open: bool,
+    /// When (unix seconds) to cut the browsers' open connections once more. See `CUTS`.
+    cuts: Vec<u64>,
     /// Apps closed during rounds, so the app can tell the person why their game vanished.
     closed: Vec<Closed>,
 }
@@ -97,7 +108,7 @@ fn state() -> &'static Mutex<State> {
     S.get_or_init(|| Mutex::new(State::default()))
 }
 
-fn now() -> u64 {
+pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
@@ -280,6 +291,14 @@ fn load() -> Saved {
 
 // ---------- blocking ----------
 
+/// Held while the hosts file and the other layers change, so a request from the app and the
+/// ticker never do it at the same time.
+static CHANGING: Mutex<()> = Mutex::new(());
+
+/// Normal mode cuts open connections again at these times (in seconds) after a site is shut. A
+/// browser remembers where a site lives for up to a minute, so it can reconnect after the first cut.
+const CUTS: [u64; 3] = [4, 20, 65];
+
 fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved, String> {
     if names.len() > MAX_SITES {
         return Err(format!("too many sites (at most {MAX_SITES})"));
@@ -292,34 +311,96 @@ fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved
         return Err("no valid site names".into());
     }
     let minutes = minutes.clamp(0.1, MAX_BLOCK_MIN);
+    let _changing = CHANGING.lock().unwrap();
     // A new block replaces the old one completely.
     let old = std::mem::take(&mut state().lock().unwrap().saved.touched);
     browsers::clear(&old);
-    hosts::write_block(&hosts_names(&list))?;
+    let youtube_open = !mode::strong() && addon::covered().is_ok();
+    hosts::write_block(&hosts_names(&list, youtube_open))?;
     hosts::flush_dns();
-    let (touched, mut layers) = browsers::apply(&list);
-    if divert::start(browsers::bases(&list)) {
-        layers.push("Names".into());
-    }
-    if page::start(&browsers::bases(&list)) {
-        layers.push("Page".into());
+    let (touched, mut layers) = browsers::apply(mode::strong());
+    if mode::strong() {
+        if divert::start(browsers::bases(&list)) {
+            layers.push("Names".into());
+        }
+        if page::start(&browsers::bases(&list)) {
+            layers.push("Page".into());
+        }
+    } else {
+        browsers::cut_open();
     }
     let mut st = state().lock().unwrap();
     let close = closable_names(close);
+    st.youtube_open = youtube_open;
+    st.cuts = cuts_from_now();
     st.saved = Saved { hosts: list, until: now() + (minutes * 60.0).round() as u64, touched, layers, apps: close };
     save(&st.saved);
-    log(&format!("block {} names for {minutes} min, layers: hosts {}", st.saved.hosts.len(), st.saved.layers.join(" ")));
+    log(&format!("block {} names for {minutes} min, {}, layers: hosts {}", st.saved.hosts.len(), mode::current().name(), st.saved.layers.join(" ")));
     Ok(st.saved.clone())
 }
 
-/// What goes in the hosts file: the blocked sites plus the secure DNS resolvers.
-fn hosts_names(sites: &[String]) -> Vec<String> {
-    let mut all = sites.to_vec();
+fn cuts_from_now() -> Vec<u64> {
+    if mode::strong() { vec![] } else { CUTS.iter().map(|s| now() + s).collect() }
+}
+
+/// What goes in the hosts file: the blocked sites (YouTube only while it's shut), the secure DNS
+/// resolvers, and in normal mode the servers Opera's VPN starts from.
+fn hosts_names(sites: &[String], youtube_open: bool) -> Vec<String> {
+    let mut all: Vec<String> = sites.iter().filter(|s| !(youtube_open && ytproxy::is_youtube(s))).cloned().collect();
     all.extend(browsers::DOH_HOSTS.iter().map(|s| s.to_string()));
+    if !mode::strong() {
+        all.extend(browsers::VPN_NAMES.iter().map(|s| s.to_string()));
+    }
     all
 }
 
+/// Normal mode's upkeep, every second of a round: opens YouTube while the add-on covers it and
+/// shuts it when it doesn't, puts the hosts file right if something changed it, and cuts
+/// connections that were open before a site was shut.
+fn keep_normal_block() {
+    let _changing = CHANGING.lock().unwrap();
+    let (sites, was_open, cut) = {
+        let mut st = state().lock().unwrap();
+        if st.saved.until <= now() {
+            return;
+        }
+        let before = st.cuts.len();
+        st.cuts.retain(|t| *t > now());
+        (st.saved.hosts.clone(), st.youtube_open, st.cuts.len() < before)
+    };
+    let cover = addon::covered();
+    let open = cover.is_ok();
+    let names = hosts_names(&sites, open);
+    if open != was_open || !hosts::intact(&names) {
+        if let Err(e) = hosts::write_block(&names) {
+            log(&format!("could not put the block back: {e}"));
+            return;
+        }
+        hosts::flush_dns();
+        let mut st = state().lock().unwrap();
+        st.youtube_open = open;
+        if open == was_open {
+            log("the hosts file was changed by something else; put the block back");
+        } else {
+            log(&match cover {
+                Ok(()) => "youtube open: the add-on is filtering it".to_string(),
+                Err(why) => format!("youtube shut: {why:?}"),
+            });
+        }
+        if !open || open == was_open {
+            st.cuts = cuts_from_now();
+            drop(st);
+            browsers::cut_open();
+            return;
+        }
+    }
+    if cut {
+        browsers::cut_open();
+    }
+}
+
 fn stop_block(why: &str) {
+    let _changing = CHANGING.lock().unwrap();
     divert::stop();
     if let Err(e) = hosts::clear_block() {
         log(&format!("could not clean hosts file: {e}"));
@@ -333,10 +414,25 @@ fn stop_block(why: &str) {
             log(&format!("unblock ({why})"));
         }
         st.saved = Saved::default();
+        st.youtube_open = false;
+        st.cuts.clear();
         save(&st.saved);
     }
     // Last, because certutil takes a moment: sites are already back by now.
-    page::end();
+    if mode::strong() {
+        page::end();
+    }
+}
+
+/// Whether the block really holds, not just that one was asked for. Normal mode stands on the
+/// hosts file. Strong mode also has the name layer, which works without it.
+fn holding(saved: &Saved, youtube_open: bool) -> bool {
+    saved.until > now()
+        && if mode::strong() {
+            hosts::has_block() || saved.layers.iter().any(|l| l == "Names")
+        } else {
+            hosts::intact(&hosts_names(&saved.hosts, youtube_open))
+        }
 }
 
 fn is_blocked(host: &str) -> bool {
@@ -368,6 +464,9 @@ fn ticker(stop: Arc<AtomicBool>) {
         };
         if due {
             stop_block("time is up");
+        }
+        if !mode::strong() {
+            keep_normal_block();
         }
         // Keep the round's apps closed: anything reopened is closed again within a few seconds.
         tick += 1;
@@ -414,7 +513,7 @@ const NOT_GAMES: &[&str] = &[
     "battle.net.exe", "agent.exe", "eadesktop.exe", "upc.exe", "crashreporter.exe", "unitycrashhandler64.exe",
 ];
 
-fn processes() -> sysinfo::System {
+pub fn processes() -> sysinfo::System {
     let mut sys = sysinfo::System::new();
     sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
     sys
@@ -476,6 +575,15 @@ enum Req {
     Unblock,
     Kill { names: Vec<String> },
     Games,
+    /// From the YouTube add-on's helper, every two seconds: which browser it's in, whether it may
+    /// work in private windows, and which browsers have windows open.
+    Addon {
+        id: String,
+        browser: String,
+        private_ok: bool,
+        #[serde(default)]
+        open: Vec<String>,
+    },
 }
 
 fn handle(req: Req) -> serde_json::Value {
@@ -496,7 +604,22 @@ fn handle(req: Req) -> serde_json::Value {
                 "layers": if blocking { st.saved.layers.clone() } else { vec![] },
                 // False if something (usually antivirus) took the block back out of the hosts file.
                 "hostsOk": !blocking || hosts::has_block(),
+                "holding": holding(&st.saved, st.youtube_open),
+                "mode": mode::current().name(),
+                "youtube": addon::status(),
             })
+        }
+        Req::Addon { id, browser, private_ok, open } => {
+            let known = addon::report(&id, &browser, private_ok, &open);
+            let st = state().lock().unwrap();
+            // Strong mode filters YouTube by itself, so the add-on rests.
+            let on = !mode::strong() && st.saved.until > now() && st.saved.hosts.iter().any(|h| ytproxy::is_youtube(h));
+            let mut r = addon::status();
+            r["ok"] = json!(known);
+            r["on"] = json!(on);
+            r["mode"] = json!(mode::current().name());
+            r["secondsLeft"] = json!(if on { st.saved.until.saturating_sub(now()) } else { 0 });
+            r
         }
         Req::Apps => json!({ "ok": true, "apps": apps::installed() }),
         Req::Block { hosts, minutes, apps } => match start_block(&hosts, minutes, &apps) {
@@ -608,10 +731,12 @@ pub fn start_workers() -> Arc<AtomicBool> {
     let saved = load();
     if saved.until > now() {
         state().lock().unwrap().saved = saved.clone();
-        let _ = hosts::write_block(&hosts_names(&saved.hosts));
+        let _ = hosts::write_block(&hosts_names(&saved.hosts, false));
         hosts::flush_dns();
-        divert::start(browsers::bases(&saved.hosts));
-        page::start(&browsers::bases(&saved.hosts));
+        if mode::strong() {
+            divert::start(browsers::bases(&saved.hosts));
+            page::start(&browsers::bases(&saved.hosts));
+        }
         log("resumed a block after restart");
     } else {
         state().lock().unwrap().saved = saved;
@@ -622,10 +747,13 @@ pub fn start_workers() -> Arc<AtomicBool> {
     let s2 = stop.clone();
     thread::spawn(move || ticker(s2));
     thread::spawn(control_server);
-    for (addr, tls) in [("127.0.0.1:80", false), ("127.0.0.1:443", true), ("[::1]:80", false), ("[::1]:443", true)] {
-        thread::spawn(move || sinkhole(addr, tls));
+    // Only strong mode has a page to show, so only it answers for blocked sites.
+    if mode::strong() {
+        for (addr, tls) in [("127.0.0.1:80", false), ("127.0.0.1:443", true), ("[::1]:80", false), ("[::1]:443", true)] {
+            thread::spawn(move || sinkhole(addr, tls));
+        }
     }
-    log(&format!("guard {VERSION} started"));
+    log(&format!("guard {VERSION} started, {} mode", mode::current().name()));
     stop
 }
 
@@ -652,11 +780,18 @@ fn main() {
         #[cfg(windows)]
         "service" => service::run(),
         #[cfg(windows)]
-        "install" => service::install(),
+        "install" => match std::env::args().nth(2) {
+            None => service::install(None),
+            Some(m) => match mode::Mode::parse(&m) {
+                Some(m) => service::install(Some(m)),
+                None => Err(format!("unknown mode {m}")),
+            },
+        },
         #[cfg(windows)]
         "uninstall" => service::uninstall(),
+        a if addon::started_by_browser(a) => addon::helper(a),
         _ => {
-            println!("Study Shrub Guard {VERSION}\nusage: lockin-guard install | uninstall | run");
+            println!("Study Shrub Guard {VERSION}\nusage: lockin-guard install [normal|strong] | uninstall | run");
             Ok(())
         }
     };
@@ -670,7 +805,9 @@ fn main() {
 #[cfg(windows)]
 mod service {
     use super::*;
+    use crate::mode::Mode;
     use std::ffi::OsString;
+    use std::path::Path;
     use std::sync::mpsc;
     use windows_service::service::{
         ServiceAccess, ServiceControl, ServiceControlAccept, ServiceErrorControl, ServiceExitCode, ServiceInfo,
@@ -744,35 +881,108 @@ mod service {
         }
     }
 
+    /// Replaces the Guard's program. Browsers may be running the old one as the add-on's helper,
+    /// and Windows won't overwrite a running program, but it will rename one.
+    fn copy_over(from: &Path, to: &Path) -> std::io::Result<()> {
+        let old = to.with_extension("old");
+        let _ = std::fs::remove_file(&old);
+        if to.exists() {
+            std::fs::rename(to, &old)?;
+        }
+        let copied = std::fs::copy(from, to);
+        if copied.is_err() {
+            let _ = std::fs::rename(&old, to);
+        }
+        delete_file(&old);
+        copied.map(|_| ())
+    }
+
+    /// Deletes a file now, or when Windows next starts if something is still using it.
+    fn delete_file(p: &Path) {
+        use std::os::windows::ffi::OsStrExt;
+        use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, MOVEFILE_DELAY_UNTIL_REBOOT};
+        if !p.exists() || std::fs::remove_file(p).is_ok() {
+            return;
+        }
+        let wide: Vec<u16> = p.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+        // SAFETY: `wide` is a null-terminated path that outlives the call.
+        unsafe { MoveFileExW(wide.as_ptr(), std::ptr::null(), MOVEFILE_DELAY_UNTIL_REBOOT) };
+    }
+
+    /// Takes out what only strong mode uses: the driver, its files, and any certificate left behind.
+    fn remove_strong_parts(dir: &Path, was_strong: bool) {
+        if was_strong {
+            page::end();
+        }
+        if !mode::DRIVER_FILES.iter().any(|f| dir.join(f).exists()) {
+            return;
+        }
+        stop_our_driver();
+        for f in mode::DRIVER_FILES {
+            // the driver lets go of its file a moment after it stops
+            for _ in 0..10 {
+                if std::fs::remove_file(dir.join(f)).is_ok() || !dir.join(f).exists() {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(200));
+            }
+            delete_file(&dir.join(f));
+        }
+    }
+
+    /// Unloads WinDivert, but only our copy: other programs use it too.
+    fn stop_our_driver() {
+        let Ok(manager) = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT) else { return };
+        let access = ServiceAccess::QUERY_CONFIG | ServiceAccess::QUERY_STATUS | ServiceAccess::STOP | ServiceAccess::DELETE;
+        let Ok(svc) = manager.open_service("WinDivert", access) else { return };
+        let ours = svc.query_config().map(|c| c.executable_path.to_string_lossy().to_lowercase().contains("lock in guard")).unwrap_or(false);
+        if ours {
+            let _ = svc.stop();
+            wait_for(&svc, ServiceState::Stopped);
+            let _ = svc.delete();
+        }
+    }
+
     /// Copies the Guard to Program Files (so only admins can change the file Windows runs as SYSTEM),
-    /// then registers and starts it. Running it again updates an existing install.
-    pub fn install() -> Result<(), String> {
+    /// then registers and starts it. Running it again updates an existing install, in the mode it
+    /// already had unless another is asked for.
+    pub fn install(asked: Option<Mode>) -> Result<(), String> {
         let e = |x: windows_service::Error| x.to_string();
         let manager = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE)
             .map_err(|x| format!("needs admin: {x}"))?;
         let access = ServiceAccess::QUERY_STATUS | ServiceAccess::START | ServiceAccess::STOP | ServiceAccess::CHANGE_CONFIG;
         let existing = manager.open_service(NAME, access).ok();
+        let dir = install_dir();
+        let me = std::env::current_exe().map_err(|x| x.to_string())?;
+        let mode = mode::choose(asked, mode::saved(), existing.is_some());
+        let beside = me.parent().unwrap_or(&dir).to_path_buf();
+        let driver = if mode == Mode::Strong { mode::read_driver(&[&beside, &dir]) } else { None };
+        if asked == Some(Mode::Strong) && driver.is_none() {
+            return Err("strong mode's driver files are missing or not the real ones".into());
+        }
         if let Some(svc) = &existing {
             let _ = svc.stop();
             wait_for(svc, ServiceState::Stopped);
         }
-        let dir = install_dir();
         std::fs::create_dir_all(&dir).map_err(|x| x.to_string())?;
         let dest = dir.join("lockin-guard.exe");
-        let me = std::env::current_exe().map_err(|x| x.to_string())?;
         if me != dest {
-            std::fs::copy(&me, &dest).map_err(|x| format!("copy failed: {x}"))?;
+            copy_over(&me, &dest).map_err(|x| format!("copy failed: {x}"))?;
         }
-        // The packet filter driver for the name layer travels with the Guard. If it's in use
-        // (an identical copy is already loaded), keeping the old file is fine.
-        for f in ["WinDivert.dll", "WinDivert64.sys"] {
-            let src = me.with_file_name(f);
-            if src.exists() && src != dir.join(f) {
-                if let Err(x) = std::fs::copy(&src, dir.join(f)) {
-                    log(&format!("could not copy {f}: {x}"));
+        if mode == Mode::Strong {
+            // If one is in use (an identical copy is already loaded), keeping the old file is fine.
+            for (f, bytes) in driver.unwrap_or_default() {
+                if let Err(x) = std::fs::write(dir.join(f), bytes) {
+                    log(&format!("could not write {f}: {x}"));
                 }
             }
+        } else {
+            remove_strong_parts(&dir, existing.is_some() && mode::saved() != Some(Mode::Normal));
         }
+        mode::save(mode).map_err(|x| format!("could not save the mode: {x}"))?;
+        let helper = dir.join("youtube-addon.json");
+        std::fs::write(&helper, addon::host_file(&dest)).map_err(|x| x.to_string())?;
+        browsers::add_helper(addon::HOST_NAME, &helper);
         let info = ServiceInfo {
             name: NAME.into(),
             display_name: "Study Shrub Guard".into(),
@@ -811,10 +1021,18 @@ mod service {
         svc.delete().map_err(|x| x.to_string())?;
         // Belt and braces: the hosts file is clean even if the service never got to stop itself.
         browsers::clear(&load().touched);
-        page::end();
-        save(&Saved::default());
         let _ = hosts::clear_block();
         hosts::flush_dns();
+        let dir = install_dir();
+        remove_strong_parts(&dir, mode::saved() != Some(Mode::Normal));
+        browsers::remove_helper(addon::HOST_NAME);
+        browsers::unprepare();
+        // Nothing stays behind. A helper a browser still has open is deleted at the next restart.
+        let _ = std::fs::remove_dir_all(dir.join("data"));
+        for f in ["youtube-addon.json", "lockin-guard.old", "lockin-guard.exe"] {
+            delete_file(&dir.join(f));
+        }
+        let _ = std::fs::remove_dir(&dir);
         println!("Study Shrub Guard removed.");
         Ok(())
     }
