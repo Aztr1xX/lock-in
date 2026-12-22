@@ -37,7 +37,7 @@ class Component extends DCLogic {
       'closing in': left <= X.roundMin ? 'One more round of ' + subj + ' and it is gone!' : (per <= X.roundMin ? 'A round of ' + subj : hm(per) + ' of ' + subj) + ' a day and it is gone by ' + byDay + '.',
       'after a round': 'Ha! That round knocked a chunk off it.',
       'exam day': 'You have got this. Tell me how it went after!',
-      'weathered': 'It rained on the whole garden! Look at everything grow.',
+      'weathered': 'We did it! The rain gave your plant a big push.',
       'passed': X.how === 'Rough' ? 'Rough ones happen. You still put in ' + hm(done) + ', and that counts.' : X.how === 'Okay' ? 'Okay is good! On to the next one.' : X.how === 'Went well' ? 'Yes! All that revision paid off.' : 'It is done! However it went, you showed up for it.'
     };
     const markStr = s.mark !== null ? s.mark : X.mark === null || X.mark === undefined ? '' : String(X.mark);
@@ -64,7 +64,7 @@ class Component extends DCLogic {
       ruleText: 'Every focused minute of ' + subj + ' takes 1 off. Grades and gear don\'t change it.',
       isFight: fight, isWon: st === 'weathered', isPassed: st === 'passed',
       wonTag: X.daysEarly > 0 ? 'WEATHERED ' + X.daysEarly + (X.daysEarly === 1 ? ' DAY' : ' DAYS') + ' EARLY' : 'WEATHERED',
-      wonLine: 'Its rain watered your garden: every plant grew a stage' + (X.nectar ? ', and it left ' + X.nectar + ' Nectar' : '') + '. The storm is bottled in a jar in your shed.',
+      wonLine: 'Its rain gave the plant you\'re growing a big push' + (X.nectar ? ', and it left ' + X.nectar + ' Nectar' : '') + '. The storm is bottled in a jar in your shed.',
       passedLine: done >= hp ? 'The exam is done, and you revised your whole ' + hm(hp) + '. That is what the jar holds.' : 'The exam is done. You put in ' + hm(done) + ' of your ' + hm(hp) + ', and that is what the jar holds. No penalty for the rest.',
       editing: s.editing && st !== 'exam day', editExp: s.editing ? 'true' : 'false',
       editBtn: st === 'exam day' ? 'Close' : s.editing ? 'Done' : 'Change goal',

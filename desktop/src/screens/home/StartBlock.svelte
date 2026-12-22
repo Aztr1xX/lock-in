@@ -112,14 +112,14 @@
         <span class="label">{label}</span>
       </button>
     {:else}
-      <div class="start counting" role="status" aria-live="assertive"><span class="label">Locking in… {count}</span></div>
+      <div class="start counting" role="status" aria-live="assertive"><span class="label">Starting in {count}</span></div>
       <button type="button" class="ghost-btn cancel" onclick={cancel}>Cancel</button>
     {/if}
   </div>
 
   <div class="setup" use:outside role="group" aria-label="This round">
     <div class="seg">
-      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i>{set.subject}{#if fromPlan && next}<span class="plantag">{next.topics.length ? next.topics[Math.min(next.done, next.topics.length - 1)] : "planned"}</span>{/if}</button>
+      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i><span class="subj">{set.subject}</span>{#if fromPlan && next}<span class="plantag" class:plain={!next.topics.length}>{next.topics.length ? next.topics[Math.min(next.done, next.topics.length - 1)] : "planned"}</span>{/if}</button>
       {#if open === "subject"}
         <div class="pop" role="radiogroup" aria-label="Subject">
           {#each set.subjects as n (n)}
@@ -173,8 +173,8 @@
 </div>
 
 <style>
-  .plantag { margin-left: 7px; padding: 1px 7px; border-radius: 999px; background: rgba(244, 236, 218, 0.14); font-size: 12px; font-weight: 600; color: var(--ink-soft); }
-  .sb { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .plantag { margin-left: 7px; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 1px 7px; border-radius: 999px; background: rgba(244, 236, 218, 0.14); font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  .sb { width: 100%; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .line { margin: 0; font: 500 19px/1.3 var(--font-display); font-variation-settings: "SOFT" 100; color: #fbf4e4; text-shadow: 0 1px 2px rgba(24, 18, 12, 0.5), 0 0 16px rgba(24, 18, 12, 0.42), 0 0 38px rgba(24, 18, 12, 0.3); text-align: center; max-width: 560px; }
   .wkstreak { margin: -6px 0 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(20, 16, 10, 0.42); color: #f4ecda; font: 600 13px var(--font-body); }
   .wkstreak svg { fill: #9dbb6a; stroke: #9dbb6a; stroke-width: 1.4; stroke-linecap: round; }
@@ -190,8 +190,18 @@
   .counting { background: #2f4a22; cursor: default; box-shadow: 0 5px 0 #1e3016; }
   .cancel { height: 48px; padding: 0 20px; background: var(--paper-panel); }
 
-  .setup { position: relative; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: var(--paper-panel); border: 1px solid var(--paper-edge); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .seg { position: relative; }
+  .setup { position: relative; display: flex; align-items: center; max-width: 100%; box-sizing: border-box; gap: 2px; padding: 4px; border-radius: 999px; background: var(--paper-panel); border: 1px solid var(--paper-edge); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  /* a small window: the settings take two lines instead of running under the cards beside them */
+  @container (max-width: 520px) {
+    .setup { flex-wrap: wrap; justify-content: center; border-radius: 22px; }
+    .setup .sep { display: none; }
+  }
+  @container (max-width: 580px) { .setup .opt { padding: 0 9px; } .plantag.plain { display: none; } }
+  .seg { position: relative; flex: none; }
+  /* a long subject or topic is the part that gives way */
+  .seg:first-child { flex: 0 1 auto; min-width: 0; }
+  .seg:first-child .opt { max-width: 100%; }
+  .subj { min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
   .sep { width: 1px; height: 18px; background: var(--paper-edge); }
   .opt { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 600 14px var(--font-body); cursor: pointer; white-space: nowrap; }
   .opt:hover, .opt[aria-expanded="true"] { background: var(--hover-on-panel); }

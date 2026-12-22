@@ -135,7 +135,7 @@
 <div class="moment">
   {#if step === "strike" && S}<Strike {S} onnext={next} />
   {:else if step === "bloom" && bloomed}<Bloom plant={bloomed} newKind={bloomNew.kind} newColour={bloomNew.colour} onnext={next} />
-  {:else if step === "level" && L}<LevelUp {L} onnext={next} onspend={() => { onspend?.(); }} />
+  {:else if step === "level" && L}<LevelUp {L} onnext={next} onspend={() => { onspend?.(); next(); }} />
   {:else if step === "loot" && I && outcome.drop}<Loot {I} onnext={next}
       onequip={() => store.choose("equip", { item: outcome.drop!.id })} />
   {/if}

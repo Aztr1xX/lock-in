@@ -229,7 +229,7 @@
   .shrubert.away { opacity: 0; }
   .plot { position: absolute; transform: translate(-50%, -50%); border: 0; border-radius: 40%; background: transparent; cursor: pointer; z-index: 2; }
   .plot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template-columns: 320px 1fr 320px; gap: 24px; align-items: start; pointer-events: none; }
+  .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template-columns: 320px minmax(0, 1fr) 320px; gap: 24px; align-items: start; pointer-events: none; }
   .cols > * { pointer-events: auto; }
   .mid { padding-top: 56px; display: flex; justify-content: center; pointer-events: none; }
   .mid > :global(*) { pointer-events: auto; }

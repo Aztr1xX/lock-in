@@ -199,17 +199,19 @@
     setTimeout(loadDevices, 1500);
   }
   // after the round: the strike, level up and loot moments, then the break
-  let heroNext = false; // "Spend your buds": open Hero once the round flow is over
+  // "See abilities" on a level up: Hero opens over the break, which keeps running underneath
+  let breakHero = $state(false);
+  const breakClock = $derived(`${Math.floor(Math.ceil(run.breakLeft) / 60)}:${String(Math.ceil(run.breakLeft) % 60).padStart(2, "0")}`);
+  $effect(() => { if (run.phase !== "break" && run.phase !== "after") breakHero = false; });
   let heroTab = $state<"gear" | "abilities">("gear");
   function leaveRound() {
     // a guardian just fell: the map plays the new region's reveal
     const opened = store.game.region > 0 && !store.data.seen[`map:${store.game.region}`];
-    if (heroNext) { heroTab = "abilities"; screen = "hero"; } else screen = opened ? "map" : "home";
+    screen = opened ? "map" : "home";
     // a storm that just broke rains out over the garden
     for (const r of store.data.rounds.slice(-3)) for (const h of store.game.outcomes.get(r.id)?.exams ?? []) {
-      if (h.beaten && !store.data.seen[`rain:${h.exam.id}`]) { store.markSeen(`rain:${h.exam.id}`); if (!heroNext && !opened) stormId = h.exam.id; }
+      if (h.beaten && !store.data.seen[`rain:${h.exam.id}`]) { store.markSeen(`rain:${h.exam.id}`); if (!opened) stormId = h.exam.id; }
     }
-    heroNext = false;
   }
   // Dev: "+ Clean round" and friends play the moments over Home
   let devOutcome = $state<RoundOutcome | null>(null);
@@ -233,7 +235,11 @@
       {:else}
         {#if inRound}
           <div class="screen"><RoundScreen L={light} {stageW} {stageH} onleave={leaveRound} />
-            {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} onspend={() => (heroNext = true)} />{/if}
+            {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} onspend={() => (breakHero = true)} />{/if}
+            {#if run.phase === "break" && breakHero}
+              <div class="screen break-hero"><World L={light} width={stageW} height={stageH} /><HeroPage tab="abilities" />
+                <button type="button" class="back" onclick={() => (breakHero = false)}>{run.breakLeft > 0 ? `Back to your break · ${breakClock}` : "Break's over. Back to your round"}</button></div>
+            {/if}
           </div>
         {:else}
           <World L={light} width={stageW} height={stageH} />
@@ -274,6 +280,10 @@
   .nav-slot { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 20; }
   .lab-scroll { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; }
   .lab-wc { position: fixed; top: 12px; right: 16px; z-index: 40; }
+  .break-hero { z-index: 28; }
+  .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 15px var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
+  .back:hover { background: var(--cta-hi); }
+  .back:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   .loading { position: absolute; inset: 0; background: #1e1a14; }
   .placeholder { position: absolute; inset: 0; display: grid; place-items: center; background: #2a241b; }
   .placeholder h1 { font: 500 48px Fraunces, serif; }

@@ -30,11 +30,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(tr -d '[:space:]' < desktop/release-version.txt)
-          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/desktop-v$v" --silent; then
+          # only a clear "not found" counts as new: any other trouble reaching GitHub stops here
+          if out=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/desktop-v$v" --silent 2>&1); then
             echo "desktop-v$v is already out. Raise desktop/release-version.txt to release."
             echo "new=false" >> "$GITHUB_OUTPUT"
-          else
+          elif grep -q "HTTP 404" <<< "$out"; then
             echo "new=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$out"
+            exit 1
           fi
 
   checks:
@@ -109,7 +113,7 @@ jobs:
           projectPath: desktop
           tagName: desktop-v${{ steps.v.outputs.version }}
           commitish: ${{ github.sha }}
-          releaseName: Study Shrub ${{ steps.v.outputs.version }} (in development)
+          releaseName: Study Shrub ${{ steps.v.outputs.version }}
           releaseBody: ${{ steps.v.outputs.notes }}
           releaseDraft: false
           prerelease: false
