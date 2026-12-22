@@ -205,17 +205,17 @@
   .mp { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 14px; }
   header { display: flex; gap: 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--paper-edge); }
   .tday { display: flex; flex-direction: column; gap: 1px; }
-  .big { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .big { font-size: var(--fs-lead); font-weight: 700; font-variant-numeric: tabular-nums; }
   .of { font-weight: 500; color: var(--ink-soft); font-size: var(--fs-body); }
   .small { font-size: var(--fs-small); color: var(--ink-soft); }
   .mhead { display: flex; align-items: center; justify-content: space-between; }
-  h2 { margin: 0; font: 600 18px var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
   .arrows { display: flex; gap: 2px; }
   .arrows button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); cursor: pointer; }
   .arrows button:hover { background: var(--hover-on-panel); }
   .arrows svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-  .wd { text-align: center; font-size: 11px; font-weight: 700; color: var(--ink-soft); padding-bottom: 2px; }
+  .wd { text-align: center; font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); padding-bottom: 2px; }
   .day { position: relative; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-on-panel); font: 500 var(--fs-small) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; }
   .day:hover { box-shadow: inset 0 0 0 1.5px rgba(244, 236, 218, 0.4); }
   .lv1 { background: rgba(157, 187, 106, 0.14); }
@@ -236,7 +236,7 @@
   .legend i, .exam i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
   .legend span { color: var(--ink-soft); }
   .note { font-size: var(--fs-small); color: var(--ink-soft); }
-  .exam { display: flex; align-items: center; gap: 0; width: 100%; padding: 6px 8px; border: 0; border-radius: 10px; background: rgba(244, 236, 218, 0.07); color: var(--ink-on-panel); font: 600 14px var(--font-body); cursor: pointer; text-align: left; }
+  .exam { display: flex; align-items: center; gap: 0; width: 100%; padding: 6px 8px; border: 0; border-radius: 10px; background: rgba(244, 236, 218, 0.07); color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; text-align: left; }
   .exam:hover { background: var(--hover-on-panel); }
   .en { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .when { font-size: var(--fs-small); font-weight: 500; color: var(--ink-soft); }
@@ -246,7 +246,7 @@
   .pdots i { width: 4px; height: 4px; border-radius: 50%; }
   .plhead { display: flex; justify-content: space-between; align-items: baseline; }
   .pdone { font-size: var(--fs-small); font-weight: 700; color: #e3b341; }
-  .nexttag { margin-left: 7px; padding: 0 6px; border-radius: 999px; background: #e3b341; color: #1e1a14; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+  .nexttag { margin-left: 7px; padding: 0 6px; border-radius: 999px; background: #e3b341; color: #1e1a14; font-size: var(--fs-small); font-weight: 700; vertical-align: 1px; }
   .up { gap: 8px; padding: 6px 9px; }
   .up i { margin-right: 0; flex: none; }
   .upbar { flex: none; width: 44px; height: 5px; border-radius: 999px; background: rgba(244, 236, 218, 0.14); overflow: hidden; }
@@ -262,7 +262,7 @@
   .plan li.done .ps { text-decoration: line-through; text-decoration-color: rgba(244, 236, 218, 0.5); color: var(--ink-soft); }
   .plan .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-  .ps { font: 600 14px var(--font-body); }
+  .ps { font: 600 var(--fs-body) var(--font-body); }
   .pk { font-size: var(--fs-small); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pr { font-size: var(--fs-small); color: var(--ink-soft); }
   .pips { display: flex; gap: 3px; }

@@ -36,6 +36,8 @@ const SLEEP_SECS = 90; // no tick for this long means the PC slept (a hidden win
 const CAM_LAG_SECS = 5; // the camera's clock is moved on by at most this between its updates
 const GUARD_MISSES = 3; // checks in a row without blocking before it counts as stopped
 const NOTE_SECS = 60; // how often the running round is noted in the save, in case the app closes
+/** How long the first run's round is: the shortest that counts. */
+export const TRY_MIN = T.minRoundMin;
 const GRACE_SECS = 60; // blocked sites and apps in a round's first minute don't count against you
 
 function asleep(secs: number) {
@@ -126,7 +128,10 @@ class Run {
   }
 
   // ---------- focus ----------
-  async start(subject?: string) {
+  async start(subject?: string) { await this.begin(subject, false); }
+  /** The very first round: short, and just the timer. The camera waits until you've been told about it. */
+  async tryOne() { await this.begin(undefined, true); }
+  private async begin(subject: string | undefined, short: boolean) {
     if (this.phase === "focus" || store.leftover) return;
     const breakEnd = this.breakStart + this.breakSecs * 1000;
     this.onTime = this.phase === "break" && store.now <= breakEnd + T.onTimeSecs * 1000;
@@ -135,8 +140,8 @@ class Run {
     this.subject = subject || st.subject || st.subjects[0] || "General";
     this.topic = topicFor(store.plan, this.subject);
     this.topicRated = false;
-    this.countUp = st.countUp;
-    this.planned = st.countUp ? T.maxRoundMin : st.roundMin;
+    this.countUp = st.countUp && !short;
+    this.planned = short ? TRY_MIN : st.countUp ? T.maxRoundMin : st.roundMin;
     this.startAt = store.now;
     this.focusedSecs = 0;
     this.paused = false;
@@ -186,7 +191,7 @@ class Run {
     this.camOn = false;
     this.camStatus = "off";
     this.camProblem = "";
-    if (st.camera && inTauri) {
+    if (st.camera && inTauri && !short) {
       await this.startCamera();
       if ((this.camStatus as string) === "problem") this.showToast("app", "The camera couldn't start, so this round just uses the timer.");
     }

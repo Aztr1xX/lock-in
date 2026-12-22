@@ -66,7 +66,7 @@ class Component extends DCLogic {
 <WorldBackdrop />
 
 <div style="position: relative; height: 100%; min-height: 800px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px">
-<span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 30px; color: #F1E7D2; text-shadow: 0 1px 12px rgba(0,0,0,0.35)">{v.title}</span>
+<span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: var(--fs-display); color: #F1E7D2; text-shadow: 0 1px 12px rgba(0,0,0,0.35)">{v.title}</span>
 <button type="button" class="sk-skip" onclick={v.skip} aria-label={v.skAria} style="position: relative; width: 780px; height: 390px; cursor: pointer; flex: 0 0 auto; padding: 0; overflow: hidden; border-radius: 34px; border: 1px solid rgba(241,231,210,0.24); background: var(--paper-panel); backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); cursor: pointer; display: block">
 <div class={v.skCls} style="position: absolute; left: 0; top: 0; width: 520px; height: 260px; transform: scale(1.5); transform-origin: 0 0"><div class="sk-box" style="position: relative; width: 520px; height: 260px">
 <svg class="sk-svg" viewBox="0 0 520 260" width="520" height="260" aria-hidden="true" style="position: absolute; inset: 0; display: block; overflow: visible">
@@ -175,7 +175,7 @@ class Component extends DCLogic {
 <span class="sk-f2 sk-anim" style="position: absolute; left: 18px; top: 50px; width: 100px; height: 30px; box-sizing: border-box; border-radius: 15px; background: rgba(20,16,12,0.42); border: 1px solid {v.skChipFill}; color: {v.skChipFill}; font-size: var(--fs-body); line-height: 28px; text-align: center; font-family: Figtree, sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">{v.skMul}</span>
 <span class="sk-f3 sk-anim" style="position: absolute; left: 124px; top: 50px; width: 134px; height: 30px; box-sizing: border-box; border-radius: 15px; background: rgba(20,16,12,0.42); border: 1px solid #C4E08A; color: #C4E08A; font-size: var(--fs-body); line-height: 28px; text-align: center; font-family: Figtree, sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">{v.skBonus}</span>
 </div>
-<span style="position: absolute; left: 304px; top: 12px; font-size: 17px; line-height: 22px; font-weight: 600; color: #F1E7D2; font-family: Fraunces, Georgia, serif; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap">{v.skName}</span>
+<span style="position: absolute; left: 304px; top: 12px; font-size: var(--fs-lead); line-height: 22px; font-weight: 600; color: #F1E7D2; font-family: Fraunces, Georgia, serif; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap">{v.skName}</span>
 <span class="sk-hp0 sk-anim" style="position: absolute; right: 24px; top: 15px; font-size: var(--fs-small); line-height: 18px; color: var(--ink-soft); font-family: Figtree, sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">{v.skHp0}</span>
 <span class="sk-hp1 sk-anim" style="position: absolute; right: 24px; top: 15px; font-size: var(--fs-small); line-height: 18px; color: var(--ink-soft); font-family: Figtree, sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">{v.skHp1}</span>
 <span class="sk-fintext sk-anim" style="position: absolute; right: 24px; top: 15px; font-size: var(--fs-small); line-height: 18px; color: #C4E08A; font-family: Figtree, sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">{v.skFinText}</span>
@@ -185,7 +185,7 @@ class Component extends DCLogic {
 </div>
 </div></div>
 </button>
-<span style="padding: 4px 12px; border-radius: 999px; background: var(--paper-panel); font-size: 14px; color: #F1E7D2">{v.hint}</span>
+<span style="padding: 4px 12px; border-radius: 999px; background: var(--paper-panel); font-size: var(--fs-body); color: #F1E7D2">{v.hint}</span>
 </div>
 </div>
 </div>

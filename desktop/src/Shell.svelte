@@ -25,8 +25,8 @@
   import SettingsPage from "./screens/SettingsPage.svelte";
   import Recovery from "./screens/Recovery.svelte";
   import Leftover from "./round/Leftover.svelte";
-  import OnboardHero from "./screens/Onboard.svelte";
-  import Tour, { tourSteps } from "./ui/Tour.svelte";
+  import Onboard from "./screens/Onboard.svelte";
+  import Tip, { tipFor } from "./ui/Tip.svelte";
   import RoundScreen from "./round/RoundScreen.svelte";
   import { run, savedCamera, saveCamera } from "./round/run.svelte";
   import AfterRound from "./moments/AfterRound.svelte";
@@ -143,21 +143,31 @@
 
   // the window can be dragged by any empty spot above the first row of panels (96 design px)
   const dragBand = () => 96 * scale;
-  // Shrubert's tour: after first launch, and again from Settings. Each step opens its screen.
-  let tourAt = $state<number | null>(null);
-  const tour = $derived(tourSteps(store.game.opened));
+  // Shrubert's tips: the first time a tab opens, one bubble says what it's for. Only for gardeners who
+  // started with them (or asked for them again in Settings), so nobody is told what they know.
+  const tip = $derived.by(() => {
+    if (!store.loaded || !store.data.seen.tips || inRound || screen === "lab" || homeAnim || stormId || planOpen || devOutcome || store.leftover) return null;
+    const t = tipFor(screen, store.data.rounds.length, store.game.garden.length);
+    return t && !store.data.seen[t.key] ? t : null;
+  });
+  const closeTip = () => { if (tip) store.markSeen(tip.key); };
   /** A new gardener's first round should grow something you can see, so a daisy goes in straight
    *  away (swap it any time in the Garden). */
   function firstSeed() {
     if (!store.game.growing && store.data.rounds.length === 0) store.choose("grow", { species: "daisy" });
   }
-  function tourTo(i: number) { tourAt = i; go(tour[i].screen); }
-  function endTour() { tourAt = null; go("home"); }
-  devBus.startTour = () => tourTo(0);
-  const go = (t: Tab) => { settingsSection = "focus"; if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; planOpen = false; screen = t; };
+  /** The first run is over: a daisy goes in, the tips start, and either a short round or Home. */
+  function settled(tryRound: boolean) {
+    store.setProfile({ onboarded: true });
+    firstSeed();
+    store.startTips();
+    screen = "home";
+    if (tryRound) run.tryOne();
+  }
+  const go = (t: Tab) => { closeTip(); settingsSection = "focus"; if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; planOpen = false; screen = t; };
   // ---------- rounds ----------
   const inRound = $derived(run.phase !== "idle");
-  function startRound() { clearPending(); run.start(); }
+  function startRound() { closeTip(); clearPending(); run.start(); }
 
   // a pest that arrived or was beaten in the last rounds plays its moment on Home once
   const pending = $derived.by(() => {
@@ -228,10 +238,7 @@
         <div class="loading" aria-busy="true"></div>
       {:else if !store.data.profile.onboarded}
         <World L={light} width={stageW} height={stageH} />
-        <div class="screen"><OnboardHero look={store.data.profile.look} name={store.data.profile.name}
-          onsave={(p: { name: string; look: any }) => store.setProfile(p)}
-          onstart={() => { store.setProfile({ onboarded: true }); firstSeed(); tourTo(0); }}
-          onskip={() => { store.setProfile({ onboarded: true }); firstSeed(); screen = "home"; }} /></div>
+        <div class="screen"><Onboard ontry={() => settled(true)} onskip={() => settled(false)} /></div>
       {:else}
         {#if inRound}
           <div class="screen"><RoundScreen L={light} {stageW} {stageH} onleave={leaveRound} onnews={(to) => { if (to === "abilities") breakHero = true; else breakMoment = to; }} />
@@ -246,11 +253,11 @@
           <World L={light} width={stageW} height={stageH} />
           {#key screen}
           <div class="screen" in:tabIn={{ dir }} out:tabOut={{ dir }}>
-          {#if screen === "home"}<HomeScreen L={light} touring={tourAt !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={openUpdates} />
+          {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={openUpdates} />
           {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage L={light} preview={devReveal} onpreviewdone={() => (devReveal = false)} />
-          {:else if screen === "settings"}<SettingsPage L={light} {cameras} {camId} {guard} section={settingsSection} onpickcam={pickCamera} onsetupguard={setupGuard} ontour={() => tourTo(0)} />
+          {:else if screen === "settings"}<SettingsPage L={light} {cameras} {camId} {guard} section={settingsSection} onpickcam={pickCamera} onsetupguard={setupGuard} ontips={() => { store.startTips(); go("home"); }} />
           {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} />
           {/if}
           </div>
@@ -261,7 +268,7 @@
         {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24"><PlanPage onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
-        {#if tourAt !== null && !inRound}<Tour steps={tour} at={tourAt} {scale} {stageW} {stageH} onnext={() => tourTo(Math.min(tour.length - 1, tourAt! + 1))} onback={() => tourTo(Math.max(0, tourAt! - 1))} onclose={endTour} onstart={() => { endTour(); startRound(); }} />{/if}
+        {#if tip}{#key tip.key}<Tip {tip} {scale} {stageW} {stageH} onclose={closeTip} />{/key}{/if}
       {/if}
       {#if showControls}<div class="wc-slot"><WindowControls /></div>{/if}
     </div>
@@ -283,8 +290,8 @@
   .nav-slot { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 20; }
   .lab-scroll { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; }
   .lab-wc { position: fixed; top: 12px; right: 16px; z-index: 40; }
-  .unsaved { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 90; display: flex; align-items: center; gap: 14px; max-width: min(640px, calc(100vw - 40px)); box-sizing: border-box; padding: 12px 14px 12px 18px; border-radius: 16px; background: #5a2c1e; color: #f8ead2; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6); font: 14px/1.4 var(--font-body); }
-  .unsaved button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: #f1e7d2; color: #3a1e14; font: 600 13px var(--font-body); cursor: pointer; }
+  .unsaved { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 90; display: flex; align-items: center; gap: 14px; max-width: min(640px, calc(100vw - 40px)); box-sizing: border-box; padding: 12px 14px 12px 18px; border-radius: 16px; background: #5a2c1e; color: #f8ead2; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6); font: var(--fs-body)/1.4 var(--font-body); }
+  .unsaved button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: #f1e7d2; color: #3a1e14; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .unsaved button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .break-hero { z-index: 28; }
   .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }

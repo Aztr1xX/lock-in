@@ -637,21 +637,21 @@
   .tag { position: absolute; top: 0; left: 50%; translate: -50% 0; max-width: 130%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(20, 17, 12, 0.6); font-size: var(--fs-small); font-weight: 600; color: #f4ecda; }
   .growing { position: absolute; pointer-events: auto; }
   .growing :global(.pp) { position: absolute; left: 0; top: 0; filter: var(--pdim); }
-  .stake { white-space: nowrap; position: absolute; transform-origin: 0 100%; padding: 1px 6px 4px; border-radius: 4px; background: #f3ead2; border: 1.5px solid #5e4330; font: 700 11px var(--font-body); color: #3a2a1c; font-variant-numeric: tabular-nums; filter: var(--pdim); }
+  .stake { white-space: nowrap; position: absolute; transform-origin: 0 100%; padding: 1px 6px 4px; border-radius: 4px; background: #f3ead2; border: 1.5px solid #5e4330; font: 700 var(--fs-small) var(--font-body); color: #3a2a1c; font-variant-numeric: tabular-nums; filter: var(--pdim); }
   .stake i { position: absolute; left: 4px; bottom: 2px; height: 2px; max-width: calc(100% - 8px); border-radius: 2px; background: #6e9a4a; }
   .stake::after { content: ""; position: absolute; left: 6px; top: 100%; width: 2px; height: 12px; background: #6e5038; }
   /* a wooden signpost on the stair */
   .post { position: absolute; translate: -50% 0; padding: 3px 9px; border-radius: 4px; background: #e8d6ae; border: 2px solid #5e4330; font: 700 var(--fs-small) var(--font-body); color: #3a2a1c; white-space: nowrap; box-shadow: 0 2px 0 rgba(30, 20, 10, 0.35); filter: var(--pdim); pointer-events: none; }
   .post::after { content: ""; position: absolute; left: 50%; top: 100%; width: 4px; height: 14px; translate: -50% 0; background: #6e5038; border-radius: 0 0 2px 2px; }
   .post.began { display: flex; flex-direction: column; align-items: center; line-height: 1.15; padding: 3px 8px; }
-  .post.began small { font-size: 10px; font-weight: 600; opacity: 0.8; }
+  .post.began small { font-size: var(--fs-small); font-weight: 600; opacity: 0.8; }
   .flies { position: absolute; inset: 0; pointer-events: none; }
   .flies i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff3a8; box-shadow: 0 0 8px 3px rgba(255, 236, 140, 0.55); animation: fly ease-in-out infinite alternate; }
   @keyframes fly { 0% { transform: translate(0, 0); opacity: 0.2; } 50% { opacity: 1; } 100% { transform: translate(18px, -14px); opacity: 0.3; } }
   /* the date rail */
   .rail { position: absolute; right: 0; width: 40px; cursor: pointer; touch-action: none; }
   .thumb { position: absolute; right: 3px; width: 6px; border-radius: 999px; background: rgba(244, 236, 218, 0.75); box-shadow: 0 0 0 1px rgba(30, 24, 16, 0.25); }
-  .mark { position: absolute; right: 12px; translate: 0 -50%; font: 600 11px var(--font-body); color: #fbf4e4; --halo: 24 18 12; white-space: nowrap; pointer-events: none; }
+  .mark { position: absolute; right: 12px; translate: 0 -50%; font: 600 var(--fs-small) var(--font-body); color: #fbf4e4; --halo: 24 18 12; white-space: nowrap; pointer-events: none; }
   .now { position: absolute; right: 16px; translate: 0 -50%; padding: 4px 10px; border-radius: 999px; font: 700 var(--fs-small) var(--font-body); white-space: nowrap; opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
   .now.show { opacity: 1; }
   .mark.year { font-weight: 800; font-size: var(--fs-small); }

@@ -168,6 +168,12 @@ class Store {
   setSettings(s: Partial<Settings>) { this.set({ ...this.data, settings: { ...this.data.settings, ...s } }); }
   markSeen(key: string) { if (!this.data.seen[key]) this.set({ ...this.data, seen: { ...this.data.seen, [key]: this.now } }); }
 
+  /** Shrubert's tips, one a tab: on for a new gardener, and again from Settings. */
+  startTips() {
+    const seen = Object.fromEntries(Object.entries(this.data.seen).filter(([k]) => !k.startsWith("tip:")));
+    this.set({ ...this.data, seen: { ...seen, tips: this.now } });
+  }
+
   // ---------- rounds ----------
   addRound(r: Omit<RoundRecord, "id"> & { id?: string }, seenAt = this.data.seen[CLOCK_MAX] ?? 0): RoundRecord {
     const clean = cleanRound({ ...r, id: r.id ?? uid(), paid: undefined });

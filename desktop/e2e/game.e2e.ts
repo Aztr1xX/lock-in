@@ -13,17 +13,11 @@ async function newUser(page: Page) {
   await open(page);
   await page.getByRole("button", { name: /Hi, Shrubert/ }).click();
   await page.getByRole("button", { name: "That's me" }).click();
-  await page.getByRole("button", { name: "Show me around" }).click();
+  await page.getByRole("button", { name: "Look around first" }).click();
 }
 
-test("a new user has three tabs, a tour that fits them, and no pest in the first rounds", async ({ page }) => {
+test("a new user has three tabs and no pest in the first rounds", async ({ page }) => {
   await newUser(page);
-  for (let i = 0; i < 8 && !(await page.getByRole("button", { name: /^Start focusing/ }).isVisible()); i++) {
-    const next = page.getByRole("button", { name: /^(Next|Done|Let's go|Got it|Start studying)/ });
-    if (!(await next.first().isVisible())) break;
-    await next.first().click();
-  }
-  await page.getByRole("button", { name: /skip the tour/i }).click({ timeout: 1000 }).catch(() => {});
   expect(await tabs(page)).toEqual(["Home", "Garden", "Settings"]);
   for (let i = 0; i < 3; i++) {
     await startRound(page);
@@ -36,7 +30,6 @@ test("a new user has three tabs, a tour that fits them, and no pest in the first
 
 test("the first pest's trowel goes straight into your hand, and Hero opens", async ({ page }) => {
   await newUser(page);
-  await page.getByRole("button", { name: /skip the tour/i }).click();
   await app(page, ({ store }) => { store.devChoice("devRaider"); store.devRounds([{ grade: "good", minutes: 25 }]); });
   expect(await tabs(page)).not.toContain("Hero");
   await startRound(page);
