@@ -45,6 +45,8 @@ async function openInstalled(page: Page, first: Partial<Fake> | null) {
 async function blockingPage(page: Page) {
   await page.getByRole("button", { name: "Settings" }).or(page.getByRole("tab", { name: "Settings" })).first().click();
   await page.getByRole("tab", { name: "Blocking" }).click();
+  // Home has the same buttons, and is still sliding away
+  await expect(page.locator(".opt.warn")).toHaveCount(0);
 }
 
 test("someone new gets normal blocking, and strong only by asking", async ({ page }) => {
