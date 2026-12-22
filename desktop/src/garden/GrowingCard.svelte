@@ -2,15 +2,16 @@
   // The small window showing the plant you are growing now: on Home, while studying and in the
   // Garden. With nothing picked, it offers to pick one.
   import { speciesOf, growStage } from "../game/engine";
-  import type { Growing } from "../game/types";
+  import type { Boss, Growing } from "../game/types";
+  import { T } from "../game/tuning";
   import PlantPic from "./PlantPic.svelte";
 
-  let { growing, bank = 0, held = 0, compact = false, onpick, onopen }: { growing: Growing | null; bank?: number; held?: number; compact?: boolean; onpick?: () => void; onopen?: () => void } = $props();
+  let { growing, bank = 0, pest = null, held = 0, compact = false, onpick, onopen }: { growing: Growing | null; bank?: number; /** A pest slows it down, and holds back this many minutes. */ pest?: Boss | null; held?: number; compact?: boolean; onpick?: () => void; onopen?: () => void } = $props();
   const hm = (m: number) => { m = Math.max(0, Math.ceil(m)); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ` ${r} min` : ""}` : `${r} min`; };
   const pct = $derived(growing ? Math.min(100, (100 * growing.grown) / growing.need) : 0);
   const stage = $derived(growing ? growStage(growing.grown, growing.need) : 0);
   // Clean rounds grow twice as fast, so "left" is said in Good-round time, the honest middle
-  const left = $derived(growing ? (growing.need - growing.grown) / 1.5 : 0);
+  const left = $derived(growing ? (growing.need - growing.grown) / T.grades.good.mult : 0);
 </script>
 
 {#if growing}
@@ -20,7 +21,7 @@
       <span class="lbl">Growing now</span>
       <span class="nm">{speciesOf(growing.species).name}</span>
       <span class="bar" aria-hidden="true"><span style="width: {pct}%"></span></span>
-      <span class="sub">{held > 0 ? "Paused until the raider is beaten" : compact ? `About ${hm(left)} to go` : `About ${hm(left)} of focus to go`}</span>
+      <span class="sub">{pest ? `Half speed${held >= 1 ? `, ${hm(held)} waiting` : ` until ${pest.the} is gone`}` : compact ? `About ${hm(left)} to go` : `About ${hm(left)} of focus to go`}</span>
     </span>
   </button>
 {:else}

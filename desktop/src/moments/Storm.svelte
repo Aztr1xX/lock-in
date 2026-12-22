@@ -11,9 +11,7 @@ class Component extends DCLogic {
   // One exam storm. props: X (a plain snapshot built by StormPage), A (setGoal, pick, setHow,
   // setMark, close). Before the exam it is a fight; on the day it eases off; weathered early it
   // rains out; once the date has gone it is a jar, and you can say how it went.
-  constructor(props) { super(props); this.state = { editing: false, picked: false, rs: false, mark: null }; }
-  replay() { clearTimeout(this.t); this.setState({ rs: true }); this.t = setTimeout(() => this.setState({ rs: false }), 40); }
-  componentWillUnmount() { clearTimeout(this.t); }
+  constructor(props) { super(props); this.state = { editing: false, picked: false, mark: null }; }
   renderVals() {
     const X = this.props.X, A = this.props.A, s = this.state;
     const goalH = X.goalMin / 60, hp = X.goalMin, done = Math.min(hp, X.done);
@@ -43,7 +41,7 @@ class Component extends DCLogic {
     const markStr = s.mark !== null ? s.mark : X.mark === null || X.mark === undefined ? '' : String(X.mark);
     const markN = parseInt(markStr, 10);
     return {
-      rootCls: (st === 'after a round' ? 'es-hit ' : st === 'weathered' ? 'es-rainout ' : st === 'passed' ? 'es-drift ' : st === 'exam day' ? 'es-near ' : '') + (s.rs ? 'es-skip' : ''),
+      rootCls: (st === 'after a round' ? 'es-hit ' : st === 'weathered' ? 'es-rainout ' : st === 'passed' ? 'es-drift ' : st === 'exam day' ? 'es-near ' : ''),
       stCls: hpCls + ' ' + face, bolt: X.color,
       gloom: { 'closing in': 0.85 * Math.max(0.3, pct / 100), 'after a round': 0.8 * Math.max(0.3, pct / 100), 'exam day': 0.4, 'weathered': 0, 'passed': 0.1 }[st],
       heroFace: { 'closing in': 'hx-alert', 'after a round': 'hx-happy', 'exam day': 'hx-determined', 'weathered': 'hx-happy', 'passed': 'hx-calm' }[st],
@@ -64,7 +62,7 @@ class Component extends DCLogic {
       ruleText: 'Every focused minute of ' + subj + ' takes 1 off. Grades and gear don\'t change it.',
       isFight: fight, isWon: st === 'weathered', isPassed: st === 'passed',
       wonTag: X.daysEarly > 0 ? 'WEATHERED ' + X.daysEarly + (X.daysEarly === 1 ? ' DAY' : ' DAYS') + ' EARLY' : 'WEATHERED',
-      wonLine: 'Its rain gave the plant you\'re growing a big push' + (X.nectar ? ', and it left ' + X.nectar + ' Nectar' : '') + '. The storm is bottled in a jar in your shed.',
+      wonLine: 'Its rain gave the plant you\'re growing a big push' + (X.nectar ? ', and it left ' + X.nectar + ' Nectar' : '') + '. The storm is bottled in a jar in Stats.',
       passedLine: done >= hp ? 'The exam is done, and you revised your whole ' + hm(hp) + '. That is what the jar holds.' : 'The exam is done. You put in ' + hm(done) + ' of your ' + hm(hp) + ', and that is what the jar holds. No penalty for the rest.',
       editing: s.editing && st !== 'exam day', editExp: s.editing ? 'true' : 'false',
       editBtn: st === 'exam day' ? 'Close' : s.editing ? 'Done' : 'Change goal',
@@ -76,7 +74,7 @@ class Component extends DCLogic {
       picked: s.picked, pickedText: subj + ' is picked for your next round.' + (st === 'exam day' ? ' A short one is plenty today.' : ''),
       pick: () => { A.pick(subj); this.setState({ picked: true }); },
       startNow: () => A.start(subj),
-      canReplay: st === 'after a round' || st === 'weathered', replay: () => this.replay(),
+      last: this.props.moment ? 'Continue' : 'Close',
       hows: ['Rough', 'Okay', 'Went well'].map((l) => ({ label: l, on: X.how === l ? 'true' : 'false', pick: () => A.setHow(l) })),
       mark: markStr, typeMark: (e) => {
         const m = e.target.value.replace(/[^0-9]/g, '').slice(0, 3);
@@ -240,7 +238,6 @@ class Component extends DCLogic {
       <div style="display: flex; gap: 8px; flex-wrap: wrap">
         <button type="button" class="ex-btn" onclick={v.pick} style="height: 46px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">{v.mainBtn}</button>
         <button type="button" class="ex-ghost" onclick={v.toggleEdit} aria-expanded={v.editExp} style="height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer">{v.editBtn}</button>
-        {#if v.canReplay}<button type="button" class="ex-ghost" onclick={v.replay} style="height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer">Replay</button>{/if}
       </div>
     </div>
   {/if}
@@ -266,7 +263,7 @@ class Component extends DCLogic {
 </svg></div>
       <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.1em; color: #C4E08A">{v.wonTag}</span><span style="font-size: 14px; line-height: 1.45">{v.wonLine}</span></div>
     </div>
-    <div style="display: flex; gap: 8px"><button type="button" class="ex-ghost" onclick={v.replay} style="height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer">Replay</button></div>
+    <div style="display: flex; gap: 8px"><button type="button" class="ex-btn" onclick={v.close} style="height: 46px; padding: 0 26px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">{v.last}</button></div>
   {/if}
 
   {#if v.isPassed}

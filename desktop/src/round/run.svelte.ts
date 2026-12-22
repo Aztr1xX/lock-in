@@ -73,7 +73,9 @@ class Run {
   blockOn = $state(false);
   blockProblem = $state("");
   private guardMisses = 0;
-  private guarded = false; // blocking has held since the round started
+  private blockedSecs = 0; // focused time during which sites were really blocked...
+  private polledAt = 0; // ...measured from check to check (focused seconds at the last one)
+  private onTime = false; // it started on time after a break
   // after
   record = $state<RoundRecord | null>(null);
   /** Why the round that just ended couldn't be saved, if it couldn't. */
@@ -126,6 +128,8 @@ class Run {
   // ---------- focus ----------
   async start(subject?: string) {
     if (this.phase === "focus" || store.leftover) return;
+    const breakEnd = this.breakStart + this.breakSecs * 1000;
+    this.onTime = this.phase === "break" && store.now <= breakEnd + T.onTimeSecs * 1000;
     this.stopBreak();
     const st = store.data.settings;
     this.subject = subject || st.subject || st.subjects[0] || "General";
@@ -165,12 +169,12 @@ class Run {
 
     // blocking: a few minutes over the round, so pauses don't open the sites early
     this.blockOn = false;
-    this.guarded = false;
+    this.blockedSecs = 0;
+    this.polledAt = 0;
     this.blockProblem = "";
     if (st.blocking && inTauri) {
       const err = await guardBlock(this.planned + 15);
       this.blockOn = !err;
-      this.guarded = !err;
       this.guardMisses = 0;
       this.blockProblem = err ?? "";
       if (err) this.showToast("site", `Sites aren't blocked this round. ${err}`);
@@ -252,10 +256,15 @@ class Run {
   }
   dismissToast() { this.toast = null; }
 
+  /** Blocking counts for the round when it held for most of the time you focused. */
+  private get guarded() { return this.blockOn && this.focusedSecs > 0 && this.blockedSecs >= T.guardedShare * this.focusedSecs; }
+
   private async pollGuard() {
     if (this.phase !== "focus") return;
     const s = await guardStatus();
     if (this.phase !== "focus") return;
+    if (s?.blocking && s.hosts?.length) this.blockedSecs += this.focusedSecs - this.polledAt;
+    this.polledAt = this.focusedSecs;
     await this.checkGuard(!!s?.blocking);
     if (!s) return;
     for (const a of s.attempts ?? []) {
@@ -293,7 +302,6 @@ class Run {
     }
     this.guardMisses++;
     if (this.guardMisses < GUARD_MISSES) return;
-    this.guarded = false;
     // try again at once, then about once a minute
     if ((this.guardMisses - GUARD_MISSES) % 20 !== 0) return;
     const err = await guardBlock(Math.ceil(this.remainSecs / 60) + 15);
@@ -359,7 +367,7 @@ class Run {
     if (this.phase !== "focus" || this.finishing || this.speed > 1 || this.focusedSecs < 60) return;
     this.noted = this.focusedSecs;
     const end = Math.max(store.now, Date.now() + store.data.dev.clock, this.startAt + 1000);
-    store.noteRunning(this.recordTo(end, "early", this.camOn && this.camStatus === "on" && !this.camRound?.camera_blind, this.blockOn && this.guarded));
+    store.noteRunning(this.recordTo(end, "early", this.camOn && this.camStatus === "on" && !this.camRound?.camera_blind, this.guarded));
   }
 
   /** The round as it is saved, ending at `end`. */
@@ -368,7 +376,7 @@ class Run {
     const start = Math.max(end - T.maxRoundMin * 4 * MIN + MIN, this.startAt);
     return {
       start, end, planned: this.countUp ? Math.max(1, Math.ceil(focused)) : this.planned, focused, subject: this.subject,
-      camera, ended, topic: this.topic, guarded: guarded || undefined,
+      camera, ended, topic: this.topic, guarded: guarded || undefined, onTime: this.onTime || undefined, goal: store.data.settings.goalMin,
       deductions: this.deductions.map((d) => ({ ...d, at: Math.min(end, Math.max(start, d.at)) })),
     };
   }
@@ -418,8 +426,9 @@ class Run {
     this.unlisten?.();
     this.unlisten = null;
     this.camOn = false;
-    const wasGuarded = this.blockOn && this.guarded;
-    if (this.blockOn) { await this.pollGuard(); guardUnblock(); this.blockOn = false; }
+    if (this.blockOn) await this.pollGuard();
+    const wasGuarded = this.guarded;
+    if (this.blockOn) { guardUnblock(); this.blockOn = false; }
 
     const focused = Math.min(this.planned, this.focusedSecs / 60);
     // with no set length, finishing whenever you like is the normal end of the round

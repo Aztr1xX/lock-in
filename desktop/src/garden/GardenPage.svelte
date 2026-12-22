@@ -96,11 +96,11 @@
       <p>{g.garden.length === 0 ? "Plants you grow move in here for good." : `${g.garden.length} ${g.garden.length === 1 ? "plant" : "plants"}${g.garden.some((p) => p.golden) ? ` · ${g.garden.filter((p) => p.golden).length} golden` : ""}${g.garden.some((p) => p.trait) ? ` · ${g.garden.filter((p) => p.trait).length} with a rare look` : ""}`}</p>
       <div class="head-btns">
         <button type="button" class="shop-btn" onclick={() => (bookOpen = true)}>Seed book<span class="book">{kindsFound}/{FLORA.length}</span></button>
-        <button type="button" class="shop-btn" onclick={() => (shopOpen = true)}>Nectar shop<span>{Math.floor(g.nectar + 1e-9)}</span></button>
+        {#if g.opened.has("shop")}<button type="button" class="shop-btn" onclick={() => (shopOpen = true)}>Nectar shop<span>{Math.floor(g.nectar + 1e-9)}</span></button>{/if}
       </div>
     </header>
     <div class="part">
-      <GrowingCard growing={g.growing} bank={g.bank} held={g.siege ? 1 : 0} onpick={() => (picking = true)} />
+      <GrowingCard growing={g.growing} bank={g.bank} pest={g.pest} held={g.held} onpick={() => (picking = true)} />
       {#if g.growing}<button type="button" class="link" onclick={() => (picking = true)}>Grow something else</button>{/if}
     </div>
 

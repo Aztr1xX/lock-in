@@ -29,7 +29,7 @@
   <header>
     <div>
       <h2 id="pk-title">{g.growing ? "Grow something else" : "Pick a plant to grow"}</h2>
-      <p>{g.growing ? "Its growth so far carries over to the new plant." : "Every focused minute grows it. Clean rounds grow it twice as fast."}</p>
+      <p>{g.growing ? "Its growth so far carries over to the new plant." : "Every focused minute grows it. Clean rounds grow it fastest."}</p>
     </div>
     <button class="x" type="button" aria-label="Close" onclick={onclose}>×</button>
   </header>

@@ -1,7 +1,8 @@
 import { RARE_TRAITS } from "./content";
 
-// The late game: what Nectar buys once abilities are owned (the shop), what levels past 30 give
-// (gifts), and what Ascending gives (Legacy perks). Numbers for all three live here and in tuning.
+// The late game: what Nectar buys besides abilities (the shop) and what levels past 30 give (gifts).
+// The Legacy perks were what Ascending gave before 0.6.0: nobody gets new ones, owners keep theirs.
+// Numbers for all three live here and in tuning.
 
 export type ShopKind = "ornament" | "shirt" | "seed";
 export interface ShopItem {

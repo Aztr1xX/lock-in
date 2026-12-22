@@ -1,20 +1,11 @@
 // Turns a simulated year into numbers worth reading.
 export * from "./personas";
 import { DAY, itemPower } from "../../src/game/engine";
+import { fullScreen } from "../../src/moments/moment";
 import type { Played } from "./personas";
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const avg = (xs: number[]) => r1(xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length));
-
-/** The full screen a round ends with, by the same order as moments/moment.ts: at most one. */
-export function fullScreen(o: Played["outcomes"][number]): string | null {
-  if (o.exams.some((h) => h.beaten)) return "storm";
-  if (o.regionOpened !== null) return "region";
-  if (o.win?.boss.kind === "tutorial") return "first win";
-  if (o.choice !== undefined) return "choice";
-  if (o.drop && ["rare", "heirloom"].includes(o.drop.rarity)) return "gear";
-  return o.blooms?.length ? "bloom" : null;
-}
 
 export function report(s: Played) {
   const { end: g, outcomes, persona } = s;

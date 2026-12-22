@@ -55,7 +55,7 @@
 
   <div class="part">
     {#if run.outcome?.planKept}
-      <p class="gold"><strong>Today's plan is done!</strong> +{run.outcome.planKept} Nectar{run.outcome.held ? " (held)" : ""}. Anything more is extra.</p>
+      <p class="gold"><strong>Today's plan is done!</strong> +{run.outcome.planKept} Nectar. Anything more is extra.</p>
     {:else if plan?.today.length}
       <h3>Today's plan · {plan.doneToday} of {plan.roundsToday}</h3>
       <ul>

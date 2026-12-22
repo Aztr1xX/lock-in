@@ -17,7 +17,6 @@ class Component extends DCLogic {
     const rk = I.rarity || 'common';
     const R = { common: ['Common', '#CFC6B0'], uncommon: ['Uncommon', '#8DB86A'], rare: ['Rare', '#7FB0D9'], heirloom: ['Heirloom', '#E9C25A'] };
     const r = R[rk] || R.common;
-    const traits = (I.traits || []).map((t) => ({ kind: 'Trait', name: t[0], text: t[1], bg: 'rgba(241,231,210,0.16)', fg: '#F1E7D2' }));
     const dupe = !!I.dupe;
     return {
       closed: !s.open, opened: s.open,
@@ -27,10 +26,9 @@ class Component extends DCLogic {
       rColor: r[1], rName: r[0], rayOpacity: { common: 0.06, uncommon: 0.12, rare: 0.18, heirloom: 0.26 }[rk],
       heroSvg: I.heroSvg || '', itemSvg: I.svg || '', itemName: I.name || '', itemSlot: I.slotName || '',
       compareText: I.compareText || '', rows: I.rows || [],
-      hasTraits: traits.length > 0, traits,
       isDupe: dupe, dupeText: I.dupeText || '',
-      pityLine: I.pityLine || '',
-      notDone: !s.done, done: !!s.done,
+      note: I.note || '',
+      notDone: !s.done && !I.on, done: !!s.done || !!I.on,
       primaryLabel: 'Equip it',
       secondaryLabel: 'Keep it for later',
       primary: () => {
@@ -38,7 +36,7 @@ class Component extends DCLogic {
         this.setState({ done: err ? err : 'Equipped. Your gardener uses it next round.' });
       },
       keep: () => this.setState({ done: 'Kept. Swap it in any time from Hero, Gear.' }),
-      doneText: s.done,
+      doneText: s.done || 'Already in your hand: it beats your old one.',
       next: () => P.onnext && P.onnext()
     };
   }
@@ -138,13 +136,8 @@ class Component extends DCLogic {
         <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 8px 14px; align-items: baseline; font-size: var(--fs-body)">
           {#each v.rows as row}<span>{row.label}</span><span style="color: var(--ink-soft); font-variant-numeric: tabular-nums">{row.old}</span><span style="font-weight: 700; color: {row.color}; font-variant-numeric: tabular-nums">{row.now}</span>{/each}
         </div>
-        {#if v.hasTraits}
-          <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(241,231,210,0.16)">
-            {#each v.traits as tr}<div style="display: flex; gap: 8px; font-size: 14px"><span style="flex: none; padding: 1px 8px; border-radius: 999px; background: {tr.bg}; color: {tr.fg}; font-weight: 700; font-size: var(--fs-small)">{tr.kind}</span><span><b>{tr.name}:</b> {tr.text}</span></div>{/each}
-          </div>
-        {/if}
         {#if v.isDupe}<p style="margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(241,231,210,0.08); font-size: 14px">{v.dupeText}</p>{/if}
-        <p style="margin: 0; font-size: var(--fs-small); color: var(--ink-soft)">{v.pityLine}</p>
+        {#if v.note}<p style="margin: 0; font-size: var(--fs-small); color: var(--ink-soft)">{v.note}</p>{/if}
         {#if v.notDone}
           <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px">
             <button type="button" class="lt-btn" onclick={v.primary} style="height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">{v.primaryLabel}</button>

@@ -26,10 +26,11 @@
   import Recovery from "./screens/Recovery.svelte";
   import Leftover from "./round/Leftover.svelte";
   import OnboardHero from "./screens/Onboard.svelte";
-  import Tour, { STEPS } from "./ui/Tour.svelte";
+  import Tour, { tourSteps } from "./ui/Tour.svelte";
   import RoundScreen from "./round/RoundScreen.svelte";
   import { run, savedCamera, saveCamera } from "./round/run.svelte";
   import AfterRound from "./moments/AfterRound.svelte";
+  import type { Moment } from "./moments/moment";
   import { sampleOutcome } from "./moments/samples";
   import type { RoundOutcome } from "./game/types";
   import { guardState } from "./round/guard";
@@ -45,7 +46,7 @@
   let lastIdx = -1;
   $effect.pre(() => { const i = ORDER.indexOf(screen); if (i >= 0 && lastIdx >= 0 && i !== lastIdx) dir = i > lastIdx ? 1 : -1; lastIdx = i; });
   function onStrip(a: string, arg?: string) {
-    if (a === "map") screen = "map";
+    if (a === "abilities") { go("hero"); heroTab = "abilities"; }
     if (a === "garden") screen = "garden";
     if (a === "equip" && arg) store.choose("equip", { item: arg });
     if (a === "storm" && arg) stormId = arg;
@@ -104,8 +105,8 @@
       if (inRound) return;
       if (k === "reveal") { devReveal = true; screen = "map"; return; }
       if (k === "arrival") {
-        // a real raider: called in, then one Good round so it arrives (a test round, removable)
-        if (!store.game.siege) { store.devChoice("devRaider"); store.devRounds([{ grade: "good", minutes: 25 }]); }
+        // a real pest: called in, then one Good round so it arrives (a test round, removable)
+        if (!store.game.pest) { store.devChoice("devRaider"); store.devRounds([{ grade: "good", minutes: 25 }]); }
         else devAnim = { anim: "arrive", win: null, drop: null };
         screen = "home"; return;
       }
@@ -144,12 +145,13 @@
   const dragBand = () => 96 * scale;
   // Shrubert's tour: after first launch, and again from Settings. Each step opens its screen.
   let tourAt = $state<number | null>(null);
+  const tour = $derived(tourSteps(store.game.opened));
   /** A new gardener's first round should grow something you can see, so a daisy goes in straight
    *  away (swap it any time in the Garden). */
   function firstSeed() {
     if (!store.game.growing && store.data.rounds.length === 0) store.choose("grow", { species: "daisy" });
   }
-  function tourTo(i: number) { tourAt = i; go(STEPS[i].screen); }
+  function tourTo(i: number) { tourAt = i; go(tour[i].screen); }
   function endTour() { tourAt = null; go("home"); }
   devBus.startTour = () => tourTo(0);
   const go = (t: Tab) => { settingsSection = "focus"; if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; planOpen = false; screen = t; };
@@ -157,7 +159,7 @@
   const inRound = $derived(run.phase !== "idle");
   function startRound() { clearPending(); run.start(); }
 
-  // a raider that arrived or was beaten in the last rounds plays its moment on Home once
+  // a pest that arrived or was beaten in the last rounds plays its moment on Home once
   const pending = $derived.by(() => {
     const g = store.game, seen = store.data.seen;
     for (const r of store.data.rounds.slice(-6).reverse()) {
@@ -167,7 +169,7 @@
         const key = `win:${o.win.boss.started}`;
         if (!seen[key]) return { anim: "win" as const, key, win: o.win, drop: o.drop };
       }
-      if (o.arrived && g.siege && g.siege.started === o.arrived.started) {
+      if (o.arrived && g.pest && g.pest.started === o.arrived.started) {
         const key = `arrive:${o.arrived.started}`;
         if (!seen[key]) return { anim: "arrive" as const, key, win: null, drop: null };
       }
@@ -200,21 +202,14 @@
     try { await invoke("guard_setup", { action: "install" }); } catch { /* Windows said no; the pill keeps offering */ }
     setTimeout(loadDevices, 1500);
   }
-  // after the round: the strike, level up and loot moments, then the break
-  // "See abilities" on a level up: Hero opens over the break, which keeps running underneath
+  // after the round: the strike and at most one full screen, then the break. Its cards can open Hero or
+  // one of the round's own screens over it, while it keeps running underneath
   let breakHero = $state(false);
+  let breakMoment = $state<Moment | null>(null); // a break card's own screen
   const breakClock = $derived(`${Math.floor(Math.ceil(run.breakLeft) / 60)}:${String(Math.ceil(run.breakLeft) % 60).padStart(2, "0")}`);
-  $effect(() => { if (run.phase !== "break" && run.phase !== "after") breakHero = false; });
+  $effect(() => { if (run.phase !== "break" && run.phase !== "after") { breakHero = false; breakMoment = null; } });
   let heroTab = $state<"gear" | "abilities">("gear");
-  function leaveRound() {
-    // a guardian just fell: the map plays the new region's reveal
-    const opened = store.game.region > 0 && !store.data.seen[`map:${store.game.region}`];
-    screen = opened ? "map" : "home";
-    // a storm that just broke rains out over the garden
-    for (const r of store.data.rounds.slice(-3)) for (const h of store.game.outcomes.get(r.id)?.exams ?? []) {
-      if (h.beaten && !store.data.seen[`rain:${h.exam.id}`]) { store.markSeen(`rain:${h.exam.id}`); if (!opened) stormId = h.exam.id; }
-    }
-  }
+  function leaveRound() { screen = "home"; }
   // a round kept after a crash, and Dev's "+ Clean round" and friends, play the moments over Home
   let devOutcome = $state<RoundOutcome | null>(null);
   $effect(() => { if (run.phase === "after" && !run.outcome) run.startBreak(); });
@@ -239,8 +234,9 @@
           onskip={() => { store.setProfile({ onboarded: true }); firstSeed(); screen = "home"; }} /></div>
       {:else}
         {#if inRound}
-          <div class="screen"><RoundScreen L={light} {stageW} {stageH} onleave={leaveRound} />
-            {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} onspend={() => (breakHero = true)} />{/if}
+          <div class="screen"><RoundScreen L={light} {stageW} {stageH} onleave={leaveRound} onnews={(to) => { if (to === "abilities") breakHero = true; else breakMoment = to; }} />
+            {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} />{/if}
+            {#if run.phase === "break" && breakMoment && run.outcome}<AfterRound outcome={run.outcome} only={breakMoment} ondone={() => (breakMoment = null)} />{/if}
             {#if run.phase === "break" && breakHero}
               <div class="screen break-hero"><World L={light} width={stageW} height={stageH} /><HeroPage tab="abilities" />
                 <button type="button" class="back" onclick={() => (breakHero = false)}>{run.breakLeft > 0 ? `Back to your break · ${breakClock}` : "Break's over. Back to your round"}</button></div>
@@ -260,12 +256,12 @@
           </div>
           {/key}
         {/if}
-        {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} onspend={() => { devOutcome = null; heroTab = "abilities"; screen = "hero"; }} /></div>{/if}
+        {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} /></div>{/if}
         {#if store.leftover && !inRound}<Leftover round={store.leftover} onkept={(o) => { if (o?.counted) devOutcome = o; }} ondropped={() => {}} />{/if}
         {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24"><PlanPage onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
-        {#if tourAt !== null && !inRound}<Tour at={tourAt} {scale} {stageW} {stageH} onnext={() => tourTo(Math.min(STEPS.length - 1, tourAt! + 1))} onback={() => tourTo(Math.max(0, tourAt! - 1))} onclose={endTour} onstart={() => { endTour(); startRound(); }} />{/if}
+        {#if tourAt !== null && !inRound}<Tour steps={tour} at={tourAt} {scale} {stageW} {stageH} onnext={() => tourTo(Math.min(tour.length - 1, tourAt! + 1))} onback={() => tourTo(Math.max(0, tourAt! - 1))} onclose={endTour} onstart={() => { endTour(); startRound(); }} />{/if}
       {/if}
       {#if showControls}<div class="wc-slot"><WindowControls /></div>{/if}
     </div>
@@ -295,6 +291,4 @@
   .back:hover { background: var(--cta-hi); }
   .back:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   .loading { position: absolute; inset: 0; background: #1e1a14; }
-  .placeholder { position: absolute; inset: 0; display: grid; place-items: center; background: #2a241b; }
-  .placeholder h1 { font: 500 48px Fraunces, serif; }
 </style>

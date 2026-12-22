@@ -31,8 +31,8 @@ class Component extends DCLogic {
   }
   renderVals() {
     const S = this.props.S || {}, s = this.state;
-    const G = { clean: ['Clean', '#F2CF66', '#9DBB6A', '60px'], good: ['Good', '#EBDDB4', '#D9C27A', '54px'], rough: ['Rough', '#E9DFC4', '#D98A5F', '46px'] };
-    const g = G[S.grade] || G.clean;
+    const G = { clean: ['Clean', '#F2CF66', '#9DBB6A', '60px'], good: ['Good', '#EBDDB4', '#D9C27A', '54px'] };
+    const g = G[S.grade] || G.clean, plain = S.word === 'Round done';
     const max = Math.max(1, S.max || 1);
     const tool = S.tool || 'trowel';
     const r = S.raider || 'slug';
@@ -41,17 +41,17 @@ class Component extends DCLogic {
     return {
       skCls: 'sk-root sk-' + (G[S.grade] ? S.grade : 'clean') + (fin ? ' sk-fin' : ' sk-hit') + ' sk-t-' + tool + ' sk-r-' + r +
         (S.bonus ? ' sk-bonus' : '') + (s.skipped ? ' sk-skipped' : ''),
-      skNum: String(S.dmg || 0), skNumFill: g[1], skNumSize: g[3], skChip: g[0] + ' ×' + (S.mult || 1), skChipFill: g[2],
+      skNum: String(S.dmg || 0), skNumFill: g[1], skNumSize: g[3], skChip: (plain ? '' : g[0] + ' ') + '×' + (S.mult || 1), skChipFill: g[2],
       skF0: ((S.before || 0) / max).toFixed(3), skF1: ((S.after || 0) / max).toFixed(3),
       skHp0: Math.round(S.before || 0) + ' / ' + Math.round(max), skHp1: Math.round(S.after || 0) + ' / ' + Math.round(max),
       skName: S.name || '', skFinText: 'Beaten', skLoot: S.loot || 'A loot pouch',
-      skMin: (S.minutes || 0) + ' min', skPow: '× ' + (S.power || '10') + ' power', skMul: '×' + (S.mult || 1) + ' ' + g[0], skBonus: S.bonus || '',
+      skMin: (S.minutes || 0) + ' min', skPow: '× ' + (S.power || '10') + ' power', skMul: '×' + (S.mult || 1) + (plain ? '' : ' ' + g[0]), skBonus: S.bonus || '',
       skG1: '#86995A', skG2: '#688246', skShr: S.shrubert !== false,
       skShrBody: '#9BC65E', skShrShade: '#739F45', skShrHi: '#C4E08A',
       heroSvg: S.heroSvg || '', raiderSvg: S.raiderSvg || '',
       title: S.title || 'Round done',
       hint: ended ? 'Click or press Space to carry on' : 'Click or press Space to skip',
-      skAria: 'Your gardener strikes ' + (S.the || 'the raider') + ' for ' + (S.dmg || 0) + ' damage' + (fin ? ' and beats it.' : '.') + ' Click or press Space to ' + (ended ? 'carry on.' : 'skip.'),
+      skAria: 'Your gardener strikes ' + (S.the || 'the pest') + ' for ' + (S.dmg || 0) + ' damage' + (fin ? ' and beats it.' : '.') + ' Click or press Space to ' + (ended ? 'carry on.' : 'skip.'),
       skip: () => this.press()
     };
   }

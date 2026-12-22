@@ -4,7 +4,11 @@
   import { onMount } from "svelte";
   import { store } from "../game/store.svelte";
   import { subjectColor } from "../game/content";
-  import { dayKey, speciesOf } from "../game/engine";
+  import { dayKey, flagsOf, resultWord, speciesOf } from "../game/engine";
+  import { T } from "../game/tuning";
+  import News from "../moments/News.svelte";
+  import type { NewsAction } from "../moments/news";
+  import type { RoundRecord } from "../game/types";
   import { devBus } from "../ui/devbus.svelte";
   import { run, type Flag } from "./run.svelte";
   import CameraPip from "./CameraPip.svelte";
@@ -15,7 +19,7 @@
   import GrowingCard from "../garden/GrowingCard.svelte";
   import { postureHere } from "../lib/live";
 
-  let { onleave, L, stageW, stageH }: { onleave?: () => void; L: Light; stageW: number; stageH: number } = $props();
+  let { onleave, onnews, L, stageW, stageH }: { onleave?: () => void; /** A break card wants to show something. */ onnews?: (to: NewsAction) => void; L: Light; stageW: number; stageH: number } = $props();
 
   const st = $derived(store.data.settings);
   const g = $derived(store.game);
@@ -27,11 +31,16 @@
   let postureDone = $state(false);
   let postureT = 0;
 
-  const GRADE = {
-    clean: { word: "Clean round", color: "#9DBB6A" },
-    good: { word: "Good round", color: "#D9C27A" },
-    rough: { word: "Rough round", color: "#D98A5F" },
-  } as const;
+  const COLOR = { clean: "#9DBB6A", good: "#D9C27A" };
+
+  /** Why the round was Clean or Good, and what would have made it Clean. */
+  function whyFor(r: RoundRecord): string {
+    const flags = flagsOf(r), tools = [r.camera ? "the camera" : "", r.guarded ? "blocking" : ""].filter(Boolean);
+    const on = tools.length === 2 ? "The camera and blocking were both on" : tools.length ? `${tools[0][0].toUpperCase()}${tools[0].slice(1)} was on` : "";
+    if (!on) return "Good is as far as a timer goes. Turn on the camera or blocking and a round can be Clean.";
+    if (flags > T.cleanMaxFlags) return `${on}. Up to ${T.cleanMaxFlags === 1 ? "one flag" : `${T.cleanMaxFlags} flags`} is forgiven, so this one was Good: you lose the Clean bonus, never the rest.`;
+    return `${on}, so this was a Clean round${flags ? ", with one flag forgiven" : ""}.`;
+  }
 
   function lineFor(flags: Flag[], camera: boolean): string {
     const c = flags.filter((f) => f.counted);
@@ -56,9 +65,12 @@
   const grew = $derived.by(() => {
     const gw = run.outcome?.growth;
     if (!gw || gw.added < 1) return null;
-    if (gw.finished) { const n = speciesOf(gw.finished.species).name; return { line: `${n} is fully grown`, chip: `Your ${n.toLowerCase()} is fully grown${gw.more ? `, and ${gw.more} more` : ""}` }; }
-    if (gw.held) return { line: `${minutes(gw.added)} of growth held`, chip: `${minutes(gw.added)} of growth held` };
-    if (gw.species) { const n = speciesOf(gw.species).name; return { line: `${n} is ${minutes(gw.added)} closer`, chip: `${n} +${minutes(gw.added)}` }; }
+    const bloom = run.outcome?.blooms?.[0];
+    if (bloom) { const n = speciesOf(bloom.species).name, more = run.outcome!.blooms!.length - 1; return { line: `${n} bloomed`, chip: `Your ${n.toLowerCase()} bloomed${more ? `, and ${more} more` : ""}` }; }
+    if (gw.species) {
+      const n = speciesOf(gw.species).name, wait = gw.waiting ?? 0;
+      return wait >= 1 ? { line: `${n} +${minutes(gw.added - wait)}, ${minutes(wait)} waiting`, chip: `${n} +${minutes(gw.added - wait)}, and ${minutes(wait)} waiting for the win` } : { line: `${n} is ${minutes(gw.added)} closer`, chip: `${n} +${minutes(gw.added)}` };
+    }
     return { line: `${minutes(gw.added)} of growth saved`, chip: `${minutes(gw.added)} of growth saved` };
   });
 
@@ -70,19 +82,18 @@
     const marks = run.flags.filter((f) => f.counted).map((f) => ({
       pos: Math.min(99, Math.max(0, ((f.at - rec.start) / span) * 100)), w: Math.max(1.2, (((f.secs || 20) * 1000) / span) * 100), color: FLAG_COLOR[f.kind],
     }));
-    const gr = GRADE[o?.grade ?? "rough"];
+    const word = resultWord(rec.paid?.grade ?? "good", flagsOf(rec));
     const xp = o?.xp ? `+${o.xp} XP` : "";
     const perk = o?.perks.find((x) => /^(River stone|Sundial)/.test(x));
     const chips = [
       xp && o?.xpDoubled ? `${xp} (double)` : xp,
-      o && o.nectar > 0 ? `+${o.nectar} Nectar${o.held && !o.win ? " (held)" : ""}${perk ? ` · ${perk.replace(": ", " ").replace(" Nectar", "")}` : ""}` : "",
+      o && o.nectar > 0 ? `+${o.nectar} Nectar${perk ? ` · ${perk.replace(": ", " ").replace(" Nectar", "")}` : ""}` : "",
       o?.damage ? `${o.damage.dmg} damage to ${o.damage.boss.the}${o.damage.beaten ? ", beaten" : ""}` : "",
-      o?.wandered ? `${o.wandered.name} left while you were away` : "",
       grew?.chip ?? "",
     ].filter(Boolean);
     const focused = run.countUp ? `Focused ${minutes(rec.focused)}, counted up` : `Focused ${Math.floor(rec.focused)} of ${rec.planned} min`;
     if (!o?.counted) return { grade: "Short round", color: "#B9AE95", parts: ["Too short to earn anything"], line: "Under 10 minutes, so it doesn't earn anything. It still counts toward today.", marks, focused, chips };
-    return { grade: gr.word, color: gr.color, parts: [xp, grew?.line ?? ""].filter(Boolean), line: lineFor(run.flags, rec.camera), marks, focused, chips };
+    return { grade: word === T.grades.clean.label || word === T.grades.good.label ? `${word} round` : word, color: COLOR[rec.paid?.grade === "clean" ? "clean" : "good"], parts: [xp, grew?.line ?? ""].filter(Boolean), line: `${lineFor(run.flags, rec.camera)} ${whyFor(rec)}`, marks, focused, chips };
   });
 
   const today = $derived(g.days.get(dayKey(store.now)));
@@ -119,8 +130,8 @@
   const growLive = $derived.by(() => {
     const gw = g.growing;
     if (!gw) return null;
-    if (run.phase !== "focus" || g.held.growth > 0 || g.siege) return gw;
-    return { ...gw, grown: Math.min(gw.need * 0.999, gw.grown + (run.focusedSecs / 60) * 1.5) };
+    if (run.phase !== "focus") return gw;
+    return { ...gw, grown: Math.min(gw.need * 0.999, gw.grown + (run.focusedSecs / 60) * T.grades.good.mult * (g.pest || g.pestDue ? 1 - T.pestSlow : 1)) };
   });
 
   const A: RoundActions = {
@@ -164,7 +175,7 @@
 <svelte:window onkeydown={key} />
 
 <RoundView {R} {A} scene={st.scene} {L} width={stageW} height={stageH}>
-  {#snippet growing()}<GrowingCard growing={growLive} bank={g.bank} held={g.held.growth} compact />{/snippet}
+  {#snippet growing()}<GrowingCard growing={growLive} bank={g.bank} pest={g.pest} held={g.held} compact />{/snippet}
   {#snippet ask()}
     {#if run.record?.topic}
       {#if run.topicRated}<p class="ask">Noted. Shaky topics come back sooner.</p>
@@ -174,6 +185,7 @@
       {/if}
     {/if}
   {/snippet}
+  {#snippet news()}{#if run.outcome}<News outcome={run.outcome} onopen={(to) => onnews?.(to)} />{/if}{/snippet}
   {#snippet details(close: () => void)}<BreakDetails grade={result.grade} color={result.color} line={result.line} marks={result.marks} focused={result.focused} chips={result.chips} {note} {roundNo} onclose={close} />{/snippet}
 </RoundView>
 {#if run.pip && run.camOn && run.phase === "focus"}
