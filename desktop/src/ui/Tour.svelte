@@ -18,7 +18,7 @@
 <script lang="ts">
   // The tour's overlay: dims the app, cuts a soft hole round the step's target, and puts
   // Shrubert's speech bubble next to it. The stage is scaled, so rects are mapped back into it.
-  import "../dc/OnboardHero.css";
+  import "../screens/Onboard.css";
   import { SHRUBERT_IDLE } from "../art/shrubert";
   import { onMount } from "svelte";
 
@@ -81,7 +81,7 @@
 
   {#key at}
   <div class="say" style="left: {place.left}px; top: {place.top}px; width: {BW + 120}px">
-    <div class="shr dc-OnboardHero" aria-hidden="true">{@html SHRUBERT_IDLE}</div>
+    <div class="shr dc-Onboard" aria-hidden="true">{@html SHRUBERT_IDLE}</div>
     <div class="bubble">
       <span class="count">{at + 1} of {STEPS.length}</span>
       <h2 id="tour-title">{step.title}</h2>
@@ -112,14 +112,14 @@
   .shr { flex: none; width: 104px; height: 126px; margin-bottom: -6px; }
   .bubble { position: relative; flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 16px 20px 16px; border-radius: 20px; background: #f6eedc; color: #2a2418; border: 2px solid #2a2418; box-shadow: 0 4px 0 rgba(20, 17, 12, 0.25); }
   .bubble::before { content: ""; position: absolute; left: -12px; bottom: 26px; width: 20px; height: 20px; background: #f6eedc; border-left: 2px solid #2a2418; border-bottom: 2px solid #2a2418; transform: rotate(45deg); }
-  .count { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #7a6a4c; }
+  .count { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #7a6a4c; }
   h2 { margin: 0; font: 600 22px/1.2 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
-  p { margin: 0; font-size: 15px; line-height: 1.45; }
+  p { margin: 0; font-size: var(--fs-body); line-height: 1.45; }
   .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
-  .btn { height: 40px; padding: 0 20px; border-radius: 999px; border: 0; background: #4f6b3a; color: #f6eedc; font: 600 15px Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 #2b3b20; }
+  .btn { height: 40px; padding: 0 20px; border-radius: 999px; border: 0; background: #4f6b3a; color: #f6eedc; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 #2b3b20; }
   .btn:hover { background: #5a7942; }
   .ghost { height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid rgba(42, 36, 24, 0.35); background: transparent; color: #2a2418; font: 600 14px Figtree, sans-serif; cursor: pointer; }
-  .skip { margin-left: auto; padding: 4px; border: 0; background: none; color: #6a5a40; font: 600 13px Figtree, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .skip { margin-left: auto; padding: 4px; border: 0; background: none; color: #6a5a40; font: 600 var(--fs-small) Figtree, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .btn:focus-visible, .ghost:focus-visible, .skip:focus-visible { outline: 3px solid #e3b341; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .say, .ring { animation: none; } .hole, .ring { transition: none; } }
 </style>

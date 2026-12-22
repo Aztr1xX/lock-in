@@ -291,7 +291,7 @@
   .unsaved button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: #f1e7d2; color: #3a1e14; font: 600 13px var(--font-body); cursor: pointer; }
   .unsaved button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .break-hero { z-index: 28; }
-  .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 15px var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
+  .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
   .back:hover { background: var(--cta-hi); }
   .back:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   .loading { position: absolute; inset: 0; background: #1e1a14; }

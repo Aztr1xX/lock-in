@@ -282,7 +282,7 @@
           {#if shown === i}<ellipse class="ring" cx={cx} cy={cy} rx={BLOB * 1.18} ry={BLOB * 0.96} fill="none" stroke="#a0462c" stroke-width="2.2" stroke-dasharray="7 6"></ellipse>{/if}
           <g transform="translate({cx} {ly})">
             <path d="M{-w / 2 - 10} -11 L{-w / 2} -11 L{-w / 2} 11 L{-w / 2 - 10} 11 L{-w / 2 - 5} 0 Z M{w / 2 + 10} -11 L{w / 2} -11 L{w / 2} 11 L{w / 2 + 10} 11 L{w / 2 + 5} 0 Z" fill={i === cur ? "#8a3f26" : "#c9b48a"} stroke="#5a442a" stroke-width="1.1" stroke-linejoin="round"></path>
-            <rect x={-w / 2} y="-12" width={w} height="24" rx="2" fill={i === cur ? "#b85e38" : i < cur ? "#f3e8cc" : "#e2d4b2"} stroke="#5a442a" stroke-width="1.2"></rect>
+            <rect x={-w / 2} y="-12" width={w} height="24" rx="2" fill={i === cur ? "#a34e2b" : i < cur ? "#f3e8cc" : "#e2d4b2"} stroke="#5a442a" stroke-width="1.2"></rect>
             <text y="5" text-anchor="middle" class="rlab" class:on={i === cur} class:off={i > cur}>{i === cur && M.wild ? M.wild : r.name}</text>
           </g>
         </g>
@@ -373,9 +373,9 @@
   .ring { animation: march 8s linear infinite; }
   @keyframes march { to { stroke-dashoffset: -130; } }
   .rlab { font: italic 600 14px var(--font-display); fill: #3a2c1c; font-variation-settings: "SOFT" 100; }
-  .rlab.on { fill: #fbf1dc; }
-  .rlab.off { fill: #6e5c42; }
-  .nlab { font: 700 12px var(--font-display); fill: #5a442a; }
+  .rlab.on { fill: #fffaf0; }
+  .rlab.off { fill: #3a2c18; }
+  .nlab { font: 700 var(--fs-small) var(--font-display); fill: #3a2c18; }
   .gate.passed { opacity: 0.6; }
   .guardian { animation: bob 2.4s ease-in-out infinite; }
   .guardian:focus-visible path { stroke: #e3b341; stroke-width: 3; }
@@ -384,30 +384,30 @@
   @keyframes hop { 50% { translate: 0 -8px; } }
   .opened { position: absolute; left: 50%; top: 16px; translate: -50% 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 18px; border-radius: 16px; text-align: center; animation: drop 3.4s ease forwards; }
   .opened b { font: 600 18px var(--font-display); font-variation-settings: "SOFT" 100; }
-  .opened span:last-child { font-size: 13px; color: var(--ink-soft); }
+  .opened span:last-child { font-size: var(--fs-small); color: var(--ink-soft); }
   @keyframes drop { 0% { opacity: 0; translate: -50% -8px; } 10%, 85% { opacity: 1; translate: -50% 0; } 100% { opacity: 0; } }
   .side { position: absolute; right: 28px; top: 88px; width: 352px; max-height: calc(100% - 108px); box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column; padding: 16px 18px; border-radius: 22px; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
   header h1 { margin: 0; font: 600 28px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
-  header p { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft); }
+  header p { margin: 2px 0 0; font-size: var(--fs-small); color: var(--ink-soft); }
   .part { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; margin-top: 14px; border-top: 1px solid rgba(241, 231, 210, 0.12); }
-  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+  .eyebrow { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   .eyebrow.gold { color: #f2c46a; }
   h2 { margin: 0; font: 600 24px/1.15 var(--font-display); font-variation-settings: "SOFT" 100; }
   .status { margin: 0; font-size: 14px; line-height: 1.45; }
   .bar { height: 8px; border-radius: 999px; background: rgba(12, 10, 8, 0.4); overflow: hidden; }
   .bar > div { height: 100%; border-radius: 999px; background: #9dbb6a; }
-  .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.4; }
+  .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-small); line-height: 1.4; }
   .facts li { display: flex; gap: 8px; }
   .ico { flex: none; width: 16px; color: #e8a0b4; }
   .guard { flex-direction: row; align-items: flex-start; gap: 12px; }
   .g-pic { flex: none; width: 60px; height: 54px; border-radius: 12px; background: rgba(12, 10, 8, 0.26); display: grid; place-items: center; font: 600 22px var(--font-display); color: var(--ink-soft); }
   .g-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .g-txt b { font-size: 16px; }
-  .g-txt small { font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
+  .g-txt small { font-size: var(--fs-small); color: var(--ink-soft); line-height: 1.4; }
   .acts { display: flex; gap: 8px; margin-top: 14px; }
   .asc { gap: 8px; }
   .asc button { align-self: flex-start; height: 38px; padding: 0 18px; font-size: 14px; }
   .go { flex: 1; background: var(--cta); color: #f6eedc; box-shadow: 0 3px 0 var(--cta-shadow); }
-  .note { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(157, 187, 106, 0.18); font-size: 13.5px; }
+  .note { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(157, 187, 106, 0.18); font-size: var(--fs-small); }
   @media (prefers-reduced-motion: reduce) { .ring, .guardian, .me.hop, .fog.clearing { animation: none; } .fog.clearing { opacity: 0; } .opened { animation: none; } }
 </style>

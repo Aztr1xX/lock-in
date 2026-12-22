@@ -167,26 +167,26 @@
   .garden { position: absolute; inset: 0; color: var(--ink-on-panel); font-family: var(--font-body); }
   .bed { position: absolute; }
   .empty { position: absolute; left: 50%; top: 40%; translate: -50% -50%; z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 22px; border-radius: 18px; text-align: center; max-width: 360px; }
-  .empty p { margin: 0; font-size: 15px; }
+  .empty p { margin: 0; font-size: var(--fs-body); }
   /* the side sheet: title, what's growing, highlights, then the picked plant's story */
   .side { position: absolute; right: 28px; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 18px; border-radius: 22px; overflow: hidden; }
   header h1 { margin: 0; font: 600 28px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
-  header p { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-soft); }
+  header p { margin: 2px 0 0; font-size: var(--fs-small); color: var(--ink-soft); }
   .part { display: flex; flex-direction: column; gap: 8px; padding: 14px 0 0; margin-top: 14px; border-top: 1px solid rgba(241, 231, 210, 0.12); }
-  .shop-btn { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px; border-radius: 999px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 600 13px var(--font-body); cursor: pointer; }
+  .shop-btn { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px; border-radius: 999px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .shop-btn:hover { background: rgba(241, 231, 210, 0.14); }
   .head-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .shop-btn span.book { background: #cfe0a8; }
   .shop-btn span { padding: 2px 8px; border-radius: 999px; background: #E9C25A; color: #2a2418; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .link { align-self: flex-start; padding: 2px 4px; border: 0; background: none; color: var(--ink-soft); font: 600 13px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .link { align-self: flex-start; padding: 2px 4px; border: 0; background: none; color: var(--ink-soft); font: 600 var(--fs-small) var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .link:hover { color: var(--ink-on-panel); }
   .filters { gap: 10px; }
   .seg { display: flex; padding: 3px; border-radius: 999px; background: rgba(12, 10, 8, 0.26); }
-  .seg button { flex: 1; height: 32px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 600 13px var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
+  .seg button { flex: 1; height: 32px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
   .seg button.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
   .selects { display: flex; gap: 8px; }
   .selects label { flex: 1; }
-  select { width: 100%; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 500 13px var(--font-body); }
+  select { width: 100%; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 500 var(--fs-small) var(--font-body); }
   select option { background: #2a241b; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .story { gap: 12px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
@@ -195,19 +195,19 @@
   .who h2 { margin: 0; font: 600 21px var(--font-display); font-variation-settings: "SOFT" 100; overflow: hidden; text-overflow: ellipsis; }
   .who form { display: flex; gap: 6px; }
   .who input { width: 130px; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 500 14px var(--font-body); }
-  .look { font-size: 13px; color: var(--ink-soft); }
+  .look { font-size: var(--fs-small); color: var(--ink-soft); }
   dl { margin: 0; display: flex; flex-direction: column; gap: 6px; }
-  dl div { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; }
+  dl div { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-small); }
   dt { color: var(--ink-soft); }
   dd { margin: 0; text-align: right; font-weight: 600; }
-  .note { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+  .note { margin: 0; font-size: var(--fs-small); color: var(--ink-soft); }
   .subj .bar { display: flex; height: 9px; border-radius: 999px; overflow: hidden; gap: 2px; background: rgba(20, 17, 12, 0.4); }
-  .subj ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+  .subj ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-small); }
   .subj li { display: flex; gap: 6px; align-items: center; }
   .dot { width: 9px; height: 9px; border-radius: 50%; }
-  .mini { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--paper-edge); background: transparent; color: var(--ink-on-panel); font: 600 12.5px var(--font-body); cursor: pointer; }
+  .mini { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--paper-edge); background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .mini:hover:not(:disabled) { background: var(--hover-on-panel, rgba(241, 231, 210, 0.12)); }
   .mini:disabled { opacity: 0.4; cursor: default; }
-  .hint { margin: 14px 0 0; font-size: 13px; color: var(--ink-soft); }
+  .hint { margin: 14px 0 0; font-size: var(--fs-small); color: var(--ink-soft); }
   button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

@@ -42,9 +42,9 @@
   .pic { flex: none; display: grid; place-items: center; width: 64px; }
   .compact .pic { width: 52px; }
   .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .lbl { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cream-3); }
+  .lbl { font-size: var(--fs-small); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
   .nm { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sub { font-size: 13px; color: var(--cream-2); }
+  .sub { font-size: var(--fs-small); color: var(--ink-soft); }
   .bar { height: 7px; border-radius: 999px; background: rgba(20, 17, 12, 0.5); overflow: hidden; }
   .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--leaf); transition: width 600ms var(--ease-out); }
   .empty .nm { color: var(--gold); }

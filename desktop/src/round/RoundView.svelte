@@ -1,0 +1,197 @@
+<script lang="ts">
+  // The round screen: the timer, its buttons and its cards, over whichever scene you picked. This
+  // is the only copy. A scene (look.ts) chooses the background and where things sit, nothing else.
+  import type { Snippet } from "svelte";
+  import type { Light } from "../ui/daylight";
+  import Scene from "./Scene.svelte";
+  import Shrub from "./Shrub.svelte";
+  import Timer from "./Timer.svelte";
+  import Switch from "./Switch.svelte";
+  import CameraCard from "./CameraCard.svelte";
+  import HoldToEnd from "./HoldToEnd.svelte";
+  import { SCENES, clock, mmss, spoken, type Mood, type RoundActions, type RoundFace, type SceneKey } from "./look";
+
+  let { R, A, scene, L, width, height, preview = false, growing, ask, details }:
+    { R: RoundFace; A: RoundActions; scene: SceneKey; L: Light; width: number; height: number;
+      /** A picture of the screen for Settings: nothing on it can be pressed. */
+      preview?: boolean;
+      /** The plant you're growing. */
+      growing?: Snippet;
+      /** A question about the round, on the break's result card. */
+      ask?: Snippet;
+      details?: Snippet<[() => void]> } = $props();
+
+  const S = $derived(SCENES[scene]);
+  const focus = $derived(R.phase === "focus");
+  const onBreak = $derived(R.phase === "break");
+  const held = $derived(R.away ? "away" : R.paused ? "paused" : "");
+  const mood = $derived<Mood>(
+    focus ? (held ? "idle" : R.toast?.kind === "phone" ? "nudge" : "focus")
+    : onBreak && !preview ? (R.breakPassed < 7.2 ? "cheer" : R.breakPassed < 13.4 ? "break" : "idle") : "idle");
+
+  // the last moments: a round's last minute, a break's last 30 seconds
+  const ending = $derived(focus ? !R.countUp && R.secs <= 60 : onBreak && R.secs <= 30);
+  const over = $derived(onBreak && R.secs <= 0);
+  const said = $derived(`${spoken(R.secs)} ${onBreak ? "left in your break" : R.countUp ? "focused" : "left in this round"}`);
+
+  // a timer that sits right on the sky is written in ink by day and in cream by night
+  const dark = $derived(!!S.onSky && L.paleSky);
+
+  // the nook's right curtain ends at x 748 of the 1280 x 800 scene; its wall starts just past it
+  const wall = $derived.by(() => { const k = Math.max(width / 1280, height / 800); return Math.round((width - 1280 * k) / 2 + 784 * k); });
+
+  let open = $state(false);
+  let opener = $state<HTMLButtonElement>();
+  $effect(() => { if (!onBreak) open = false; });
+  function shut() { open = false; opener?.focus({ preventScroll: true }); }
+  const day = $derived(new Date(R.now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }));
+</script>
+
+<svelte:window onkeydown={(e) => { if (open && e.key === "Escape") { e.preventDefault(); shut(); } }} />
+
+{#snippet time()}
+  <Timer kind={R.timer} text={mmss(R.secs)} label={said} left={R.left} numbers={R.numbers} size={S.size} align={S.align} {dark} tone={ending ? "warn" : onBreak ? "break" : "focus"} />
+{/snippet}
+{#snippet tags()}
+  <div class="row">
+    {#if onBreak}
+      <span class="tag"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 6 H11 V10 A3.5 3.5 0 0 1 7.5 13.5 H6 A3.5 3.5 0 0 1 2.5 10 Z M11 7 H12.2 A1.6 1.6 0 0 1 12.2 10.2 H11 M5.5 1.8 C5 3 6 3.4 5.5 4.6 M8.5 1.8 C8 3 9 3.4 8.5 4.6" /></svg>{over ? "Break's over" : R.breakLabel}</span>
+    {:else}
+      <span class="tag"><i style="background: {R.subjectColor}"></i>{R.subject}</span>
+      {#if held}<span class="tag note">{held === "away" ? "Away: clock stopped" : "Paused"}</span>{/if}
+      {#if ending}<span class="tag warn">Last minute</span>{/if}
+    {/if}
+  </div>
+{/snippet}
+
+<div class="rv sc-{scene} {S.align}" class:beside={open && width < 1280}  style="--wall: {wall}px" inert={preview}>
+  <Scene {scene} {L} {width} {height} />
+  <svg class="scene" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice">
+    {#if R.shrubert}<g class="rshr" transform="translate({S.shrub.x} {S.shrub.y}) scale({S.shrub.s})">{#key mood}<Shrub {mood} {L} />{/key}</g>{/if}
+  </svg>
+
+  {#if focus && !preview}<div class="shrub-switch"><Switch glass on={R.shrubert} label="Shrubert" onclick={() => A.toggleShrubert()} /></div>{/if}
+  {#if focus && S.align === "center"}<div class="card now"><strong>{clock(R.now)}</strong><span>{day}</span></div>{/if}
+
+  {#if focus || onBreak}
+    <main>
+      {#if S.align === "center" || onBreak}{@render tags()}{:else}<p class={S.onSky ? "line rd-ink" : "tag"}><strong>{clock(R.now)}</strong> · {day}</p>{/if}
+      {#if S.plate}<div class="card plate">{@render time()}</div>{:else}{@render time()}{/if}
+      {#if focus}
+        {#if S.align === "left"}{@render tags()}{/if}
+        <div class="row">
+          <button type="button" class="rv-btn glass" class:main={R.paused} onclick={() => A.togglePause()}>
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14" fill="currentColor">{#if R.paused}<path d="M3.5 2 L12 7 L3.5 12 Z" />{:else}<rect x="2.5" y="2" width="3.4" height="10" rx="1.2" /><rect x="8.1" y="2" width="3.4" height="10" rx="1.2" />{/if}</svg>{R.paused ? "Resume" : "Pause"}</button>
+          <HoldToEnd label={R.countUp ? "Hold to finish" : "Hold to end"} glass="var(--paper-panel)" onend={() => A.endEarly()} />
+        </div>
+        {#if R.toast}<div class="card toast rv-in" role="status"><span>{R.toast.text}</span><button type="button" class="rv-btn main" onclick={() => A.dismissToast()}>{R.toast.kind === "phone" ? "I'm back" : "OK"}</button></div>{/if}
+      {:else}
+        <!-- a break is three things: the clock, one line about the round, and what's next -->
+        <div class="card result">
+          <div class="line1"><p><i class="leaf" style="background: {R.result.color}"></i><span><strong>{R.result.grade}</strong>{#each R.result.parts as part}<span class="part">{" · "}<span>{part}</span></span>{/each}</span></p>
+            <button type="button" class="rv-btn" bind:this={opener} aria-expanded={open} aria-controls="round-details" onclick={() => (open ? shut() : (open = true))}>{R.result.flagged ? `Details, ${R.result.flagged} flagged` : "Details"}</button></div>
+          {@render ask?.()}
+        </div>
+        <div class="row next">
+          <button type="button" class="rv-btn glass big" class:main={ending} onclick={() => A.startNext()}>Start round {R.nextRound}</button>
+          {#if ending && !R.extended}<button type="button" class="rv-btn glass big" onclick={() => A.extend()}>2 more minutes</button>{/if}
+          <button type="button" class="rv-btn glass big" onclick={() => A.cycleSubject()} aria-label="Next subject: {R.nextSubject}. Click to change"><i style="background: {R.nextColor}"></i>Next: {R.nextSubject}</button>
+          <button type="button" class="rv-btn glass big" onclick={() => A.leave()}>Done for now</button>
+        </div>
+      {/if}
+    </main>
+  {/if}
+
+  {#if focus}
+    <div class="dock">
+      {#if growing}<div class="card grow">{@render growing()}</div>{/if}
+      {#if R.camera}<div class="cam"><CameraCard cam={R.camera} {A} {held} /></div>
+      {:else if R.cameraFailed}<p class="card cam-off">The camera couldn't start. Timer only this round.</p>{/if}
+    </div>
+  {/if}
+  {#if onBreak && open}<div class="side">{@render details?.(shut)}</div>{/if}
+
+  {#if R.phase === "ended"}
+    <div class="card ended rv-in" role="status">
+      <h2>Round ended early</h2>
+      <p>{R.endedLine}</p>
+      <button type="button" class="rv-btn main big" onclick={() => A.leave()}>Back to the garden</button>
+    </div>
+  {/if}
+</div>
+
+<style>
+  .rv { position: absolute; inset: 0; overflow: hidden; color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
+  .scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* the one card and the one button, used by every part of the screen */
+  .rv :global(.card) { background: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--paper-edge); }
+  .rv :global(h3), .rv :global(.eyebrow) { margin: 0; font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
+  .rv :global(.rv-btn) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 13px; border: 1px solid rgba(241, 231, 210, 0.3); border-radius: var(--r-pill); background-color: transparent; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); white-space: nowrap; cursor: pointer; transition: background-color var(--t-quick), transform 120ms; }
+  .rv :global(.rv-btn:hover) { background-image: linear-gradient(var(--hover-on-panel), var(--hover-on-panel)); }
+  .rv :global(.rv-btn:active) { transform: translateY(1px); }
+  .rv :global(.rv-btn:disabled) { opacity: 0.55; cursor: default; }
+  .rv :global(.rv-btn:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .rv :global(.rv-btn.glass) { height: 40px; padding: 0 16px; font-size: var(--fs-body); background-color: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border-color: var(--paper-edge); }
+  .rv :global(.rv-btn.big) { height: 44px; padding: 0 18px; font-size: var(--fs-body); }
+  .rv :global(.rv-btn.main) { background-color: var(--cta); border-color: transparent; color: #fbf4e4; box-shadow: 0 3px 0 var(--cta-shadow); }
+  .rv :global(.rv-in) { animation: rv-in 260ms ease-out; }
+  @keyframes rv-in { from { opacity: 0; transform: translateY(8px); } }
+
+  .shrub-switch { position: absolute; top: 20px; right: 178px; z-index: 2; }
+  .now { position: absolute; top: 24px; left: 28px; display: flex; flex-direction: column; padding: 8px 16px; border-radius: 16px; font-size: var(--fs-small); color: var(--ink-soft); }
+  .now strong { font: 600 var(--fs-title) / 1.2 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; color: var(--ink-on-panel); }
+
+  main { position: absolute; z-index: 1; top: 100px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
+  main > :global(*) { pointer-events: auto; }
+  .left main { align-items: flex-start; }
+  .sc-greenhouse main { top: 82px; }
+  .sc-sky main { left: 72px; right: 360px; top: 110px; }
+  .sc-nook main { left: var(--wall); right: 28px; top: 84px; }
+  /* on a narrow window the middle makes room for the open details */
+  .sc-garden.beside main { right: 360px; }
+  .sc-greenhouse.beside main { left: 360px; }
+  .plate { padding: 12px 32px 16px; border-radius: 32px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .center .row { justify-content: center; }
+  .line { margin: 0; min-height: 34px; display: flex; align-items: center; gap: 6px; }
+  .line strong, p.tag strong { font: 600 20px var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+  p.tag { margin: 0; gap: 6px; }
+  .tag { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: var(--r-pill); background: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--paper-edge); font-weight: 600; }
+  .tag.note { background: var(--chip); color: var(--chip-ink); }
+  .tag.warn { background: var(--gold); color: var(--chip-ink); }
+  i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+  i.leaf { width: 12px; height: 12px; border-radius: 0 60% 60% 60%; transform: rotate(45deg); }
+  .toast { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 8px 8px 18px; border-radius: 24px; }
+
+  .result { display: flex; flex-direction: column; gap: 8px; max-width: 100%; padding: 7px 8px 7px 18px; border-radius: 26px; }
+  .line1 { display: flex; align-items: center; gap: 14px; }
+  .line1 p { margin: 0; display: flex; align-items: center; gap: 10px; line-height: 1.4; }
+  .line1 strong { font-weight: 700; }
+  .part { color: var(--ink-soft); }
+  .part span { display: inline-block; }
+  .next { margin-top: 4px; }
+
+  /* the plant and the camera: each scene keeps them clear of its own timer */
+  .dock { position: absolute; z-index: 2; inset: 96px 28px 24px; pointer-events: none; display: flex; flex-direction: column; gap: 12px; }
+  .dock > :global(*) { pointer-events: auto; }
+  .grow { flex: none; width: 280px; padding: 4px; border-radius: 18px; }
+  .grow :global(.gc) { background: transparent; border-color: transparent; }
+  .cam { min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
+  .cam-off { margin: 0; width: 280px; padding: 10px 14px; border-radius: 16px; font-size: var(--fs-small); }
+  .sc-garden .cam, .sc-garden .cam-off, .sc-nook .cam, .sc-nook .cam-off { position: absolute; right: 0; bottom: 0; max-height: 100%; }
+  .sc-greenhouse .cam, .sc-greenhouse .cam-off { margin-top: auto; }
+  .sc-sky .dock { align-items: flex-end; flex-direction: column-reverse; justify-content: flex-end; }
+  .sc-sky .cam { flex-direction: column-reverse; }
+  .sc-nook .dock { justify-content: flex-end; }
+  .sc-nook .cam { flex-direction: row; align-items: flex-end; }
+
+  .side { position: absolute; z-index: 3; top: 96px; bottom: 24px; right: 28px; display: flex; align-items: flex-start; pointer-events: none; }
+  .side > :global(*) { pointer-events: auto; }
+  .sc-nook .side, .sc-greenhouse .side { right: auto; left: 28px; }
+
+  .ended { position: absolute; z-index: 2; left: 50%; top: 170px; translate: -50% 0; width: 420px; padding: 24px 26px; border-radius: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .ended h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
+  .ended p { margin: 0; line-height: 1.45; color: var(--ink-soft); }
+  @media (prefers-reduced-motion: reduce) { .rv :global(.rv-in) { animation: none; } .rv :global(.rv-btn) { transition: none; } }
+</style>
