@@ -1,0 +1,133 @@
+<script lang="ts">
+  // The bloom: a fully grown plant opens its buds, and only now do you see its colour. The colour
+  // is fixed by the plant (its id), so this is a reveal, not a roll. Rarer colours get a bigger
+  // moment. Click anywhere while it opens to skip to the end.
+  import WorldBackdrop from "../ui/WorldBackdrop.svelte";
+  import PlantPic from "../garden/PlantPic.svelte";
+  import { plantRarity } from "../art/plants";
+  import { speciesOf } from "../game/engine";
+  import { RARE_TRAITS } from "../game/content";
+  import type { GardenPlant } from "../game/types";
+
+  let { plant, newKind = false, newColour = false, cleanShare = 0, onnext, onbook }: {
+    plant: GardenPlant; newKind?: boolean; newColour?: boolean; cleanShare?: number; onnext: () => void; onbook?: () => void;
+  } = $props();
+
+  const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const name = $derived(speciesOf(plant.species).name);
+  const rar = $derived(plantRarity(plant));
+  const trait = $derived(plant.trait ? RARE_TRAITS.find((t) => t.key === plant.trait)?.name ?? plant.trait : "");
+  // closed buds, then they open; the words arrive once it has bloomed
+  let phase = $state<"bud" | "open" | "done">(reduced ? "done" : "bud");
+  $effect(() => {
+    if (reduced) return;
+    const a = setTimeout(() => (phase = "open"), 1300);
+    const b = setTimeout(() => (phase = "done"), 2100);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  });
+  function skip() { if (phase !== "done") phase = "done"; }
+  // petals thrown out when it opens: more of them for a rarer plant
+  const petals = $derived(Array.from({ length: [10, 16, 26][rar.tier] + (plant.golden ? 6 : 0) }, (_, i) => {
+    const a = (i / ([10, 16, 26][rar.tier] + (plant.golden ? 6 : 0))) * Math.PI * 2 + (i % 3) * 0.3;
+    const d = 120 + ((i * 37) % 90);
+    return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.7 - 40, r: (i * 47) % 360, c: plant.golden && i % 4 === 0 ? "#F2CF5B" : i % 3 ? rar.colour?.p ?? "#F4B6C2" : rar.colour?.t ?? "#FFFFFF", delay: (i % 5) * 30 };
+  }));
+  function onkey(e: KeyboardEvent) { if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); if (phase !== "done") skip(); else onnext(); } }
+</script>
+
+<svelte:window onkeydown={onkey} />
+<WorldBackdrop />
+<div class="bloom t{rar.tier}" class:golden={plant.golden} class:opened={phase !== "bud"} class:done={phase === "done"} role="dialog" aria-modal="true" aria-label="{name} bloomed" style="--r: {rar.color}; --p: {rar.colour?.p ?? '#F4B6C2'}" onclick={skip} onkeydown={() => {}} tabindex="-1">
+  <div class="dim"></div>
+  <div class="stage">
+    <div class="rays" aria-hidden="true"></div>
+    <div class="glow" aria-hidden="true"></div>
+    <div class="ring" aria-hidden="true"></div>
+    <div class="plant bud" aria-hidden="true"><PlantPic plant={{ species: plant.species }} stage={3} size={340} /></div>
+    <div class="plant full"><PlantPic plant={plant} stage={4} size={340} /></div>
+    {#if phase !== "bud"}
+      <div class="petals" aria-hidden="true">
+        {#each petals as pt}<i style="--x: {pt.x}px; --y: {pt.y}px; --rot: {pt.r}deg; --c: {pt.c}; --d: {pt.delay}ms"></i>{/each}
+      </div>
+    {/if}
+  </div>
+
+  <div class="words" aria-live="polite">
+    {#if phase === "bud"}
+      <p class="kicker">Fully grown</p>
+      <h2>Your {name.toLowerCase()} is opening</h2>
+    {:else}
+      <p class="kicker">Fully grown</p>
+      <h2>Your {name.toLowerCase()} bloomed</h2>
+      {#if phase === "done"}
+        <p class="colour"><span class="cw"><i class="sw" aria-hidden="true"></i>{rar.colour?.name}</span><span class="chip"><i class="s{rar.tier}"></i>{rar.name}{rar.odds ? `, ${rar.odds}` : rar.byLook ? " look" : ""}</span></p>
+        {#if trait || plant.golden}
+          <p class="extra">
+            {#if trait}<span>Rare look: <b>{trait}</b></span>{/if}
+            {#if plant.golden}<span class="gold">Golden{cleanShare ? `: ${Math.round(cleanShare * 100)}% of its minutes were Clean` : ": most of its minutes were Clean"}</span>{/if}
+          </p>
+        {/if}
+        {#if newKind || newColour}<span class="stamp">{newKind ? "New in your seed book" : "New colour for your seed book"}</span>{/if}
+        <div class="btns">
+          {#if onbook}<button type="button" class="ghost" onclick={(e) => { e.stopPropagation(); onbook?.(); }}>Open the seed book</button>{/if}
+          <button type="button" class="go" onclick={(e) => { e.stopPropagation(); onnext(); }}>Continue</button>
+        </div>
+      {/if}
+    {/if}
+  </div>
+</div>
+
+<style>
+  .bloom { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #f4ecda; font-family: var(--font-body); outline: none; cursor: default; }
+  .dim { position: absolute; inset: 0; background: radial-gradient(60% 55% at 50% 42%, rgba(30, 26, 18, 0.15), rgba(16, 13, 9, 0.72)); }
+  .stage { position: relative; width: 420px; height: 340px; display: grid; place-items: center; }
+  .plant { position: absolute; left: 50%; top: 50%; translate: -50% -50%; transform-origin: 50% 88%; }
+  .bud { animation: wiggle 0.42s ease-in-out infinite alternate; }
+  .full { opacity: 0; transform: scale(0.88); }
+  .opened .bud { animation: none; opacity: 0; transition: opacity 260ms; }
+  .opened .full { opacity: 1; transform: scale(1); transition: opacity 260ms, transform 700ms var(--ease-spring); }
+
+  /* light behind the plant: soft for Common, rays for Uncommon, wide turning rays for Rare */
+  .glow { position: absolute; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--p) 55%, #fff8e6), transparent); opacity: 0; transform: scale(0.6); }
+  .opened .glow { opacity: 0.55; transform: scale(1); transition: opacity 500ms, transform 900ms var(--ease-out); }
+  .rays { position: absolute; width: 620px; height: 620px; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--r) 70%, white) 0deg 7deg, transparent 7deg 22deg); mask: radial-gradient(closest-side, black 25%, transparent 72%); -webkit-mask: radial-gradient(closest-side, black 25%, transparent 72%); }
+  .t1.opened .rays { opacity: 0.35; animation: spin 26s linear infinite; transition: opacity 600ms; }
+  .t2.opened .rays { opacity: 0.6; animation: spin 18s linear infinite; transition: opacity 600ms; }
+  .golden.opened .rays { background: repeating-conic-gradient(from 0deg, #f6d677 0deg 7deg, transparent 7deg 22deg); opacity: 0.5; animation: spin 20s linear infinite; }
+  .ring { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--p) 60%, white); opacity: 0; }
+  .opened .ring { animation: ring 700ms var(--ease-out) both; }
+
+  .petals { position: absolute; left: 50%; top: 45%; }
+  .petals i { position: absolute; width: 12px; height: 8px; border-radius: 60% 40% 60% 40%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(43, 33, 24, 0.35); animation: burst 1500ms var(--d) cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+  .words { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 190px; text-align: center; }
+  .kicker { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #cfc6b2; }
+  h2 { margin: 0; font: 600 36px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
+  .colour { margin: 4px 0 0; display: flex; align-items: center; gap: 10px; animation: rise 420ms var(--ease-out) both; }
+  .cw { display: inline-flex; align-items: center; gap: 8px; font: italic 600 24px var(--font-display); color: #fff4e0; }
+  .sw { width: 16px; height: 16px; border-radius: 50%; background: var(--p); box-shadow: 0 0 0 2px #fff4e0, 0 0 0 3.5px rgba(43, 33, 24, 0.6); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--r) 30%, rgba(20, 17, 12, 0.6)); box-shadow: inset 0 0 0 1.5px var(--r); font-size: 13px; font-weight: 700; }
+  .chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--r); }
+  .chip i.s1 { border-radius: 2px; rotate: 45deg; width: 9px; height: 9px; }
+  .chip i.s2 { width: 13px; height: 13px; border-radius: 0; clip-path: polygon(50% 0, 63% 33%, 98% 36%, 71% 59%, 80% 95%, 50% 76%, 20% 95%, 29% 59%, 2% 36%, 37% 33%); }
+  .t2 .chip { animation: shine 2.4s 600ms ease-in-out infinite; }
+  .extra { margin: 0; display: flex; gap: 14px; font-size: 14px; color: #e6dcc6; animation: rise 420ms 120ms var(--ease-out) both; }
+  .gold { color: #f2cf5b; font-weight: 700; }
+  .stamp { margin-top: 2px; padding: 3px 10px; border: 2px solid #e8796b; border-radius: 6px; color: #f0948a; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; rotate: -4deg; animation: stamp 520ms 380ms var(--ease-spring) both; }
+  .btns { display: flex; gap: 10px; margin-top: 10px; animation: rise 420ms 260ms var(--ease-out) both; }
+  .btns button { height: 42px; padding: 0 20px; border-radius: 999px; font: 700 14.5px var(--font-body); cursor: pointer; }
+  .go { border: 0; background: var(--cta); color: #f4ecda; box-shadow: 0 3px 0 var(--cta-shadow); }
+  .go:hover { background: var(--cta-hi); }
+  .ghost { border: 1px solid rgba(241, 231, 210, 0.35); background: rgba(20, 17, 12, 0.35); color: #f4ecda; }
+  .ghost:hover { background: rgba(241, 231, 210, 0.12); }
+  button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+  @keyframes wiggle { from { transform: rotate(-1.6deg) scale(1); } to { transform: rotate(1.6deg) scale(1.015); } }
+  @keyframes spin { to { rotate: 360deg; } }
+  @keyframes ring { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(3.4); } }
+  @keyframes burst { 0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(0.4); } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 90px)) rotate(var(--rot)) scale(1); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes stamp { 0% { opacity: 0; transform: scale(2) rotate(-14deg); } 60% { opacity: 1; transform: scale(0.95); } 100% { transform: scale(1); } }
+  @keyframes shine { 0%, 100% { box-shadow: inset 0 0 0 1.5px var(--r); } 50% { box-shadow: inset 0 0 0 1.5px var(--r), 0 0 16px 2px color-mix(in srgb, var(--r) 70%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .bloom *, .bloom *::before { animation: none !important; transition: none !important; } }
+</style>

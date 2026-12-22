@@ -1,0 +1,24 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the main window may use: app events, its own version number, the updater, a restart after an update, notifications when a round or break ends, flashing its taskbar button, and moving, minimising, maximising and closing its own window (the Windows title bar is hidden). Nothing else (no file system or shell from the page).",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:event:default",
+    "core:resources:default",
+    "core:app:allow-version",
+    "updater:default",
+    "process:allow-restart",
+    "core:window:allow-start-dragging",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-is-maximized",
+    "notification:default",
+    "core:window:allow-request-user-attention",
+    "core:window:allow-is-focused",
+    "core:window:allow-is-minimized"
+  ]
+}

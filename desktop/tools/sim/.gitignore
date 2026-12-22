@@ -1,0 +1,3 @@
+out/sim-*.mjs
+out/*.log
+before/

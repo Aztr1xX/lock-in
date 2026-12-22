@@ -1,0 +1,1019 @@
+// Flora: the garden's plants, drawn like a gouache picture book. Each species is a recipe (a head,
+// a habit and a leaf, plus a few numbers) and each grown plant gets one of the species' colourways
+// and a little variation of its own from its id, so no two plants are quite alike.
+//
+// Painting rules: warm brown ink outlines; petals shaded base to tip with a gradient, lit on the
+// upper left and in shade on the lower right; flat leaves with a midrib; big heads and full clumps
+// so a plant still reads as a spot of colour when it is small on screen. Soil sits at (0, 0).
+
+export type Head =
+  | "daisy" | "cosmos" | "zinnia" | "sunflower" | "anemone" | "poppy" | "camellia" | "rose" | "peony"
+  | "pompom" | "star" | "pansy" | "blossom" | "ball" | "umbel" | "mophead" | "thistle" | "seaholly"
+  | "tulip" | "bell" | "snowdrop" | "fuchsia" | "trumpet" | "lily" | "iris" | "orchid" | "lotus"
+  | "waterlily" | "passion" | "gentian" | "hellebore" | "edelweiss" | "heart" | "cattail" | "sundew"
+  | "pitcher" | "pea" | "tube" | "tiny" | "berry" | "cone" | "plume" | "fruit" | "magnolia" | "protea" | "bird" | "cyclamen" | "hibiscus";
+export type Habit = "spray" | "mound" | "spike" | "single" | "arch" | "bush" | "tree" | "rosette" | "pond" | "grass" | "fern" | "herb" | "cane" | "pine" | "tubes";
+export type Leaf = "lance" | "strap" | "round" | "heart" | "lobed" | "needle" | "blade" | "pad" | "small" | "fern" | "fleshy" | "holly" | "trefoil";
+export type PetalShape = "round" | "oval" | "point" | "strap" | "notch" | "tooth" | "frill";
+
+export interface Recipe {
+  head: Head;
+  habit: Habit;
+  leaf: Leaf;
+  h: number; // grown height, soil to top
+  heads?: number; // flower heads (or spikes, or crowns' blossoms)
+  s?: number; // head radius
+  n?: number; // petal count
+  shape?: PetalShape;
+  layers?: number;
+  green?: string; // leaf colour if not the usual green
+  w?: number; // spread (half width) of the clump
+  form?: "dome" | "wide" | "upright"; // shrubs and trees
+  bark?: string;
+}
+
+export interface Colourway {
+  key: string;
+  name: string;
+  tier: 0 | 1 | 2; // 0 common, 1 uncommon, 2 rare
+  p: string; // petal
+  t?: string; // petal tip (defaults to a lighter petal)
+  e?: string; // eye: petal base / face (defaults to a deeper petal)
+  c?: string; // centre
+}
+
+export interface Look {
+  recipe: Recipe;
+  cw: Colourway;
+  stage: number; // 0 seed .. 4 grown
+  seed: number; // per plant variation
+  trait?: string | null;
+  golden?: boolean;
+  budGreen?: boolean; // buds of a plant whose colour isn't known yet stay green
+}
+
+export const INK = "#2B2118";
+const STEM = "#5F8240";
+const GREEN = "#74A044";
+const SUCC = "#8AB48A";
+
+// ---------- small helpers ----------
+export function rng(seed: number) {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+export function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+export function shade(hex: string, amt: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (c: number) => Math.max(0, Math.min(255, Math.round(c + (amt < 0 ? c * amt : (255 - c) * amt))));
+  return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => f(c).toString(16).padStart(2, "0")).join("");
+}
+export function mix(a: string, b: string, t: number): string {
+  const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+  const c = (s: number) => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t);
+  return "#" + [c(16), c(8), c(0)].map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+const f1 = (v: number) => (Math.round(v * 10) / 10).toString();
+const P = (pts: number[]) => pts.map(f1).join(" ");
+const GA = 137.508;
+
+// how much light a part facing this way gets (0 = up, clockwise, degrees); light from the upper left
+const lightAt = (a: number) => Math.cos(((a + 45) * Math.PI) / 180);
+const toneOf = (a: number): "l" | "m" | "d" => { const k = lightAt(a); return k > 0.3 ? "l" : k < -0.35 ? "d" : "m"; };
+
+// ---------- painting context ----------
+class Ctx {
+  defs = new Map<string, string>();
+  r: () => number;
+  ink: string;
+  frost: boolean;
+  constructor(public look: Look, public cw: Colourway, public green: string) {
+    this.r = rng(look.seed * 7 + 3);
+    this.frost = look.trait === "frost";
+    this.ink = INK;
+  }
+  ext = 0; // how far the drawing reaches sideways from the stem (for keeping clear of neighbours)
+  reach(x: number, r: number) { this.ext = Math.max(this.ext, Math.abs(x) + r); }
+  get trait() { return this.look.trait ?? null; }
+  // petal outlines are a deep shade of the petal mixed with ink, so small flowers keep their colour
+  stroke(w = 1) { return this.frost ? `stroke="#F4FAFF" stroke-width="${w * 1.4}"` : `stroke="${mix(this.ink, shade(this.cw.e ?? this.cw.p, -0.5), 0.45)}" stroke-width="${w * 0.9}"`; }
+  ln(w = 1) { return `stroke="${this.ink}" stroke-width="${w}"`; }
+  // a base-to-tip gradient for petals of this colourway, in light (l), middle (m) or shade (d)
+  pet(tone: "l" | "m" | "d", cw: { p: string; t?: string; e?: string } = this.cw, down = false): string {
+    const k = tone === "l" ? 0.12 : tone === "d" ? -0.16 : 0;
+    const adj = (c: string) => (k > 0 ? shade(c, k) : k < 0 ? shade(c, k) : c);
+    const tip = cw.t ?? shade(cw.p, 0.28);
+    const eye = cw.e ?? shade(cw.p, -0.22);
+    const id = `fl${hashStr(cw.p + tip + eye + tone + (down ? 1 : 0)).toString(36)}`;
+    if (!this.defs.has(id)) {
+      const [y1, y2] = down ? [0, 1] : [1, 0];
+      this.defs.set(id, `<linearGradient id="${id}" x1="0.5" y1="${y1}" x2="0.5" y2="${y2}"><stop offset="0" stop-color="${adj(eye)}"></stop><stop offset="0.4" stop-color="${adj(cw.p)}"></stop><stop offset="1" stop-color="${adj(tip)}"></stop></linearGradient>`);
+    }
+    return `url(#${id})`;
+  }
+  leafFill(tone: "l" | "m" | "d", g = this.green): string {
+    const k = tone === "l" ? 0.06 : tone === "d" ? -0.2 : -0.06;
+    const base = shade(g, k);
+    const id = `lf${hashStr(base).toString(36)}`;
+    if (!this.defs.has(id)) this.defs.set(id, `<linearGradient id="${id}" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0" stop-color="${shade(base, -0.22)}"></stop><stop offset="1" stop-color="${shade(base, 0.08)}"></stop></linearGradient>`);
+    return `url(#${id})`;
+  }
+  disc(r: number, c: string): string {
+    const id = `dc${hashStr(c).toString(36)}`;
+    if (!this.defs.has(id)) this.defs.set(id, `<radialGradient id="${id}" cx="0.38" cy="0.35" r="0.75"><stop offset="0" stop-color="${shade(c, 0.3)}"></stop><stop offset="0.6" stop-color="${c}"></stop><stop offset="1" stop-color="${shade(c, -0.3)}"></stop></radialGradient>`);
+    return `url(#${id})`;
+  }
+}
+
+// ---------- petals and leaves (drawn upright: base at (0, 0), tip at (0, -len)) ----------
+export function petalPath(len: number, w: number, shape: PetalShape): string {
+  const L = -len;
+  switch (shape) {
+    case "round":
+      return `M0 0 C${P([w * 0.7, L * 0.08, w * 1.2, L * 0.55, w * 0.75, L * 0.9])} Q${P([0, L * 1.06, -w * 0.75, L * 0.9])} C${P([-w * 1.2, L * 0.55, -w * 0.7, L * 0.08, 0, 0])}Z`;
+    case "oval":
+      return `M0 0 C${P([w * 1.05, L * 0.18, w * 1.05, L * 0.86, 0, L])} C${P([-w * 1.05, L * 0.86, -w * 1.05, L * 0.18, 0, 0])}Z`;
+    case "point":
+      return `M0 0 C${P([w * 1.15, L * 0.28, w * 0.7, L * 0.74, 0, L])} C${P([-w * 0.7, L * 0.74, -w * 1.15, L * 0.28, 0, 0])}Z`;
+    case "strap":
+      return `M0 0 C${P([w * 0.9, 0, w * 1.0, L * 0.75, w * 0.6, L * 0.95])} Q${P([0, L * 1.05, -w * 0.6, L * 0.95])} C${P([-w * 1.0, L * 0.75, -w * 0.9, 0, 0, 0])}Z`;
+    case "notch":
+      return `M0 0 C${P([w * 1.1, L * 0.25, w * 1.15, L * 0.8, w * 0.55, L])} Q${P([w * 0.15, L * 1.0, 0, L * 0.86])} Q${P([-w * 0.15, L * 1.0, -w * 0.55, L])} C${P([-w * 1.15, L * 0.8, -w * 1.1, L * 0.25, 0, 0])}Z`;
+    case "tooth":
+      return `M0 0 C${P([w * 1.1, L * 0.25, w * 1.1, L * 0.75, w * 0.85, L * 0.92])} L${P([w * 0.5, L * 1.0, w * 0.3, L * 0.92, 0, L * 1.02, -w * 0.3, L * 0.92, -w * 0.5, L * 1.0, -w * 0.85, L * 0.92])} C${P([-w * 1.1, L * 0.75, -w * 1.1, L * 0.25, 0, 0])}Z`;
+    case "frill":
+      return `M0 0 C${P([w * 1.1, L * 0.2, w * 1.25, L * 0.62, w * 0.95, L * 0.8])} Q${P([w * 0.95, L * 0.98, w * 0.5, L * 0.95])} Q${P([w * 0.28, L * 1.08, 0, L * 0.97])} Q${P([-w * 0.28, L * 1.08, -w * 0.5, L * 0.95])} Q${P([-w * 0.95, L * 0.98, -w * 0.95, L * 0.8])} C${P([-w * 1.25, L * 0.62, -w * 1.1, L * 0.2, 0, 0])}Z`;
+  }
+}
+
+function leafPath(len: number, w: number, kind: Leaf): string {
+  const L = -len;
+  switch (kind) {
+    case "round":
+      return `M0 0 C${P([w * 1.3, L * 0.05, w * 1.25, L * 0.95, 0, L])} C${P([-w * 1.25, L * 0.95, -w * 1.3, L * 0.05, 0, 0])}Z`;
+    case "heart":
+      return `M0 ${f1(L * 0.12)} C${P([w * 0.6, L * -0.12, w * 1.3, L * 0.2, w * 0.9, L * 0.6])} Q${P([w * 0.5, L * 0.95, 0, L])} Q${P([-w * 0.5, L * 0.95, -w * 0.9, L * 0.6])} C${P([-w * 1.3, L * 0.2, -w * 0.6, L * -0.12, 0, L * 0.12])}Z`;
+    case "lobed":
+      return `M0 0 C${P([w * 0.5, L * 0.1, w * 1.2, L * 0.15, w * 1.1, L * 0.45])} Q${P([w * 0.75, L * 0.5, w * 0.8, L * 0.7])} Q${P([w * 0.45, L * 0.72, 0, L])} Q${P([-w * 0.45, L * 0.72, -w * 0.8, L * 0.7])} Q${P([-w * 0.75, L * 0.5, -w * 1.1, L * 0.45])} C${P([-w * 1.2, L * 0.15, -w * 0.5, L * 0.1, 0, 0])}Z`;
+    case "strap":
+    case "blade":
+      return `M${f1(-w * 0.5)} 0 C${P([-w * 0.6, L * 0.5, -w * 0.2, L * 0.85, 0, L])} C${P([w * 0.2, L * 0.85, w * 0.6, L * 0.5, w * 0.5, 0])}Z`;
+    case "needle":
+      return `M0 0 L${P([w * 0.3, L * 0.5, 0, L, -w * 0.3, L * 0.5])}Z`;
+    case "trefoil": {
+      // three heart-shaped leaflets on a short stalk, notch at the outer end
+      const r = w * 0.55, cy = L * 0.7;
+      const lf = (deg: number) => {
+        const t = (deg * Math.PI) / 180, co = Math.cos(t), si = Math.sin(t);
+        const q = (u: number, v: number) => `${f1(u * co + v * si)} ${f1(cy + u * si - v * co)}`;
+        return `M${q(0, 0)} C${q(r * 0.75, r * 0.1)} ${q(r * 0.95, r * 0.95)} ${q(r * 0.4, r * 1.08)} Q${q(r * 0.12, r * 1.1)} ${q(0, r * 0.82)} Q${q(-r * 0.12, r * 1.1)} ${q(-r * 0.4, r * 1.08)} C${q(-r * 0.95, r * 0.95)} ${q(-r * 0.75, r * 0.1)} ${q(0, 0)}Z `;
+      };
+      return `M${f1(-w * 0.06)} 0 L${f1(-w * 0.06)} ${f1(cy)} L${f1(w * 0.06)} ${f1(cy)} L${f1(w * 0.06)} 0Z ` + lf(-105) + lf(0) + lf(105);
+    }
+    case "holly":
+      return `M0 0 L${P([w * 0.9, L * 0.12, w * 0.7, L * 0.3, w * 1.15, L * 0.42, w * 0.75, L * 0.56, w * 0.95, L * 0.72, w * 0.45, L * 0.8, 0, L, -w * 0.45, L * 0.8, -w * 0.95, L * 0.72, -w * 0.75, L * 0.56, -w * 1.15, L * 0.42, -w * 0.7, L * 0.3, -w * 0.9, L * 0.12])}Z`;
+    case "fleshy":
+      return `M0 0 C${P([w * 1.2, L * 0.2, w * 1.1, L * 0.8, 0, L])} C${P([-w * 1.1, L * 0.8, -w * 1.2, L * 0.2, 0, 0])}Z`;
+    case "lance":
+    case "small":
+    case "fern":
+    case "pad":
+    default:
+      return `M0 0 C${P([w * 1.2, L * 0.25, w * 0.85, L * 0.75, 0, L])} C${P([-w * 0.85, L * 0.75, -w * 1.2, L * 0.25, 0, 0])}Z`;
+  }
+}
+
+/** One leaf at (x, y), pointing at angle a (0 up, clockwise), with a midrib. */
+function leaf(c: Ctx, x: number, y: number, a: number, len: number, w: number, kind: Leaf = "lance", g?: string, soft = false): string {
+  const t = toneOf(a);
+  const fill = c.leafFill(t, g ?? c.green);
+  c.reach(x, len);
+  const rib = kind === "blade" || kind === "needle" || kind === "fleshy" || kind === "trefoil" ? "" : `<path d="M0 ${f1(-len * 0.08)} Q${f1(w * 0.12)} ${f1(-len * 0.5)} 0 ${f1(-len * 0.88)}" stroke="${shade(g ?? c.green, -0.38)}" stroke-width="0.7" fill="none" opacity="0.75"></path>`;
+  const line = soft ? `stroke="${shade(g ?? c.green, -0.55)}" stroke-width="0.6"` : c.ln(0.9);
+  return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})"><path d="${leafPath(len, w, kind)}" fill="${fill}" ${line}></path>${rib}</g>`;
+}
+
+function stem(c: Ctx, x0: number, y0: number, x1: number, y1: number, bend = 0, w = 1.6, col = STEM): string {
+  const mx = (x0 + x1) / 2 + bend, my = (y0 + y1) / 2;
+  return `<path d="M${P([x0, y0])} Q${P([mx, my, x1, y1])}" stroke="${INK}" stroke-width="${f1(w + 1.1)}" fill="none" stroke-linecap="round"></path><path d="M${P([x0, y0])} Q${P([mx, my, x1, y1])}" stroke="${col}" stroke-width="${f1(w)}" fill="none" stroke-linecap="round"></path>`;
+}
+
+// ---------- traits that change petals ----------
+function petalShapeFor(c: Ctx, s: PetalShape): PetalShape { return c.trait === "ruffled" ? "frill" : s; }
+function petalExtras(c: Ctx, len: number, w: number): string {
+  const p = c.cw.p;
+  if (c.trait === "striped") return `<path d="M0 ${f1(-len * 0.1)} L0 ${f1(-len * 0.88)}" stroke="${mix(p, "#FFFFFF", 0.78)}" stroke-width="${f1(Math.max(1, w * 0.5))}" stroke-linecap="round" opacity="0.95"></path>`;
+  if (c.trait === "speckled") return `<g fill="${shade(c.cw.e ?? p, -0.55)}"><circle cx="${f1(-w * 0.35)}" cy="${f1(-len * 0.3)}" r="${f1(Math.max(0.8, w * 0.16))}"></circle><circle cx="${f1(w * 0.3)}" cy="${f1(-len * 0.45)}" r="${f1(Math.max(0.75, w * 0.15))}"></circle><circle cx="0" cy="${f1(-len * 0.2)}" r="${f1(Math.max(0.7, w * 0.14))}"></circle><circle cx="${f1(-w * 0.1)}" cy="${f1(-len * 0.62)}" r="${f1(Math.max(0.7, w * 0.13))}"></circle></g>`;
+  return "";
+}
+
+/** A ring of n petals around (0, 0), each starting r0 from the centre. */
+function ring(c: Ctx, n: number, len: number, w: number, shape: PetalShape, opts: { r0?: number; rot?: number; cw?: Colourway; skipBack?: boolean; jitter?: number } = {}): string {
+  const r0 = opts.r0 ?? 0, rot = opts.rot ?? 0;
+  const sh = petalShapeFor(c, shape);
+  const curl = c.trait === "curled" ? 28 : 0;
+  let out = "";
+  const order = [...Array(n).keys()].sort((a, b) => lightAt(rot + (360 / n) * a) - lightAt(rot + (360 / n) * b));
+  for (const i of order) {
+    const a = rot + (360 / n) * i + (opts.jitter ? (c.r() - 0.5) * opts.jitter : 0);
+    const ll = len * (opts.jitter ? 0.92 + c.r() * 0.16 : 1);
+    const fill = c.pet(toneOf(a), opts.cw ?? c.cw);
+    out += `<g transform="rotate(${f1(a)}) translate(0 ${f1(-r0)}) rotate(${curl})"><path d="${petalPath(ll, w, sh)}" fill="${fill}" ${c.stroke(0.9)}></path>${petalExtras(c, ll, w)}</g>`;
+  }
+  return out;
+}
+
+function seedDisc(c: Ctx, r: number, col: string, dots = true): string {
+  let s = `<circle r="${f1(r)}" fill="${c.disc(r, col)}" ${c.ln(0.9)}></circle>`;
+  if (dots && r > 2.4) {
+    const n = Math.min(26, Math.round(r * r * 0.55));
+    s += `<g fill="${shade(col, -0.45)}" opacity="0.8">`;
+    for (let i = 1; i <= n; i++) {
+      const rr = r * 0.82 * Math.sqrt(i / n), a = (i * GA * Math.PI) / 180;
+      s += `<circle cx="${f1(Math.cos(a) * rr)}" cy="${f1(Math.sin(a) * rr)}" r="${f1(Math.max(0.35, r * 0.07))}"></circle>`;
+    }
+    s += `</g><path d="M${f1(-r * 0.5)} ${f1(-r * 0.35)} q${f1(r * 0.3)} ${f1(-r * 0.3)} ${f1(r * 0.7)} ${f1(-r * 0.2)}" stroke="#FFF6DC" stroke-width="0.8" fill="none" opacity="0.55" stroke-linecap="round"></path>`;
+  }
+  return s;
+}
+
+function stamens(c: Ctx, r: number, n: number, col: string, anther: string): string {
+  let s = "";
+  for (let i = 0; i < n; i++) {
+    const a = (360 / n) * i * (Math.PI / 180), x = Math.cos(a) * r, y = Math.sin(a) * r;
+    s += `<path d="M0 0 L${f1(x)} ${f1(y)}" stroke="${col}" stroke-width="0.6"></path><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(Math.max(0.6, r * 0.16))}" fill="${anther}" stroke="${INK}" stroke-width="0.4"></circle>`;
+  }
+  return s;
+}
+
+const centreOf = (c: Ctx, dflt = "#E3B341") => (c.look.golden ? "#E8B830" : c.cw.c ?? dflt);
+
+// ---------- heads ----------
+// Each head is drawn around (0, 0) at radius s. `face` heads look up at you a little (squashed).
+type HeadFn = (c: Ctx, s: number, r: Recipe) => string;
+
+const HEADS: Record<Head, HeadFn> = {
+  daisy: (c, s, r) => {
+    const n = r.n ?? 16;
+    let g = ring(c, n, s, Math.max(1.1, s * (r.shape === "point" ? 0.2 : 0.16)), r.shape ?? "strap", { r0: s * 0.12, jitter: 6 });
+    if ((r.layers ?? 1) > 1 || c.trait === "double") g = ring(c, n, s * 0.92, s * 0.15, r.shape ?? "strap", { rot: 180 / n, r0: s * 0.1 }) + g;
+    return g + seedDisc(c, s * 0.32, centreOf(c));
+  },
+  cosmos: (c, s, r) => ring(c, r.n ?? 8, s, s * 0.36, r.shape ?? "tooth", { jitter: 8 }) + (c.trait === "double" ? ring(c, 6, s * 0.6, s * 0.28, "tooth", { rot: 20 }) : "") + seedDisc(c, s * 0.22, centreOf(c)),
+  zinnia: (c, s, r) => {
+    const n = r.n ?? 12;
+    let g = "";
+    for (let k = 0; k < (r.layers ?? 3); k++) g += ring(c, n - k * 2, s * (1 - k * 0.24), s * (0.24 - k * 0.03), r.shape ?? "round", { rot: k * 15 });
+    g += `<circle r="${f1(s * 0.2)}" fill="${shade(c.cw.p, -0.45)}" ${c.ln(0.8)}></circle>`;
+    for (let i = 0; i < 7; i++) { const a = i * 51.4 * Math.PI / 180; g += `<circle cx="${f1(Math.cos(a) * s * 0.2)}" cy="${f1(Math.sin(a) * s * 0.2)}" r="${f1(s * 0.06)}" fill="${centreOf(c)}"></circle>`; }
+    return g;
+  },
+  sunflower: (c, s, r) => ring(c, r.n ?? 18, s, s * 0.17, "point", { rot: 10, r0: s * 0.3 }) + ring(c, r.n ?? 18, s * 0.95, s * 0.17, "point", { r0: s * 0.3, jitter: 6 }) + seedDisc(c, s * 0.46, c.look.golden ? "#B8862A" : c.cw.c ?? "#5A3A22"),
+  anemone: (c, s, r) => ring(c, r.n ?? 6, s, s * 0.5, r.shape ?? "round", { jitter: 10 }) + (c.trait === "double" ? ring(c, 5, s * 0.66, s * 0.36, "round", { rot: 30 }) : "") + `<circle r="${f1(s * 0.3)}" fill="${c.look.golden ? "#E8B830" : c.cw.c ?? "#22202A"}" ${c.ln(0.6)}></circle>` + stamens(c, s * 0.42, 12, "#22202A", "#22202A") + `<circle r="${f1(s * 0.2)}" fill="${shade(c.cw.c ?? "#22202A", 0.15)}"></circle>`,
+  poppy: (c, s, r) => {
+    const g = ring(c, r.n ?? 4, s, s * 0.66, "frill", { rot: 45, jitter: 14 }) + ring(c, 4, s * 0.8, s * 0.5, "frill", { rot: 0 });
+    return g + stamens(c, s * 0.36, 14, INK, "#2A2418") + `<circle r="${f1(s * 0.2)}" fill="${c.look.golden ? "#E8B830" : c.cw.c ?? "#9DB06A"}" ${c.ln(0.7)}></circle><path d="M${f1(-s * 0.18)} 0 H${f1(s * 0.18)} M0 ${f1(-s * 0.18)} V${f1(s * 0.18)}" stroke="${INK}" stroke-width="0.5"></path>`;
+  },
+  camellia: (c, s, r) => ring(c, r.n ?? 7, s, s * 0.5, r.shape ?? "round", { jitter: 10 }) + ring(c, 6, s * 0.72, s * 0.42, r.shape ?? "round", { rot: 25, jitter: 10 }) + ring(c, 5, s * 0.42, s * 0.3, "round", { rot: 10 }) + `<g fill="${centreOf(c)}" stroke="${INK}" stroke-width="0.4"><circle r="${f1(s * 0.12)}"></circle><circle cx="${f1(s * 0.12)}" cy="${f1(-s * 0.05)}" r="${f1(s * 0.07)}"></circle><circle cx="${f1(-s * 0.1)}" cy="${f1(s * 0.08)}" r="${f1(s * 0.07)}"></circle></g>`,
+  rose: (c, s) => {
+    let g = ring(c, 5, s, s * 0.62, "round", { jitter: 12 });
+    g += `<circle r="${f1(s * 0.6)}" fill="${c.pet("m")}" ${c.stroke(0.9)}></circle>`;
+    // the swirl of inner petals
+    const d = shade(c.cw.e ?? c.cw.p, -0.28);
+    g += `<path d="M${f1(s * 0.05)} ${f1(-s * 0.08)} c${P([s * 0.2, -s * 0.05, s * 0.2, s * 0.25, -s * 0.05, s * 0.25])} c${P([-s * 0.3, 0, -s * 0.35, -s * 0.38, -s * 0.02, -s * 0.45])} c${P([s * 0.38, -s * 0.06, s * 0.55, s * 0.32, s * 0.3, s * 0.58])}" stroke="${d}" stroke-width="${f1(Math.max(0.8, s * 0.09))}" fill="none" stroke-linecap="round"></path>`;
+    g += `<path d="M${f1(-s * 0.45)} ${f1(-s * 0.2)} q${P([s * 0.1, -s * 0.3, s * 0.4, -s * 0.32])}" stroke="#FFF6EC" stroke-width="${f1(Math.max(0.6, s * 0.06))}" fill="none" opacity="0.5" stroke-linecap="round"></path>`;
+    return g;
+  },
+  peony: (c, s) => {
+    let g = ring(c, 8, s, s * 0.45, "frill", { jitter: 16 });
+    const n = 11;
+    for (let i = 0; i < n; i++) {
+      const a = i * GA, rr = s * 0.55 * Math.sqrt((n - i) / n);
+      const x = Math.cos((a * Math.PI) / 180) * rr, y = Math.sin((a * Math.PI) / 180) * rr * 0.8;
+      g += `<g transform="translate(${f1(x)} ${f1(y + s * 0.18)}) rotate(${f1(a % 50 - 25)})"><path d="${petalPath(s * 0.42, s * 0.3, "frill")}" fill="${c.pet(toneOf(a))}" ${c.stroke(0.8)}></path></g>`;
+    }
+    return g;
+  },
+  pompom: (c, s) => {
+    // a dahlia ball: rings of little cupped petals
+    let g = `<circle r="${f1(s)}" fill="${c.pet("d")}" ${c.stroke(0.9)}></circle>`;
+    const rings = [[1, 11, 0.24], [0.74, 9, 0.22], [0.48, 7, 0.2], [0.22, 4, 0.18]];
+    for (const [rf, n, pr] of rings) {
+      for (let i = 0; i < n; i++) {
+        const a = (360 / n) * i + rf * 40, rad = (a * Math.PI) / 180, x = Math.sin(rad) * s * rf * 0.82, y = -Math.cos(rad) * s * rf * 0.82;
+        const R = s * pr;
+        g += `<g transform="translate(${f1(x)} ${f1(y)})"><circle r="${f1(R)}" fill="${c.pet(toneOf(a))}" ${c.stroke(0.6)}></circle><path d="M${f1(-R * 0.55)} ${f1(-R * 0.1)} Q0 ${f1(R * 0.6)} ${f1(R * 0.55)} ${f1(-R * 0.1)}" stroke="${shade(c.cw.p, -0.35)}" stroke-width="0.6" fill="none"></path></g>`;
+      }
+    }
+    return g;
+  },
+  star: (c, s, r) => ring(c, r.n ?? 5, s, s * 0.34, r.shape ?? "point", { jitter: 6 }) + (c.trait === "double" ? ring(c, r.n ?? 5, s * 0.62, s * 0.24, r.shape ?? "point", { rot: 180 / (r.n ?? 5) }) : "") + `<circle r="${f1(s * 0.18)}" fill="${centreOf(c)}" ${c.ln(0.6)}></circle>` + stamens(c, s * 0.3, 6, shade(centreOf(c), -0.3), centreOf(c)),
+  pansy: (c, s) => {
+    const sh = petalShapeFor(c, "round");
+    const back = c.cw.t ?? c.cw.p;
+    const pt = (a: number, len: number, w: number, cw: { p: string; t?: string; e?: string }) => `<g transform="rotate(${a})"><path d="${petalPath(len, w, sh)}" fill="${c.pet(toneOf(a), cw)}" ${c.stroke(0.9)}></path>${petalExtras(c, len, w)}</g>`;
+    const face = { p: c.cw.p, t: shade(c.cw.p, 0.15), e: c.cw.e ?? shade(c.cw.p, -0.5) };
+    let g = pt(-28, s * 1.0, s * 0.56, { p: back, t: shade(back, 0.2), e: shade(back, -0.1) }) + pt(28, s * 1.0, s * 0.56, { p: back, t: shade(back, 0.2), e: shade(back, -0.1) });
+    g += pt(-105, s * 0.85, s * 0.5, face) + pt(105, s * 0.85, s * 0.5, face) + pt(180, s * 0.95, s * 0.66, face);
+    const e = c.cw.e ?? shade(c.cw.p, -0.55);
+    g += `<g stroke="${e}" stroke-width="0.7" stroke-linecap="round" opacity="0.9"><path d="M0 ${f1(s * 0.15)} L0 ${f1(s * 0.55)} M${f1(-s * 0.1)} ${f1(s * 0.14)} L${f1(-s * 0.3)} ${f1(s * 0.5)} M${f1(s * 0.1)} ${f1(s * 0.14)} L${f1(s * 0.3)} ${f1(s * 0.5)} M${f1(-s * 0.15)} 0 L${f1(-s * 0.55)} ${f1(s * 0.08)} M${f1(s * 0.15)} 0 L${f1(s * 0.55)} ${f1(s * 0.08)}"></path></g>`;
+    return g + `<circle cy="${f1(s * 0.04)}" r="${f1(s * 0.13)}" fill="${centreOf(c, "#F2C94C")}" ${c.ln(0.5)}></circle>`;
+  },
+  blossom: (c, s, r) => ring(c, r.n ?? 5, s, s * 0.52, r.shape ?? "notch", { jitter: 8 }) + (c.trait === "double" ? ring(c, 5, s * 0.6, s * 0.36, "notch", { rot: 36 }) : "") + stamens(c, s * 0.38, 8, shade(centreOf(c), -0.2), centreOf(c)) + `<circle r="${f1(s * 0.15)}" fill="${shade(centreOf(c), 0.1)}"></circle>`,
+  ball: (c, s) => {
+    let g = `<circle r="${f1(s)}" fill="${c.pet("d")}" ${c.stroke(0.9)}></circle>`;
+    const n = 22;
+    for (let i = 1; i <= n; i++) {
+      const rr = s * 0.86 * Math.sqrt(i / n), a = (i * GA * Math.PI) / 180, x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+      const tone = toneOf((Math.atan2(x, -y) * 180) / Math.PI);
+      const sc = s * 0.16 * (1 - (rr / s) * 0.3);
+      g += `<g transform="translate(${f1(x)} ${f1(y)})">${[0, 72, 144, 216, 288].map((b) => `<ellipse cy="${f1(-sc)}" rx="${f1(sc * 0.45)}" ry="${f1(sc)}" transform="rotate(${b + i * 11})" fill="${c.pet(tone)}"></ellipse>`).join("")}</g>`;
+    }
+    return g;
+  },
+  umbel: (c, s) => {
+    // a flat-topped dome of tiny flowers
+    let g = `<path d="M${f1(-s)} ${f1(s * 0.15)} Q0 ${f1(-s * 0.9)} ${f1(s)} ${f1(s * 0.15)} Q0 ${f1(s * 0.4)} ${f1(-s)} ${f1(s * 0.15)}Z" fill="${c.pet("d")}" ${c.stroke(0.9)}></path>`;
+    for (let i = 0; i < 16; i++) {
+      const x = (c.r() * 2 - 1) * s * 0.85, top = -s * 0.55 * (1 - (x / s) ** 2) + s * 0.1, y = top + c.r() * s * 0.35;
+      g += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(s * 0.16)}" fill="${c.pet(x < 0 ? "l" : "m")}" ${c.stroke(0.5)}></circle><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(s * 0.05)}" fill="${centreOf(c, shade(c.cw.p, -0.3))}"></circle>`;
+    }
+    return g;
+  },
+  mophead: (c, s) => {
+    let g = `<circle r="${f1(s)}" fill="${c.pet("d")}" ${c.stroke(0.9)}></circle>`;
+    const n = 15;
+    for (let i = 1; i <= n; i++) {
+      const rr = s * 0.78 * Math.sqrt(i / n), a = (i * GA * Math.PI) / 180, x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+      const tone = toneOf((Math.atan2(x, -y) * 180) / Math.PI);
+      const k = s * 0.24;
+      g += `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${i * 23})">${[0, 90, 180, 270].map((b) => `<path d="${petalPath(k, k * 0.62, "round")}" transform="rotate(${b})" fill="${c.pet(tone)}" stroke="${INK}" stroke-width="0.45"></path>`).join("")}<circle r="${f1(k * 0.18)}" fill="${shade(c.cw.p, -0.4)}"></circle></g>`;
+    }
+    return g;
+  },
+  thistle: (c, s) => {
+    const g = c.green;
+    let o = "";
+    for (let i = -6; i <= 6; i++) { const a = i * 9; o += `<path d="M0 ${f1(-s * 0.1)} L${f1(Math.sin(a * Math.PI / 180) * s * 1.05)} ${f1(-s * 0.1 - Math.cos(a * Math.PI / 180) * s * 1.05)}" stroke="${c.pet(toneOf(a))}" stroke-width="${f1(s * 0.13)}" stroke-linecap="round"></path>`; }
+    o = `<g>${o}</g><path d="M${f1(-s * 0.55)} ${f1(-s * 0.25)} Q0 ${f1(-s * 0.5)} ${f1(s * 0.55)} ${f1(-s * 0.25)}" stroke="${INK}" stroke-width="0.8" fill="none"></path>`;
+    o += `<path d="M${f1(-s * 0.55)} ${f1(-s * 0.2)} C${P([-s * 0.7, s * 0.5, s * 0.7, s * 0.5, s * 0.55, -s * 0.2])} Z" fill="${c.leafFill("m", g)}" ${c.ln(0.9)}></path>`;
+    o += `<path d="M${f1(-s * 0.4)} ${f1(s * 0.05)} l${f1(s * 0.2)} ${f1(s * 0.2)} M${f1(-s * 0.05)} ${f1(-s * 0.05)} l${f1(s * 0.2)} ${f1(s * 0.25)} M${f1(s * 0.3)} ${f1(-s * 0.05)} l${f1(-s * 0.18)} ${f1(s * 0.25)}" stroke="${shade(g, -0.4)}" stroke-width="0.7"></path>`;
+    return o;
+  },
+  seaholly: (c, s) => {
+    let o = "";
+    for (let i = 0; i < 9; i++) { const a = -100 + i * 25; o += `<g transform="rotate(${a})"><path d="M0 0 L${f1(s * 0.16)} ${f1(-s * 0.6)} L${f1(s * 0.05)} ${f1(-s * 0.62)} L0 ${f1(-s * 1.05)} L${f1(-s * 0.05)} ${f1(-s * 0.62)} L${f1(-s * 0.16)} ${f1(-s * 0.6)}Z" fill="${c.pet(toneOf(a))}" ${c.stroke(0.7)}></path></g>`; }
+    o += `<ellipse cy="${f1(-s * 0.3)}" rx="${f1(s * 0.28)}" ry="${f1(s * 0.42)}" fill="${c.pet("m", { p: c.cw.c ?? shade(c.cw.p, -0.2), t: shade(c.cw.c ?? c.cw.p, 0.2) })}" ${c.ln(0.8)}></ellipse>`;
+    o += `<g fill="${shade(c.cw.c ?? c.cw.p, -0.35)}">${[[-0.1, -0.5], [0.1, -0.35], [-0.08, -0.2], [0.08, -0.6], [0, -0.05]].map(([x, y]) => `<circle cx="${f1(x * s)}" cy="${f1(y * s)}" r="${f1(s * 0.05)}"></circle>`).join("")}</g>`;
+    return o;
+  },
+  tulip: (c, s) => {
+    const w = s * 0.8, H = s * 1.5;
+    const back = `<path d="M${f1(-w * 0.2)} 0 C${P([-w * 0.6, -H * 0.4, -w * 0.25, -H * 0.85, 0, -H])} C${P([w * 0.25, -H * 0.85, w * 0.6, -H * 0.4, w * 0.2, 0])}Z" fill="${c.pet("d")}" ${c.stroke(0.9)}></path>`;
+    const left = `<path d="M${f1(w * 0.15)} ${f1(s * 0.15)} C${P([-w * 1.05, s * 0.1, -w * 1.0, -H * 0.6, -w * 0.62, -H * 0.9])} C${P([-w * 0.35, -H * 0.62, -w * 0.05, -H * 0.4, w * 0.15, s * 0.15])}Z" fill="${c.pet("l")}" ${c.stroke(0.9)}></path>`;
+    const right = `<path d="M${f1(-w * 0.15)} ${f1(s * 0.15)} C${P([w * 1.05, s * 0.1, w * 1.0, -H * 0.6, w * 0.62, -H * 0.9])} C${P([w * 0.35, -H * 0.62, w * 0.05, -H * 0.4, -w * 0.15, s * 0.15])}Z" fill="${c.pet("m")}" ${c.stroke(0.9)}></path>`;
+    const mid = `<path d="M${f1(-w * 0.5)} ${f1(s * 0.05)} C${P([-w * 0.75, -H * 0.4, -w * 0.3, -H * 0.82, 0, -H * 0.95])} C${P([w * 0.3, -H * 0.82, w * 0.75, -H * 0.4, w * 0.5, s * 0.05])} Q0 ${f1(s * 0.35)} ${f1(-w * 0.5)} ${f1(s * 0.05)}Z" fill="${c.pet("l")}" ${c.stroke(0.9)}></path>`;
+    const extra = c.trait === "striped" || c.trait === "speckled" ? `<g transform="translate(0 0)">${petalExtras(c, H * 0.95, w * 0.5)}</g>` : "";
+    return `<g transform="translate(0 ${f1(H * 0.45)})">${back}${left}${right}${mid}${extra}<path d="M${f1(-w * 0.2)} ${f1(-H * 0.35)} q${P([w * 0.05, -H * 0.3, w * 0.22, -H * 0.42])}" stroke="#FFF6EC" stroke-width="0.8" fill="none" opacity="0.5" stroke-linecap="round"></path></g>`;
+  },
+  bell: (c, s) => {
+    // a hanging bell, mouth down, flared tips
+    const w = s * 0.62, H = s * 1.15;
+    return `<g><path d="M0 ${f1(-s * 0.15)} C${P([w * 0.9, -s * 0.1, w * 0.85, H * 0.55, w * 1.1, H * 0.8])} L${f1(w * 0.55)} ${f1(H * 0.7)} L${f1(w * 0.3)} ${f1(H * 0.88)} L0 ${f1(H * 0.74)} L${f1(-w * 0.3)} ${f1(H * 0.88)} L${f1(-w * 0.55)} ${f1(H * 0.7)} L${f1(-w * 1.1)} ${f1(H * 0.8)} C${P([-w * 0.85, H * 0.55, -w * 0.9, -s * 0.1, 0, -s * 0.15])}Z" fill="${c.pet("m", c.cw, true)}" ${c.stroke(0.9)}></path><path d="M${f1(-w * 0.45)} ${f1(H * 0.05)} q${P([-w * 0.1, H * 0.3, -w * 0.05, H * 0.5])}" stroke="#FFF6EC" stroke-width="0.8" fill="none" opacity="0.55" stroke-linecap="round"></path></g>`;
+  },
+  snowdrop: (c, s) => {
+    const g = `<path d="M0 ${f1(-s * 0.2)} C${P([s * 0.75, s * 0.0, s * 0.6, s * 1.0, s * 0.18, s * 1.25])} C${P([s * 0.0, s * 0.9, s * 0.05, s * 0.3, 0, -s * 0.2])}Z" fill="${c.pet("d", c.cw, true)}" ${c.stroke(0.8)}></path>`
+      + `<path d="M${f1(-s * 0.28)} ${f1(s * 0.35)} Q0 ${f1(s * 1.0)} ${f1(s * 0.28)} ${f1(s * 0.35)}Z" fill="${c.cw.e ?? "#9DBB6A"}" ${c.ln(0.6)}></path>`
+      + `<path d="M0 ${f1(-s * 0.2)} C${P([-s * 0.75, s * 0.0, -s * 0.6, s * 1.0, -s * 0.18, s * 1.25])} C${P([-s * 0.0, s * 0.9, -s * 0.05, s * 0.3, 0, -s * 0.2])}Z" fill="${c.pet("l", c.cw, true)}" ${c.stroke(0.8)}></path>`
+      + `<ellipse cy="${f1(-s * 0.32)}" rx="${f1(s * 0.16)}" ry="${f1(s * 0.2)}" fill="#9DBB6A" ${c.ln(0.6)}></ellipse>`;
+    return g;
+  },
+  fuchsia: (c, s) => {
+    const sep = c.cw.p, skirt = c.cw.t ?? "#7A3E9A";
+    const scw = { p: skirt, t: shade(skirt, 0.2), e: shade(skirt, -0.2) };
+    let g = `<path d="M${f1(-s * 0.12)} ${f1(-s * 0.7)} L${f1(-s * 0.16)} ${f1(-s * 0.1)} L${f1(s * 0.16)} ${f1(-s * 0.1)} L${f1(s * 0.12)} ${f1(-s * 0.7)}Z" fill="${c.pet("m", { p: sep, e: sep })}" ${c.ln(0.7)}></path>`;
+    g += `<g stroke="${INK}" stroke-width="0.5"><path d="M0 ${f1(s * 0.6)} L${f1(-s * 0.15)} ${f1(s * 1.3)} M0 ${f1(s * 0.6)} L${f1(s * 0.1)} ${f1(s * 1.35)} M0 ${f1(s * 0.6)} L0 ${f1(s * 1.45)}" stroke="${shade(sep, -0.1)}" stroke-width="0.6"></path></g><g fill="${shade(sep, -0.2)}"><circle cx="${f1(-s * 0.15)}" cy="${f1(s * 1.32)}" r="0.9"></circle><circle cx="${f1(s * 0.1)}" cy="${f1(s * 1.37)}" r="0.9"></circle><circle cy="${f1(s * 1.48)}" r="0.9"></circle></g>`;
+    g += `<path d="M${f1(-s * 0.36)} ${f1(-s * 0.05)} C${P([-s * 0.5, s * 0.4, -s * 0.4, s * 0.75, -s * 0.15, s * 0.72])} Q0 ${f1(s * 0.9)} ${f1(s * 0.15)} ${f1(s * 0.72)} C${P([s * 0.4, s * 0.75, s * 0.5, s * 0.4, s * 0.36, -s * 0.05])}Z" fill="${c.pet("m", scw, true)}" ${c.stroke(0.8)}></path>`;
+    for (const a of [-118, -62, 62, 118]) g += `<g transform="translate(0 ${f1(-s * 0.1)}) rotate(${a + 180})"><path d="${petalPath(s * 0.9, s * 0.2, "point")}" transform="rotate(180)" fill="${c.pet(a < 0 ? "l" : "m", { p: sep, t: shade(sep, 0.15) })}" ${c.stroke(0.7)}></path></g>`;
+    return g;
+  },
+  trumpet: (c, s) => {
+    const cup = { p: c.cw.t ?? "#F2A33A", t: shade(c.cw.t ?? "#F2A33A", 0.15), e: shade(c.cw.t ?? "#F2A33A", -0.25) };
+    let g = ring(c, 6, s, s * 0.36, "point", { cw: { ...c.cw, t: shade(c.cw.p, 0.2) } });
+    g += `<ellipse rx="${f1(s * 0.42)}" ry="${f1(s * 0.42)}" fill="${c.pet("d", cup)}" ${c.stroke(0.9)}></ellipse>`;
+    g += `<path d="M${f1(-s * 0.46)} ${f1(-s * 0.05)} Q${f1(-s * 0.3)} ${f1(-s * 0.18)} ${f1(-s * 0.15)} ${f1(-s * 0.06)} Q0 ${f1(-s * 0.2)} ${f1(s * 0.15)} ${f1(-s * 0.06)} Q${f1(s * 0.3)} ${f1(-s * 0.18)} ${f1(s * 0.46)} ${f1(-s * 0.05)} Q${f1(s * 0.5)} ${f1(s * 0.4)} 0 ${f1(s * 0.5)} Q${f1(-s * 0.5)} ${f1(s * 0.4)} ${f1(-s * 0.46)} ${f1(-s * 0.05)}Z" fill="${c.pet("l", cup)}" ${c.stroke(0.9)}></path>`;
+    return g + `<ellipse cy="${f1(s * 0.12)}" rx="${f1(s * 0.2)}" ry="${f1(s * 0.14)}" fill="${shade(cup.p, -0.35)}"></ellipse>`;
+  },
+  lily: (c, s) => {
+    let g = "";
+    for (const a of [-150, 150, -90, 90, -30, 30]) {
+      g += `<g transform="rotate(${a})"><path d="${petalPath(s * 1.1, s * 0.3, "point")}" fill="${c.pet(toneOf(a))}" ${c.stroke(0.85)}></path>`
+        + `<g fill="${c.cw.e ?? shade(c.cw.p, -0.5)}"><circle cx="-0.8" cy="${f1(-s * 0.35)}" r="0.6"></circle><circle cx="0.9" cy="${f1(-s * 0.5)}" r="0.55"></circle><circle cx="-0.3" cy="${f1(-s * 0.62)}" r="0.5"></circle></g>`
+        + `<path d="M0 ${f1(-s * 0.15)} L0 ${f1(-s * 0.85)}" stroke="${shade(c.cw.p, -0.25)}" stroke-width="0.6" opacity="0.6"></path></g>`;
+    }
+    for (const a of [-40, -15, 10, 35]) { const rad = (a * Math.PI) / 180; g += `<path d="M0 0 L${f1(Math.sin(rad) * s * 0.85)} ${f1(-Math.cos(rad) * s * 0.85)}" stroke="#7FA052" stroke-width="0.6"></path><ellipse cx="${f1(Math.sin(rad) * s * 0.88)}" cy="${f1(-Math.cos(rad) * s * 0.88)}" rx="0.8" ry="1.5" transform="rotate(${a} ${f1(Math.sin(rad) * s * 0.88)} ${f1(-Math.cos(rad) * s * 0.88)})" fill="${c.look.golden ? "#E8B830" : c.cw.c ?? "#A4502C"}"></ellipse>`; }
+    return g;
+  },
+  iris: (c, s) => {
+    const beard = c.look.golden ? "#E8B830" : c.cw.c ?? "#F2C94C";
+    const fall = (side: number) => `<path d="M0 ${f1(-s * 0.1)} C${P([side * s * 0.9, -s * 0.2, side * s * 1.2, s * 0.5, side * s * 0.75, s * 0.95])} C${P([side * s * 0.45, s * 0.85, side * s * 0.15, s * 0.3, 0, -s * 0.1])}Z" fill="${c.pet(side < 0 ? "l" : "d", { p: c.cw.p, t: c.cw.e ?? shade(c.cw.p, -0.2), e: shade(c.cw.p, 0.1) })}" ${c.stroke(0.9)}></path><path d="M${f1(side * s * 0.15)} ${f1(-s * 0.02)} Q${f1(side * s * 0.55)} ${f1(s * 0.15)} ${f1(side * s * 0.62)} ${f1(s * 0.5)}" stroke="${beard}" stroke-width="${f1(s * 0.12)}" fill="none" stroke-linecap="round"></path>`;
+    const std = c.cw.t ?? shade(c.cw.p, 0.2);
+    const stdCw = { p: std, t: shade(std, 0.2), e: shade(std, -0.15) };
+    let g = `<g transform="rotate(-14)"><path d="${petalPath(s * 1.15, s * 0.42, "round")}" fill="${c.pet("l", stdCw)}" ${c.stroke(0.9)}></path></g><g transform="rotate(14)"><path d="${petalPath(s * 1.15, s * 0.42, "round")}" fill="${c.pet("m", stdCw)}" ${c.stroke(0.9)}></path></g>`;
+    g += `<path d="${petalPath(s * 1.25, s * 0.38, "round")}" fill="${c.pet("m", stdCw)}" ${c.stroke(0.9)}></path>`;
+    return g + fall(-1) + fall(1) + `<path d="M0 ${f1(-s * 0.15)} C${P([s * 0.35, s * 0.1, s * 0.3, s * 0.75, 0, s * 1.05])} C${P([-s * 0.3, s * 0.75, -s * 0.35, s * 0.1, 0, -s * 0.15])}Z" fill="${c.pet("m", { p: c.cw.p, t: c.cw.e ?? shade(c.cw.p, -0.2) })}" ${c.stroke(0.9)}></path>`;
+  },
+  orchid: (c, s) => {
+    const lip = c.cw.e ?? shade(c.cw.p, -0.35);
+    let g = ring(c, 3, s * 0.95, s * 0.26, "point", { rot: 0 }).replace(/rotate\(0\)/, "rotate(0)");
+    g = `<g transform="rotate(180)">${g}</g>`;
+    for (const a of [-72, 72]) g += `<g transform="rotate(${a})"><path d="${petalPath(s * 0.95, s * 0.58, "round")}" fill="${c.pet(toneOf(a))}" ${c.stroke(0.9)}></path>${petalExtras(c, s * 0.95, s * 0.58)}</g>`;
+    g += `<path d="M${f1(-s * 0.32)} ${f1(s * 0.05)} C${P([-s * 0.45, s * 0.5, -s * 0.15, s * 0.75, 0, s * 0.72])} C${P([s * 0.15, s * 0.75, s * 0.45, s * 0.5, s * 0.32, s * 0.05])} Q0 ${f1(s * 0.25)} ${f1(-s * 0.32)} ${f1(s * 0.05)}Z" fill="${c.pet("m", { p: lip, t: shade(lip, 0.15), e: shade(lip, -0.2) })}" ${c.stroke(0.8)}></path>`;
+    return g + `<ellipse cy="${f1(-s * 0.02)}" rx="${f1(s * 0.14)}" ry="${f1(s * 0.18)}" fill="${centreOf(c, "#F2C94C")}" ${c.ln(0.5)}></ellipse>`;
+  },
+  lotus: (c, s) => {
+    // a cup of pointed petals seen from the side
+    let g = "";
+    for (const [a, len, t] of [[-62, 0.9, "d"], [62, 0.9, "d"], [-36, 1.05, "m"], [36, 1.05, "m"], [-12, 1.15, "m"], [12, 1.15, "l"]] as const) g += `<g transform="translate(0 ${f1(s * 0.45)}) rotate(${a})"><path d="${petalPath(s * len, s * 0.36, petalShapeFor(c, "point"))}" fill="${c.pet(t)}" ${c.stroke(0.85)}></path>${petalExtras(c, s * len, s * 0.36)}</g>`;
+    for (const [a, len] of [[-48, 0.8], [48, 0.8], [-20, 0.95], [20, 0.95], [0, 1.0]] as const) g += `<g transform="translate(0 ${f1(s * 0.5)}) rotate(${a})"><path d="${petalPath(s * len, s * 0.34, petalShapeFor(c, "point"))}" fill="${c.pet(a < 0 ? "l" : "m")}" ${c.stroke(0.85)}></path></g>`;
+    return g;
+  },
+  waterlily: (c, s) => {
+    const back = ring(c, 10, s, s * 0.26, "point", { rot: 18 });
+    const front = ring(c, 8, s * 0.72, s * 0.24, "point");
+    return `<g transform="scale(1 0.55)">${back}${front}<circle r="${f1(s * 0.24)}" fill="${centreOf(c)}" ${c.ln(0.7)}></circle></g>`;
+  },
+  passion: (c, s) => {
+    const fil = c.cw.e ?? "#5A3A8A", band = c.cw.t ?? "#F6EEDC";
+    let g = ring(c, 5, s, s * 0.3, "oval", { rot: 36 }) + ring(c, 5, s * 0.95, s * 0.3, "oval");
+    for (let i = 0; i < 40; i++) {
+      const a = (i * 9 * Math.PI) / 180, x = Math.cos(a), y = Math.sin(a);
+      g += `<path d="M${f1(x * s * 0.15)} ${f1(y * s * 0.15)} L${f1(x * s * 0.72)} ${f1(y * s * 0.72)}" stroke="${fil}" stroke-width="0.7"></path>`;
+    }
+    g += `<circle r="${f1(s * 0.48)}" fill="none" stroke="${band}" stroke-width="${f1(s * 0.12)}" opacity="0.95"></circle><circle r="${f1(s * 0.3)}" fill="none" stroke="${shade(fil, -0.3)}" stroke-width="${f1(s * 0.1)}"></circle>`;
+    g += `<circle r="${f1(s * 0.14)}" fill="#9DBB6A" ${c.ln(0.5)}></circle>`;
+    for (const a of [0, 72, 144, 216, 288]) g += `<g transform="rotate(${a})"><ellipse cy="${f1(-s * 0.28)}" rx="${f1(s * 0.06)}" ry="${f1(s * 0.11)}" fill="${centreOf(c, "#E9C25A")}" ${c.ln(0.4)}></ellipse></g>`;
+    return g;
+  },
+  gentian: (c, s) => {
+    const w = s * 0.55, H = s * 1.5;
+    let g = `<path d="M${f1(-w * 0.35)} ${f1(H * 0.4)} C${P([-w * 0.5, 0, -w * 0.9, -H * 0.35, -w * 1.1, -H * 0.55])} L${f1(-w * 0.6)} ${f1(-H * 0.5)} L${f1(-w * 0.35)} ${f1(-H * 0.68)} L0 ${f1(-H * 0.52)} L${f1(w * 0.35)} ${f1(-H * 0.68)} L${f1(w * 0.6)} ${f1(-H * 0.5)} L${f1(w * 1.1)} ${f1(-H * 0.55)} C${P([w * 0.9, -H * 0.35, w * 0.5, 0, w * 0.35, H * 0.4])}Z" fill="${c.pet("m")}" ${c.stroke(0.9)}></path>`;
+    g += `<g stroke="${c.cw.e ?? shade(c.cw.p, -0.4)}" stroke-width="0.7" opacity="0.8"><path d="M0 ${f1(H * 0.35)} L0 ${f1(-H * 0.45)} M${f1(-w * 0.2)} ${f1(H * 0.35)} L${f1(-w * 0.6)} ${f1(-H * 0.42)} M${f1(w * 0.2)} ${f1(H * 0.35)} L${f1(w * 0.6)} ${f1(-H * 0.42)}"></path></g>`;
+    return `<g transform="translate(0 ${f1(H * 0.1)})">${g}<ellipse cy="${f1(-H * 0.52)}" rx="${f1(w * 0.55)}" ry="${f1(w * 0.18)}" fill="${shade(c.cw.p, -0.45)}" opacity="0.8"></ellipse></g>`;
+  },
+  hellebore: (c, s) => `<g transform="rotate(28) scale(1 0.85)">${ring(c, 5, s, s * 0.55, "round", { jitter: 8 })}${stamens(c, s * 0.42, 14, "#C9C27A", "#F2EFC8")}<circle r="${f1(s * 0.2)}" fill="${c.look.golden ? "#E8B830" : c.cw.c ?? "#9DBB6A"}" ${c.ln(0.6)}></circle></g>`,
+  edelweiss: (c, s) => {
+    let g = ring(c, 8, s, s * 0.3, "point", { jitter: 14 });
+    g += `<g fill="${centreOf(c, "#E8DDB0")}" stroke="${INK}" stroke-width="0.4">${[[0, 0], [-0.22, -0.12], [0.22, -0.1], [-0.12, 0.18], [0.14, 0.18], [0, -0.26]].map(([x, y]) => `<circle cx="${f1(x * s)}" cy="${f1(y * s)}" r="${f1(s * 0.13)}"></circle>`).join("")}</g>`;
+    return g + `<g fill="#FFFFFF" opacity="0.6">${[[-0.5, -0.4], [0.55, -0.2], [-0.3, 0.55], [0.35, 0.5]].map(([x, y]) => `<circle cx="${f1(x * s)}" cy="${f1(y * s)}" r="0.7"></circle>`).join("")}</g>`;
+  },
+  heart: (c, s) => {
+    const tip = c.cw.t ?? "#F6EEDC";
+    return `<path d="M0 ${f1(-s * 0.55)} C${P([s * 0.25, -s * 0.9, s * 0.95, -s * 0.6, s * 0.75, s * 0.05])} Q${P([s * 0.55, s * 0.5, 0, s * 0.75])} Q${P([-s * 0.55, s * 0.5, -s * 0.75, s * 0.05])} C${P([-s * 0.95, -s * 0.6, -s * 0.25, -s * 0.9, 0, -s * 0.55])}Z" fill="${c.pet("m", c.cw, true)}" ${c.stroke(0.9)}></path><path d="M${f1(-s * 0.18)} ${f1(s * 0.55)} Q0 ${f1(s * 1.05)} ${f1(s * 0.18)} ${f1(s * 0.55)}Z" fill="${tip}" ${c.ln(0.6)}></path><path d="M${f1(-s * 0.5)} ${f1(-s * 0.3)} q${P([-s * 0.05, s * 0.25, s * 0.08, s * 0.45])}" stroke="#FFF6EC" stroke-width="0.8" fill="none" opacity="0.55" stroke-linecap="round"></path>`;
+  },
+  cattail: (c, s) => `<rect x="${f1(-s * 0.32)}" y="${f1(-s * 1.1)}" width="${f1(s * 0.64)}" height="${f1(s * 2)}" rx="${f1(s * 0.32)}" fill="${c.pet("m", { p: c.cw.p, t: shade(c.cw.p, 0.15), e: shade(c.cw.p, -0.15) })}" ${c.stroke(0.9)}></rect><path d="M0 ${f1(-s * 1.1)} L0 ${f1(-s * 1.6)}" stroke="${INK}" stroke-width="1"></path><path d="M${f1(-s * 0.15)} ${f1(-s * 0.8)} V${f1(s * 0.6)}" stroke="#FFF6EC" stroke-width="0.8" opacity="0.4" stroke-linecap="round"></path>`,
+  sundew: (c, s) => {
+    let g = `<ellipse rx="${f1(s * 0.4)}" ry="${f1(s * 0.5)}" fill="${c.pet("m", { p: c.cw.t ?? "#C9D46A", t: shade(c.cw.t ?? "#C9D46A", 0.15) })}" ${c.ln(0.7)}></ellipse>`;
+    for (let i = 0; i < 12; i++) { const a = (i * 30 * Math.PI) / 180; const x = Math.cos(a) * s * 0.42, y = Math.sin(a) * s * 0.52; g += `<path d="M${f1(x * 0.8)} ${f1(y * 0.8)} L${f1(x * 1.5)} ${f1(y * 1.4)}" stroke="${c.cw.p}" stroke-width="0.8"></path><circle cx="${f1(x * 1.55)}" cy="${f1(y * 1.45)}" r="1.1" fill="${shade(c.cw.p, 0.2)}" stroke="${INK}" stroke-width="0.35"></circle>`; }
+    return g;
+  },
+  pitcher: (c, s) => {
+    const w = s * 0.45, H = s * 2;
+    return `<path d="M${f1(-w * 0.5)} ${f1(H * 0.5)} C${P([-w * 1.0, H * 0.1, -w * 1.1, -H * 0.3, -w, -H * 0.45])} L${f1(w)} ${f1(-H * 0.45)} C${P([w * 1.1, -H * 0.3, w * 1.0, H * 0.1, w * 0.5, H * 0.5])}Z" fill="${c.pet("m", { p: c.cw.p, t: c.cw.t ?? shade(c.cw.p, 0.3), e: c.cw.e ?? "#7FA052" })}" ${c.stroke(0.9)}></path><ellipse cy="${f1(-H * 0.45)}" rx="${f1(w)}" ry="${f1(w * 0.3)}" fill="${shade(c.cw.p, -0.45)}" ${c.ln(0.8)}></ellipse><path d="M${f1(-w * 0.8)} ${f1(-H * 0.5)} Q${f1(w * 0.2)} ${f1(-H * 0.85)} ${f1(w * 1.1)} ${f1(-H * 0.55)} Q${f1(w * 0.2)} ${f1(-H * 0.6)} ${f1(-w * 0.8)} ${f1(-H * 0.5)}Z" fill="${c.pet("l")}" ${c.stroke(0.8)}></path><g stroke="${shade(c.cw.p, -0.35)}" stroke-width="0.6" opacity="0.8" fill="none"><path d="M${f1(-w * 0.4)} ${f1(H * 0.3)} Q${f1(-w * 0.7)} 0 ${f1(-w * 0.5)} ${f1(-H * 0.35)} M${f1(w * 0.3)} ${f1(H * 0.3)} Q${f1(w * 0.6)} 0 ${f1(w * 0.45)} ${f1(-H * 0.35)}"></path></g>`;
+  },
+  cyclamen: (c, s) => {
+    // petals swept straight up from a nodding base
+    let g = "";
+    for (const [a, t] of [[-34, "d"], [34, "m"], [-12, "m"], [12, "l"], [0, "l"]] as const) g += `<g transform="translate(0 ${f1(s * 0.55)}) rotate(${a})"><path d="${petalPath(s * 1.25, s * 0.3, petalShapeFor(c, "point"))}" fill="${c.pet(t)}" ${c.stroke(0.85)}></path>${petalExtras(c, s * 1.25, s * 0.3)}</g>`;
+    return g + `<ellipse cy="${f1(s * 0.6)}" rx="${f1(s * 0.3)}" ry="${f1(s * 0.2)}" fill="${c.cw.e ?? shade(c.cw.p, -0.45)}" ${c.ln(0.7)}></ellipse>`;
+  },
+  hibiscus: (c, s) => {
+    let g = ring(c, 5, s, s * 0.62, petalShapeFor(c, "round"), { jitter: 10 });
+    const col = c.cw.c ?? "#F2EFC8";
+    g += `<path d="M0 0 Q${f1(s * 0.2)} ${f1(-s * 0.5)} ${f1(s * 0.15)} ${f1(-s * 0.95)}" stroke="${shade(c.cw.e ?? c.cw.p, -0.1)}" stroke-width="1.4" fill="none" stroke-linecap="round"></path>`;
+    for (const [x, y] of [[0.1, -0.8], [0.25, -0.88], [0.05, -0.95], [0.22, -0.72], [0.18, -1.0]]) g += `<circle cx="${f1(x * s)}" cy="${f1(y * s)}" r="${f1(Math.max(0.7, s * 0.07))}" fill="${c.look.golden ? "#E8B830" : col}" stroke="${INK}" stroke-width="0.4"></circle>`;
+    return g;
+  },
+  // florets for spikes
+  pea: (c, s) => `<g transform="translate(0 ${f1(s * 0.35)})"><path d="${petalPath(s * 1.2, s * 0.78, "frill")}" fill="${c.pet("m")}" ${c.stroke(0.7)}></path></g><path d="M${f1(-s * 0.45)} ${f1(s * 0.15)} Q0 ${f1(s * 0.75)} ${f1(s * 0.45)} ${f1(s * 0.15)} Q0 ${f1(s * 0.35)} ${f1(-s * 0.45)} ${f1(s * 0.15)}Z" fill="${c.pet("l", { p: c.cw.t ?? shade(c.cw.p, 0.35) })}" ${c.ln(0.6)}></path>`,
+  tube: (c, s) => `<path d="M${f1(-s * 0.3)} ${f1(-s * 0.6)} C${P([-s * 0.4, 0, -s * 0.8, s * 0.6, -s * 0.85, s * 0.85])} Q0 ${f1(s * 1.0)} ${f1(s * 0.85)} ${f1(s * 0.85)} C${P([s * 0.8, s * 0.6, s * 0.4, 0, s * 0.3, -s * 0.6])}Z" fill="${c.pet("m", c.cw, true)}" ${c.stroke(0.75)}></path><ellipse cy="${f1(s * 0.82)}" rx="${f1(s * 0.6)}" ry="${f1(s * 0.2)}" fill="${c.cw.t ?? shade(c.cw.p, 0.4)}"></ellipse><g fill="${c.cw.e ?? shade(c.cw.p, -0.5)}"><circle cx="${f1(-s * 0.2)}" cy="${f1(s * 0.78)}" r="0.55"></circle><circle cx="${f1(s * 0.15)}" cy="${f1(s * 0.84)}" r="0.55"></circle><circle cx="0" cy="${f1(s * 0.74)}" r="0.5"></circle></g>`,
+  tiny: (c, s, r) => {
+    if (r?.habit !== "herb") return `<ellipse rx="${f1(s * 0.55)}" ry="${f1(s * 0.75)}" fill="${c.pet("m")}" ${c.stroke(0.6)}></ellipse>`;
+    // a herb's flowers: a little knot of four-lobed florets
+    let g = "";
+    for (const [x, y, k] of [[-s * 0.55, s * 0.15, 0.8], [s * 0.55, s * 0.2, 0.8], [0, -s * 0.35, 1]] as const) {
+      const q = s * 0.42 * k;
+      g += `<g transform="translate(${f1(x)} ${f1(y)})">${[0, 90, 180, 270].map((b) => `<ellipse cy="${f1(-q * 0.7)}" rx="${f1(q * 0.5)}" ry="${f1(q * 0.75)}" transform="rotate(${b + 45})" fill="${c.pet(b < 180 ? "l" : "m")}" ${c.stroke(0.5)}></ellipse>`).join("")}<circle r="${f1(q * 0.3)}" fill="${shade(c.cw.p, -0.35)}"></circle></g>`;
+    }
+    return g;
+  },
+  berry: (c, s) => `<circle r="${f1(s * 0.6)}" fill="${c.disc(s, c.cw.p)}" ${c.ln(0.7)}></circle><circle cx="${f1(-s * 0.2)}" cy="${f1(-s * 0.2)}" r="${f1(s * 0.15)}" fill="#FFF6EC" opacity="0.7"></circle>`,
+  cone: (c, s) => `<ellipse rx="${f1(s * 0.5)}" ry="${f1(s * 0.75)}" fill="${c.pet("m")}" ${c.stroke(0.7)}></ellipse><path d="M${f1(-s * 0.4)} ${f1(-s * 0.2)} L${f1(s * 0.4)} ${f1(s * 0.2)} M${f1(-s * 0.4)} ${f1(s * 0.25)} L${f1(s * 0.4)} ${f1(-s * 0.25)}" stroke="${shade(c.cw.p, -0.4)}" stroke-width="0.6"></path>`,
+  plume: (c, s) => {
+    let g = "";
+    for (let i = 0; i < 7; i++) { const y = -i * s * 0.32, w = s * (0.45 - i * 0.04); g += `<ellipse cx="${f1((i % 2 ? 1 : -1) * s * 0.08)}" cy="${f1(y)}" rx="${f1(w)}" ry="${f1(s * 0.32)}" fill="${c.pet(i % 2 ? "m" : "l")}" ${c.stroke(0.5)}></ellipse>`; }
+    return g;
+  },
+  fruit: (c, s) => `<circle r="${f1(s * 0.55)}" fill="${c.disc(s, c.cw.p)}" ${c.ln(0.8)}></circle><path d="M0 ${f1(-s * 0.5)} q${P([s * 0.05, -s * 0.3, s * 0.2, -s * 0.35])}" stroke="#5A3A22" stroke-width="0.9" fill="none"></path><ellipse cx="${f1(s * 0.35)}" cy="${f1(-s * 0.75)}" rx="${f1(s * 0.28)}" ry="${f1(s * 0.13)}" transform="rotate(-25 ${f1(s * 0.35)} ${f1(-s * 0.75)})" fill="${GREEN}" ${c.ln(0.5)}></ellipse><circle cx="${f1(-s * 0.18)}" cy="${f1(-s * 0.15)}" r="${f1(s * 0.12)}" fill="#FFF6EC" opacity="0.6"></circle>`,
+  magnolia: (c, s) => {
+    let g = "";
+    for (const [a, t] of [[-40, "d"], [40, "d"], [-14, "m"], [14, "l"]] as const) g += `<g transform="translate(0 ${f1(s * 0.4)}) rotate(${a})"><path d="${petalPath(s * 1.1, s * 0.4, "oval")}" fill="${c.pet(t)}" ${c.stroke(0.85)}></path></g>`;
+    return g + `<g transform="translate(0 ${f1(s * 0.42)}) rotate(0)"><path d="${petalPath(s * 0.95, s * 0.38, "oval")}" fill="${c.pet("l")}" ${c.stroke(0.85)}></path></g>`;
+  },
+  protea: (c, s) => {
+    // stiff pointed bracts cupping a soft dome of fine bristles
+    let g = "";
+    const bract = (a: number, len: number) => `<g transform="translate(0 ${f1(s * 0.4)}) rotate(${a})"><path d="${petalPath(s * len, s * 0.34, "point")}" fill="${c.pet(toneOf(a))}" ${c.stroke(0.8)}></path></g>`;
+    for (const [a, len] of [[-72, 0.8], [72, 0.8], [-50, 0.98], [50, 0.98], [-28, 1.08], [28, 1.08]] as const) g += bract(a, len);
+    const dome = c.cw.c ?? mix(c.cw.p, "#FFF6EA", 0.62), tip = shade(c.cw.p, -0.15);
+    g += `<path d="M${f1(-s * 0.42)} ${f1(s * 0.2)} C${P([-s * 0.46, -s * 0.5, s * 0.46, -s * 0.5, s * 0.42, s * 0.2])}Z" fill="${dome}" ${c.ln(0.7)}></path>`;
+    let st = "";
+    for (let i = 0; i < 11; i++) { const t = i / 10 - 0.5, x0 = t * s * 0.7, y0 = s * 0.15 - (1 - Math.abs(t) * 1.6) * s * 0.42; st += `M${f1(x0 * 0.7)} ${f1(s * 0.15)} L${f1(x0)} ${f1(y0)} `; }
+    g += `<path d="${st}" stroke="${tip}" stroke-width="0.7" stroke-linecap="round" opacity="0.85"></path>`;
+    return g + bract(-12, 0.62) + bract(12, 0.62);
+  },
+  bird: (c, s) => {
+    // a bird of paradise: a green beak with orange crest and a blue tongue
+    const crest = c.cw.p, tongue = c.cw.t ?? "#4A6AC8";
+    let g = `<path d="M${f1(-s * 1.1)} ${f1(s * 0.25)} Q0 ${f1(-s * 0.1)} ${f1(s * 1.0)} ${f1(s * 0.05)} Q${f1(s * 0.1)} ${f1(s * 0.4)} ${f1(-s * 1.1)} ${f1(s * 0.25)}Z" fill="${c.leafFill("m", "#5E8A5A")}" ${c.ln(0.8)}></path>`;
+    for (const a of [-60, -40, -20, 0]) g += `<g transform="translate(${f1(-s * 0.1)} 0) rotate(${a})"><path d="${petalPath(s * 1.1, s * 0.18, "point")}" fill="${c.pet(toneOf(a), { p: crest, t: shade(crest, 0.25) })}" ${c.stroke(0.7)}></path></g>`;
+    g += `<g transform="translate(${f1(s * 0.1)} 0) rotate(15)"><path d="${petalPath(s * 0.9, s * 0.14, "point")}" fill="${tongue}" ${c.stroke(0.7)}></path></g>`;
+    return g;
+  },
+};
+
+
+/** A spiky tuft of needles around (x, y): a many-pointed star. */
+function tuftPath(x: number, y: number, r: number, seed: number): string {
+  const n = 16;
+  let d = "";
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i / (n * 2)) * Math.PI * 2 + seed, rr = i % 2 ? r * 0.72 : r * (0.95 + ((i * 7 + seed * 13) % 5) * 0.03);
+    d += `${i ? "L" : "M"}${f1(x + Math.cos(a) * rr)} ${f1(y + Math.sin(a) * rr)} `;
+  }
+  return d + "Z";
+}
+
+/** A clump of leafy circles drawn as one silhouette: an ink outline round the whole, then shade, then light on the upper left. */
+function clump(c: Ctx, circles: number[][], g: string): string {
+  let o = "", f = "", l = "";
+  for (const [x, y, r] of circles) {
+    o += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r + 0.9)}" fill="${INK}"></circle>`;
+    f += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${shade(g, -0.16)}"></circle>`;
+    l += `<circle cx="${f1(x - r * 0.18)}" cy="${f1(y - r * 0.2)}" r="${f1(r * 0.74)}" fill="${shade(g, 0.04)}"></circle>`;
+  }
+  return o + f + `<g opacity="0.9">${l}</g>`;
+}
+
+// ---------- habits: how a plant holds its heads ----------
+interface Spot { x: number; y: number; a: number; s: number } // head positions (a = lean)
+
+function basal(c: Ctx, r: Recipe, n: number, len: number, w: number, spread = 1): string {
+  let g = "";
+  const kind = r.leaf === "small" || r.leaf === "needle" ? "lance" : r.leaf;
+  const angles = [...Array(n).keys()].map((i) => (-58 + (116 * i) / Math.max(1, n - 1)) * spread + (c.r() - 0.5) * 10);
+  // back leaves first (the steep ones), then the low ones
+  angles.sort((a, b) => Math.abs(a) - Math.abs(b));
+  for (const a of angles) g += leaf(c, 0, -1, a, len * (0.82 + c.r() * 0.3) * (1 - Math.abs(a) / 300), w, kind as Leaf);
+  return g;
+}
+
+function drawHead(c: Ctx, r: Recipe, sp: Spot, stage: number, face = true): string {
+  const head = r.head;
+  c.reach(sp.x, sp.s * (stage === 3 ? 0.7 : 1.2));
+  const sideView = ["tulip", "bell", "snowdrop", "fuchsia", "lotus", "gentian", "thistle", "seaholly", "cattail", "pitcher", "magnolia", "protea", "bird", "heart", "iris", "plume", "pea", "tube", "tiny", "cone", "cyclamen"].includes(head);
+  if (stage === 3) {
+    // a bud: a closed teardrop in the petal colour inside green sepals
+    const s = sp.s * 0.7, bg = c.look.budGreen, line = `stroke="${mix(INK, shade(c.green, -0.5), 0.5)}" stroke-width="0.8" stroke-linejoin="round"`;
+    // a swelling bud: pale green with a lighter seam (colour stays hidden until it blooms)
+    const seam = bg ? `<path d="M0 ${f1(s * 0.25)} Q${f1(s * 0.18)} ${f1(-s * 0.5)} 0 ${f1(-s * 1.15)}" stroke="${shade(c.green, 0.55)}" stroke-width="0.8" fill="none"></path>` : "";
+    return `<g transform="translate(${f1(sp.x)} ${f1(sp.y)}) rotate(${f1(sp.a)})"><path d="M0 ${f1(s * 0.4)} C${P([s * 0.9, s * 0.1, s * 0.5, -s * 1.1, 0, -s * 1.3])} C${P([-s * 0.5, -s * 1.1, -s * 0.9, s * 0.1, 0, s * 0.4])}Z" fill="${bg ? c.leafFill("l", shade(c.green, 0.35)) : c.pet("m")}" ${line}></path>${seam}<path d="M${f1(-s * 0.6)} ${f1(-s * 0.1)} Q0 ${f1(s * 0.9)} ${f1(s * 0.6)} ${f1(-s * 0.1)} Q0 ${f1(s * 0.2)} ${f1(-s * 0.6)} ${f1(-s * 0.1)}Z" fill="${c.leafFill("m")}" ${line}></path></g>`;
+  }
+  // heads a little bigger than life: the garden should read as colour, not stems
+  const big = ["pea", "tube", "tiny", "berry", "cone", "plume", "fruit", "cattail"].includes(head) ? 1.08 : 1.16;
+  let g = HEADS[head](c, sp.s * big, r);
+  const glow = c.trait === "glow" ? `<circle r="${f1(sp.s * 1.9)}" fill="url(#flglow)"></circle>` : "";
+  if (glow) c.defs.set("flglow", `<radialGradient id="flglow"><stop offset="0" stop-color="#FFF4B8" stop-opacity="0.75"></stop><stop offset="1" stop-color="#FFF4B8" stop-opacity="0"></stop></radialGradient>`);
+  if (c.trait === "double" && !sideView && !["daisy", "cosmos", "anemone", "star", "blossom"].includes(head)) g += `<g transform="rotate(32) scale(0.6)">${HEADS[head](c, sp.s * big, r)}</g>`;
+  const squash = face && !sideView ? " scale(1 0.86)" : "";
+  return `<g transform="translate(${f1(sp.x)} ${f1(sp.y)}) rotate(${f1(sp.a)})${squash}">${glow}${g}</g>`;
+}
+
+function habitSvg(c: Ctx, r: Recipe, stage: number): string {
+  const R = c.r;
+  const H = r.h, s = r.s ?? 9, nh = r.heads ?? 3;
+  const grow = stage === 2 ? 0.62 : stage === 3 ? 0.85 : 1;
+  const out: string[] = [];
+  const heads: Spot[] = [];
+  const wSpread = r.w ?? 14;
+  const leafLen = r.leaf === "strap" || r.leaf === "blade" ? H * 0.5 : H * 0.3;
+  const leafW = r.leaf === "strap" || r.leaf === "blade" ? 3.2 : r.leaf === "trefoil" ? leafLen * 0.95 : r.leaf === "round" || r.leaf === "heart" ? leafLen * 0.42 : leafLen * 0.3;
+  switch (r.habit) {
+    case "spray": {
+      // stems fanning from the ground, heads at different heights
+      const order = [...Array(nh).keys()];
+      for (const i of order) {
+        const f = nh === 1 ? 0 : i / (nh - 1) - 0.5;
+        const hh = H * grow * (0.72 + 0.28 * (1 - Math.abs(f) * 1.4)) * (0.92 + R() * 0.12) - s * 0.8;
+        const x = f * wSpread * 1.3 + (R() - 0.5) * 3;
+        heads.push({ x, y: -hh, a: f * 30 + (R() - 0.5) * 10, s: s * (0.9 + R() * 0.2) });
+        out.push(stem(c, f * 4, 0, x, -hh, f * -6, 1.8));
+        if (r.leaf !== "blade" && r.leaf !== "strap") out.push(leaf(c, x * 0.4 + f * 2, -hh * 0.4, f <= 0 ? -55 : 55, leafLen * 0.6, leafW * 0.6, r.leaf), leaf(c, x * 0.65, -hh * 0.66, f <= 0 ? 50 : -50, leafLen * 0.45, leafW * 0.45, r.leaf));
+      }
+      out.unshift(basal(c, r, 7, leafLen, leafW));
+      break;
+    }
+    case "mound": {
+      if (r.leaf === "trefoil") {
+        // a low carpet of three-leaf clovers with pom heads held just above it
+        const W = wSpread * 1.9, lw = H * 0.26;
+        const back: string[] = [], front: string[] = [];
+        for (let i = 0; i < 11; i++) {
+          const t = i / 10, x = (t - 0.5) * W + (R() - 0.5) * 3, row = i % 2;
+          const a = (t - 0.5) * 50 + (R() - 0.5) * 16, l = H * (row ? 0.42 : 0.3) * (1 - Math.abs(t - 0.5) * 0.6);
+          (row ? back : front).push(leaf(c, x * 0.5, 0, a, l + lw * 0.7, lw, "trefoil", undefined, true));
+        }
+        out.push(...back);
+        for (let i = 0; i < nh; i++) {
+          const t = nh === 1 ? 0.5 : i / (nh - 1);
+          const x = (t - 0.5) * W * 0.75 + (R() - 0.5) * 3;
+          const y = -H * grow * (0.7 + 0.3 * Math.sin(Math.PI * t)) + R() * 3;
+          heads.push({ x, y, a: (t - 0.5) * 24, s: s * (0.85 + R() * 0.25) });
+          out.push(stem(c, x * 0.5, -1, x, y, (t - 0.5) * 4, 1.2));
+        }
+        out.push(...front);
+        break;
+      }
+      // a low dome of leaves dotted with heads
+      out.push(basal(c, r, 7, leafLen * 1.1, leafW * 1.1, 1.15));
+      const n = nh;
+      for (let i = 0; i < n; i++) {
+        const t = n === 1 ? 0.5 : i / (n - 1);
+        const x = (t - 0.5) * wSpread * 1.7 + (R() - 0.5) * 3;
+        const y = -H * grow * (0.55 + 0.4 * Math.sin(Math.PI * t)) + R() * 3;
+        heads.push({ x, y, a: (t - 0.5) * 30, s: s * (0.85 + R() * 0.25) });
+        out.push(stem(c, x * 0.4, -2, x, y, 0, 1.4));
+      }
+      break;
+    }
+    case "spike": {
+      // upright stems lined with florets, smaller at the top
+      out.push(basal(c, r, 6, leafLen, leafW));
+      const n = nh;
+      for (let k = 0; k < n; k++) {
+        const f = n === 1 ? 0 : k / (n - 1) - 0.5;
+        const x0 = f * wSpread * 1.0, top = -H * grow * (1 - Math.abs(f) * 0.25) * (0.94 + R() * 0.1);
+        out.push(stem(c, x0 * 0.5, 0, x0, top, 0, 2));
+        const florets = Math.round(12 * grow);
+        for (let i = 0; i < florets; i++) {
+          const t = i / florets; // 0 at the bottom of the spike
+          const y = top * (0.38 + t * 0.6);
+          const side = i % 2 ? 1 : -1;
+          const fs = s * (1.05 - t * 0.55);
+          heads.push({ x: x0 + side * fs * 0.62 * (1 - t * 0.5), y, a: side * 14, s: fs });
+        }
+      }
+      // draw from the bottom up so upper florets overlap lower ones
+      heads.sort((a, b) => b.y - a.y);
+      break;
+    }
+    case "single": {
+      const top = -H * grow + s;
+      out.push(basal(c, r, 3, leafLen * 0.8, leafW * 0.8));
+      out.push(stem(c, 0, 0, 2, top, -3, 2.2));
+      out.push(leaf(c, 1, top * 0.4, -58, leafLen * 0.7, leafW * 0.7, r.leaf), leaf(c, 1.5, top * 0.58, 58, leafLen * 0.62, leafW * 0.62, r.leaf));
+      for (let i = 1; i < nh; i++) { const side = i % 2 ? -1 : 1; const y = top * (0.62 - i * 0.04); const x = side * s * 1.25; out.push(stem(c, 1.5, y * 0.72, x, y, 0, 1.3)); heads.push({ x, y, a: side * 25, s: s * 0.62 }); }
+      heads.push({ x: 2, y: top, a: -6 + (R() - 0.5) * 8, s: s * (0.95 + R() * 0.1) });
+      break;
+    }
+    case "arch": {
+      // arching stems with pendant flowers hanging below
+      out.push(basal(c, r, 5, leafLen, leafW));
+      const n = Math.max(1, Math.round(nh / 3));
+      for (let k = 0; k < n; k++) {
+        const side = n === 1 ? 1 : k % 2 ? -1 : 1;
+        const ex = side * wSpread * (1.1 + R() * 0.3), top = -H * grow, ey = top * 0.6;
+        out.push(`<path d="M0 0 Q${f1(side * 2)} ${f1(top * 1.05)} ${f1(ex)} ${f1(ey)}" stroke="${INK}" stroke-width="3.4" fill="none" stroke-linecap="round"></path><path d="M0 0 Q${f1(side * 2)} ${f1(top * 1.05)} ${f1(ex)} ${f1(ey)}" stroke="${STEM}" stroke-width="1.8" fill="none" stroke-linecap="round"></path>`);
+        const per = Math.max(2, Math.round(nh / n));
+        for (let i = 0; i < per; i++) {
+          const t = 0.4 + (i / per) * 0.6;
+          // point on the quadratic at t
+          const cx = side * 2, cy = top * 1.05;
+          const px = 2 * (1 - t) * t * cx + t * t * ex, py = 2 * (1 - t) * t * cy + t * t * ey;
+          const drop = s * 0.9;
+          out.push(`<path d="M${f1(px)} ${f1(py)} q${f1(side * 2)} ${f1(drop * 0.3)} ${f1(side * 1)} ${f1(drop)}" stroke="${STEM}" stroke-width="1" fill="none"></path>`);
+          heads.push({ x: px + side * 1, y: py + drop + s * 0.15, a: side * -8, s: s * (1 - i * 0.07) });
+        }
+      }
+      break;
+    }
+    case "bush":
+    case "tree": {
+      // A shrub or a tree built from leafy clusters. Each cluster is a spray of real leaves, and the
+      // flowers (or fruit, or catkins) grow out of the clusters, so leaves of the clusters in front
+      // overlap the flowers behind them instead of flowers sitting on top of a green ball.
+      const tree = r.habit === "tree";
+      const h = H * grow;
+      if (tree && r.head === "magnolia") {
+        // a magnolia flowers on bare branches: a forked trunk with a cup at every twig tip
+        const top = -h * 0.42, bark = r.bark ?? "#6B4E36";
+        out.push(`<path d="M-3 0 C-2.6 ${f1(top * 0.5)} -1.5 ${f1(top * 0.9)} -0.8 ${f1(top)} L0.8 ${f1(top)} C1.5 ${f1(top * 0.9)} 2.6 ${f1(top * 0.5)} 3 0Z" fill="${bark}" ${c.ln(1)}></path>`);
+        const tips: number[][] = [];
+        const limb = (x0: number, y0: number, ang: number, len: number, depth: number) => {
+          const a = (ang * Math.PI) / 180, x1 = x0 + Math.sin(a) * len, y1 = y0 - Math.cos(a) * len;
+          out.push(stem(c, x0, y0, x1, y1, (R() - 0.5) * 4, Math.max(0.9, 2.4 - depth * 0.7), bark));
+          if (depth >= 2) { tips.push([x1, y1, ang]); return; }
+          limb(x1, y1, ang - 22 - R() * 8, len * 0.74, depth + 1);
+          limb(x1, y1, ang + 22 + R() * 8, len * 0.74, depth + 1);
+        };
+        limb(0, top, -32, h * 0.24, 0);
+        limb(0, top, 28, h * 0.26, 0);
+        tips.sort((a, b) => a[1] - b[1]);
+        if (stage >= 3) for (const [x, y, ang] of tips) out.push(drawHead(c, r, { x, y: y - s * 0.2, a: ang * 0.35, s: s * (0.85 + R() * 0.25) }, stage === 3 ? 3 : 4, false));
+        break;
+      }
+      const form = r.form ?? "dome";
+      const ry = tree ? h * 0.3 : h * 0.42;
+      const rx = ry * (tree ? (form === "wide" ? 1.1 : form === "upright" ? 0.72 : 0.9) : form === "wide" ? 1.0 : form === "upright" ? 0.66 : 0.8);
+      const cy0 = tree ? -h + ry * 1.05 : -ry * 1.02;
+      const g = c.green;
+      const bark = r.bark ?? "#7A5236";
+      const cr = ry * (tree ? 0.4 : 0.46); // a cluster's reach
+      const N = Math.round((tree ? 13 : 11) * (form === "wide" ? 1.15 : 1));
+      type Cl = { x: number; y: number; out: number; edge: number; heads: number };
+      const cl: Cl[] = [];
+      for (let i = 0; i < N; i++) {
+        const t = (i + 0.5) / N, rad = Math.sqrt(t), ang = (i * GA * Math.PI) / 180 + R() * 0.3;
+        const x = Math.cos(ang) * rad * rx * 0.8, y = cy0 + Math.sin(ang) * rad * ry * 0.74;
+        cl.push({ x, y, out: (Math.atan2(x, -(y - cy0)) * 180) / Math.PI, edge: rad, heads: 0 });
+      }
+      if (!tree) for (const fx of [-0.62, 0, 0.62]) cl.push({ x: fx * rx, y: -cr * 0.75, out: fx * 120 || 180, edge: 0.9, heads: 0 });
+      // trunk or woody stems, under everything
+      if (tree) {
+        const tw = 1.8 + h * 0.035, top = cy0 + ry * 0.35;
+        out.push(`<path d="M${f1(-tw)} 0 C${P([-tw * 0.8, top * 0.5, -tw * 0.45, top * 0.85, -1, top])} L1 ${f1(top)} C${P([tw * 0.45, top * 0.85, tw * 0.8, top * 0.5, tw, 0])}Z" fill="${bark}" ${c.ln(1)}></path>`);
+        if (r.bark === "#EDE6D6") out.push(`<path d="M${f1(-tw * 0.7)} ${f1(top * 0.25)} h${f1(tw * 0.8)} M${f1(tw * 0.05)} ${f1(top * 0.5)} h${f1(tw * 0.7)} M${f1(-tw * 0.5)} ${f1(top * 0.75)} h${f1(tw * 0.55)}" stroke="${INK}" stroke-width="1.3" stroke-linecap="round"></path>`);
+        else out.push(`<path d="M${f1(tw * 0.25)} ${f1(top * 0.15)} q${f1(tw * 0.3)} ${f1(top * 0.3)} 0 ${f1(top * 0.6)}" stroke="${shade(bark, -0.35)}" stroke-width="0.8" fill="none" opacity="0.7"></path>`);
+      } else {
+        for (const fx of [-0.45, 0, 0.45]) out.push(stem(c, fx * 3, 0, fx * rx * 0.6, cy0 + ry * 0.4, fx * 4, 1.6, "#7A5A3E"));
+      }
+      // a dark mass behind the clusters so the gaps between them read as depth, not holes
+      let mass = "", massF = "";
+      for (const k of cl) { mass += `<circle cx="${f1(k.x)}" cy="${f1(k.y)}" r="${f1(cr * 0.82 + 0.9)}" fill="${INK}"></circle>`; massF += `<circle cx="${f1(k.x)}" cy="${f1(k.y)}" r="${f1(cr * 0.82)}" fill="${shade(g, -0.42)}"></circle>`; }
+      out.push(mass, massF);
+      if (tree) {
+        // limbs reaching into the crown, seen through the gaps
+        const top = cy0 + ry * 0.35;
+        for (const k of cl.filter((_, i) => i % 3 === 0)) out.push(`<path d="M0 ${f1(top)} Q${f1(k.x * 0.3)} ${f1((top + k.y) / 2)} ${f1(k.x * 0.8)} ${f1(k.y)}" stroke="${shade(bark, -0.15)}" stroke-width="1.6" fill="none" stroke-linecap="round"></path>`);
+      }
+      // which clusters carry flowers: the outer ones first, spread round the edge
+      const total = stage >= 3 ? nh : 0;
+      const order = cl.map((k, i) => ({ i, w: k.edge * 0.35 + R() - (k.out > 120 || k.out < -120 ? 0.5 : 0) })).sort((a, b) => b.w - a.w);
+      // spread the flowers out: each next one goes to a cluster far from the ones already chosen
+      const chosen: number[] = [];
+      for (let n2 = 0; n2 < total; n2++) {
+        if (n2 >= cl.length) { cl[chosen[n2 % chosen.length]].heads++; continue; }
+        let best = order[0].i, bestScore = -1;
+        for (const o of order) {
+          if (chosen.includes(o.i)) continue;
+          const d = chosen.length ? Math.min(...chosen.map((j) => Math.hypot(cl[j].x - cl[o.i].x, cl[j].y - cl[o.i].y))) : 1;
+          const sc = Math.min(d, cr * 1.3) * (0.6 + o.w);
+          if (sc > bestScore) { bestScore = sc; best = o.i; }
+        }
+        chosen.push(best); cl[best].heads++;
+      }
+      const hangs = ["fruit", "berry", "plume", "cone"].includes(r.head);
+      cl.sort((a, b) => a.y - b.y);
+      const lk: Leaf = r.leaf === "small" ? "lance" : r.leaf;
+      const needle = lk === "needle";
+      const lw = lk === "round" || lk === "heart" ? cr * 0.42 : lk === "lobed" || lk === "holly" ? cr * 0.4 : cr * 0.32;
+      const leaves = cl.map((k) => [...Array(6).keys()].map((j) => ({ a: k.out + (j / 5 - 0.5) * 230 + (R() - 0.5) * 20, len: cr * (0.78 + R() * 0.3) })));
+      // outline pass: one ink edge round the whole mass of leaves
+      let edge = "";
+      cl.forEach((k, i) => {
+        if (needle) { edge += `<path d="${tuftPath(k.x, k.y, cr * 0.9, i)}" fill="${INK}" stroke="${INK}" stroke-width="2"></path>`; c.reach(k.x, cr * 0.9); return; }
+        for (const l of leaves[i]) edge += `<g transform="translate(${f1(k.x)} ${f1(k.y)}) rotate(${f1(l.a)})"><path d="${leafPath(l.len, lw, lk)}" fill="${INK}" stroke="${INK}" stroke-width="2"></path></g>`;
+      });
+      out.push(edge);
+      const late: string[] = [];
+      const flowers: { y: number; svg: string }[] = [];
+      cl.forEach((k, i) => {
+        if (needle) {
+          // evergreen needles: a soft tuft with light needle strokes
+          out.push(`<path d="${tuftPath(k.x, k.y, cr * 0.9, i)}" fill="${c.leafFill(k.out < -20 ? "l" : k.out > 60 ? "d" : "m")}" stroke="${shade(c.green, -0.55)}" stroke-width="0.6"></path>`);
+          let st = "";
+          for (let j = 0; j < 9; j++) { const a = (j * 40 + R() * 20) * Math.PI / 180, d0 = cr * 0.15, d1 = cr * (0.6 + R() * 0.2); st += `M${f1(k.x + Math.cos(a) * d0)} ${f1(k.y + Math.sin(a) * d0)} L${f1(k.x + Math.cos(a) * d1)} ${f1(k.y + Math.sin(a) * d1)} `; }
+          out.push(`<path d="${st}" stroke="${shade(c.green, 0.25)}" stroke-width="0.9" stroke-linecap="round" opacity="0.8"></path><path d="M${f1(k.x + cr * 0.1)} ${f1(k.y + cr * 0.75)} q${f1(cr * 0.4)} ${f1(-cr * 0.1)} ${f1(cr * 0.62)} ${f1(-cr * 0.45)}" stroke="${shade(c.green, -0.35)}" stroke-width="1.4" fill="none" opacity="0.6"></path>`);
+        } else {
+          for (const l of leaves[i]) out.push(leaf(c, k.x, k.y, l.a, l.len, lw, lk, undefined, true));
+        }
+        for (let m = 0; m < k.heads; m++) {
+          const spread = k.heads > 1 ? ((m / (k.heads - 1)) - 0.5) * 1.3 : 0;
+          if (hangs) {
+            // fruit and catkins hang below the leaves on a little stalk, in front of everything
+            const hx = k.x + spread * cr * 0.8 + (R() - 0.5) * 2, top2 = k.y + cr * 0.3, drop = s * (r.head === "plume" ? 1.1 : 0.7);
+            const hs = { x: hx, y: top2 + drop + s * (r.head === "plume" ? 0.1 : 0.45), a: r.head === "plume" ? 180 + (R() - 0.5) * 20 : (R() - 0.5) * 20, s: s * (0.85 + R() * 0.25) };
+            if (stage >= 4) late.push(`<path d="M${f1(hx)} ${f1(top2)} q${f1((R() - 0.5) * 3)} ${f1(drop * 0.5)} 0 ${f1(drop)}" stroke="#5A3A22" stroke-width="0.9" fill="none"></path>` + drawHead(c, r, hs, 4, false));
+          } else {
+            const dist = cr * 0.32;
+            const ang = ((k.out + spread * 70) * Math.PI) / 180;
+            const hx = k.x + Math.sin(ang) * dist, hy = k.y - Math.cos(ang) * dist * 0.8;
+            const hs = { x: hx, y: hy, a: (k.out + spread * 70) * 0.22, s: s * (0.82 + R() * 0.3) * (k.heads > 1 ? 0.8 : 1) };
+            // flowers are drawn after all the leaf clusters (so none is lost behind the shrub), each
+            // with two small leaves tucked over its lower edge, so it still grows out of the leaves
+            flowers.push({ y: hy, svg: drawHead(c, r, hs, stage === 3 ? 3 : 4) });
+            if (m === k.heads - 1 && !needle) flowers[flowers.length - 1].svg += leaf(c, hx - s * 0.35, hy + s * 0.72, -125 + (R() - 0.5) * 20, s * 0.85, s * 0.34, lk, undefined, true) + leaf(c, hx + s * 0.35, hy + s * 0.75, 125 + (R() - 0.5) * 20, s * 0.8, s * 0.32, lk, undefined, true);
+          }
+        }
+      });
+      out.push(...flowers.sort((a, b) => a.y - b.y).map((f) => f.svg), ...late);
+      // a few petals drifting down from a blossom tree
+      if (tree && stage >= 4 && r.head === "blossom") for (let i = 0; i < 4; i++) { const px = (R() - 0.5) * rx * 2.2, py = cy0 + ry * (0.9 + R() * 0.9); out.push(`<ellipse cx="${f1(px)}" cy="${f1(py)}" rx="1.5" ry="0.9" transform="rotate(${f1(R() * 180)} ${f1(px)} ${f1(py)})" fill="${c.cw.p}" stroke="${mix(INK, shade(c.cw.p, -0.5), 0.45)}" stroke-width="0.4"></ellipse>`); }
+      break;
+    }
+    case "pine": {
+      const h = H * grow, w = h * 0.34;
+      out.push(`<rect x="-2.5" y="${f1(-h * 0.22)}" width="5" height="${f1(h * 0.22)}" fill="#7A5236" ${c.ln(1)}></rect>`);
+      const tiers = 4;
+      for (let i = 0; i < tiers; i++) {
+        const y = -h * (0.18 + i * 0.2), ww = w * (1 - i * 0.2);
+        out.push(`<path d="M${f1(-ww)} ${f1(y)} Q${f1(-ww * 0.4)} ${f1(y - h * 0.12)} 0 ${f1(y - h * 0.34)} Q${f1(ww * 0.4)} ${f1(y - h * 0.12)} ${f1(ww)} ${f1(y)} Q${f1(ww * 0.5)} ${f1(y - h * 0.035)} 0 ${f1(y - h * 0.02)} Q${f1(-ww * 0.5)} ${f1(y - h * 0.035)} ${f1(-ww)} ${f1(y)}Z" fill="${c.leafFill(i % 2 ? "m" : "l")}" ${c.ln(1)}></path>`);
+        out.push(`<path d="M${f1(ww * 0.25)} ${f1(y - h * 0.04)} Q${f1(ww * 0.7)} ${f1(y - h * 0.03)} ${f1(ww * 0.9)} ${f1(y - h * 0.005)}" stroke="${shade(c.green, -0.4)}" stroke-width="1.6" fill="none" opacity="0.7"></path>`);
+        // cones or berries hang from the tier's edge
+        if (stage >= 4) for (const side of [-1, 1]) if ((i + (side > 0 ? 1 : 0)) % 2 === 0 && i < tiers - 1) {
+          const hx = side * ww * (0.62 + R() * 0.2), hy = y + s * 0.4;
+          out.push(drawHead(c, r, { x: hx, y: hy, a: (R() - 0.5) * 16, s }, 4, false));
+        }
+      }
+      break;
+    }
+    case "rosette": {
+      // a succulent: plump leaves in rings, a flower stalk when grown
+      const rr = (H * grow) * 0.45;
+      const leaves = [-78, -52, -26, 0, 26, 52, 78];
+      for (const ring2 of [1, 0.72, 0.45]) {
+        for (const a0 of leaves) {
+          const a = a0 * (ring2 < 1 ? 0.8 : 1) + (ring2 === 0.72 ? 13 : 0);
+          if (ring2 === 0.45 && Math.abs(a) > 40) continue;
+          const len = rr * ring2 * 1.05, w = rr * 0.32 * ring2;
+          const tipC: string | null = null;
+          out.push(`<g transform="translate(0 -2) rotate(${f1(a)})"><path d="${leafPath(len, w, "fleshy")}" fill="${c.leafFill(toneOf(a))}" ${c.ln(0.9)}></path>${tipC ? `<path d="M${f1(-w * 0.35)} ${f1(-len * 0.88)} Q0 ${f1(-len * 1.04)} ${f1(w * 0.35)} ${f1(-len * 0.88)}" stroke="${tipC}" stroke-width="${f1(w * 0.3)}" fill="none" stroke-linecap="round"></path>` : ""}</g>`);
+        }
+      }
+      if (stage === 4 || stage === 3) {
+        for (let i = 0; i < nh; i++) {
+          const side = i % 2 ? -1 : 1, tx = side * (4 + i * 3), ty = -H * (0.9 - i * 0.12);
+          out.push(stem(c, side * 2, -rr * 0.5, tx, ty, side * 4, 1.4, "#8A9A5A"));
+          for (const [dx, dy, k] of [[-0.7, 0.5, 0.85], [0.75, 0.6, 0.85], [0, -0.2, 1]]) heads.push({ x: tx + dx * s, y: ty + dy * s, a: side * 15 + dx * 20, s: s * k });
+        }
+      }
+      break;
+    }
+    case "pond": {
+      // pads on the ground, the flower sitting on top
+      const pads = [[-12, -1, 9], [11, 0, 8], [1, 2, 7]];
+      for (const [px, py, pr] of pads) { const ry = pr * 0.42; out.push(`<path d="M${px} ${py} L${f1(px + pr * 0.3)} ${f1(py - ry * 0.95)} A${pr} ${f1(ry)} 0 1 0 ${f1(px - pr * 0.3)} ${f1(py - ry * 0.95)}Z" fill="${c.leafFill(px < 0 ? "m" : "d")}" ${c.ln(0.9)}></path><path d="M${f1(px - pr * 0.5)} ${f1(py - ry * 0.2)} Q${px} ${f1(py + ry * 0.5)} ${f1(px + pr * 0.55)} ${f1(py - ry * 0.1)}" stroke="${shade(c.green, -0.3)}" stroke-width="0.7" fill="none" opacity="0.6"></path>`); }
+      if (r.head === "lotus") {
+        out.push(stem(c, 3, 0, 2, -H * grow + s * 1.4, 2, 2));
+        out.push(`<g transform="translate(14 ${f1(-H * 0.55 * grow)}) rotate(14) scale(1 0.5)"><circle r="9" fill="${c.leafFill("m")}" ${c.ln(2)}></circle><circle r="2" fill="${shade(c.green, -0.3)}"></circle></g>`, stem(c, 10, 0, 14, -H * 0.55 * grow, 2, 1.6));
+        heads.push({ x: 2, y: -H * grow + s * 1.4, a: 0, s });
+      } else {
+        for (let i = 0; i < nh; i++) heads.push({ x: -5 + i * 11, y: -6 - i * 3, a: 0, s: s * (1 - i * 0.15) });
+      }
+      break;
+    }
+    case "grass": {
+      const h = H * grow;
+      const blades = 9;
+      for (let i = 0; i < blades; i++) {
+        const arch = r.form === "wide", t = i / (blades - 1) - 0.5, lean = t * (arch ? 3.2 : 1.8), hh = h * (arch ? 0.6 : 0.7 + R() * 0.35) * (1 - Math.abs(t) * (arch ? 0.5 : 0.4)) * (arch ? 0.9 + R() * 0.3 : 1);
+        const x = t * wSpread, tx = x + lean * 12;
+        const col = shade(c.green, (R() - 0.5) * 0.25);
+        out.push(`<path d="M${f1(x - 2.2)} 0 Q${f1(x + lean * 3)} ${f1(-hh * 0.6)} ${f1(tx)} ${f1(-hh)} Q${f1(x + lean * 5 + 2)} ${f1(-hh * 0.5)} ${f1(x + 2.2)} 0Z" fill="${c.leafFill(t < 0 ? "m" : "d", col)}" ${c.ln(0.8)}></path>`);
+      }
+      for (let i = 0; i < nh; i++) { const t = nh === 1 ? 0 : i / (nh - 1) - 0.5; const tx = t * wSpread * (r.form === "wide" ? 2.2 : 1.6), ty = -h * (r.form === "wide" ? 0.82 + (1 - Math.abs(t)) * 0.12 : 0.98 + (1 - Math.abs(t)) * 0.08); out.push(stem(c, t * 4, 0, tx, ty + s * 0.6, t * -4, 1.1, "#9A9A5A")); heads.push({ x: tx, y: ty, a: t * 30, s }); }
+      break;
+    }
+    case "fern": {
+      // arching fronds: a curved midrib lined with little leaflets, smaller towards the tip
+      const h = H * grow;
+      const fronds = [[-66, 0.66], [66, 0.66], [-42, 0.84], [42, 0.84], [-18, 0.97], [18, 0.97], [0, 0.9]];
+      const g = c.look.budGreen ? c.green : mix(c.green, c.cw.p, 0.6), rib = c.look.budGreen ? shade(g, -0.45) : c.cw.e ?? shade(g, -0.45);
+      const curls = stage === 2 ? 3 : stage === 3 ? 1 : 0;
+      fronds.forEach((fr, i) => { if (i >= fronds.length - curls) fr[1] = -fr[1]; });
+      for (const [a0, k0] of fronds) {
+        if (k0 < 0) {
+          // a fiddlehead: a young frond still rolled up in a tight spiral
+          const k = -k0, len = h * k * 0.75, x1 = Math.sin((a0 * Math.PI) / 180) * len * 0.5, y1 = -len, r0 = len * 0.16;
+          out.push(stem(c, 0, 0, x1, y1 + r0, a0 * 0.05, 1.4, g));
+          out.push(`<path d="M${f1(x1)} ${f1(y1 + r0)} a${f1(r0)} ${f1(r0)} 0 1 1 ${f1(r0 * 0.9)} ${f1(-r0 * 1.2)} a${f1(r0 * 0.55)} ${f1(r0 * 0.55)} 0 1 1 ${f1(-r0 * 0.6)} ${f1(r0 * 0.5)}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"></path><path d="M${f1(x1)} ${f1(y1 + r0)} a${f1(r0)} ${f1(r0)} 0 1 1 ${f1(r0 * 0.9)} ${f1(-r0 * 1.2)} a${f1(r0 * 0.55)} ${f1(r0 * 0.55)} 0 1 1 ${f1(-r0 * 0.6)} ${f1(r0 * 0.5)}" fill="none" stroke="${shade(g, 0.2)}" stroke-width="1.4" stroke-linecap="round"></path>`);
+          continue;
+        }
+        const k = k0;
+        const up = r.form === "upright" ? 0.62 : 1, len = h * k * (r.form === "upright" ? 0.95 : 1.12), rad = ((a0 * up + (R() - 0.5) * 6) * Math.PI) / 180;
+        const ex = Math.sin(rad) * len * 0.95, ey = -Math.cos(rad) * len * 0.8 + Math.abs(Math.sin(rad)) * len * 0.12;
+        const cx = Math.sin(rad) * len * 0.35, cy = -len * 0.85;
+        const pt = (t: number) => [(1 - t) * (1 - t) * 0 + 2 * (1 - t) * t * cx + t * t * ex, 2 * (1 - t) * t * cy + t * t * ey];
+        const tan = (t: number) => Math.atan2(2 * (1 - t) * cx + 2 * t * (ex - cx), -(2 * (1 - t) * cy + 2 * t * (ey - cy))) * 180 / Math.PI;
+        c.reach(ex, len * 0.2);
+        let fr = "";
+        const n = 9;
+        for (let i = n; i >= 1; i--) {
+          const t = 0.12 + (i / n) * 0.86, [x, y] = pt(t), d = tan(t), pl = len * 0.2 * (1 - t * 0.7);
+          for (const side of [-1, 1]) fr += leaf(c, x, y, d + side * 62, pl, pl * 0.32, "lance", g, true);
+        }
+        const [tx, ty] = pt(1);
+        fr += leaf(c, tx, ty, tan(1), len * 0.08, len * 0.03, "lance", g, true);
+        out.push(`<path d="M0 0 Q${f1(cx)} ${f1(cy)} ${f1(ex)} ${f1(ey)}" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"></path><path d="M0 0 Q${f1(cx)} ${f1(cy)} ${f1(ex)} ${f1(ey)}" fill="none" stroke="${rib}" stroke-width="1.2" stroke-linecap="round"></path>${fr}`);
+      }
+      out.push(`<ellipse cx="0" cy="-1.5" rx="4" ry="2.4" fill="#6B4E36" ${c.ln(0.7)}></ellipse>`);
+      break;
+    }
+    case "herb": {
+      const h = H * grow;
+      const stems2 = [[-9, -7], [-3, -2], [3, 3], [9, 7]];
+      for (const [x0, bend] of stems2) {
+        const hh = h * (Math.abs(x0) < 5 ? 1 : 0.82) * (0.92 + R() * 0.12);
+        out.push(stem(c, x0 / 3, 0, x0 + bend, -hh, 0, 1.6));
+        for (let i = 1; i <= 4; i++) {
+          const t = i / 4.6, x = x0 / 3 + (x0 * 0.67 + bend) * t, y = -hh * t;
+          out.push(leaf(c, x, y, -62, 6.5, 2.8, r.leaf === "small" ? "lance" : r.leaf), leaf(c, x, y, 62, 6.5, 2.8, r.leaf === "small" ? "lance" : r.leaf));
+        }
+        const per = Math.max(1, Math.round(nh / 4));
+        for (let i = 0; i < per; i++) heads.push({ x: x0 + bend + (i % 2 ? 2 : -2), y: -hh - 2 + i * 4, a: 0, s: s * (1 - i * 0.12) });
+      }
+      break;
+    }
+    case "cane": {
+      // a climber tied to a little cane
+      const h = H * grow;
+      out.push(`<path d="M8 2 L6 ${f1(-h - 4)}" stroke="#B08A5A" stroke-width="2.4" stroke-linecap="round"></path><path d="M8 2 L6 ${f1(-h - 4)}" stroke="${INK}" stroke-width="0.6" opacity="0.6"></path>`);
+      let d = `M0 0`;
+      for (let i = 1; i <= 5; i++) d += ` Q${f1(i % 2 ? 14 : -4)} ${f1(-h * (i - 0.5) / 5)} ${f1(6)} ${f1(-h * i / 5)}`;
+      out.push(`<path d="${d}" stroke="${INK}" stroke-width="3.2" fill="none"></path><path d="${d}" stroke="${STEM}" stroke-width="1.8" fill="none"></path>`);
+      for (let i = 1; i <= 5; i++) out.push(leaf(c, i % 2 ? 11 : 0, -h * (i - 0.3) / 5, i % 2 ? 60 : -60, 8, 3.4, r.leaf));
+      out.push(`<path d="M6 ${f1(-h * 0.4)} q-6 -3 -4 -8 q3 -3 4 1" stroke="${STEM}" stroke-width="0.9" fill="none"></path>`);
+      for (let i = 0; i < nh; i++) { const side = i % 2 ? -1 : 1; heads.push({ x: 6 + side * (7 + R() * 3), y: -h * (0.45 + (i / nh) * 0.55), a: side * 20, s: s * (0.9 + R() * 0.2) }); }
+      break;
+    }
+    case "tubes": {
+      // pitcher plants: a few standing tubes
+      out.push(basal(c, r, 4, leafLen * 0.8, leafW * 0.8));
+      for (let i = 0; i < nh; i++) { const f = nh === 1 ? 0 : i / (nh - 1) - 0.5; const ss = s * grow * (0.75 + (1 - Math.abs(f)) * 0.35 + R() * 0.1); heads.push({ x: f * wSpread * 1.5, y: -ss * 1.0, a: f * 10, s: ss }); }
+      break;
+    }
+  }
+  if (stage >= 3) for (const sp of heads) out.push(drawHead(c, r, sp, stage === 3 && r.habit !== "rosette" ? 3 : 4));
+  return out.join("");
+}
+
+// ---------- the whole plant ----------
+const sparkle = (x: number, y: number, r: number) => `<path d="M${x} ${y - r} Q${x + r * 0.2} ${y - r * 0.2} ${x + r} ${y} Q${x + r * 0.2} ${y + r * 0.2} ${x} ${y + r} Q${x - r * 0.2} ${y + r * 0.2} ${x - r} ${y} Q${x - r * 0.2} ${y - r * 0.2} ${x} ${y - r} Z"></path>`;
+
+/** The plant's SVG markup (soil at (0, 0)), and the defs it needs. `fid` is the paint filter's id. */
+export function floraSvg(look: Look, fid: string): string {
+  const r = look.recipe;
+  const t = look.trait ?? null;
+  let cw = look.cw;
+  if (t === "night") cw = { ...cw, p: mix(cw.p, "#2A2450", 0.55), t: mix(cw.t ?? shade(cw.p, 0.28), "#6A6AB0", 0.5), e: mix(cw.e ?? shade(cw.p, -0.22), "#151230", 0.5) };
+  if (t === "twotone") cw = { ...cw, t: mix(cw.p, "#FFF8EC", 0.9), e: shade(cw.e ?? cw.p, -0.3) };
+  if (look.golden) cw = { ...cw, c: "#E8B830" };
+  const green = t === "silver" ? "#C4D0CC" : r.green ?? GREEN;
+  const c = new Ctx(look, cw, green);
+  const scale = t === "giant" ? 1.18 : t === "tiny" ? 0.75 : 1;
+  const st = look.stage;
+  let body: string;
+  if (st <= 0) body = `<ellipse cx="0" cy="-2" rx="6" ry="3" fill="#6B4E36"></ellipse><circle cx="1" cy="-4" r="1.8" fill="${look.golden ? "#E3B341" : "#C9A27E"}" stroke="${INK}" stroke-width="0.6"></circle>`;
+  else if (st === 1) body = stem(c, 0, 0, 0, -11, 0, 1.8) + leaf(c, 0, -10, -55, 8, 3.6, "lance") + leaf(c, 0, -11, 55, 8, 3.6, "lance");
+  else body = habitSvg(c, r, st);
+  // keep clear of the neighbours: a plant never reaches further sideways than its share of a terrace
+  const limit = 0.36 * Math.max(56, r.h + 22);
+  // a young plant shrinks by the same amount as it will when grown, so it grows into its spot
+  let ext = c.ext;
+  if (st === 2 || st === 3) { const full = new Ctx({ ...look, stage: 4 }, cw, green); habitSvg(full, r, 4); ext = Math.max(ext, full.ext); }
+  const fit = ext * scale > limit ? limit / (ext * scale) : 1;
+  if (fit < 1) body = `<g transform="scale(${fit.toFixed(3)})">${body}</g>`;
+  const bloom = st === 4;
+  const top = -r.h * scale;
+  const halo = look.golden && bloom ? `<ellipse cx="0" cy="${f1(top * 0.55)}" rx="${f1(Math.max(34, r.h * 0.5))}" ry="${f1(r.h * 0.62)}" fill="url(#flgold)"></ellipse>` : "";
+  if (halo) c.defs.set("flgold", `<radialGradient id="flgold"><stop offset="0" stop-color="#F6E7A0" stop-opacity="0.5"></stop><stop offset="0.6" stop-color="#F2D98A" stop-opacity="0.16"></stop><stop offset="1" stop-color="#F2D98A" stop-opacity="0"></stop></radialGradient>`);
+  const glints = look.golden && bloom ? `<g class="pl-glint" fill="#F6E7A0" stroke="#C08A2E" stroke-width="0.6">${sparkle(-18, Math.round(top * 0.7), 4)}${sparkle(17, Math.round(top * 0.45), 3.2)}${sparkle(6, Math.round(top * 1.0), 2.6)}</g>` : "";
+  const stars = t === "night" && bloom ? `<g fill="#F2D98A"><circle cx="-14" cy="${f1(top * 0.95)}" r="1.2"></circle><circle cx="12" cy="${f1(top * 1.05)}" r="1"></circle><circle cx="16" cy="${f1(top * 0.75)}" r="1.1"></circle></g>` : "";
+  const defs = c.defs.size ? `<defs>${[...c.defs.values()].join("")}</defs>` : "";
+  return `${defs}<g transform="scale(${scale})" data-fit="${fit.toFixed(2)}">${halo}<g filter="url(#${fid})">${body}</g>${stars}${glints}</g>`;
+}
+
+/** The paint filter: a hand-drawn wobble plus a little paper grain. */
+export function paintFilter(id: string): string {
+  return `<filter id="${id}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"></feDisplacementMap><feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed="4" result="g"></feTurbulence><feColorMatrix in="g" type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.14  0 0 0 0 0.08  0.55 0 0 0 -0.27" result="gm"></feColorMatrix><feComposite in="gm" in2="d" operator="in" result="gi"></feComposite><feMerge><feMergeNode in="d"></feMergeNode><feMergeNode in="gi"></feMergeNode></feMerge></filter>`;
+}
