@@ -13,7 +13,7 @@ import { planNow, blocksToFix, type PlanNow } from "./planView";
 import { estimateGoalMin } from "./planner";
 import { CLOCK_TRUST } from "./check";
 import { cleanChoice, cleanExam, cleanRound, freshSave, movesSince, readSave, settleClock, DEV_TOOLS, SaveError, type Dev, type SaveData, type Settings } from "./save";
-import { disk, inTauri, type Copy, type Broken } from "./disk";
+import { disk, inTauri, type Broken, type Copy, type Read } from "./disk";
 
 export { inTauri, DEV_TOOLS, settleClock };
 export { cleanTopics } from "./save";
@@ -57,8 +57,10 @@ class Store {
 
   async load() {
     this.broken = null;
+    let r: Read;
+    try { r = await disk.read(); }
+    catch (e) { console.error("The save couldn't be read:", e); this.broken = "locked"; return; }
     try {
-      const r = await disk.read();
       if (r.state === "broken") { this.broken = r.why; return; }
       if (r.state === "none") this.open(freshSave());
       else {

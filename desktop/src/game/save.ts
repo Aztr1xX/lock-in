@@ -216,7 +216,8 @@ export function cleanExam(x: unknown): Exam | null {
 
 // ---------- the ledger ----------
 const need = (ok: unknown, what: string): void => { if (!ok) throw new SaveError("damaged", what); };
-const isNum = (x: unknown, lo = 0, hi = LATEST) => typeof x === "number" && Number.isFinite(x) && x >= lo && x <= hi;
+// a hair under zero is only rounding, so it never counts as damage
+const isNum = (x: unknown, lo = -0.01, hi = LATEST) => typeof x === "number" && Number.isFinite(x) && x >= lo && x <= hi;
 const isStr = (x: unknown, max = 200) => typeof x === "string" && x.length <= max;
 const strs = (x: unknown) => Array.isArray(x) && x.every((s) => isStr(s));
 const nums = (x: unknown) => !!x && typeof x === "object" && !Array.isArray(x) && Object.values(x).every((n) => isNum(n));
