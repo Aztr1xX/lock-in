@@ -22,6 +22,7 @@ export interface RoundRecord {
   camera: boolean;
   ended: "done" | "early";
   deductions: Deduction[];
+  guarded?: boolean; // sites were blocked for the whole round
   test?: boolean; // added by a Dev shortcut
   topic?: string; // the exam topic the plan gave this round
 }

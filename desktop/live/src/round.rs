@@ -89,6 +89,8 @@ pub struct RoundClock {
     blind_since: Option<f64>,
     phone_since: Option<(f64, f64)>,
     done_at: Option<f64>,
+    /// Stretches the PC was asleep: never study, a phone pickup or time to take back.
+    slept: Vec<(f64, f64)>,
     s: RoundSummary,
 }
 
@@ -104,6 +106,7 @@ impl RoundClock {
             blind_since: None,
             phone_since: None,
             done_at: None,
+            slept: Vec::new(),
             s: RoundSummary {
                 planned_secs,
                 ..RoundSummary::default()
@@ -123,6 +126,17 @@ impl RoundClock {
         self.done_at.is_some()
     }
 
+    /// The PC slept from `from` to `to`. Call before the tick that comes after it.
+    pub fn slept(&mut self, from: f64, to: f64) {
+        self.slept.push((from, to));
+    }
+
+    /// Seconds from `from` to `to` that the PC was awake for.
+    fn awake(&self, from: f64, to: f64) -> f64 {
+        let asleep: f64 = self.slept.iter().map(|&(a, b)| (b.min(to) - a.max(from)).max(0.0)).sum();
+        (to - from - asleep).max(0.0)
+    }
+
     /// Moves the clock to `t` and takes the rules' events since the last tick. `paused`: the
     /// Pause button. Returns true the tick the round reaches its planned time.
     pub fn tick(&mut self, t: f64, events: &[Event], paused: bool) -> bool {
@@ -130,7 +144,7 @@ impl RoundClock {
             return false;
         }
         if self.hold.is_none() {
-            self.focused += (t - self.last).max(0.0);
+            self.focused += self.awake(self.last, t);
         }
         self.last = t;
         for e in events {
@@ -168,11 +182,12 @@ impl RoundClock {
             }
             Event::PhoneStart { at } => {
                 if self.interrupted_since.is_none() && self.hold.is_none() {
-                    self.phone_since = Some((at, self.focused - (t - at).max(0.0)));
+                    self.phone_since = Some((at, self.focused - self.awake(at, t)));
                 }
             }
             Event::PhoneEnd { secs, .. } => {
-                if let Some((_, focused_at)) = self.phone_since.take() {
+                if let Some((started, focused_at)) = self.phone_since.take() {
+                    let secs = secs.min(self.awake(started, t));
                     self.s.pickups.push(Pickup {
                         focused_at: focused_at.max(0.0),
                         secs,
@@ -207,12 +222,12 @@ impl RoundClock {
 
     /// Stops the clock as of `at` (which may be in the past), seen at `now`.
     fn stop_at(&mut self, at: f64, why: Hold, now: f64) {
-        let back = (now - at).max(0.0);
+        let back = self.awake(at, now);
         self.focused = (self.focused - back).max(0.0);
         self.hold = Some((why, at));
         // A pickup in progress stops with you.
         if let Some((started, focused_at)) = self.phone_since.take() {
-            let secs = (at - started).max(0.0);
+            let secs = self.awake(started, at);
             self.s.pickups.push(Pickup { focused_at: focused_at.max(0.0), secs });
             self.s.phone_secs += secs;
         }
@@ -231,7 +246,7 @@ impl RoundClock {
             Hold::Away => self.s.away_secs += secs,
             Hold::Paused => self.s.paused_secs += secs,
         }
-        self.focused += (now - at).max(0.0);
+        self.focused += self.awake(at, now);
         self.hold = None;
     }
 
@@ -247,7 +262,7 @@ impl RoundClock {
             self.s.camera_blind_secs += (at - since).max(0.0);
         }
         if let Some((started, focused_at)) = self.phone_since.take() {
-            let secs = (at - started).max(0.0);
+            let secs = self.awake(started, at);
             self.s.pickups.push(Pickup { focused_at, secs });
             self.s.phone_secs += secs;
         }
@@ -260,7 +275,7 @@ impl RoundClock {
     pub fn stop(&mut self, t: f64) {
         if self.done_at.is_none() {
             if self.hold.is_none() {
-                self.focused += (t - self.last).max(0.0);
+                self.focused += self.awake(self.last, t);
             }
             self.focused = self.focused.min(self.planned);
             self.finish(t, "stopped");
@@ -337,6 +352,24 @@ mod tests {
         let s = c.summary();
         assert_eq!(s.stops.len(), 1);
         assert!((s.stops[0].focused_at - 100.0).abs() < 0.6 && (s.away_secs - 300.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn time_the_pc_sleeps_is_not_study() {
+        let mut c = RoundClock::new(1500.0, 0.0);
+        run(&mut c, 0.0, 100.0, vec![]);
+        c.slept(100.0, 10_000.0);
+        assert!(!run(&mut c, 10_000.0, 10_050.0, vec![]));
+        assert!((c.focused() - 150.0).abs() < 0.6, "{}", c.focused());
+    }
+
+    #[test]
+    fn leaving_just_before_the_pc_sleeps_only_takes_back_the_time_awake() {
+        let mut c = RoundClock::new(1500.0, 0.0);
+        run(&mut c, 0.0, 100.0, vec![]);
+        c.slept(100.0, 10_000.0);
+        run(&mut c, 10_000.0, 10_020.0, vec![(10_010.0, Event::Away { at: 95.0 })]);
+        assert!((c.focused() - 95.0).abs() < 0.6, "{}", c.focused());
     }
 
     #[test]

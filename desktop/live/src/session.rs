@@ -235,6 +235,8 @@ impl Drop for Session {
     }
 }
 
+/// The loop comes round every few seconds at worst, so a gap this long means the PC slept.
+const SLEEP_SECS: f64 = 90.0;
 const FRAME_TIMEOUT: Duration = Duration::from_secs(2);
 const LOOK_TIMEOUT: Duration = Duration::from_secs(10);
 /// Over this, a check is slow enough to drop to one a second (camera plan).
@@ -345,6 +347,7 @@ fn run(
     let mut prev: Option<Frame> = first;
     let mut recent_ms: Vec<f64> = Vec::new();
     let mut last_done = Instant::now();
+    let mut last_loop = 0.0;
     let mut next = Instant::now();
     let mut cpu_mark = (Instant::now(), cpu_split(&worker));
 
@@ -379,6 +382,12 @@ fn run(
             next = Instant::now() + interval; // fell behind (slow PC or the PC slept): don't race
         }
         let t = start.elapsed().as_secs_f64();
+        if t - last_loop > SLEEP_SECS {
+            if let Some(r) = round.as_mut() {
+                r.clock.slept(last_loop, t);
+            }
+        }
+        last_loop = t;
         let was_hidden = hidden();
 
         let frame = match stream.frame(FRAME_TIMEOUT) {

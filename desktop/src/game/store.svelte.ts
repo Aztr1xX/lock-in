@@ -91,10 +91,30 @@ const EARLIEST = Date.UTC(2025, 0, 1);
 
 /** Rounds can't overlap: two rounds at once means the PC clock was moved back to log time twice. */
 const CLOCK_SLACK = MIN;
+const CLOCK_TRUST = 36 * HOUR; // see settleClock
 function noOverlap(rounds: RoundRecord[]): RoundRecord[] {
   const out: RoundRecord[] = [];
   for (const r of rounds) if (!out.length || r.start >= out[out.length - 1].end - CLOCK_SLACK) out.push(r);
   return out;
+}
+
+/**
+ * Where a round goes when the PC's clock has moved back since this save last saw it. A finished
+ * round is always kept: real study is never thrown away over a clock.
+ * - Back by up to CLOCK_TRUST: the round is stamped just after the latest time already seen. So
+ *   turning the clock back a day can't fill in a day you missed, and nothing is lost.
+ * - Back by more: the clock was wrong before (a flat battery, a mistyped year) and is right now,
+ *   so the old reading is dropped.
+ */
+export function settleClock(r: RoundRecord, rounds: RoundRecord[], clockMax: number): { round: RoundRecord; clockWasWrong: boolean } {
+  const near = (t: number) => t - r.end <= CLOCK_TRUST;
+  let floor = 0;
+  for (const x of rounds) if (near(x.end)) floor = Math.max(floor, x.end - CLOCK_SLACK);
+  let shift = Math.max(0, floor - r.start);
+  if (near(clockMax)) shift = Math.max(shift, clockMax - CLOCK_SLACK - r.end);
+  const at = (t: number) => t + shift;
+  const round = shift ? { ...r, start: at(r.start), end: at(r.end), deductions: r.deductions.map((d) => ({ ...d, at: at(d.at) })) } : r;
+  return { round, clockWasWrong: clockMax > 0 && !near(clockMax) };
 }
 
 function cleanRound(x: unknown): RoundRecord | null {
@@ -118,6 +138,7 @@ function cleanRound(x: unknown): RoundRecord | null {
     subject: str(r.subject, 40, "General") || "General",
     camera: bool(r.camera, false),
     ended: oneOf(r.ended, ["done", "early"] as const, "done"),
+    guarded: bool(r.guarded, false) || undefined,
     test: bool(r.test, false) || undefined,
     topic: r.topic === undefined ? undefined : str(r.topic, 40).replace(/[<>{}\[\]`\\]/g, "").trim() || undefined,
   };
@@ -264,7 +285,7 @@ class Store {
   saveError = $state("");
   tick = $state(Date.now());
   now = $derived(this.tick + this.data.dev.clock);
-  game: Game = $derived(replay({ rounds: this.data.rounds, choices: this.data.choices, exams: this.data.exams, created: this.data.profile.created }, this.now));
+  game: Game = $derived(replay({ rounds: this.data.rounds, choices: this.data.choices, exams: this.data.exams, created: this.data.profile.created }, Math.max(this.now, this.lastEnd())));
   /** The exam plan (worked out, never saved, except today's, which is fixed once a day). */
   plan: PlanNow | null = $derived(planNow(this.game, this.data));
   /** Fix today's plan the first time it's shown, so keeping it means what you saw. */
@@ -318,6 +339,12 @@ class Store {
     }
   }
 
+  /** When the newest round ended. After the clock moved back this can be a little ahead of now, and the
+   *  game carries on from there. Rounds dated much later came from a wrong clock and wait their turn. */
+  private lastEnd(): number {
+    return this.data.rounds.reduce((m, r) => (r.end - this.now <= CLOCK_TRUST ? Math.max(m, r.end) : m), 0);
+  }
+
   refreshNow() { this.tick = Date.now(); }
 
   // ---------- profile and settings ----------
@@ -330,11 +357,11 @@ class Store {
   addRound(r: Omit<RoundRecord, "id"> & { id?: string }): RoundRecord {
     const clean = cleanRound({ ...r, id: r.id ?? uid() });
     if (!clean) throw new Error("That round doesn't add up.");
-    const last = this.data.rounds.at(-1);
-    if (last && clean.start < last.end - CLOCK_SLACK) throw new Error("Your PC's clock looks like it moved back, so this round can't be logged.");
-    if (clean.end < (this.data.seen[CLOCK_MAX] ?? 0) - CLOCK_SLACK) throw new Error("Your PC's clock looks like it moved back, so this round can't be logged.");
-    this.set({ ...this.data, rounds: [...this.data.rounds, clean] });
-    return clean;
+    const { round, clockWasWrong } = settleClock(clean, this.data.rounds, this.data.seen[CLOCK_MAX] ?? 0);
+    const seen = { ...this.data.seen };
+    if (clockWasWrong) delete seen[CLOCK_MAX]; // set() starts it again from the right time
+    this.set({ ...this.data, seen, rounds: [...this.data.rounds, round].sort((a, b) => a.start - b.start) });
+    return round;
   }
   /** "That wasn't me": undo one deduction. */
   undoDeduction(roundId: string, index: number, undone = true) {
@@ -346,7 +373,7 @@ class Store {
 
   // ---------- choices ----------
   choose<K extends Choice["kind"]>(kind: K, fields: Omit<Extract<Choice, { kind: K }>, "id" | "at" | "kind">): string | null {
-    const c = cleanChoice({ ...fields, kind, id: uid(), at: Math.max(this.now, (this.data.rounds.at(-1)?.end ?? 0) + 1) });
+    const c = cleanChoice({ ...fields, kind, id: uid(), at: Math.max(this.now, this.lastEnd() + 1) });
     if (!c) return "That didn't work.";
     const before = this.game.rejected.length;
     this.set({ ...this.data, choices: [...this.data.choices, c] });
@@ -396,7 +423,7 @@ class Store {
   /** Logs finished test rounds back to back from now, moving the Dev clock past them. */
   devRounds(list: { grade: "clean" | "good" | "rough"; minutes: number; subject?: string }[]): RoundRecord[] {
     if (!DEV_TOOLS) return [];
-    let t = Math.max(this.now, (this.data.rounds.at(-1)?.end ?? 0) + 1000);
+    let t = Math.max(this.now, this.lastEnd() + 1000);
     const added: RoundRecord[] = [];
     for (const x of list) {
       const start = t;
@@ -416,7 +443,7 @@ class Store {
   }
   devChoice(kind: "devExplore" | "devRaider", minutes = 0) {
     if (!DEV_TOOLS) return;
-    const c = cleanChoice({ id: uid(), at: Math.max(this.now, (this.data.rounds.at(-1)?.end ?? 0) + 1), kind, minutes });
+    const c = cleanChoice({ id: uid(), at: Math.max(this.now, this.lastEnd() + 1), kind, minutes });
     if (c) this.set({ ...this.data, choices: [...this.data.choices, c] });
   }
   devRemoveTests() {

@@ -32,7 +32,15 @@ export interface Flag { kind: Deduction["kind"]; at: number; secs: number; what:
 const SITE_GAP = 5 * 60; // one deduction per site every 5 minutes
 const APP_GAP = 5 * 60;
 const UNDOS_PER_DAY = 3;
+const SLEEP_SECS = 90; // no tick for this long means the PC slept (a hidden window still ticks once a minute)
+const CAM_LAG_SECS = 5; // the camera's clock is moved on by at most this between its updates
+const GUARD_MISSES = 3; // checks in a row without blocking before it counts as stopped
 const GRACE_SECS = 60; // blocked sites and apps in a round's first minute don't count against you
+
+function asleep(secs: number) {
+  const m = Math.round(secs / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
+}
 
 class Run {
   phase = $state<Phase>("idle");
@@ -63,8 +71,12 @@ class Run {
   // blocking
   blockOn = $state(false);
   blockProblem = $state("");
+  private guardMisses = 0;
+  private guarded = false; // blocking has held since the round started
   // after
   record = $state<RoundRecord | null>(null);
+  /** Why the round that just ended couldn't be saved, if it couldn't. */
+  saveProblem = $state("");
   outcome = $state<RoundOutcome | null>(null);
   // break
   breakStart = $state(0);
@@ -126,6 +138,7 @@ class Run {
     this.flags = [];
     this.toast = null;
     this.record = null;
+    this.saveProblem = "";
     this.outcome = null;
     this.camSummary = null;
     this.camRound = null;
@@ -149,10 +162,13 @@ class Run {
 
     // blocking: a few minutes over the round, so pauses don't open the sites early
     this.blockOn = false;
+    this.guarded = false;
     this.blockProblem = "";
     if (st.blocking && inTauri) {
       const err = await guardBlock(this.planned + 15);
       this.blockOn = !err;
+      this.guarded = !err;
+      this.guardMisses = 0;
       this.blockProblem = err ?? "";
       if (err) this.showToast("site", `Sites aren't blocked this round. ${err}`);
       clearInterval(this.guardTimer);
@@ -236,6 +252,8 @@ class Run {
   private async pollGuard() {
     if (this.phase !== "focus") return;
     const s = await guardStatus();
+    if (this.phase !== "focus") return;
+    await this.checkGuard(!!s?.blocking);
     if (!s) return;
     for (const a of s.attempts ?? []) {
       if (a.at < this.guardSince) continue;
@@ -260,11 +278,43 @@ class Run {
     }
   }
 
+  /** Notices when blocking stops partway through a round, and tries to turn it back on. */
+  private async checkGuard(blocking: boolean) {
+    // a long pause can outlast the block; it's renewed when you carry on
+    if (this.paused || this.finishing) return;
+    if (blocking) {
+      if (this.guardMisses >= GUARD_MISSES) this.showToast("site", "Blocking is back on.");
+      this.guardMisses = 0;
+      this.blockProblem = "";
+      return;
+    }
+    this.guardMisses++;
+    if (this.guardMisses < GUARD_MISSES) return;
+    this.guarded = false;
+    // try again at once, then about once a minute
+    if ((this.guardMisses - GUARD_MISSES) % 20 !== 0) return;
+    const err = await guardBlock(Math.ceil(this.remainSecs / 60) + 15);
+    if (this.phase !== "focus" || this.finishing) { if (!err) guardUnblock(); return; }
+    if (!err) {
+      this.guardMisses = 0;
+      this.graceUntil = Math.floor(Date.now() / 1000) + GRACE_SECS;
+      this.showToast("site", "Blocking had stopped, so it was turned back on.");
+    } else if (!this.blockProblem) {
+      this.blockProblem = err;
+      this.showToast("site", "Blocking has stopped, so sites are open. It will keep trying to come back.");
+    }
+  }
+
   private tick() {
     const t = performance.now();
-    const dt = (t - this.lastWall) / 1000;
+    let dt = (t - this.lastWall) / 1000;
     this.lastWall = t;
     if (this.phase === "focus") {
+      // the PC slept: that time isn't study, and the round carries on from where it was
+      if (dt > SLEEP_SECS) {
+        if (!this.paused) this.showToast("app", `Your PC was asleep for ${asleep(dt)}. That time wasn't counted.`);
+        dt = 0;
+      }
       // a camera that never gets going shouldn't hold up the round
       if (this.camOn && !this.camRound && t - this.camStartAt > 20_000) {
         this.camOn = false;
@@ -276,7 +326,7 @@ class Run {
       if (this.camOn && this.camRound) {
         // the camera's honest clock, moving smoothly between its updates
         const r = this.camRound;
-        const extra = r.hold ? 0 : (t - this.camGot) / 1000;
+        const extra = r.hold ? 0 : Math.min(CAM_LAG_SECS, (t - this.camGot) / 1000);
         const camFocused = Math.min(r.planned_secs, r.focused_secs + extra);
         this.focusedSecs = Math.max(this.focusedSecs, Math.min(this.plannedSecs, camFocused * this.speed));
       } else if (!this.paused && !(this.camOn && this.camStatus === "starting")) {
@@ -345,6 +395,7 @@ class Run {
     this.unlisten?.();
     this.unlisten = null;
     this.camOn = false;
+    const wasGuarded = this.blockOn && this.guarded;
     if (this.blockOn) { await this.pollGuard(); guardUnblock(); this.blockOn = false; }
 
     const focused = Math.min(this.planned, this.focusedSecs / 60);
@@ -364,11 +415,12 @@ class Run {
           // a camera that couldn't see for most of the round is a timer round
           camera: (this.camStatus === "on" || !!this.camSummary) && (this.camSummary?.camera_blind_secs ?? 0) < focused * 30,
           ended: how, topic: this.topic, deductions: this.deductions.map((d) => ({ ...d, at: Math.min(end, Math.max(start, d.at)) })),
-          test: devTime || undefined,
+          guarded: wasGuarded || undefined, test: devTime || undefined,
         });
         if (devTime && end > store.now) store.devClock(end - store.now);
-      } catch {
+      } catch (e) {
         rec = null;
+        this.saveProblem = e instanceof Error ? e.message : String(e);
       }
     }
     this.record = rec;
@@ -388,7 +440,8 @@ class Run {
   undoFlag(i: number): boolean {
     const rec = this.record, f = this.flags[i];
     if (!rec || !f || !f.counted || this.undosLeft <= 0) return false;
-    const di = this.flags.slice(0, i).filter((x) => x.counted).length;
+    // the saved list keeps the ones already taken back, so they still take up a place in it
+    const di = this.flags.slice(0, i).filter((x) => x.counted || x.undone).length;
     store.undoDeduction(rec.id, di);
     store.markSeen(`undo:${rec.id}:${di}`);
     this.flags = this.flags.map((x, j) => (j === i ? { ...x, counted: false, undone: true } : x));

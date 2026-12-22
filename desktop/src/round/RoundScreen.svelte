@@ -60,7 +60,7 @@
 
   const result = $derived.by(() => {
     const o = run.outcome, rec = run.record;
-    if (!rec) return { gradeWord: "Round done", gradeColor: "#9DBB6A", gradeLine: "This round wasn't saved.", focusText: "", barEvents: [], xpText: "", nectarText: "", raiderText: "" };
+    if (!rec) return { gradeWord: "Round done", gradeColor: "#9DBB6A", gradeLine: `This round wasn't saved. ${run.saveProblem || "It was under a minute."}`, focusText: "", barEvents: [], xpText: "", nectarText: "", raiderText: "" };
     const span = Math.max(1, rec.end - rec.start);
     const barEvents = run.flags.filter((f) => f.counted).map((f) => ({
       pos: Math.min(99, Math.max(0, ((f.at - rec.start) / span) * 100)).toFixed(1),
