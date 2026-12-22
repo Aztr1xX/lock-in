@@ -93,15 +93,15 @@
 
 <style>
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  .count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .count { color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
   .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; margin: 4px 0 6px; }
   .apps li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); min-height: 40px; }
-  .switch { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: 15px; color: var(--ink); cursor: pointer; padding: 6px 0; flex: 1; min-width: 0; }
+  .switch { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: var(--fs-body); color: var(--ink); cursor: pointer; padding: 6px 0; flex: 1; min-width: 0; }
   .switch input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--moss); cursor: pointer; }
   .switch input:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
   .name { font-weight: 600; overflow-wrap: anywhere; }
   .off .name { color: var(--muted); font-weight: 400; }
-  .kind { flex-basis: 100%; padding-left: 28px; font-size: 12px; color: var(--muted); }
+  .kind { flex-basis: 100%; padding-left: 28px; font-size: var(--fs-small); color: var(--muted); }
   .inline-link { padding: 0; font-size: inherit; }
-  .small-link { padding: 4px 0; font-size: 13px; }
+  .small-link { padding: 4px 0; font-size: var(--fs-small); }
 </style>

@@ -57,18 +57,18 @@
   .head { display: flex; gap: 10px; align-items: center; }
   .ico { flex: none; width: 46px; display: grid; place-items: center; }
   .col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+  .eyebrow { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   .eyebrow.warn { color: #f2c46a; }
   .eyebrow.ok { color: #b8d48a; }
   h2 { margin: 0; font: 600 19px/1.25 var(--font-display); font-variation-settings: "SOFT" 100; }
-  p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-soft); }
+  p { margin: 0; font-size: var(--fs-small); line-height: 1.45; color: var(--ink-soft); }
   .row { display: flex; justify-content: space-between; gap: 8px; }
   .bar { height: 9px; border-radius: 999px; background: rgba(12, 10, 8, 0.45); overflow: hidden; }
   .bar > div { height: 100%; border-radius: 999px; transition: width 600ms ease-out; }
-  .num { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .gold { font-size: 13px; font-weight: 600; color: #f2d98a; font-variant-numeric: tabular-nums; }
+  .num { font-size: var(--fs-small); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .gold { font-size: var(--fs-small); font-weight: 600; color: #f2d98a; font-variant-numeric: tabular-nums; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { padding: 3px 10px; border-radius: 999px; background: rgba(244, 236, 218, 0.13); font-size: 12.5px; font-weight: 600; }
+  .chip { padding: 3px 10px; border-radius: 999px; background: rgba(244, 236, 218, 0.13); font-size: var(--fs-small); font-weight: 600; }
   .gold-chip { background: rgba(227, 179, 65, 0.22); color: #f2d98a; }
   .green { background: rgba(157, 187, 106, 0.25); }
   .chip-btn, .ghost-btn { align-self: flex-start; margin-top: 2px; height: 36px; }

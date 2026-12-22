@@ -125,34 +125,34 @@
   .inner { display: flex; flex-direction: column; gap: 14px; }
   h2 { margin: 0; font: 600 22px var(--font-display); font-variation-settings: "SOFT" 100; }
   .row3 { display: flex; gap: 10px; }
-  .f { display: flex; flex-direction: column; gap: 5px; font: 600 12.5px var(--font-body); color: var(--ink-soft); }
+  .f { display: flex; flex-direction: column; gap: 5px; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .grow { flex: 1; }
-  input, select, textarea { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.3); color: var(--ink-on-panel); font: 15px var(--font-body); color-scheme: dark; }
+  input, select, textarea { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.3); color: var(--ink-on-panel); font: var(--fs-body) var(--font-body); color-scheme: dark; }
   textarea { height: auto; padding: 8px 10px; resize: vertical; }
   fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-  legend { padding: 0 0 6px; font: 600 12.5px var(--font-body); color: var(--ink-soft); }
+  legend { padding: 0 0 6px; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .opts { display: grid; gap: 6px; }
   .four { grid-template-columns: repeat(4, 1fr); }
   .three { grid-template-columns: repeat(3, 1fr); }
-  .opt { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 10px; border-radius: 12px; background: rgba(244, 236, 218, 0.07); box-shadow: inset 0 0 0 1px var(--paper-edge); text-align: center; font: 600 13.5px var(--font-body); cursor: pointer; }
+  .opt { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 10px; border-radius: 12px; background: rgba(244, 236, 218, 0.07); box-shadow: inset 0 0 0 1px var(--paper-edge); text-align: center; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .opt:hover { background: var(--hover-on-panel); }
   .opt.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
   .opt input { position: absolute; opacity: 0; pointer-events: none; }
   .opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
   .opt-l { font-weight: 500; }
   .tchips { margin: 0; display: flex; flex-wrap: wrap; gap: 5px; }
-  .tchips span { padding: 3px 9px; border-radius: 999px; background: rgba(244, 236, 218, 0.1); font-size: 12.5px; }
-  .link { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 13.5px var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
+  .tchips span { padding: 3px 9px; border-radius: 999px; background: rgba(244, 236, 218, 0.1); font-size: var(--fs-small); }
+  .link { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
   .est { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; background: rgba(244, 236, 218, 0.06); border: 1px solid var(--paper-edge); }
   .goal { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .big { font: 600 20px var(--font-display); font-variation-settings: "SOFT" 100; }
-  .sm { font-size: 13px; color: var(--ink-soft); margin: 0; }
+  .sm { font-size: var(--fs-small); color: var(--ink-soft); margin: 0; }
   .fits, .warn { margin: 0; font-size: 14px; line-height: 1.4; }
   .fits .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
   .warn { color: #f2c38a; }
-  .err { margin: 0; font-size: 13px; color: #f2b8a8; }
+  .err { margin: 0; font-size: var(--fs-small); color: #f2b8a8; }
   .acts { display: flex; justify-content: flex-end; gap: 8px; }
-  .go { height: 42px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf6ea; font: 700 15px var(--font-body); box-shadow: 0 3px 0 var(--cta-shadow); cursor: pointer; }
+  .go { height: 42px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf6ea; font: 700 var(--fs-body) var(--font-body); box-shadow: 0 3px 0 var(--cta-shadow); cursor: pointer; }
   .go:hover { background: var(--cta-hi); }
   .go:focus-visible, .link:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

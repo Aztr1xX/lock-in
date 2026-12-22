@@ -6,7 +6,7 @@ const MIN = 60_000, DAY = 86_400_000;
 const unlocked = /const HASH = "([^"]+)"/.exec(readFileSync(new URL("../src/lib/gate.ts", import.meta.url), "utf8"))![1];
 
 /** A student who has studied on most of the last `days` days. The same every time. */
-export function student(days: number, o: { exams?: boolean; seen?: Record<string, number> } = {}) {
+export function student(days: number, o: { exams?: boolean; seen?: Record<string, number>; settings?: object } = {}) {
   const now = Date.now();
   let seed = 7;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -38,7 +38,7 @@ export function student(days: number, o: { exams?: boolean; seen?: Record<string
     rounds,
     choices: [{ id: "g0", at: now - days * DAY - 150 * MIN, kind: "grow", species: "daisy" }],
     exams: o.exams ? [exam("e1", "Maths", "Maths paper 1", 9, 900), exam("e2", "English", "English essay", 14, 420)] : [],
-    settings: {}, seen: o.seen ?? {}, dev: { clock: 0, speed: 1 },
+    settings: o.settings ?? {}, seen: o.seen ?? {}, dev: { clock: 0, speed: 1 },
   };
 }
 
@@ -62,6 +62,18 @@ export const phase = (page: Page) => app(page, ({ run }) => run.phase as string)
 export async function startRound(page: Page) {
   await page.getByRole("button", { name: /^Start (focusing|round)/ }).click();
   await expect.poll(() => phase(page)).toBe("focus");
+}
+
+/** Ends the round and clicks through whatever plays after it, up to the break. */
+export async function toBreak(page: Page) {
+  await app(page, ({ run }) => run.devFinish());
+  for (let i = 0; i < 40 && (await phase(page)) !== "break"; i++) {
+    const go = page.locator(".moment").getByRole("button", { name: "Continue", exact: true });
+    if (await go.isVisible()) await go.click({ timeout: 1000 }).catch(() => {});
+    else await page.keyboard.press("Space");
+    await page.waitForTimeout(300);
+  }
+  expect(await phase(page)).toBe("break");
 }
 
 // every test also fails on an error in the page

@@ -17,7 +17,7 @@
 {/if}
 
 <style>
-  .tag { display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 11px; border-radius: var(--r-pill); border: 1px solid var(--paper-edge); background: var(--grain), var(--paper-panel); color: var(--ink-soft); font: 600 12px var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; cursor: pointer; opacity: 0.8; transition: opacity var(--t-quick), background-color var(--t-quick); }
+  .tag { display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 11px; border-radius: var(--r-pill); border: 1px solid var(--paper-edge); background: var(--grain), var(--paper-panel); color: var(--ink-soft); font: 600 var(--fs-small) var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; cursor: pointer; opacity: 0.8; transition: opacity var(--t-quick), background-color var(--t-quick); }
   .tag:hover, .tag.has { opacity: 1; }
   .tag:hover { color: var(--ink-on-panel); }
   .tag:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; opacity: 1; }

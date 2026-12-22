@@ -18,13 +18,15 @@ export interface Light {
   stars: number; lamp: number;
   /** the sun (or moon) position, 0 to 1 across and down the scene */
   ox: number; oy: number; moon: boolean;
+  /** the sky is light enough that words on it are written in dark ink */
+  paleSky: boolean;
   /** the panel tint (vellum) and the words on it */
   panel: string; panelEdge: string; ink: string; inkSoft: string;
   /** "dawn" | "day" | "golden" | "dusk" | "night": for wording and small details */
   phase: "dawn" | "day" | "golden" | "dusk" | "night";
 }
 
-type Key = Omit<Light, "ox" | "oy" | "moon" | "panel" | "panelEdge" | "ink" | "inkSoft" | "phase">;
+type Key = Omit<Light, "paleSky" | "ox" | "oy" | "moon" | "panel" | "panelEdge" | "ink" | "inkSoft" | "phase">;
 
 // hour of the day -> palette. Values were checked in greyscale first so the near layers always
 // read darker than the far ones (atmospheric depth), then tuned for mood.
@@ -48,6 +50,7 @@ export function mix(a: string, b: string, t: number): string {
   const x = hex(a), y = hex(b);
   return toHex(x.map((v, i) => v + (y[i] - v) * t));
 }
+const luminance = (h: string) => { const [r, g, b] = hex(h).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const rgba = (h: string, a: number) => { const [r, g, b] = hex(h); return `rgba(${r}, ${g}, ${b}, ${a})`; };
 // smooth in-and-out between keys, so a change never looks like a jump
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -74,13 +77,14 @@ export function lightAt(ms: number, hourOverride?: number): Light {
   const ox = 0.1 + 0.8 * p;
   const oy = 0.6 - Math.sin(Math.PI * p) * (moon ? 0.44 : 0.48);
 
-  // the vellum panels: the sky's own hue, deepened, so they always belong to the scene
-  const base = mix(mix(k.sky0, k.tree, 0.45), "#0d0c0a", 0.58);
+  // the vellum panels: the sky's own hue, deepened, so they always belong to the scene.
+  // Deep and solid enough that small text keeps 4.5 to 1 at any hour, over a cloud or the sun.
+  const base = mix(mix(k.sky0, k.tree, 0.45), "#0d0c0a", 0.66);
   const phase: Light["phase"] = h < 5.4 || h >= 20.2 ? "night" : h < 8 ? "dawn" : h < 16 ? "day" : h < 18.6 ? "golden" : "dusk";
   return {
-    ...k, ox, oy, moon, phase,
-    panel: rgba(base, 0.72), panelEdge: rgba(mix(k.sky2, "#f1e7d2", 0.5), 0.22),
-    ink: "#f4ecda", inkSoft: mix("#f4ecda", base, 0.32),
+    ...k, ox, oy, moon, phase, paleSky: luminance(mix(k.sky0, k.sky1, 0.5)) > 0.2,
+    panel: rgba(base, 0.88), panelEdge: rgba(mix(k.sky2, "#f1e7d2", 0.5), 0.22),
+    ink: "#f4ecda", inkSoft: mix("#f4ecda", base, 0.12),
   };
 }
 
@@ -92,6 +96,8 @@ export function lightVars(L: Light): string {
     `--ink-on-panel: ${L.ink}`,
     `--ink-soft: ${L.inkSoft}`,
     `--hover-on-panel: rgba(244, 236, 218, 0.13)`,
+    // words written straight on the sky (.rd-ink): dark by day, cream by night, with a halo to match
+    `--sky-ink: ${L.paleSky ? "#1e1a14" : "#f4ecda"}`, `--halo: ${L.paleSky ? "246 238 220" : "24 18 12"}`,
     `--sky0: ${L.sky0}`, `--sky2: ${L.sky2}`, `--world-ground: ${L.ground}`, `--world-tuft: ${L.tuft}`,
   ].join("; ");
 }

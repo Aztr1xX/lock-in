@@ -211,7 +211,7 @@
   .list li { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .list p { margin: 2px 0 0; }
   .acts { display: flex; gap: 10px; align-items: center; flex: none; }
-  .done { color: var(--moss); font-size: 13px; font-weight: 600; }
+  .done { color: var(--moss); font-size: var(--fs-small); font-weight: 600; }
   .recording { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; padding: 12px; border: 1px solid var(--clay); border-radius: 10px; }
   .recording img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
   .count { font-size: 64px; font-weight: 700; color: var(--card); background: rgb(0 0 0 / 0.35); }
@@ -224,7 +224,7 @@
   .scores li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; padding: 4px 0; font-size: 14px; }
   .scores li span:first-child { color: var(--moss); font-weight: 600; }
   .scores li.bad span:first-child { color: var(--berry); }
-  .where code { font-size: 12px; word-break: break-all; }
+  .where code { font-size: var(--fs-small); word-break: break-all; }
   @media (max-width: 640px) {
     .recording { grid-template-columns: 1fr; }
     .list li { flex-direction: column; align-items: flex-start; }

@@ -4,8 +4,6 @@
   /* colours */
   --ink: #1e1a14;
   --cream: #f1e7d2;
-  --cream-2: #d2c8b0; /* secondary text on dark */
-  --cream-3: #b8ad96; /* quiet text on dark */
   --moss: #4f7a3a;
   --moss-hi: #5f8c47;
   --leaf: #9dbb6a;
@@ -16,23 +14,21 @@
 
   /* paper: the shared material. Panels are vellum (frosted paper tinted by the time of day;
      Shell sets the live values), buttons and the open tab are cream card chips. */
-  --paper-panel: rgba(28, 30, 26, 0.72);
+  --paper-panel: rgba(28, 30, 26, 0.84);
   --paper-edge: rgba(241, 231, 210, 0.2);
   --paper-lift: 0 1px 0 rgba(255, 248, 230, 0.06) inset, 0 12px 28px -16px rgba(0, 0, 0, 0.55);
   --ink-on-panel: #f4ecda;
-  --ink-soft: #cfc6b2;
+  --ink-soft: #ddd5c2; /* labels and notes on a panel: always 4.5 to 1 or better */
   --hover-on-panel: rgba(244, 236, 218, 0.13);
   --chip: #f4ead6;
   --chip-ink: #1e1a14;
   --chip-shadow: rgba(30, 24, 16, 0.28);
-  --cta: #4f7a3a;
+  --cta: #4a7436;
   --cta-hi: #5a8743;
   --cta-shadow: #2f4a22;
   --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 0.97  0 0 0 0 0.9  0 0 0 0.07 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
 
-  /* the see-through panel that lets the sky show through (the Home mockup Ryan liked) */
-  --glass: rgba(30, 34, 24, 0.46);
-  --glass-strong: rgba(30, 34, 24, 0.7);
+  /* cards over the world share the vellum, so words on them are as readable as on any panel */
   --glass-line: rgba(241, 231, 210, 0.2);
   --glass-blur: blur(14px) saturate(1.15);
 
@@ -42,8 +38,10 @@
   --r-card: 14px;
   --font-body: Figtree, "Segoe UI", sans-serif;
   --font-display: Fraunces, Georgia, serif;
+  /* five sizes, and only these in new work: labels, reading, a card's lead line, titles, screens */
   --fs-small: 13px;
   --fs-body: 15px;
+  --fs-lead: 18px;
   --fs-title: 22px;
   --fs-display: 34px;
 
@@ -73,7 +71,7 @@
 .chip-btn:focus-visible, .ghost-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .ui-glass {
-  background: var(--glass);
+  background: var(--paper-panel);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-line);
@@ -98,8 +96,9 @@
 }
 
 /* Text that sits straight on the painted world (the round timer, the clock line, the home greeting).
-   Clouds, the sun and pale glass can drift behind it, so it carries a soft ink halo that keeps the
-   cream letters readable on any background without a hard outline. */
+   Clouds, the sun and pale glass can drift behind it, so it takes the ink of the hour (daylight.ts) and
+   carries a soft halo that keeps the letters readable on any background without a hard outline. */
+.rd-ink { color: var(--sky-ink, var(--cream)); }
 .rd-ink, [role="timer"] {
   text-shadow: 0 1px 2px rgb(var(--halo, 24 18 12) / 0.4), 0 0 18px rgb(var(--halo, 24 18 12) / 0.32), 0 0 44px rgb(var(--halo, 24 18 12) / 0.24);
 }

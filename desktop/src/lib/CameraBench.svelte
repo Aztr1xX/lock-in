@@ -168,9 +168,9 @@
   .scroll { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
   th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  thead th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  thead th { color: var(--muted); font-weight: 600; font-size: var(--fs-small); }
   tbody th { font-weight: 600; }
-  td small { display: block; color: var(--muted); font-size: 12px; }
+  td small { display: block; color: var(--muted); font-size: var(--fs-small); }
   td.good { color: var(--moss); font-weight: 600; }
   td.over { color: var(--berry); font-weight: 600; }
   .seen li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }

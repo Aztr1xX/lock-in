@@ -634,14 +634,14 @@
   .tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .tile:hover :global(.pp) { animation: sway 1.6s ease-in-out; }
   @keyframes sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-3deg); } 65% { transform: rotate(2deg); } }
-  .tag { position: absolute; top: 0; left: 50%; translate: -50% 0; max-width: 130%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(20, 17, 12, 0.6); font-size: 12px; font-weight: 600; color: #f4ecda; }
+  .tag { position: absolute; top: 0; left: 50%; translate: -50% 0; max-width: 130%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(20, 17, 12, 0.6); font-size: var(--fs-small); font-weight: 600; color: #f4ecda; }
   .growing { position: absolute; pointer-events: auto; }
   .growing :global(.pp) { position: absolute; left: 0; top: 0; filter: var(--pdim); }
   .stake { white-space: nowrap; position: absolute; transform-origin: 0 100%; padding: 1px 6px 4px; border-radius: 4px; background: #f3ead2; border: 1.5px solid #5e4330; font: 700 11px var(--font-body); color: #3a2a1c; font-variant-numeric: tabular-nums; filter: var(--pdim); }
   .stake i { position: absolute; left: 4px; bottom: 2px; height: 2px; max-width: calc(100% - 8px); border-radius: 2px; background: #6e9a4a; }
   .stake::after { content: ""; position: absolute; left: 6px; top: 100%; width: 2px; height: 12px; background: #6e5038; }
   /* a wooden signpost on the stair */
-  .post { position: absolute; translate: -50% 0; padding: 3px 9px; border-radius: 4px; background: #e8d6ae; border: 2px solid #5e4330; font: 700 12.5px var(--font-body); color: #3a2a1c; white-space: nowrap; box-shadow: 0 2px 0 rgba(30, 20, 10, 0.35); filter: var(--pdim); pointer-events: none; }
+  .post { position: absolute; translate: -50% 0; padding: 3px 9px; border-radius: 4px; background: #e8d6ae; border: 2px solid #5e4330; font: 700 var(--fs-small) var(--font-body); color: #3a2a1c; white-space: nowrap; box-shadow: 0 2px 0 rgba(30, 20, 10, 0.35); filter: var(--pdim); pointer-events: none; }
   .post::after { content: ""; position: absolute; left: 50%; top: 100%; width: 4px; height: 14px; translate: -50% 0; background: #6e5038; border-radius: 0 0 2px 2px; }
   .post.began { display: flex; flex-direction: column; align-items: center; line-height: 1.15; padding: 3px 8px; }
   .post.began small { font-size: 10px; font-weight: 600; opacity: 0.8; }
@@ -651,20 +651,20 @@
   /* the date rail */
   .rail { position: absolute; right: 0; width: 40px; cursor: pointer; touch-action: none; }
   .thumb { position: absolute; right: 3px; width: 6px; border-radius: 999px; background: rgba(244, 236, 218, 0.75); box-shadow: 0 0 0 1px rgba(30, 24, 16, 0.25); }
-  .mark { position: absolute; right: 12px; translate: 0 -50%; font: 600 11px var(--font-body); color: #f4ecda; white-space: nowrap; pointer-events: none; }
-  .now { position: absolute; right: 16px; translate: 0 -50%; padding: 4px 10px; border-radius: 999px; font: 700 12.5px var(--font-body); white-space: nowrap; opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
+  .mark { position: absolute; right: 12px; translate: 0 -50%; font: 600 11px var(--font-body); color: #fbf4e4; --halo: 24 18 12; white-space: nowrap; pointer-events: none; }
+  .now { position: absolute; right: 16px; translate: 0 -50%; padding: 4px 10px; border-radius: 999px; font: 700 var(--fs-small) var(--font-body); white-space: nowrap; opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
   .now.show { opacity: 1; }
-  .mark.year { font-weight: 800; font-size: 12px; }
+  .mark.year { font-weight: 800; font-size: var(--fs-small); }
   /* plants on screen */
   .view-bar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; display: flex; gap: 8px; align-items: center; }
   /* no frosted blur here: the garden scrolls underneath, and re-blurring it every frame is costly */
   .view-bar .panel, .rail .panel { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--grain), rgba(30, 32, 26, 0.86); }
   .zoom { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
-  .zl { padding: 0 10px 0 12px; font: 600 13px var(--font-body); color: var(--ink-soft); white-space: nowrap; }
-  .zoom button { min-width: 44px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 700 13px var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--t-quick); white-space: nowrap; }
+  .zl { padding: 0 10px 0 12px; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); white-space: nowrap; }
+  .zoom button { min-width: 44px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 700 var(--fs-small) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--t-quick); white-space: nowrap; }
   .zoom button:hover:not(.on) { background: var(--hover-on-panel); }
   .zoom button.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
-  .newest { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; font: 600 13px var(--font-body); cursor: pointer; }
+  .newest { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .newest:hover { filter: brightness(1.1); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .tile:hover :global(.pp) { animation: none; } .tile { transition: none; } .flies i { animation: none; } .world.zooming { animation: none; } }

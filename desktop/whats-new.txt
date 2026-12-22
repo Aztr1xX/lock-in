@@ -1,13 +1,7 @@
-- "See abilities" after a level up now opens your abilities, and takes you back to your break when you're done
-- "That wasn't me" gives the points back every time, not only the first
-- If your PC goes to sleep during a round, that time is no longer counted as study
-- Rounds still save if your PC's clock was wrong at some point
-- If blocking stops during a round, Study Shrub turns it back on or tells you
-- Home fits properly in smaller windows
-- Storm messages now say what beating a storm really gives you
-- Rounds are paid once and for good, so an update can never take away Nectar, levels or plants you already earned
-- If Study Shrub closes in the middle of a round, you can keep the minutes you did when you open it again
-- Save your garden to a backup file, and open it on any PC (Settings, Backup)
-- A copy of your garden is kept for each of the last 10 days you used it
-- If a save ever won't open, Study Shrub tells you and offers your backups instead of starting again
-- Everything feels quicker once you have months of study behind you
+- The round screen is rebuilt: one clear layout for studying and for your break, in all four focus scenes and every timer style
+- Your break shows the countdown and how the round went side by side, with the rest one click away under Details
+- Settings, Focus screen now previews the real round screen
+- Text is easier to read all day and all night, on every screen
+- Your hero's strike at the end of a round hits harder, and you can still skip it
+- Shrubert's speech bubble and the storm clouds sit where they should
+- You can get around Home and the calendar with only the keyboard

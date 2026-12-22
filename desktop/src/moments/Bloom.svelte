@@ -101,19 +101,19 @@
   .petals i { position: absolute; width: 12px; height: 8px; border-radius: 60% 40% 60% 40%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(43, 33, 24, 0.35); animation: burst 1500ms var(--d) cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 
   .words { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 190px; text-align: center; }
-  .kicker { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #cfc6b2; }
+  .kicker { margin: 0; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #cfc6b2; }
   h2 { margin: 0; font: 600 36px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
   .colour { margin: 4px 0 0; display: flex; align-items: center; gap: 10px; animation: rise 420ms var(--ease-out) both; }
   .cw { display: inline-flex; align-items: center; gap: 8px; font: italic 600 24px var(--font-display); color: #fff4e0; }
   .sw { width: 16px; height: 16px; border-radius: 50%; background: var(--p); box-shadow: 0 0 0 2px #fff4e0, 0 0 0 3.5px rgba(43, 33, 24, 0.6); }
-  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--r) 30%, rgba(20, 17, 12, 0.6)); box-shadow: inset 0 0 0 1.5px var(--r); font-size: 13px; font-weight: 700; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--r) 30%, rgba(20, 17, 12, 0.6)); box-shadow: inset 0 0 0 1.5px var(--r); font-size: var(--fs-small); font-weight: 700; }
   .chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--r); }
   .chip i.s1 { border-radius: 2px; rotate: 45deg; width: 9px; height: 9px; }
   .chip i.s2 { width: 13px; height: 13px; border-radius: 0; clip-path: polygon(50% 0, 63% 33%, 98% 36%, 71% 59%, 80% 95%, 50% 76%, 20% 95%, 29% 59%, 2% 36%, 37% 33%); }
   .t2 .chip { animation: shine 2.4s 600ms ease-in-out infinite; }
   .extra { margin: 0; display: flex; gap: 14px; font-size: 14px; color: #e6dcc6; animation: rise 420ms 120ms var(--ease-out) both; }
   .gold { color: #f2cf5b; font-weight: 700; }
-  .stamp { margin-top: 2px; padding: 3px 10px; border: 2px solid #e8796b; border-radius: 6px; color: #f0948a; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; rotate: -4deg; animation: stamp 520ms 380ms var(--ease-spring) both; }
+  .stamp { margin-top: 2px; padding: 3px 10px; border: 2px solid #e8796b; border-radius: 6px; color: #f0948a; font-size: var(--fs-small); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; rotate: -4deg; animation: stamp 520ms 380ms var(--ease-spring) both; }
   .btns { display: flex; gap: 10px; margin-top: 10px; animation: rise 420ms 260ms var(--ease-out) both; }
   .btns button { height: 42px; padding: 0 20px; border-radius: 999px; font: 700 14.5px var(--font-body); cursor: pointer; }
   .go { border: 0; background: var(--cta); color: #f4ecda; box-shadow: 0 3px 0 var(--cta-shadow); }

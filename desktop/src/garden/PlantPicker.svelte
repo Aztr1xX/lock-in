@@ -53,15 +53,15 @@
 
 <style>
   .veil { position: absolute; inset: 0; z-index: 30; background: rgba(10, 8, 6, 0.45); }
-  .sheet { position: absolute; z-index: 31; left: 50%; top: 50%; translate: -50% -50%; width: min(900px, calc(100% - 64px)); max-height: 680px; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border-radius: var(--r-panel); background: var(--glass-strong); color: var(--cream); font-family: var(--font-body); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6); }
+  .sheet { position: absolute; z-index: 31; left: 50%; top: 50%; translate: -50% -50%; width: min(900px, calc(100% - 64px)); max-height: 680px; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border-radius: var(--r-panel); background: var(--paper-panel); color: var(--cream); font-family: var(--font-body); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6); }
   header { display: flex; gap: 16px; align-items: flex-start; }
   header > div { flex: 1; }
   h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
-  header p { margin: 4px 0 0; font-size: 14px; color: var(--cream-2); }
+  header p { margin: 4px 0 0; font-size: 14px; color: var(--ink-soft); }
   .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: 22px; line-height: 1; cursor: pointer; }
   .x:hover { background: rgba(241, 231, 210, 0.12); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chips button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font: 600 13px var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
+  .chips button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
   .chips button:hover { background: rgba(241, 231, 210, 0.12); }
   .chips button.on { background: var(--cream); color: var(--ink); border-color: var(--cream); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; overflow-y: auto; padding: 2px 4px 4px 2px; margin-right: -8px; }
@@ -72,8 +72,8 @@
   .card.locked .pic { filter: grayscale(0.7); }
   .card.current { border-color: var(--leaf); cursor: default; }
   .nm { font-size: 14px; font-weight: 700; text-align: center; }
-  .meta { font-size: 12px; color: var(--cream-2); text-align: center; }
-  .count { position: absolute; top: 8px; right: 10px; font-size: 12px; font-weight: 700; color: var(--cream-3); }
+  .meta { font-size: var(--fs-small); color: var(--ink-soft); text-align: center; }
+  .count { position: absolute; top: 8px; right: 10px; font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
   .now { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--leaf); color: var(--ink); font-size: 11px; font-weight: 700; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .msg { margin: 0; font-size: 14px; color: #f4c3cc; }
