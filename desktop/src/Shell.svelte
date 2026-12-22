@@ -145,7 +145,7 @@
   /** A new gardener's first round should grow something you can see, so a daisy goes in straight
    *  away (swap it any time in the Garden). */
   function firstSeed() {
-    if (!store.game.growing && store.data.rounds.length === 0 && !store.data.choices.some((c) => c.kind === "grow")) store.choose("grow", { species: "daisy" });
+    if (!store.game.growing && store.data.rounds.length === 0) store.choose("grow", { species: "daisy" });
   }
   function tourTo(i: number) { tourAt = i; go(STEPS[i].screen); }
   function endTour() { tourAt = null; go("home"); }

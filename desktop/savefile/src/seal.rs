@@ -3,8 +3,7 @@
 //! Every save is written with a signature (HMAC-SHA256) made from a secret key that only this app
 //! and this Windows account can read: the key is random, made the first time the app runs, and
 //! stored encrypted by Windows (DPAPI), so copying it to another account or PC doesn't work. A save
-//! whose signature doesn't match is never loaded. It is moved aside (save.rejected) rather than
-//! deleted, so nothing is ever lost by accident.
+//! whose signature doesn't match is never loaded, and never deleted either (see lib.rs).
 //!
 //! This stops hand-editing the save. It can't stop someone who reverse-engineers the app on their
 //! own PC, which no offline game can; the aim is that cheating takes real effort and gets nothing
@@ -19,34 +18,52 @@ const HEAD: &str = "LOCKIN-SAVE-1 ";
 /// Mixed into the key, so the key file on its own isn't the whole secret.
 const PEPPER: &[u8] = b"Lock In save seal 1: Shrubert says hi, and no peeking";
 
+pub const KEY_FILE: &str = "seal.key";
+
+/// Why the key couldn't be loaded.
+#[derive(Debug, PartialEq)]
+pub enum KeyError {
+    Missing,
+    /// Windows wouldn't let us read it just now.
+    Locked,
+    /// Damaged, or it belongs to another Windows account.
+    Unusable,
+}
+
 pub struct Sealer {
     key: hmac::Key,
 }
 
 impl Sealer {
-    /// Loads this account's key from `dir`, or makes one the first time.
-    pub fn load(dir: &Path) -> Result<Sealer, String> {
-        let path = dir.join("seal.key");
-        let secret = match std::fs::read(&path) {
-            Ok(bytes) => {
-                let s = dpapi::open(&bytes)?;
-                if s.len() != 32 {
-                    return Err("the save key is damaged".into());
-                }
-                s
-            }
-            Err(_) => {
-                let mut s = vec![0u8; 32];
-                SystemRandom::new().fill(&mut s).map_err(|_| "no randomness")?;
-                let tmp = dir.join("seal.key.tmp");
-                std::fs::write(&tmp, dpapi::seal(&s)?).map_err(|e| e.to_string())?;
-                std::fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
-                s
-            }
+    /// Loads this account's key from `dir`. Never makes one: a new key can't open the old saves.
+    pub fn load(dir: &Path) -> Result<Sealer, KeyError> {
+        let bytes = match crate::read_file(&dir.join(KEY_FILE)) {
+            Ok(Some(b)) => b,
+            Ok(None) => return Err(KeyError::Missing),
+            Err(_) => return Err(KeyError::Locked),
         };
+        match dpapi::open(&bytes) {
+            Ok(s) if s.len() == 32 => Ok(Sealer::from(&s)),
+            _ => Err(KeyError::Unusable),
+        }
+    }
+
+    /// Makes a new key, for a folder with no saves in it. Won't replace a key that is there.
+    pub fn create(dir: &Path) -> Result<Sealer, String> {
+        let path = dir.join(KEY_FILE);
+        if path.exists() {
+            return Err("there is a save key already".into());
+        }
+        let mut s = vec![0u8; 32];
+        SystemRandom::new().fill(&mut s).map_err(|_| "no randomness")?;
+        crate::write_safely(&path, &dpapi::seal(&s)?)?;
+        Ok(Sealer::from(&s))
+    }
+
+    fn from(secret: &[u8]) -> Sealer {
         let mut material = PEPPER.to_vec();
-        material.extend_from_slice(&secret);
-        Ok(Sealer { key: hmac::Key::new(hmac::HMAC_SHA256, &material) })
+        material.extend_from_slice(secret);
+        Sealer { key: hmac::Key::new(hmac::HMAC_SHA256, &material) }
     }
 
     /// The file text for a save: the header with its signature, then the save itself.
@@ -128,7 +145,8 @@ mod tests {
     fn edits_are_caught() {
         let dir = std::env::temp_dir().join(format!("lockin-seal-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let s = Sealer::load(&dir).unwrap();
+        assert_eq!(Sealer::load(&dir).err(), Some(KeyError::Missing));
+        let s = Sealer::create(&dir).unwrap();
         let text = s.seal(r#"{"rounds":[]}"#);
         assert_eq!(s.open(&text), Some(r#"{"rounds":[]}"#));
         // the same key comes back next time
@@ -141,7 +159,11 @@ mod tests {
         // another key can't open it
         let other = std::env::temp_dir().join(format!("lockin-seal-test-b-{}", std::process::id()));
         std::fs::create_dir_all(&other).unwrap();
-        assert_eq!(Sealer::load(&other).unwrap().open(&text), None);
+        assert_eq!(Sealer::create(&other).unwrap().open(&text), None);
+        // a key is never replaced, and a damaged one is reported instead of quietly remade
+        assert!(Sealer::create(&dir).is_err());
+        std::fs::write(dir.join(KEY_FILE), b"??").unwrap();
+        assert_eq!(Sealer::load(&dir).err(), Some(KeyError::Unusable));
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&other);
     }

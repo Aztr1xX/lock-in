@@ -442,7 +442,7 @@ class Run {
     if (!rec || !f || !f.counted || this.undosLeft <= 0) return false;
     // the saved list keeps the ones already taken back, so they still take up a place in it
     const di = this.flags.slice(0, i).filter((x) => x.counted || x.undone).length;
-    store.undoDeduction(rec.id, di);
+    if (!store.undoDeduction(rec.id, di)) return false;
     store.markSeen(`undo:${rec.id}:${di}`);
     this.flags = this.flags.map((x, j) => (j === i ? { ...x, counted: false, undone: true } : x));
     // the deductions list is index-matched to counted flags, so the record keeps its own copy
