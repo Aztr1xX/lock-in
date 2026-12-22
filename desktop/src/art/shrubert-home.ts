@@ -1,5 +1,5 @@
 // Shrubert as he stands on Home: awake (with his mood class) and asleep at night. Taken from
-// the approved Home mockup; the pot carving comes from tools/engrave_pot.py.
+// the approved Home mockup; the pot carving is part of the drawing.
 export interface ShrubColours { hi: string; body: string; shade: string }
 export const shrubAwake = (mode: string, c: ShrubColours, id = "hm-shr") => `<g class="shr ${mode}"><defs>
 <filter id="wob-${id}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="1.8"></feDisplacementMap></filter>

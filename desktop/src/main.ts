@@ -5,7 +5,6 @@ import "./ui/tokens.css";
 
 const target = document.getElementById("app")!;
 const q = new URLSearchParams(location.search);
-const mock = import.meta.env.DEV ? q.get("mock") : null;
 
 if (import.meta.env.DEV && q.has("world")) {
   import("./WorldPreview.svelte").then((m) => mount(m.default, { target }));
@@ -19,12 +18,6 @@ if (import.meta.env.DEV && q.has("world")) {
   import("./lab/FloraLab.svelte").then((m) => mount(m.default, { target }));
 } else if (import.meta.env.DEV && q.has("art")) {
   import("./ArtPreview.svelte").then((m) => mount(m.default, { target }));
-} else if (mock) {
-  const props: Record<string, unknown> = {};
-  q.forEach((v, k) => {
-    if (k !== "mock") props[k] = v === "true" ? true : v === "false" ? false : v;
-  });
-  import("./MockPreview.svelte").then((m) => mount(m.default, { target, props: { name: mock, props } }));
 } else {
   import("./Root.svelte").then((m) => mount(m.default, { target }));
 }

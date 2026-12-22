@@ -2,8 +2,8 @@
   // Home. The paper garden (drawn behind every tab) with Shrubert, your gardener and the plant
   // you're growing standing in it; the Start button in the middle; your month on the left; your
   // plant and anything happening in the garden on the right. Siege, storm and win moments play
-  // in the scene (their animation comes from the approved SiegeHome mockup's stylesheet).
-  import "../dc/SiegeHome.css";
+  // in the scene (HomeSiege.css moves them).
+  import "./HomeSiege.css";
   import "./home/heroIdle.css";
   import { store } from "../game/store.svelte";
   import { heroSvg, heroSideSvg } from "../art/hero";
@@ -120,8 +120,9 @@
   const growArt = $derived(gw ? plantSvg({ species: gw.species }, Math.max(1, growStage(gw.grown, gw.need))) : plantSvg({ species: "daisy" }, 0));
   const growAria = $derived(gw ? `Growing now: ${speciesOf(gw.species).name}. Open your garden` : "Nothing growing. Open your garden to pick a plant");
 
-  // exam storms gather in the sky as their day nears (layout from the ExamHome mockup)
-  const SLOT = [{ x: 1020, hill: 392, cap: 0.5 }, { x: 140, hill: 410, cap: 0.48 }, { x: 900, hill: 380, cap: 0.36 }];
+  // exam storms gather over the hills as their day nears, in the gap between the side columns and
+  // below the Start block, so no card ever covers one
+  const SLOT = [{ x: 846, hill: 480, cap: 0.5 }, { x: 500, hill: 480, cap: 0.44 }, { x: 640, hill: 456, cap: 0.32 }];
   const skyStorms = $derived(g.exams.filter((x) => x.daysLeft <= 21).slice(0, 3).map((x, i) => {
     const sl = SLOT[i], days = x.daysLeft, goal = x.exam.goalMin;
     const pctLeft = (100 * Math.max(0, goal - x.progress)) / goal;
@@ -144,6 +145,8 @@
   const sc = $derived(Math.max(stageW / 1280, stageH / 800));
   const toScreen = (x: number, y: number) => ({ left: (x - 640) * sc + stageW / 2, top: stageH - (800 - y) * sc });
   const plotHit = $derived(toScreen(452, 650));
+  // Shrubert's speech bubble grows up and to the left from here, so it can't reach the gardener
+  const say = $derived(toScreen(604, 576));
 </script>
 
 <div class="home dc-SiegeHome">
@@ -194,29 +197,25 @@
         <path d="M-11 -41 L11 -41" stroke="#e3b341" stroke-width="3" stroke-linecap="round"></path>
         <g class="sg-spark" fill="#f2d98a" stroke="#2a2418" stroke-width="1"><path d="M-36 -40 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 z"></path><path d="M30 -54 l2 -6 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 z"></path></g>
       </g></g>
-
-      {#if bubble}
-        <g class="hm-bubble">
-          <path d="M410 520 H690 Q700 520 700 530 V566 Q700 576 690 576 H572 L556 592 L550 576 H410 Q400 576 400 566 V530 Q400 520 410 520 Z" fill="#f6eedc" stroke="#2a2418" stroke-width="2"></path>
-          <text x="550" y="543" text-anchor="middle" font-family="Figtree, sans-serif" font-size="14" font-weight="600" fill="#2a2418">{bubble[0]}</text>
-          <text x="550" y="563" text-anchor="middle" font-family="Figtree, sans-serif" font-size="14" fill="#4a4032">{bubble[1]}</text>
-        </g>
-      {/if}
     </svg>
 
-    <button type="button" class="plot" style="left: {plotHit.left}px; top: {plotHit.top}px; width: {80 * sc}px; height: {90 * sc}px" aria-label={growAria} onclick={() => onplot?.()}></button>
+    {#if bubble}
+      <div class="bubble" style="right: {stageW - say.left}px; bottom: {stageH - say.top}px; max-width: {Math.min(270, say.left - 364)}px"><strong>{bubble[0]}</strong> {bubble[1]}</div>
+    {/if}
 
+    <!-- Start comes first, so it's the first stop for the Tab key -->
     <div class="cols">
-      <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} onplan={() => onstrip?.("plan")} /></aside>
       <main class="mid">
         <StartBlock {line} {against} {cameras} {camId} {guard} keys={!touring} {onstart} {onpress} {oncancel} {onpickcam} {onsetupguard} />
       </main>
+      <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} onplan={() => onstrip?.("plan")} /></aside>
       <aside class="right">
         <div class="panel grow"><GrowingCard growing={g.growing} bank={g.bank} held={g.siege ? 1 : 0} onpick={() => onplot?.()} onopen={() => onplot?.()} /></div>
         <EventCard {strip} onaction={(a, arg) => onstrip?.(a, arg)} />
         {#if !touring}<UpdateCard onmore={() => onupdates?.()} />{/if}
       </aside>
     </div>
+    <button type="button" class="plot" style="left: {plotHit.left}px; top: {plotHit.top}px; width: {80 * sc}px; height: {90 * sc}px" aria-label={growAria} onclick={() => onplot?.()}></button>
     {#if !touring}<div class="ver"><VersionTag onopen={() => onupdates?.()} /></div>{/if}
   </div>
 </div>
@@ -227,11 +226,16 @@
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .shrubert { transition: opacity 300ms; }
   .shrubert.away { opacity: 0; }
+  .bubble { position: absolute; z-index: 1; width: max-content; box-sizing: border-box; padding: 9px 14px; border: 2px solid #2a2418; border-radius: 14px; background: #f6eedc; color: #4a4032; font-size: 14px; line-height: 1.35; text-wrap: balance; pointer-events: none; }
+  .bubble strong { display: block; font-weight: 600; color: #2a2418; }
+  .bubble::after { content: ""; position: absolute; right: 34px; bottom: -9px; width: 14px; height: 14px; border: solid #2a2418; border-width: 0 2px 2px 0; background: inherit; transform: rotate(45deg) skew(8deg, 8deg); }
   .plot { position: absolute; transform: translate(-50%, -50%); border: 0; border-radius: 40%; background: transparent; cursor: pointer; z-index: 2; }
   .plot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template-columns: 320px minmax(0, 1fr) 320px; gap: 24px; align-items: start; pointer-events: none; }
   .cols > * { pointer-events: auto; }
-  .mid { padding-top: 56px; display: flex; justify-content: center; pointer-events: none; }
+  .left { grid-area: 1 / 1; }
+  .right { grid-area: 1 / 3; }
+  .mid { grid-area: 1 / 2; padding-top: 56px; display: flex; justify-content: center; pointer-events: none; }
   .mid > :global(*) { pointer-events: auto; }
   .right { display: flex; flex-direction: column; gap: 14px; }
   .grow { padding: 6px; }

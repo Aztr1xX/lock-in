@@ -49,7 +49,7 @@
     animation: fade 0.18s ease-out;
   }
   .card { width: min(30rem, 100%); max-height: 100%; overflow: auto; text-align: center; }
-  .mark { display: inline-block; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--moss); margin-bottom: 28px; }
+  .mark { display: inline-block; font-size: var(--fs-small); letter-spacing: 0.14em; text-transform: uppercase; color: var(--moss); margin-bottom: 28px; }
   h1 { font: 600 clamp(40px, 8vw, 64px) / 1.05 Georgia, "Times New Roman", serif; margin: 0 0 18px; letter-spacing: -0.01em; color: var(--ink); }
   p { margin: 0 0 8px; color: var(--muted); font-size: 17px; line-height: 1.55; }
   .app { color: var(--ink); font-weight: 600; }

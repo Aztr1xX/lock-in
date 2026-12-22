@@ -341,8 +341,8 @@
   .tile .name { font-weight: 600; font-size: 14px; }
   .pic { position: relative; aspect-ratio: 4 / 3; border-radius: 6px; overflow: hidden; background: #111; display: grid; place-items: center; }
   .pic img { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-  .pic .note { color: #ddd; font-size: 13px; padding: 10px; text-align: center; }
-  .badge { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 99px; background: var(--moss); color: var(--card); font-size: 12px; font-weight: 600; }
+  .pic .note { color: #ddd; font-size: var(--fs-small); padding: 10px; text-align: center; }
+  .badge { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 99px; background: var(--moss); color: var(--card); font-size: var(--fs-small); font-weight: 600; }
   .mirror { position: absolute; inset: 0; transform: scaleX(-1); }
   .mirror img, .mirror svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .mirror img { object-fit: fill; }
@@ -353,8 +353,8 @@
   svg circle { fill: #f3ead8; }
   .dot { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: #e05a4f; box-shadow: 0 0 0 3px rgb(0 0 0 / 0.35); }
   .stats { padding-top: 8px; border-top: 1px solid var(--line); }
-  .stats small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
-  .small-link { display: block; padding: 2px 0 0; font-size: 13px; }
+  .stats small { display: block; color: var(--muted); font-weight: 400; font-size: var(--fs-small); }
+  .small-link { display: block; padding: 2px 0 0; font-size: var(--fs-small); }
   .log li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
-  .log li span:last-child { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; flex: none; }
+  .log li span:last-child { color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; flex: none; }
 </style>

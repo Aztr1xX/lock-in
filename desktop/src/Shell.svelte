@@ -281,7 +281,7 @@
   .lab-scroll { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; }
   .lab-wc { position: fixed; top: 12px; right: 16px; z-index: 40; }
   .break-hero { z-index: 28; }
-  .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 15px var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
+  .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
   .back:hover { background: var(--cta-hi); }
   .back:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   .loading { position: absolute; inset: 0; background: #1e1a14; }

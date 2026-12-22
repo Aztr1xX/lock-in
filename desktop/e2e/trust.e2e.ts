@@ -1,6 +1,6 @@
 // The promises the app makes: what it shows is what happened, and study is never lost.
 import type { Page } from "@playwright/test";
-import { app, expect, open, phase, startRound, student, test } from "./app";
+import { app, expect, open, phase, startRound, student, test, toBreak } from "./app";
 
 const DAY = 86_400_000;
 
@@ -10,16 +10,6 @@ const flagRound = (page: Page) => app(page, ({ run, store }) => {
   run.addFlag("site", store.now, 0, "reddit.com", true);
   run.addFlag("app", store.now, 0, "Discord", true);
 });
-/** Clicks through whatever plays after a round, up to the break. */
-async function toBreak(page: Page) {
-  for (let i = 0; i < 40 && (await phase(page)) !== "break"; i++) {
-    const go = page.locator(".moment").getByRole("button", { name: "Continue", exact: true });
-    if (await go.isVisible()) await go.click({ timeout: 1000 }).catch(() => {});
-    else await page.keyboard.press("Space");
-    await page.waitForTimeout(300);
-  }
-  expect(await phase(page)).toBe("break");
-}
 /** Makes the page's clocks jump ahead, as they do when a PC wakes up. */
 const sleepFor = (page: Page, min: number) => page.evaluate((ms) => {
   const perf = performance.now.bind(performance), date = Date.now.bind(Date);
@@ -42,10 +32,10 @@ test("every \"That wasn't me\" gives its points back", async ({ page }) => {
   await open(page, student(3));
   await startRound(page);
   await flagRound(page);
-  await app(page, ({ run }) => run.devFinish());
   await toBreak(page);
   const score = () => app(page, ({ run }) => run.outcome.score as number);
   let last = await score();
+  await page.getByRole("button", { name: "Details, 4 flagged" }).click();
   for (const left of [2, 1, 0]) {
     await page.getByRole("button", { name: "That wasn't me" }).first().click();
     await expect.poll(() => app(page, ({ run }) => run.undosLeft)).toBe(left);
@@ -94,7 +84,7 @@ for (const [w, h] of [[720, 560], [1180, 800], [1280, 800], [1366, 768], [1440, 
     await page.waitForTimeout(600);
     const m = await page.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-      const [l, r, set] = [box(".cols > *"), box(".cols .right"), box(".sb .setup")];
+      const [l, r, set] = [box(".cols .left"), box(".cols .right"), box(".sb .setup")];
       return { left: l.left, right: innerWidth - r.right, clearL: set.left - l.right, clearR: r.left - set.right, cut: [...document.querySelectorAll(".sb .setup .opt")].some((e) => e.scrollWidth > e.clientWidth + 1) };
     });
     expect(Math.abs(m.left - m.right)).toBeLessThan(2);

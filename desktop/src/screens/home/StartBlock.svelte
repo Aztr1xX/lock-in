@@ -101,7 +101,7 @@
 <svelte:window onkeydown={onkey} />
 
 <div class="sb">
-  <p class="line">{line}</p>
+  <p class="line rd-ink">{line}</p>
   <p class="wkstreak" class:ms={milestone} title="Weeks in a row with {T.weekStreakDays} or more study days of 25 minutes or more. Your daily streak is in Stats.">
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 14.5C4 12 2.5 9 3.5 5.5 5.5 6 7 7.5 8 9.5 9 7.5 10.5 6 12.5 5.5 13.5 9 12 12 8 14.5Z"></path><path d="M8 9.5V2.5" fill="none"></path></svg>
     {#if milestone}<strong>{wk(milestone)} in a row!</strong>{:else}{streakText}{/if}
@@ -173,10 +173,10 @@
 </div>
 
 <style>
-  .plantag { margin-left: 7px; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 1px 7px; border-radius: 999px; background: rgba(244, 236, 218, 0.14); font-size: 12px; font-weight: 600; color: var(--ink-soft); }
+  .plantag { margin-left: 7px; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 1px 7px; border-radius: 999px; background: rgba(244, 236, 218, 0.14); font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); }
   .sb { width: 100%; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-  .line { margin: 0; font: 500 19px/1.3 var(--font-display); font-variation-settings: "SOFT" 100; color: #fbf4e4; text-shadow: 0 1px 2px rgba(24, 18, 12, 0.5), 0 0 16px rgba(24, 18, 12, 0.42), 0 0 38px rgba(24, 18, 12, 0.3); text-align: center; max-width: 560px; }
-  .wkstreak { margin: -6px 0 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(20, 16, 10, 0.42); color: #f4ecda; font: 600 13px var(--font-body); }
+  .line { margin: 0; font: 500 19px/1.3 var(--font-display); font-variation-settings: "SOFT" 100; text-align: center; max-width: 560px; }
+  .wkstreak { margin: -6px 0 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--paper-panel); color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); }
   .wkstreak svg { fill: #9dbb6a; stroke: #9dbb6a; stroke-width: 1.4; stroke-linecap: round; }
   .wkstreak.ms { background: #e3b341; color: #241b0c; }
   .wkstreak.ms svg { fill: #3f5a22; stroke: #3f5a22; }
@@ -217,11 +217,11 @@
   .row:hover { background: var(--hover-on-panel); }
   .row.on { background: rgba(244, 236, 218, 0.14); font-weight: 650; }
   .nm { flex: 1; white-space: nowrap; }
-  .aside { font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
+  .aside { font-size: var(--fs-small); color: var(--ink-soft); white-space: nowrap; }
   .addnew { color: var(--ink-soft); }
   .addrow { display: flex; gap: 6px; padding: 4px; }
   .addrow input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.35); color: var(--ink-on-panel); font: 14px var(--font-body); }
   .addrow .chip-btn { height: 34px; }
-  .hint { margin: 4px 8px 6px; font-size: 12.5px; color: var(--ink-soft); max-width: 240px; }
+  .hint { margin: 4px 8px 6px; font-size: var(--fs-small); color: var(--ink-soft); max-width: 240px; }
   @media (prefers-reduced-motion: reduce) { .start, .pop { transition: none; animation: none; } }
 </style>

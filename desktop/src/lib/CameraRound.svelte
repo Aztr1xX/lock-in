@@ -393,12 +393,12 @@
   }
   .held .ring { background: radial-gradient(closest-side, var(--card) 86%, transparent 87%), conic-gradient(var(--clay) calc(var(--p) * 360deg), var(--line) 0); }
   .left { font-size: 40px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
-  .sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .sub { color: var(--muted); font-size: var(--fs-small); margin-top: 6px; }
   .status { margin: 0; }
   .status.calm { color: var(--muted); }
   .status.warn { color: var(--clay); font-weight: 600; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
-  .chip { padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); font-size: 13px; }
+  .chip { padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); font-size: var(--fs-small); }
   .chip.warn { border-color: var(--berry); color: var(--berry); }
   .toast, .tip { font-size: 14px; padding: 8px 12px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line); }
   .tip .link { padding: 0 0 0 6px; }
