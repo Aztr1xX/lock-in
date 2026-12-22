@@ -6,7 +6,9 @@
 //!      and a firewall rule blocks their addresses, so browsers fall back to normal Windows DNS.
 //!      This is what covers Opera, Vivaldi and anything else built on Chromium.
 //!   2. A browser keeps using connections it already has open, so a site that was open before the
-//!      round keeps working. The browsers' open connections are cut when the round starts, and QUIC (HTTP/3 over UDP 443) is blocked for the round so nothing can hide there.
+//!      round keeps working. The browsers' open connections are cut when the round starts (after
+//!      that, only ones to the shut sites' own addresses), and QUIC (HTTP/3 over UDP 443) is
+//!      blocked for the round so nothing can hide there.
 //!   3. Subdomains (music.youtube.com, old.reddit.com) aren't in the hosts file. The name layer
 //!      (divert.rs) catches those in strong mode; hosts.rs lists the common ones for normal mode.
 //!
@@ -14,6 +16,9 @@
 //! even after a crash or a restart.
 
 use crate::log;
+use std::net::{IpAddr, Ipv4Addr, ToSocketAddrs};
+use std::sync::{mpsc, Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// Hosts of the common DNS over HTTPS resolvers. Browsers look these up through Windows first,
 /// so pointing them at nothing turns secure DNS off for the round.
@@ -89,17 +94,54 @@ pub fn apply(certificate: bool) -> (Vec<String>, Vec<String>) {
 /// Cuts the browsers' open HTTPS connections, so a site that was already open has to ask for its
 /// address again and finds it blocked. Other sites reconnect by themselves. IPv4 only: Windows has
 /// no call for IPv6. Strong mode does this with the driver instead.
-pub fn cut_open() {
+///
+/// With `only`, just the connections to those addresses, so an upload or a test on another site
+/// isn't broken off.
+pub fn cut_open(only: Option<&[Ipv4Addr]>) {
+    if only.is_some_and(|o| o.is_empty()) {
+        return;
+    }
     let pids: Vec<u32> = crate::processes()
         .processes()
         .iter()
         .filter(|(_, p)| crate::addon::browser_name(&p.name().to_string_lossy()).is_some())
         .map(|(pid, _)| pid.as_u32())
         .collect();
-    let n = net::cut(&pids);
+    let n = net::cut(&pids, only);
     if n > 0 {
         log(&format!("cut {n} open browser connections"));
     }
+}
+
+/// Where these names live right now. Asked just before they go in the hosts file, because a browser
+/// remembers the same answers for a while. Gives up on slow ones after `wait`, so a round never
+/// starts late; names that are already shut give nothing.
+pub fn addresses(names: &[String], wait: Duration) -> Vec<Ipv4Addr> {
+    let end = Instant::now() + wait;
+    let left = Arc::new(Mutex::new(names.to_vec()));
+    let (tx, rx) = mpsc::channel();
+    for _ in 0..names.len().min(24) {
+        let (left, tx) = (left.clone(), tx.clone());
+        std::thread::spawn(move || loop {
+            let Some(name) = left.lock().unwrap().pop() else { return };
+            if Instant::now() > end {
+                return;
+            }
+            for a in (name.as_str(), 443).to_socket_addrs().into_iter().flatten() {
+                let _ = tx.send(a.ip());
+            }
+        });
+    }
+    drop(tx);
+    let mut out = vec![];
+    while let Ok(ip) = rx.recv_timeout(end.saturating_duration_since(Instant::now())) {
+        if let IpAddr::V4(ip) = ip {
+            if !ip.is_loopback() && !ip.is_unspecified() && !out.contains(&ip) {
+                out.push(ip);
+            }
+        }
+    }
+    out
 }
 
 /// Creates the browsers' (empty) policy keys once, at install. Chrome and Edge only notice policy
@@ -308,9 +350,12 @@ mod reg {
 // ---------- open connections ----------
 
 mod net {
-    /// Resets these programs' open connections to port 443 anywhere but this PC. Returns how many.
+    use std::net::Ipv4Addr;
+
+    /// Resets these programs' open connections to port 443, to `only` these addresses or to anywhere
+    /// but this PC. Returns how many.
     #[cfg(windows)]
-    pub fn cut(pids: &[u32]) -> usize {
+    pub fn cut(pids: &[u32], only: Option<&[Ipv4Addr]>) -> usize {
         use windows_sys::Win32::NetworkManagement::IpHelper::{
             GetExtendedTcpTable, SetTcpEntry, MIB_TCPROW_LH, MIB_TCPTABLE_OWNER_PID, MIB_TCP_STATE_DELETE_TCB, MIB_TCP_STATE_ESTAB,
             TCP_TABLE_OWNER_PID_CONNECTIONS,
@@ -342,6 +387,9 @@ mod net {
                 if r.dwState as i32 != MIB_TCP_STATE_ESTAB || port != 443 || loopback || !pids.contains(&r.dwOwningPid) {
                     continue;
                 }
+                if only.is_some_and(|o| !o.contains(&Ipv4Addr::from(r.dwRemoteAddr.to_ne_bytes()))) {
+                    continue;
+                }
                 let mut row: MIB_TCPROW_LH = std::mem::zeroed();
                 row.Anonymous.dwState = MIB_TCP_STATE_DELETE_TCB as u32;
                 row.dwLocalAddr = r.dwLocalAddr;
@@ -357,7 +405,7 @@ mod net {
     }
 
     #[cfg(not(windows))]
-    pub fn cut(_: &[u32]) -> usize {
+    pub fn cut(_: &[u32], _: Option<&[Ipv4Addr]>) -> usize {
         0
     }
 }
@@ -365,6 +413,15 @@ mod net {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shut_or_slow_names_give_no_addresses() {
+        assert!(addresses(&["localhost".into()], Duration::from_secs(2)).is_empty());
+        assert!(addresses(&[], Duration::from_secs(2)).is_empty());
+        let t = Instant::now();
+        addresses(&(0..300).map(|i| format!("nothing{i}.invalid")).collect::<Vec<_>>(), Duration::from_millis(300));
+        assert!(t.elapsed() < Duration::from_secs(2));
+    }
 
     #[test]
     fn bases_drop_copies() {

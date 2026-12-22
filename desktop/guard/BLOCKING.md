@@ -25,6 +25,15 @@ Someone who had blocking before there was a choice keeps strong until they chang
 It also can't show "This can wait" on a blocked site, or notice that someone tried one: both need
 the certificate. So in normal mode a blocked site never counts against a round.
 
+## What a round's start interrupts
+
+Starting a round in normal mode cuts every browser's open HTTPS connections once (IPv4). Pages
+reconnect by themselves, but an upload, download or online test that is halfway can fail, so start the
+round first. For the next 65 seconds only connections to the blocked sites' own addresses are cut, as
+looked up just before they were shut. The same goes when YouTube is shut or the hosts file is put right
+mid round. Another site is only touched if it shares an address with a blocked one, as sites behind the
+same host sometimes do. Strong mode cuts connections with its driver instead.
+
 ## When YouTube is open in normal mode
 
 `src/addon.rs` decides, every second. All of these must be true, or it goes back in the hosts file:
@@ -32,6 +41,8 @@ the certificate. So in normal mode a blocked site never counts against a round.
 - the add-on has reported in the last 8 seconds;
 - it is allowed in private windows;
 - every browser with a window open has it.
+
+If YouTube isn't on the person's list, the add-on changes nothing.
 
 ## Security notes
 

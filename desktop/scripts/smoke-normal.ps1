@@ -50,6 +50,25 @@ Check (@($old | Where-Object { $_ -ne "127.0.0.1" -and $_ -ne "::1" }).Count -eq
 curl.exe -s --max-time 8 -o NUL https://www.iana.org/
 Check ($LASTEXITCODE -eq 0) "other sites still open"
 
+# A download that starts just after the round does isn't broken off, while a blocked site a browser
+# still remembers the address of is. curl under a browser's name stands in for the browser.
+Guard @{ cmd = "unblock" } | Out-Null
+$chrome = Join-Path $env:RUNNER_TEMP "chrome.exe"
+Copy-Item "$env:SystemRoot\System32\curl.exe" $chrome
+$wiki = [System.Net.Dns]::GetHostAddresses("en.wikipedia.org") | Where-Object { $_.AddressFamily -eq "InterNetwork" } | Select-Object -First 1
+$t = Get-Date
+Guard @{ cmd = "block"; hosts = @("en.wikipedia.org"); minutes = 5 } | Out-Null
+Write-Host "      the round started in $([int]((Get-Date) - $t).TotalMilliseconds) ms"
+$study = Start-Process $chrome -PassThru -NoNewWindow -ArgumentList "-s -4 --limit-rate 50k -o NUL https://nodejs.org/dist/v22.0.0/node-v22.0.0-x64.msi"
+$fun = Start-Process $chrome -PassThru -NoNewWindow -ArgumentList "-s -4 --limit-rate 2k -o NUL --resolve en.wikipedia.org:443:$wiki https://en.wikipedia.org/wiki/List_of_Pok%C3%A9mon"
+$null = $study.Handle; $null = $fun.Handle # or the exit codes are lost
+Start-Sleep -Seconds 2
+Check (-not $fun.HasExited -and -not $study.HasExited) "both downloads are running (blocked site at $wiki)"
+Start-Sleep -Seconds 70
+Check ($fun.HasExited -and $fun.ExitCode -ne 0) "a connection back to a blocked site's old address is cut (exit $(if ($fun.HasExited) { $fun.ExitCode } else { 'still running' }))"
+Check (-not $study.HasExited) "a download from another site carries on through the round's first minute"
+$study, $fun | Where-Object { -not $_.HasExited } | Stop-Process -Force
+
 node scripts/addon-check.mjs
 Check ($LASTEXITCODE -eq 0) "the add-on's checks"
 

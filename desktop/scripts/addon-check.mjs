@@ -4,7 +4,7 @@
 //   node scripts/addon-check.mjs            the installed Guard on Windows
 //   node scripts/addon-check.mjs --local    a Guard started with "run" and test folders (any system);
 //                                           needs LOCKIN_GUARD_DIR, LOCKIN_HOSTS and LOCKIN_GUARD_BIN
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -105,6 +105,44 @@ if (!local) {
 
 await ctx.close();
 check(await until(() => shut("www.youtube.com"), 15), "closing the browser with the add-on shuts YouTube again");
+
+// someone who doesn't block YouTube: the add-on coming and going changes nothing
+await guard({ cmd: "block", hosts: ["example.com"], minutes: 6 });
+const written = statSync(hostsFile).mtimeMs;
+const why = async () => (await guard({ cmd: "status" })).youtube.why;
+ctx = await launch();
+const came = await until(async () => (await why()) === null);
+await ctx.close();
+const went = await until(async () => (await why()) === "addon");
+await sleep(2000);
+check(came && went && statSync(hostsFile).mtimeMs === written, "without YouTube on the list, the add-on coming and going changes nothing");
 await guard({ cmd: "unblock" });
+
+if (!local) {
+  // sites already open when a round starts, in a browser that remembers where they live
+  const sites = { "example.com": "/", "www.reddit.com": "/robots.txt", "www.youtube.com": "/generate_204" };
+  ctx = await chromium.launchPersistentContext(join(dir, "plain"), { channel: "chromium" });
+  const pages = {};
+  for (const [site, path] of Object.entries(sites)) {
+    pages[site] = await ctx.newPage();
+    for (let i = 0; i < 10; i++) {
+      if (await pages[site].goto(`https://${site}${path === "/generate_204" ? "/robots.txt" : path}`, { timeout: 20_000 }).then(() => true, () => false)) break;
+      await sleep(3000);
+    }
+  }
+  const answers = (site) => pages[site].evaluate((u) => fetch(u, { cache: "no-store", signal: AbortSignal.timeout(4000) }).then(() => true, () => false), `${sites[site]}?${Date.now()}`);
+  const before = await Promise.all(Object.keys(sites).map(answers));
+  check(before.every(Boolean), `the open sites answer before the round (${Object.keys(sites).map((s, i) => `${s} ${before[i]}`).join(", ")})`);
+  const t0 = Date.now();
+  await guard({ cmd: "block", hosts: ["example.com", "reddit.com", "youtube.com"], minutes: 6 });
+  console.log(`      the round started in ${Date.now() - t0} ms`);
+  const last = Object.fromEntries(Object.keys(sites).map((s) => [s, 0]));
+  for (const start = Date.now(); Date.now() - start < 100_000; await sleep(1000))
+    await Promise.all(Object.keys(sites).map(async (site) => { if (await answers(site)) last[site] = Math.ceil((Date.now() - start) / 1000); }));
+  console.log(`      last answer, in seconds after the round started: ${JSON.stringify(last)}`);
+  check(Object.values(last).every((t) => t <= 75), "a site that was already open is shut within 75 seconds");
+  await ctx.close();
+  await guard({ cmd: "unblock" });
+}
 check(!readFileSync(hostsFile, "utf8").includes("Lock In"), "after the round the hosts file is clean");
 process.exit(failed ? 1 : 0);

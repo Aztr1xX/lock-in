@@ -40,7 +40,7 @@ mod ytproxy;
 
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -92,6 +92,8 @@ struct State {
     youtube_open: bool,
     /// When (unix seconds) to cut the browsers' open connections once more. See `CUTS`.
     cuts: Vec<u64>,
+    /// Where the shut sites lived just before they were shut: the only connections those cuts touch.
+    shut_at: Vec<Ipv4Addr>,
     /// When (unix seconds) the hosts file was last put right after something changed it.
     repaired: u64,
     /// Apps closed during rounds, so the app can tell the person why their game vanished.
@@ -299,12 +301,15 @@ static CHANGING: Mutex<()> = Mutex::new(());
 
 /// Normal mode cuts open connections again at these times (in seconds) after a site is shut. A
 /// browser remembers where a site lives for up to a minute, so it can reconnect after the first cut.
+/// Only the shut sites' own addresses are cut then, so studying on other sites isn't disturbed.
 const CUTS: [u64; 3] = [4, 20, 65];
 
 /// The hosts file is put right at most this often (seconds). If an antivirus keeps taking the block
-/// out, fighting it every second would keep cutting every browser's connections. The round then
-/// says blocking stopped instead.
+/// out, fighting it every second would get nowhere. The round then says blocking stopped instead.
 const REPAIR_EVERY: u64 = 10;
+
+/// The longest a block waits to learn where its sites live. It's usually a fraction of a second.
+const LOOKUP: Duration = Duration::from_secs(2);
 
 fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved, String> {
     if names.len() > MAX_SITES {
@@ -318,11 +323,12 @@ fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved
         return Err("no valid site names".into());
     }
     let minutes = minutes.clamp(0.1, MAX_BLOCK_MIN);
+    let mut shut_at = if mode::strong() { vec![] } else { browsers::addresses(&list, LOOKUP) };
     let _changing = CHANGING.lock().unwrap();
     // A new block replaces the old one completely.
     let old = std::mem::take(&mut state().lock().unwrap().saved.touched);
     browsers::clear(&old);
-    let youtube_open = !mode::strong() && addon::covered().is_ok();
+    let youtube_open = !mode::strong() && has_youtube(&list) && addon::covered().is_ok();
     hosts::write_block(&hosts_names(&list, youtube_open))?;
     hosts::flush_dns();
     let (touched, mut layers) = browsers::apply(mode::strong());
@@ -334,9 +340,14 @@ fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved
             layers.push("Page".into());
         }
     } else {
-        browsers::cut_open();
+        browsers::cut_open(None);
     }
     let mut st = state().lock().unwrap();
+    // Sites the last block already shut can't be looked up, so what it knew is kept.
+    if st.saved.until > now() {
+        shut_at.append(&mut st.shut_at);
+    }
+    st.shut_at = shut_at;
     let close = closable_names(close);
     st.youtube_open = youtube_open;
     st.cuts = cuts_from_now();
@@ -344,6 +355,10 @@ fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved
     save(&st.saved);
     log(&format!("block {} names for {minutes} min, {}, layers: hosts {}", st.saved.hosts.len(), mode::current().name(), st.saved.layers.join(" ")));
     Ok(st.saved.clone())
+}
+
+fn has_youtube(sites: &[String]) -> bool {
+    sites.iter().any(|s| ytproxy::is_youtube(s))
 }
 
 fn cuts_from_now() -> Vec<u64> {
@@ -363,7 +378,8 @@ fn hosts_names(sites: &[String], youtube_open: bool) -> Vec<String> {
 
 /// Normal mode's upkeep, every second of a round: opens YouTube while the add-on covers it and
 /// shuts it when it doesn't, puts the hosts file right if something changed it, and cuts
-/// connections that were open before a site was shut.
+/// connections to a site that were open before it was shut. The add-on only matters to someone who
+/// has YouTube on their list.
 fn keep_normal_block() {
     let _changing = CHANGING.lock().unwrap();
     let (sites, was_open, cut) = {
@@ -376,7 +392,7 @@ fn keep_normal_block() {
         (st.saved.hosts.clone(), st.youtube_open, st.cuts.len() < before)
     };
     let cover = addon::covered();
-    let open = cover.is_ok();
+    let open = has_youtube(&sites) && cover.is_ok();
     let names = hosts_names(&sites, open);
     let changed = !hosts::intact(&names) && open == was_open;
     if changed {
@@ -387,6 +403,9 @@ fn keep_normal_block() {
         st.repaired = now();
     }
     if open != was_open || changed {
+        // Look up what is about to be shut while it can still be found.
+        let shutting = |s: &&String| if changed { !open || !ytproxy::is_youtube(s) } else { !open && ytproxy::is_youtube(s) };
+        let found = browsers::addresses(&sites.iter().filter(shutting).cloned().collect::<Vec<_>>(), LOOKUP);
         if let Err(e) = hosts::write_block(&names) {
             log(&format!("could not put the block back: {e}"));
             return;
@@ -403,14 +422,21 @@ fn keep_normal_block() {
             });
         }
         if !open || changed {
+            for a in found {
+                if !st.shut_at.contains(&a) {
+                    st.shut_at.push(a);
+                }
+            }
             st.cuts = cuts_from_now();
+            let at = st.shut_at.clone();
             drop(st);
-            browsers::cut_open();
+            browsers::cut_open(Some(&at));
             return;
         }
     }
     if cut {
-        browsers::cut_open();
+        let at = state().lock().unwrap().shut_at.clone();
+        browsers::cut_open(Some(&at));
     }
 }
 
@@ -431,6 +457,7 @@ fn stop_block(why: &str) {
         st.saved = Saved::default();
         st.youtube_open = false;
         st.cuts.clear();
+        st.shut_at.clear();
         save(&st.saved);
     }
     // Last, because certutil takes a moment: sites are already back by now.
@@ -628,7 +655,7 @@ fn handle(req: Req) -> serde_json::Value {
             let known = addon::report(&id, &browser, private_ok, &open);
             let st = state().lock().unwrap();
             // Strong mode filters YouTube by itself, so the add-on rests.
-            let on = !mode::strong() && st.saved.until > now() && st.saved.hosts.iter().any(|h| ytproxy::is_youtube(h));
+            let on = !mode::strong() && st.saved.until > now() && has_youtube(&st.saved.hosts);
             let mut r = addon::status();
             r["ok"] = json!(known);
             r["on"] = json!(on);
