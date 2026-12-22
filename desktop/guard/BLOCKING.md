@@ -47,7 +47,7 @@ the certificate. So in normal mode a blocked site never counts against a round.
   bytes it checked, so swapping the file in between does nothing.
 - **A round counts as blocked** only while the block really holds (`holding` in the Guard's status).
   In normal mode that means the hosts file is exactly as written. If something changes it, the Guard
-  puts it back within a second or two.
+  puts it back within a second or two, at most once every 10 seconds.
 - **Still open, for the launch list:** any program on the PC can read the control key.
 
 ## Removing it

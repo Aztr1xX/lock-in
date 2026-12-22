@@ -92,6 +92,8 @@ struct State {
     youtube_open: bool,
     /// When (unix seconds) to cut the browsers' open connections once more. See `CUTS`.
     cuts: Vec<u64>,
+    /// When (unix seconds) the hosts file was last put right after something changed it.
+    repaired: u64,
     /// Apps closed during rounds, so the app can tell the person why their game vanished.
     closed: Vec<Closed>,
 }
@@ -299,6 +301,11 @@ static CHANGING: Mutex<()> = Mutex::new(());
 /// browser remembers where a site lives for up to a minute, so it can reconnect after the first cut.
 const CUTS: [u64; 3] = [4, 20, 65];
 
+/// The hosts file is put right at most this often (seconds). If an antivirus keeps taking the block
+/// out, fighting it every second would keep cutting every browser's connections. The round then
+/// says blocking stopped instead.
+const REPAIR_EVERY: u64 = 10;
+
 fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved, String> {
     if names.len() > MAX_SITES {
         return Err(format!("too many sites (at most {MAX_SITES})"));
@@ -371,7 +378,15 @@ fn keep_normal_block() {
     let cover = addon::covered();
     let open = cover.is_ok();
     let names = hosts_names(&sites, open);
-    if open != was_open || !hosts::intact(&names) {
+    let changed = !hosts::intact(&names) && open == was_open;
+    if changed {
+        let mut st = state().lock().unwrap();
+        if now() < st.repaired + REPAIR_EVERY {
+            return;
+        }
+        st.repaired = now();
+    }
+    if open != was_open || changed {
         if let Err(e) = hosts::write_block(&names) {
             log(&format!("could not put the block back: {e}"));
             return;
@@ -379,7 +394,7 @@ fn keep_normal_block() {
         hosts::flush_dns();
         let mut st = state().lock().unwrap();
         st.youtube_open = open;
-        if open == was_open {
+        if changed {
             log("the hosts file was changed by something else; put the block back");
         } else {
             log(&match cover {
@@ -387,7 +402,7 @@ fn keep_normal_block() {
                 Err(why) => format!("youtube shut: {why:?}"),
             });
         }
-        if !open || open == was_open {
+        if !open || changed {
             st.cuts = cuts_from_now();
             drop(st);
             browsers::cut_open();
