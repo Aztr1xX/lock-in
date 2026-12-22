@@ -44,7 +44,7 @@
   .compact .pic { width: 52px; }
   .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .lbl { font-size: var(--fs-small); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
-  .nm { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nm { font-size: var(--fs-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub { font-size: var(--fs-small); color: var(--ink-soft); }
   .bar { height: 7px; border-radius: 999px; background: rgba(20, 17, 12, 0.5); overflow: hidden; }
   .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--leaf); transition: width 600ms var(--ease-out); }

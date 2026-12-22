@@ -88,24 +88,24 @@
 <style>
   .wrap { position: absolute; inset: 0; display: grid; place-items: center; padding: 88px 28px 28px; box-sizing: border-box; }
   .card { width: 560px; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 28px 30px; border-radius: var(--r-panel); background: var(--grain), var(--paper-panel); color: var(--ink-on-panel); font-family: var(--font-body); display: flex; flex-direction: column; gap: 14px; box-shadow: var(--paper-lift); }
-  h1 { margin: 0; font: 600 30px/1.15 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
-  p { margin: 0; font-size: 15px; line-height: 1.5; }
+  h1 { margin: 0; font: 600 var(--fs-display)/1.15 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
+  p { margin: 0; font-size: var(--fs-body); line-height: 1.5; }
   .soft { color: var(--ink-soft); }
-  small { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-soft); font-weight: 400; }
+  small { display: block; margin-top: 2px; font-size: var(--fs-small); color: var(--ink-soft); font-weight: 400; }
   .best, li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .best { padding: 14px 16px; border-radius: 16px; background: rgba(12, 10, 8, 0.26); border: 1px solid rgba(241, 231, 210, 0.14); }
-  .best b { font-size: 16px; }
-  .main { flex: none; align-self: flex-start; height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 15px var(--font-body); cursor: pointer; }
+  .best b { font-size: var(--fs-body); }
+  .main { flex: none; align-self: flex-start; height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   .best .main { align-self: center; }
   .main:hover:not(:disabled) { background: var(--cta-hi); }
   button:disabled { opacity: 0.55; cursor: default; }
-  summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+  summary { cursor: pointer; font-size: var(--fs-body); font-weight: 600; }
   ul { list-style: none; margin: 8px 0 0; padding: 0; }
-  li { padding: 8px 0; border-top: 1px solid rgba(241, 231, 210, 0.12); font-size: 14px; }
+  li { padding: 8px 0; border-top: 1px solid rgba(241, 231, 210, 0.12); font-size: var(--fs-body); }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
   .more { padding-top: 14px; border-top: 1px solid rgba(241, 231, 210, 0.12); }
-  label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
-  input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241, 231, 210, 0.3); background: rgba(12, 10, 8, 0.26); color: inherit; font: 15px var(--font-body); }
+  label { display: block; margin-bottom: 6px; font-size: var(--fs-body); font-weight: 600; }
+  input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241, 231, 210, 0.3); background: rgba(12, 10, 8, 0.26); color: inherit; font: var(--fs-body) var(--font-body); }
   .sure { display: flex; flex-direction: column; gap: 12px; }
   .link { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
   .err { color: #f3b8a0; font-weight: 600; }

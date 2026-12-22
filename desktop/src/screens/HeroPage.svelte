@@ -35,8 +35,8 @@
   .page { position: absolute; inset: 0; overflow-y: auto; padding: 24px 32px 14px; color: var(--ink-on-panel); font-family: var(--font-body); }
   header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding-right: 116px; }
   header .panel { height: 50px; border-radius: var(--r-pill); display: flex; align-items: center; }
-  .lv { gap: 12px; padding: 0 18px 0 6px; font-size: 14px; font-weight: 600; margin-right: auto; }
-  .lv b { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #33502a; box-shadow: 0 0 0 2px var(--gold); font: 600 17px var(--font-display); font-variant-numeric: lining-nums; }
+  .lv { gap: 12px; padding: 0 18px 0 6px; font-size: var(--fs-body); font-weight: 600; margin-right: auto; }
+  .lv b { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #33502a; box-shadow: 0 0 0 2px var(--gold); font: 600 var(--fs-lead) var(--font-display); font-variant-numeric: lining-nums; }
   .lv small { font-size: var(--fs-small); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .bar { display: block; width: 120px; height: 8px; margin-top: 5px; border-radius: 9px; overflow: hidden; background: rgba(12, 10, 8, 0.5); }
   .bar > span { display: block; height: 100%; background: var(--leaf); }

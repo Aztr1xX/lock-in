@@ -25,8 +25,8 @@
   import UpdateCard from "./home/UpdateCard.svelte";
   import VersionTag from "./home/VersionTag.svelte";
 
-  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", touring = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard, onupdates }:
-    { L: Light; stageW: number; stageH: number; siegeAnim?: "arrive" | "win" | null; lastWin?: any; lastDrop?: any; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; touring?: boolean;
+  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", tipped = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard, onupdates }:
+    { L: Light; stageW: number; stageH: number; siegeAnim?: "arrive" | "win" | null; lastWin?: any; lastDrop?: any; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; /** One of Shrubert's tips is up, so Shrubert isn't also standing in the grass, and the gardener makes room. */ tipped?: boolean;
       onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: () => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void; onupdates?: () => void } = $props();
 
   const g = $derived(store.game);
@@ -171,8 +171,8 @@
       {@html BLIGHT}
 
       <!-- Shrubert (a small shrub in a pot) and your gardener, who stands a head taller -->
-      <g class="shrubert" class:away={touring} transform="translate(520 600) scale(0.68)">{@html shrub}</g>
-      <g class="sg-herohop"><g class="sg-hero" transform="translate(616 488) scale(1.08)"><g class={heroFace}>{@html hero}</g></g></g>
+      <g class="shrubert" class:away={tipped} transform="translate(520 600) scale(0.68)">{@html shrub}</g>
+      <g class="sg-herohop" class:away={tipped}><g class="sg-hero" transform="translate(616 488) scale(1.08)"><g class={heroFace}>{@html hero}</g></g></g>
 
       <g class="sg-raider"><g class="sg-ghost"><g transform="translate(772 600) scale(0.82)">{@html raider}</g></g></g>
       <g class="sg-hp">
@@ -191,25 +191,25 @@
       </g></g>
     </svg>
 
-    {#if bubble}
+    {#if bubble && !tipped}
       <div class="bubble" style="right: {stageW - say.left}px; bottom: {stageH - say.top}px; max-width: {Math.min(270, say.left - 364)}px"><strong>{bubble[0]}</strong> {bubble[1]}</div>
     {/if}
 
     <!-- Start comes first, so it's the first stop for the Tab key -->
     <div class="cols">
       <main class="mid">
-        <StartBlock {line} {against} {cameras} {camId} {guard} keys={!touring} {onstart} {onpress} {oncancel} {onpickcam} {onsetupguard} />
+        <StartBlock {line} {against} {cameras} {camId} {guard} {onstart} {onpress} {oncancel} {onpickcam} {onsetupguard} />
       </main>
       <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} onplan={() => onstrip?.("plan")} /></aside>
       <aside class="right">
         <div class="panel grow"><GrowingCard growing={g.growing} bank={g.bank} pest={g.pest} held={g.held} onpick={() => onplot?.()} onopen={() => onplot?.()} /></div>
-        {#if g.moved && !store.data.seen.moved && !touring}<MovedCard moved={g.moved} onsee={() => { store.markSeen("moved"); onstrip?.("abilities"); }} onclose={() => store.markSeen("moved")} />{/if}
+        {#if g.moved && !store.data.seen.moved}<MovedCard moved={g.moved} onsee={() => { store.markSeen("moved"); onstrip?.("abilities"); }} onclose={() => store.markSeen("moved")} />{/if}
         <EventCard {strip} onaction={(a, arg) => onstrip?.(a, arg)} />
-        {#if !touring}<UpdateCard onmore={() => onupdates?.()} />{/if}
+        <UpdateCard onmore={() => onupdates?.()} />
       </aside>
     </div>
     <button type="button" class="plot" style="left: {plotHit.left}px; top: {plotHit.top}px; width: {80 * sc}px; height: {90 * sc}px" aria-label={growAria} onclick={() => onplot?.()}></button>
-    {#if !touring}<div class="ver"><VersionTag onopen={() => onupdates?.()} /></div>{/if}
+    <div class="ver"><VersionTag onopen={() => onupdates?.()} /></div>
   </div>
 </div>
 
@@ -217,9 +217,9 @@
   .home { position: absolute; inset: 0; color: var(--ink-on-panel); font-family: var(--font-body); }
   .sg-root { position: absolute; inset: 0; }
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .shrubert { transition: opacity 300ms; }
-  .shrubert.away { opacity: 0; }
-  .bubble { position: absolute; z-index: 1; width: max-content; box-sizing: border-box; padding: 9px 14px; border: 2px solid #2a2418; border-radius: 14px; background: #f6eedc; color: #4a4032; font-size: 14px; line-height: 1.35; text-wrap: balance; pointer-events: none; }
+  .shrubert, .sg-herohop { transition: opacity 300ms; }
+  .shrubert.away, .sg-herohop.away { opacity: 0; }
+  .bubble { position: absolute; z-index: 1; width: max-content; box-sizing: border-box; padding: 9px 14px; border: 2px solid #2a2418; border-radius: 14px; background: #f6eedc; color: #4a4032; font-size: var(--fs-body); line-height: 1.35; text-wrap: balance; pointer-events: none; }
   .bubble strong { display: block; font-weight: 600; color: #2a2418; }
   .bubble::after { content: ""; position: absolute; right: 34px; bottom: -9px; width: 14px; height: 14px; border: solid #2a2418; border-width: 0 2px 2px 0; background: inherit; transform: rotate(45deg) skew(8deg, 8deg); }
   .plot { position: absolute; transform: translate(-50%, -50%); border: 0; border-radius: 40%; background: transparent; cursor: pointer; z-index: 2; }

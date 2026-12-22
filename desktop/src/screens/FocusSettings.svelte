@@ -99,7 +99,7 @@
   .sheet { position: absolute; top: 88px; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 22px 20px; border: 1px solid var(--paper-edge); border-radius: 22px; background: var(--grain), var(--paper-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--paper-lift); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
   .picks { left: 28px; width: 572px; }
   .show { left: 616px; right: 28px; max-width: 640px; padding: 16px 19px 18px; gap: 14px; }
-  h1 { margin: 0; font: 600 30px var(--font-display); font-variation-settings: "SOFT" 100; }
+  h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; }
   h2 { margin: 16px 0 8px; font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .note { margin: 0; color: var(--ink-soft); }
   button { font: 600 var(--fs-body) var(--font-body); color: inherit; cursor: pointer; }
@@ -112,9 +112,9 @@
   .scene { padding: 6px; }
   .thumb { position: relative; display: block; height: 72px; border-radius: 9px; overflow: hidden; }
   .thumb > span { position: absolute; left: 50%; bottom: 0; width: 1280px; height: 800px; margin-left: -640px; transform: scale(0.091); transform-origin: 50% 100%; }
-  .name { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 2px 4px 0; font-size: 14px; }
+  .name { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 2px 4px 0; font-size: var(--fs-body); }
   .timers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-  .timer { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px 0 10px; font-size: 14px; }
+  .timer { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px 0 10px; font-size: var(--fs-body); }
   .timer[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }
   .timer svg { flex: none; }
   .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; }

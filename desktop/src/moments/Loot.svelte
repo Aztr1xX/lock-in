@@ -106,7 +106,7 @@ class Component extends DCLogic {
 <div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 24px">
   <div style="text-align: center; display: flex; flex-direction: column; gap: 4px">
     <span style="font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; color: #F2D98A">{v.kicker}</span>
-    <h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 32px">{v.headline}</h2>
+    <h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: var(--fs-display)">{v.headline}</h2>
   </div>
   {#if v.closed}
     <button type="button" class="lt-open-btn" onclick={v.open} aria-label="Open the loot pouch" style="margin-top: 40px; border: 0; background: transparent; cursor: pointer; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 16px; color: #F1E7D2">
@@ -120,7 +120,7 @@ class Component extends DCLogic {
 <path d="M-22 -69 L22 -69" stroke="#E3B341" stroke-width="5" stroke-linecap="round"></path>
 <circle cx="0" cy="-69" r="4.5" fill="#E3B341" stroke="#2A2418" stroke-width="1.4"></circle>
 </g></svg>
-      <span style="height: 44px; padding: 0 24px; border-radius: 999px; background: var(--cta); color: #F6EEDC; font: 600 16px Figtree, sans-serif; display: grid; place-items: center; box-shadow: 0 3px 0 var(--cta-shadow)">Open it</span>
+      <span style="height: 44px; padding: 0 24px; border-radius: 999px; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; display: grid; place-items: center; box-shadow: 0 3px 0 var(--cta-shadow)">Open it</span>
     </button>
   {/if}
   {#if v.opened}
@@ -129,22 +129,22 @@ class Component extends DCLogic {
         <div aria-hidden="true" class="lt-rays" style="position: absolute; left: 50%; top: 42%; width: 520px; height: 520px; margin: -260px 0 0 -260px; background: repeating-conic-gradient({v.rColor} 0deg 8deg, transparent 8deg 24deg); opacity: {v.rayOpacity}"></div>
         <span style="position: relative; padding: 4px 12px; border-radius: 999px; background: {v.rColor}; color: #1E1A14; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em">{v.rName}</span>
         <div style="position: relative"><svg use:fit aria-hidden="true" width="180" height="180" style="overflow: visible">{@html v.itemSvg}</svg></div>
-        <div style="position: relative; text-align: center"><div style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: 22px">{v.itemName}</div><div style="font-size: var(--fs-small); color: var(--ink-soft)">{v.itemSlot}</div></div>
+        <div style="position: relative; text-align: center"><div style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-variation-settings: 'SOFT' 100; font-variant-numeric: lining-nums tabular-nums; font-size: var(--fs-title)">{v.itemName}</div><div style="font-size: var(--fs-small); color: var(--ink-soft)">{v.itemSlot}</div></div>
       </div>
       <div class="lt-info" style="flex: 1 1 380px; max-width: 520px; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-radius: 22px; background: var(--paper-panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--paper-edge)">
         <span style="font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft)">{v.compareText}</span>
         <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 8px 14px; align-items: baseline; font-size: var(--fs-body)">
           {#each v.rows as row}<span>{row.label}</span><span style="color: var(--ink-soft); font-variant-numeric: tabular-nums">{row.old}</span><span style="font-weight: 700; color: {row.color}; font-variant-numeric: tabular-nums">{row.now}</span>{/each}
         </div>
-        {#if v.isDupe}<p style="margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(241,231,210,0.08); font-size: 14px">{v.dupeText}</p>{/if}
+        {#if v.isDupe}<p style="margin: 0; padding: 10px 12px; border-radius: 12px; background: rgba(241,231,210,0.08); font-size: var(--fs-body)">{v.dupeText}</p>{/if}
         {#if v.note}<p style="margin: 0; font-size: var(--fs-small); color: var(--ink-soft)">{v.note}</p>{/if}
         {#if v.notDone}
           <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px">
             <button type="button" class="lt-btn" onclick={v.primary} style="height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">{v.primaryLabel}</button>
-            <button type="button" class="lt-ghost" onclick={v.keep} style="height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 14px Figtree, sans-serif; cursor: pointer">{v.secondaryLabel}</button>
+            <button type="button" class="lt-ghost" onclick={v.keep} style="height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer">{v.secondaryLabel}</button>
           </div>
         {/if}
-        {#if v.done}<div role="status" style="display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 12px; background: rgba(157,187,106,0.22); font-size: 14px; font-weight: 600">{v.doneText}<button type="button" class="lt-ghost" onclick={v.next} style="margin-left: auto; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer">Carry on</button></div>{/if}
+        {#if v.done}<div role="status" style="display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 12px; background: rgba(157,187,106,0.22); font-size: var(--fs-body); font-weight: 600">{v.doneText}<button type="button" class="lt-ghost" onclick={v.next} style="margin-left: auto; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer">Carry on</button></div>{/if}
       </div>
     </div>
   {/if}

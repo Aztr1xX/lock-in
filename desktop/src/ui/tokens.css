@@ -38,7 +38,8 @@
   --r-card: 14px;
   --font-body: Figtree, "Segoe UI", sans-serif;
   --font-display: Fraunces, Georgia, serif;
-  /* five sizes, and only these in new work: labels, reading, a card's lead line, titles, screens */
+  /* five sizes, and only these (src/ui/type.test.ts checks): labels, reading, a card's lead line, titles,
+     screens. Only the round's timer and words drawn into a picture have sizes of their own. */
   --fs-small: 13px;
   --fs-body: 15px;
   --fs-lead: 18px;
@@ -63,10 +64,10 @@
   color: var(--ink-on-panel);
 }
 /* a cream card button, and the main green one */
-.chip-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--chip); color: var(--chip-ink); font: 600 15px var(--font-body); cursor: pointer; box-shadow: 0 2px 0 var(--chip-shadow); transition: transform var(--t-quick), filter var(--t-quick); }
+.chip-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--chip); color: var(--chip-ink); font: 600 var(--fs-body) var(--font-body); cursor: pointer; box-shadow: 0 2px 0 var(--chip-shadow); transition: transform var(--t-quick), filter var(--t-quick); }
 .chip-btn:hover { filter: brightness(1.04); }
 .chip-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--chip-shadow); }
-.ghost-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--paper-edge); border-radius: var(--r-pill); background: transparent; color: var(--ink-on-panel); font: 600 14px var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
+.ghost-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--paper-edge); border-radius: var(--r-pill); background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
 .ghost-btn:hover { background: var(--hover-on-panel); }
 .chip-btn:focus-visible, .ghost-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 

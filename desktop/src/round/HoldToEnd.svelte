@@ -96,7 +96,7 @@
 
 <style>
   .wrap { position: relative; display: inline-flex; }
-  .hold { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; height: 40px; min-width: 150px; justify-content: center; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241, 231, 210, 0.22); backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); color: #f1e7d2; font: 600 14px Figtree, sans-serif; cursor: pointer; touch-action: none; user-select: none; will-change: transform; }
+  .hold { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; height: 40px; min-width: 150px; justify-content: center; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241, 231, 210, 0.22); backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); color: #f1e7d2; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; touch-action: none; user-select: none; will-change: transform; }
   .hold:focus-visible { outline: 3px solid #e3b341; outline-offset: 3px; }
   .fill { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(217, 138, 95, 0.45), rgba(232, 160, 180, 0.6)); transform-origin: left center; }
   .trace { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

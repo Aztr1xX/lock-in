@@ -11,8 +11,8 @@
   import { addDays, dayKey } from "../../game/engine";
   import { T } from "../../game/tuning";
 
-  let { line, against = "", cameras = [], camId = "", guard = "ok", keys = true, onstart, onpress, oncancel, onpickcam, onsetupguard }:
-    { line: string; against?: string; keys?: boolean; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown";
+  let { line, against = "", cameras = [], camId = "", guard = "ok", onstart, onpress, oncancel, onpickcam, onsetupguard }:
+    { line: string; against?: string; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown";
       onstart?: () => void; onpress?: () => void; oncancel?: () => void; onpickcam?: (id: string) => void; onsetupguard?: () => void } = $props();
 
   const g = $derived(store.game);
@@ -86,7 +86,7 @@
     if (e.key === "Escape" && open) open = null;
     // Space starts a round from anywhere on Home that isn't a control of its own
     const el = e.target as HTMLElement | null;
-    if (keys && e.key === " " && !e.repeat && count === 0 && !open && !adding && (!el || el === document.body || !el.closest("button, input, select, textarea, a, [role=dialog], [contenteditable]"))) {
+    if (e.key === " " && !e.repeat && count === 0 && !open && !adding && (!el || el === document.body || !el.closest("button, input, select, textarea, a, [role=dialog], [contenteditable]"))) {
       e.preventDefault();
       start();
     }
@@ -175,7 +175,7 @@
 <style>
   .plantag { margin-left: 7px; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 1px 7px; border-radius: 999px; background: rgba(244, 236, 218, 0.14); font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); }
   .sb { width: 100%; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-  .line { margin: 0; font: 500 19px/1.3 var(--font-display); font-variation-settings: "SOFT" 100; text-align: center; max-width: 560px; }
+  .line { margin: 0; font: 500 var(--fs-lead)/1.3 var(--font-display); font-variation-settings: "SOFT" 100; text-align: center; max-width: 560px; }
   .wkstreak { margin: -6px 0 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--paper-panel); color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); }
   .wkstreak svg { fill: #9dbb6a; stroke: #9dbb6a; stroke-width: 1.4; stroke-linecap: round; }
   .wkstreak.ms { background: #e3b341; color: #241b0c; }
@@ -186,7 +186,7 @@
   .start:hover { background: var(--cta-hi); }
   .start:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--cta-shadow), 0 10px 24px -16px rgba(0, 0, 0, 0.6); }
   .start:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
-  .label { font: 600 32px var(--font-display); font-variation-settings: "SOFT" 100; letter-spacing: 0.01em; }
+  .label { font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; letter-spacing: 0.01em; }
   .counting { background: #2f4a22; cursor: default; box-shadow: 0 5px 0 #1e3016; }
   .cancel { height: 48px; padding: 0 20px; background: var(--paper-panel); }
 
@@ -203,7 +203,7 @@
   .seg:first-child .opt { max-width: 100%; }
   .subj { min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
   .sep { width: 1px; height: 18px; background: var(--paper-edge); }
-  .opt { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 600 14px var(--font-body); cursor: pointer; white-space: nowrap; }
+  .opt { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; white-space: nowrap; }
   .opt:hover, .opt[aria-expanded="true"] { background: var(--hover-on-panel); }
   .opt:focus-visible, .row:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
   .opt svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -213,14 +213,14 @@
   .pop { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 30; min-width: 240px; display: flex; flex-direction: column; gap: 2px; padding: 6px;
     border-radius: 16px; background: var(--grain), #221f19; border: 1px solid var(--paper-edge); box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65); animation: pop-in 160ms var(--ease-out); }
   @keyframes pop-in { from { opacity: 0; transform: translate(-50%, -4px); } }
-  .row { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-on-panel); font: 500 14.5px var(--font-body); cursor: pointer; text-align: left; }
+  .row { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); cursor: pointer; text-align: left; }
   .row:hover { background: var(--hover-on-panel); }
   .row.on { background: rgba(244, 236, 218, 0.14); font-weight: 650; }
   .nm { flex: 1; white-space: nowrap; }
   .aside { font-size: var(--fs-small); color: var(--ink-soft); white-space: nowrap; }
   .addnew { color: var(--ink-soft); }
   .addrow { display: flex; gap: 6px; padding: 4px; }
-  .addrow input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.35); color: var(--ink-on-panel); font: 14px var(--font-body); }
+  .addrow input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.35); color: var(--ink-on-panel); font: var(--fs-body) var(--font-body); }
   .addrow .chip-btn { height: 34px; }
   .hint { margin: 4px 8px 6px; font-size: var(--fs-small); color: var(--ink-soft); max-width: 240px; }
   @media (prefers-reduced-motion: reduce) { .start, .pop { transition: none; animation: none; } }

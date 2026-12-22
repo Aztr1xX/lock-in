@@ -46,17 +46,17 @@
 <style>
   .choice { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding-top: 78px; background: rgba(22, 20, 14, 0.56); color: #f4ecda; font-family: var(--font-body); }
   h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums; }
-  h1 { font-size: 42px; }
-  p { margin: 8px 0 26px; font-size: 17px; }
+  h1 { font-size: var(--fs-display); }
+  p { margin: 8px 0 26px; font-size: var(--fs-lead); }
   .two { position: relative; display: grid; grid-template-columns: 300px 300px; gap: 28px; }
   .ab { display: flex; flex-direction: column; align-items: center; padding: 26px 24px 22px; border: 0; border-radius: 22px; background: var(--chip); color: var(--chip-ink); box-shadow: 0 5px 0 #b9a888; font: inherit; cursor: pointer; transition: transform var(--t-quick), box-shadow var(--t-quick); animation: rise 380ms var(--ease-out) both; }
   .ab:last-of-type { animation-delay: 90ms; }
   .ab:hover { transform: translateY(-4px); box-shadow: 0 9px 0 #b9a888; }
   .ab:active { transform: translateY(2px); box-shadow: 0 3px 0 #b9a888; }
-  h2 { margin: 14px 0 6px; font-size: 26px; }
-  .rule { min-height: 67px; font-size: 16px; line-height: 1.4; }
+  h2 { margin: 14px 0 6px; font-size: var(--fs-title); }
+  .rule { min-height: 67px; font-size: var(--fs-body); line-height: 1.4; }
   .price { display: inline-flex; gap: 7px; align-items: center; margin-top: 12px; font-weight: 700; }
-  i { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #2c342e; color: #f4ecda; font: italic 600 19px var(--font-display); box-shadow: 0 0 0 2px rgba(244, 236, 218, 0.35); pointer-events: none; }
+  i { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #2c342e; color: #f4ecda; font: italic 600 var(--fs-lead) var(--font-display); box-shadow: 0 0 0 2px rgba(244, 236, 218, 0.35); pointer-events: none; }
   .later { margin-top: 26px; height: 42px; padding: 0 20px; border: 0; border-radius: var(--r-pill); background: rgba(28, 30, 26, 0.6); color: #f4ecda; box-shadow: inset 0 0 0 1px rgba(244, 236, 218, 0.4); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   .later:hover { background: rgba(28, 30, 26, 0.85); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }

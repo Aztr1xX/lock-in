@@ -50,7 +50,7 @@
   .eyebrow { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   .eyebrow.warn { color: #f2c46a; }
   .eyebrow.ok { color: #b8d48a; }
-  h2 { margin: 0; font: 600 19px/1.25 var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-lead)/1.25 var(--font-display); font-variation-settings: "SOFT" 100; }
   p { margin: 0; font-size: var(--fs-small); line-height: 1.45; color: var(--ink-soft); }
   p b { color: var(--ink-on-panel); }
   .row { display: flex; justify-content: space-between; gap: 8px; }

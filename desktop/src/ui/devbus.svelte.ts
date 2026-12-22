@@ -6,7 +6,6 @@ export const devBus = $state<{
   playOutcome: ((roundId: string) => void) | null;
   showMoment: ((name: string) => void) | null;
   openLab: (() => void) | null;
-  startTour: (() => void) | null;
   /** Dev: show the world at this hour (0 to 24) instead of the clock's */
   hour: number | null;
-}>({ finishRound: null, skipBreak: null, playOutcome: null, showMoment: null, openLab: null, startTour: null, hour: null });
+}>({ finishRound: null, skipBreak: null, playOutcome: null, showMoment: null, openLab: null, hour: null });

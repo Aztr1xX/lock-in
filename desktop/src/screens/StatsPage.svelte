@@ -1,11 +1,13 @@
 <script lang="ts">
-  // Stats: real hours by day, week and subject, the streak, exam storms and the jar shelf. Drawn in
-  // the map's field-notebook style (parchment, dark green cards). Subject colours are only ever
+  // Stats: your week in one sentence, then the days (the last two weeks, or a year), the subjects, and
+  // your exams with the jars they end up in. Subject colours are only ever
   // shown next to the subject's name, so nothing depends on telling two colours apart.
   import { store } from "../game/store.svelte";
   import { subjectColor } from "../game/content";
   import { addDays, weekKey, daysBetween, dayKey } from "../game/engine";
   import { T } from "../game/tuning";
+  import { hm } from "../game/view";
+  import { sentence, week, year } from "../game/studied";
   import { jarSvg } from "../art/jars";
   import Jars from "./Jars.svelte";
 
@@ -14,20 +16,26 @@
   const st = $derived(store.data.settings);
   let view = $state<"stats" | "jars">("stats");
   let range = $state<"week" | "all">("week");
+  // back after a while away, two empty weeks say nothing, so the year is up first
+  const recent = () => Array.from({ length: 14 }, (_, i) => store.game.days.get(addDays(store.game.today, -i))?.min ?? 0).some((m) => m > 0);
+  let span = $state<"days" | "year">(store.game.totalMin >= 1 && !recent() ? "year" : "days");
 
-  const hm = (m: number) => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h && r ? `${h} h ${r} m` : h ? `${h} h` : `${r} m`; };
   const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const dateOf = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d, 12); };
-  const dayMin = (k: string) => g.days.get(k)?.min ?? 0;
-
-  const thisWeek = $derived.by(() => { const w = weekKey(g.today); let t = 0; for (let i = 0; i < 7; i++) t += dayMin(addDays(w, i)); return t; });
-  const lastWeek = $derived.by(() => { const w = addDays(weekKey(g.today), -7); let t = 0; for (let i = 0; i < 7; i++) t += dayMin(addDays(w, i)); return t; });
+  const last = $derived(week(g, 1));
+  const need = $derived(Math.max(0, T.weekStreakDays - g.streak.weekDays));
+  // under the sentence: last week, and what the streak still needs
+  const under = $derived([
+    week(g).min >= 1 && last.min >= 1 ? `Last week was ${hm(last.min)}.` : "",
+    g.streak.weeks > 0 ? (need ? `${need === 1 ? "One more study day" : `${need} more study days`} this week keeps your streak.` : "This week counts for your streak.") : need ? `${need === 1 ? "One more study day" : `${need} study days`} this week ${need === 1 ? "starts" : "start"} a streak.` : "",
+  ].filter(Boolean).join(" "));
   const daysStudied = $derived([...g.days.values()].filter((d) => d.min > 0).length);
   const bestDay = $derived(Math.max(0, ...[...g.days.values()].map((d) => d.min)));
   const firstDay = $derived([...g.days.keys()].sort()[0] ?? g.today);
 
   // ---------- last 14 days ----------
-  const CW = 600, CH = 200, PADL = 34, PADB = 22, PADT = 14;
+  let CW = $state(640), CH = $state(380); // the room the chart has
+  const PADL = 34, PADB = 22, PADT = 14;
   const bars = $derived.by(() => {
     const out = [];
     for (let i = 13; i >= 0; i--) {
@@ -40,11 +48,18 @@
     return out;
   });
   const yMax = $derived(Math.max(st.goalMin * 1.15, ...bars.map((b) => b.min * 1.08), 60));
-  const slot = (CW - PADL) / 14;
-  const bw = Math.min(26, slot - 10);
+  const slot = $derived((CW - PADL) / 14);
+  const bw = $derived(Math.min(34, slot - 10));
   const yOf = (m: number) => PADT + (CH - PADT - PADB) * (1 - m / yMax);
   const ticks = $derived.by(() => { const step = yMax > 360 ? 120 : 60; const t = []; for (let m = step; m < yMax; m += step) t.push(m); return t; });
   let hover = $state<number | null>(null);
+
+  // ---------- the year ----------
+  const Y = $derived(year(g));
+  const monthName = (k: string, long = false) => dateOf(`${k}-01`).toLocaleDateString("en-GB", { month: long ? "long" : "short" });
+  const bestMonth = $derived([...Y.months].sort((a, b) => b.min - a.min)[0]);
+  let day = $state<{ key: string; min: number } | null>(null);
+  const longDay = (k: string) => dateOf(k).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
 
   // ---------- by subject ----------
   const subjRows = $derived.by(() => {
@@ -94,24 +109,25 @@
   <div class="scroll"><Jars {J} onback={() => (view = "stats")} onopen={(id: string) => onstorm?.(id)} /></div>
 {:else}
 <div class="scroll"><div class="page">
-  <header class="rd-ink">
-    <h1>Your stats</h1>
-    <p>{hm(g.totalMin)} focused since {dateOf(firstDay).toLocaleDateString("en-GB", { day: "numeric", month: "long" })} · {daysStudied} {daysStudied === 1 ? "day" : "days"} studied</p>
-  </header>
-
-  <section class="tiles" aria-label="Totals">
-    <div class="card tile"><span class="k">Today</span><b>{hm(g.todayMin)}</b><span class="s">of your {hm(st.goalMin)} goal</span></div>
-    <div class="card tile"><span class="k">This week</span><b>{hm(thisWeek)}</b><span class="s">{lastWeek ? `${hm(lastWeek)} last week` : "Your first week"}</span></div>
-    <div class="card tile" title="Weeks in a row with {T.weekStreakDays} or more days of {T.streakDayMin}+ minutes"><span class="k">Weekly streak</span><b>{g.streak.weeks} {g.streak.weeks === 1 ? "week" : "weeks"}</b>
-      <span class="s">{g.streak.weekDays < T.weekStreakDays ? `${T.weekStreakDays - g.streak.weekDays} more ${T.weekStreakDays - g.streak.weekDays === 1 ? "day" : "days"} this week` : "This week counts"} · best {g.streak.bestWeeks}</span>
-      <span class="s">Longest daily run: {g.streak.bestDays} {g.streak.bestDays === 1 ? "day" : "days"}</span></div>
-    <div class="card tile"><span class="k">All time</span><b>{hm(g.totalMin)}</b><span class="s">{g.cleanRounds} Clean {g.cleanRounds === 1 ? "round" : "rounds"} · best day {hm(bestDay)}</span></div>
+  <section class="card lead">
+    <div class="say"><h1>Your stats</h1><p class="big">{sentence(g)}</p>{#if under}<p class="s">{under}</p>{/if}</div>
+    <dl>
+      <div><dt>Today</dt><dd>{hm(g.todayMin)}</dd><dd class="s">of your {hm(st.goalMin)} goal</dd></div>
+      <div title="Weeks in a row with {T.weekStreakDays} or more days of {T.streakDayMin}+ minutes"><dt>Streak</dt><dd>{g.streak.weeks} {g.streak.weeks === 1 ? "week" : "weeks"}</dd><dd class="s">best {g.streak.bestWeeks}, longest daily run {g.streak.bestDays}</dd></div>
+      <div><dt>All time</dt><dd>{hm(g.totalMin)}</dd><dd class="s">{daysStudied} {daysStudied === 1 ? "day" : "days"} since {dateOf(firstDay).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(firstDay.slice(0, 4) === g.today.slice(0, 4) ? {} : { year: "numeric" }) })}</dd></div>
+    </dl>
   </section>
 
-  <div class="row">
-    <section class="card chart" aria-label="Focused time on each of the last 14 days">
-      <div class="head"><h2>Last 14 days</h2><span class="s"><span class="gk" aria-hidden="true"></span>Your {hm(st.goalMin)} goal · hover a day for its subjects</span></div>
-      <div class="plot">
+  <div class="grid" class:wide={span === "year"}>
+    <section class="card days" aria-label={span === "days" ? "Focused time on each of the last 14 days" : "Focused time on each day of the last year"}>
+      <div class="head"><h2>{span === "days" ? "The last two weeks" : "The last year"}</h2>
+        <div class="seg" role="radiogroup" aria-label="How far back">
+          <button type="button" role="radio" aria-checked={span === "days"} class:on={span === "days"} onclick={() => (span = "days")}>2 weeks</button>
+          <button type="button" role="radio" aria-checked={span === "year"} class:on={span === "year"} onclick={() => (span = "year")}>Year</button>
+        </div>
+      </div>
+      {#if span === "days"}
+      <div class="plot" bind:clientWidth={CW} bind:clientHeight={CH}>
         <svg viewBox="0 0 {CW} {CH}" width={CW} height={CH} role="img" aria-label="Bar chart of focused minutes per day">
           {#each ticks as t}<line x1={PADL} x2={CW} y1={yOf(t)} y2={yOf(t)} stroke="rgba(241,231,210,0.1)" /><text x={PADL - 6} y={yOf(t) + 4} text-anchor="end" class="ax">{t / 60} h</text>{/each}
           <line x1={PADL} x2={CW} y1={yOf(st.goalMin)} y2={yOf(st.goalMin)} stroke="#E3B341" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.8" />
@@ -131,6 +147,16 @@
           </div>
         {/if}
       </div>
+      <p class="s"><span class="gk" aria-hidden="true"></span>Your {hm(st.goalMin)} goal. Hover over a day for its subjects. Best day so far: {hm(bestDay)}.</p>
+      {:else}
+      <div class="year" role="img" aria-label="{hm(Y.min)} over {Y.days} days. Best month: {monthName(bestMonth.name, true)}, {hm(bestMonth.min)}.">
+        <span class="wd" style="grid-row: 2">Mon</span><span class="wd" style="grid-row: 4">Wed</span><span class="wd" style="grid-row: 6">Fri</span>
+        {#each Y.months as m, i (m.name)}{#if (Y.months[i + 1]?.at ?? 53) - m.at >= 3}<span class="mo" style="grid-column: {m.at + 2} / span 4">{monthName(m.name)}</span>{/if}{/each}
+        {#each Y.weeks as w, x}{#each w as d, y}{#if d}<i class="l{d.level}" class:now={d.key === g.today} style="grid-area: {y + 2} / {x + 2}" role="presentation" onmouseenter={() => (day = d)} onmouseleave={() => (day = null)}></i>{/if}{/each}{/each}
+      </div>
+      <p class="s yr"><span>{#if day}<b>{longDay(day.key)}</b> {day.min ? hm(day.min) : "nothing logged"}{:else}{hm(Y.min)} over {Y.days} {Y.days === 1 ? "day" : "days"}. Best month: {monthName(bestMonth.name, true)}, {hm(bestMonth.min)}.{/if}</span>
+        <span class="key" aria-hidden="true">Less<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>2 h or more</span></p>
+      {/if}
     </section>
 
     <section class="card subj" aria-label="Time by subject">
@@ -143,35 +169,33 @@
       {#if subjRows.length}
         <ul>
           {#each subjRows as r (r.name)}
-            <li><span class="nm"><i style="background: {r.color}"></i>{r.name}</span><span class="bar"><span style="width: {r.pct}%; background: {r.color}"></span></span><span class="v">{hm(r.min)}</span></li>
+            <li><span class="nm"><i style="background: {r.color}"></i>{r.name}</span><span class="v">{hm(r.min)}</span><span class="bar"><span style="width: {r.pct}%; background: {r.color}"></span></span></li>
           {/each}
         </ul>
       {:else}<p class="s">{range === "week" ? "Nothing yet this week. Your first round shows up here." : "Your first round shows up here."}</p>{/if}
     </section>
-  </div>
 
-  <div class="row">
-    <section class="card exams" aria-label="Exam storms">
-      <div class="head"><h2>Exam storms</h2></div>
+    <section class="card exams" aria-label="Exams">
+      <div class="head"><h2>Exams</h2></div>
       {#if exams.length}
         <ul>
           {#each exams as e (e.id)}
             <li><button type="button" class="ex" onclick={() => onstorm?.(e.id)}>
               <span class="nm"><i style="background: {e.color}"></i>{e.name} <em>{e.when}</em></span>
-              <span class="bar"><span style="width: {e.pct}%; background: #9FB4C8"></span></span>
               <span class="v">{e.text}</span>
+              <span class="bar"><span style="width: {e.pct}%; background: #9FB4C8"></span></span>
             </button></li>
           {/each}
         </ul>
       {:else}<p class="s">No exams on the calendar. Add one from Home, under Coming up.</p>{/if}
-    </section>
-    <section class="card jars" aria-label="Storm jars">
-      <div class="jarart" aria-hidden="true">
-        {#each preview as p}<svg viewBox="0 0 120 160" width="54" height="72" style="overflow: visible">{@html p}</svg>{/each}
-        {#if !preview.length}<svg viewBox="0 0 120 160" width="54" height="72" style="overflow: visible">{@html jarSvg(0, "#A79C86", false, "pvempty")}</svg>{/if}
+      <div class="jars">
+        <div class="jarart" aria-hidden="true">
+          {#each preview as p}<svg viewBox="0 0 120 160" width="36" height="48" style="overflow: visible">{@html p}</svg>{/each}
+          {#if !preview.length}<svg viewBox="0 0 120 160" width="36" height="48" style="overflow: visible">{@html jarSvg(0, "#A79C86", false, "pvempty")}</svg>{/if}
+        </div>
+        <span class="jt"><b>Storm jars</b><span class="s">{g.jars.length ? `${g.jars.length} on the shelf` : "Past exams are kept here"}</span></span>
+        <button type="button" class="ghost-btn" onclick={() => (view = "jars")}>Open the shed</button>
       </div>
-      <div class="jt"><h2>Storm jars</h2><span class="s">{g.jars.length ? `${g.jars.length} on the shelf` : "Exams end up here once they pass"}</span></div>
-      <button type="button" class="btn" onclick={() => (view = "jars")}>Open the shed</button>
     </section>
   </div>
 </div></div>
@@ -182,44 +206,72 @@
   .scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; }
   .scroll > :global(.dc-root) { flex: 1 0 auto; display: flex; flex-direction: column; }
   .scroll > :global(.dc-root > div:first-child) { flex: 1 0 auto; }
-  .page { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 26px 32px 64px; color: #F1E7D2; font-family: Figtree, "Segoe UI", sans-serif; min-height: 100%; box-sizing: border-box; }
-  header h1 { margin: 0; font: 600 34px Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
-  header p { margin: 2px 0 0; font-size: 14px; }
-  .card { background: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-line); border-radius: var(--r-panel, 20px); color: #F1E7D2; padding: 16px 20px; box-sizing: border-box; }
-  h2 { margin: 0; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #F2D98A; }
-  .s { font-size: var(--fs-small); color: var(--ink-soft); }
-  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  .tile { display: flex; flex-direction: column; gap: 2px; }
-  .tile .k { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #F2D98A; }
-  .tile b { font: 600 30px Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
-  .row { display: flex; gap: 16px; align-items: stretch; }
-  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; min-height: 30px; }
-  .chart { flex: 0 0 648px; }
-  .plot { position: relative; }
-  .ax { font: 11px Figtree, sans-serif; fill: var(--ink-soft); }
-  .gk { display: inline-block; width: 18px; height: 0; border-top: 2px dashed #E3B341; vertical-align: middle; margin-right: 6px; }
-  .tip { position: absolute; width: 190px; transform: translateY(-100%); display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: #F6EEDC; color: #2A2418; font-size: var(--fs-small); box-shadow: 0 4px 14px rgba(20,17,12,0.35); pointer-events: none; z-index: 2; }
+  .page { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 88px 28px 28px; color: var(--ink-on-panel); font-family: var(--font-body); min-height: 100%; box-sizing: border-box; }
+  .card { background: var(--grain), var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--paper-edge); border-radius: var(--r-panel); box-shadow: var(--paper-lift); padding: 16px 22px; box-sizing: border-box; }
+  h1 { margin: 0 0 4px; font: 700 var(--fs-small) var(--font-body); color: #f2d98a; }
+  h2 { margin: 0; font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
+  p { margin: 0; }
+  .s { font-size: var(--fs-small); line-height: 1.4; color: var(--ink-soft); }
+
+  .lead { display: flex; align-items: center; gap: 40px; padding: 18px 26px; }
+  .say { flex: 1; min-width: 0; }
+  .big { font: 600 var(--fs-display) / 1.15 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums; text-wrap: balance; }
+  .big + .s { margin-top: 8px; font-size: var(--fs-body); }
+  dl { flex: none; display: flex; margin: 0; }
+  dl > div { width: 158px; padding: 0 0 0 20px; border-left: 1px solid var(--paper-edge); }
+  dt { font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); }
+  dd { margin: 0; }
+  dd:not(.s) { margin: 2px 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+
+  .grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); grid-template-areas: "days subj" "days exams"; grid-template-rows: 1fr auto; gap: 14px; }
+  .grid.wide { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "days days" "subj exams"; grid-template-rows: auto 1fr; }
+  .days { grid-area: days; display: flex; flex-direction: column; }
+  .subj { grid-area: subj; display: flex; flex-direction: column; }
+  .subj ul { flex: 1; justify-content: space-evenly; }
+  .exams { grid-area: exams; display: flex; flex-direction: column; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; min-height: 34px; }
+  .plot { position: relative; flex: 1; min-height: 260px; margin-bottom: 8px; }
+  .plot > svg { position: absolute; inset: 0; }
+  .ax { font: var(--fs-small) var(--font-body); fill: var(--ink-soft); }
+  .gk { display: inline-block; width: 18px; height: 0; border-top: 2px dashed #e3b341; vertical-align: middle; margin-right: 6px; }
+  .tip { position: absolute; width: 190px; transform: translateY(-100%); display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: #f6eedc; color: #2a2418; font-size: var(--fs-small); box-shadow: 0 4px 14px rgba(20, 17, 12, 0.35); pointer-events: none; z-index: 2; }
   .tip .tr { display: flex; align-items: center; gap: 6px; }
   .tip em { margin-left: auto; font-style: normal; font-variant-numeric: tabular-nums; }
-  i { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
-  .subj { flex: 1; min-width: 0; }
-  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-  .subj li, .ex { display: grid; grid-template-columns: 150px 1fr 76px; align-items: center; gap: 12px; font-size: 14px; }
-  .nm { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .nm em { font-style: normal; color: #E3B341; font-weight: 700; font-size: var(--fs-small); }
-  .bar { height: 10px; border-radius: 999px; background: rgba(20,17,12,0.45); overflow: hidden; }
+  .tip i, .nm i { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+
+  .year { display: grid; grid-template-columns: 34px repeat(53, minmax(0, 1fr)); grid-template-rows: 20px repeat(7, 17px); gap: 3px; }
+  .wd, .mo { font-size: var(--fs-small); line-height: 17px; color: var(--ink-soft); white-space: nowrap; }
+  .wd { grid-column: 1; }
+  .mo { grid-row: 1; }
+  .year i, .key i { border-radius: 4px; background: rgba(241, 231, 210, 0.09); }
+  .year i:hover { outline: 2px solid var(--ink-on-panel); }
+  .year i.now { box-shadow: inset 0 0 0 2px var(--gold); }
+  i.l1 { background: #4d6b3a !important; }
+  i.l2 { background: #6e8e48 !important; }
+  i.l3 { background: #94b45f !important; }
+  i.l4 { background: #c4e08a !important; }
+  .yr { display: flex; justify-content: space-between; gap: 20px; margin-top: 10px; }
+  .yr b { margin-right: 6px; color: var(--ink-on-panel); }
+  .key { display: flex; align-items: center; gap: 4px; }
+  .key i { width: 14px; height: 14px; }
+  .key i:first-of-type { margin-left: 4px; }
+  .key i:last-of-type { margin-right: 4px; }
+
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .subj li, .ex { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; }
+  .nm { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .nm em { font-style: normal; color: #f2d98a; font-size: var(--fs-small); }
+  .bar { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: rgba(20, 17, 12, 0.45); overflow: hidden; }
   .bar span { display: block; height: 100%; border-radius: 999px; }
-  .v { text-align: right; font-variant-numeric: tabular-nums; color: #E9DCBC; }
-  .seg { display: flex; padding: 3px; border-radius: 999px; background: rgba(20,17,12,0.4); }
-  .seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer; }
-  .seg button.on { background: #F1E7D2; color: #1E1A14; }
-  .exams { flex: 0 0 648px; }
-  .exams .ex { width: 100%; grid-template-columns: 230px 1fr 110px; padding: 4px 6px; margin: -4px -6px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; box-sizing: content-box; }
-  .exams .ex:hover { background: rgba(241,231,210,0.08); }
-  .jars { flex: 1; display: flex; align-items: center; gap: 16px; }
+  .v { font-variant-numeric: tabular-nums; }
+  .seg { display: flex; padding: 3px; border-radius: 999px; background: rgba(20, 17, 12, 0.4); }
+  .seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .seg button:hover { background: var(--hover-on-panel); }
+  .seg button.on { background: var(--chip); color: var(--chip-ink); }
+  .ex { width: calc(100% + 12px); margin: -5px -6px; padding: 5px 6px; border: 0; border-radius: 10px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+  .ex:hover { background: var(--hover-on-panel); }
+  .jars { display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 14px; }
   .jarart { display: flex; gap: 4px; flex: none; }
-  .jt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
-  .btn { flex: none; height: 42px; padding: 0 18px; border-radius: 999px; border: 0; background: #4F6B3A; color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 #2B3B20; }
-  .btn:hover { background: #5A7942; }
-  button:focus-visible { outline: 3px solid #F2D98A; outline-offset: 2px; }
+  .jt { flex: 1; display: flex; flex-direction: column; }
+  button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

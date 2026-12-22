@@ -1,14 +1,53 @@
+import type { Page } from "@playwright/test";
 import { app, expect, open, phase, startRound, student, test } from "./app";
 
-test("a new user can make a gardener, reach Home and has a plant growing", async ({ page }) => {
+test("from first open to a running round takes three clicks", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: /Hi, Shrubert/ }).click();
+  await page.getByRole("button", { name: "Hi, Shrubert" }).click();
+  await page.getByRole("button", { name: "That's me" }).click();
+  await page.getByRole("button", { name: "Try a 10 minute round" }).click();
+  expect(await phase(page)).toBe("focus");
+  expect(await app(page, ({ run, store }) => [run.planned, store.game.growing?.species, store.data.settings.roundMin])).toEqual([10, "daisy", 25]);
+});
+
+test("the first run keeps your look, your subject and your exam", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Hi, Shrubert" }).click();
+  await page.getByLabel("What should Shrubert call you?").fill("Sam");
   await page.getByRole("button", { name: "Curls", exact: true }).click();
   await page.getByRole("button", { name: "That's me" }).click();
-  await page.getByRole("button", { name: "Show me around" }).click();
-  await page.getByRole("button", { name: /skip the tour/i }).click();
+  await page.getByRole("button", { name: /Add an exam/ }).click();
+  await page.getByLabel("Next exam or test").fill("History test");
+  await page.getByRole("button", { name: "Look around first" }).click();
+  await expect(page.getByRole("alert")).toContainText("a name and a date"); // half an exam isn't thrown away
+  const day = await app(page, ({ store }) => { const d = new Date(store.now + 9 * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+  await page.getByLabel("Date").fill(day);
+  await page.getByRole("button", { name: "Something else" }).click();
+  await page.getByLabel("Your subject").fill("History");
+  await page.getByRole("button", { name: "Look around first" }).click();
   await expect(page.getByRole("button", { name: /^Start focusing/ })).toBeVisible();
-  expect(await app(page, ({ store }) => [store.data.profile.look.hair, store.game.growing?.species])).toEqual(["curls", "daisy"]);
+  expect(await app(page, ({ store }) => { const d = store.data; return [d.profile.name, d.profile.look.hair, d.settings.subject, d.settings.subjects.includes("History"), d.exams.map((e: any) => [e.title, e.subject, e.kind])]; }))
+    .toEqual(["Sam", "curls", "History", true, [["History test", "History", "test"]]]);
+});
+
+test("each tab gives a new gardener one tip, once", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Hi, Shrubert" }).click();
+  await page.getByRole("button", { name: "That's me" }).click();
+  await page.getByRole("button", { name: "Look around first" }).click();
+  const tip = page.getByRole("region", { name: "A tip from Shrubert" }), tab = (n: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${n}`) }).click();
+  await expect(tip).toContainText("This starts a round");
+  await tab("Garden");
+  await expect(tip).toContainText("Your garden");
+  await tip.getByRole("button", { name: "Got it" }).click();
+  await expect(tip).toHaveCount(0);
+  await tab("Home");
+  await page.waitForTimeout(500);
+  await expect(tip).toHaveCount(0);
+  await tab("Settings");
+  await page.getByRole("tab", { name: "Rounds" }).click();
+  await page.getByRole("button", { name: "Show them again" }).click();
+  await expect(tip).toContainText("This starts a round");
 });
 
 test("Start can be cancelled during the countdown", async ({ page }) => {
@@ -43,10 +82,62 @@ test("a round can be paused and resumed", async ({ page }) => {
   await expect.poll(() => app(page, ({ run }) => run.focusedSecs)).toBeGreaterThan(at);
 });
 
-test("every tab opens", async ({ page }) => {
+// The app's look: its own two fonts and five text sizes on every tab. Pictures (svg), the round's
+// timer and the Dev panel have their own.
+const FONTS = ["Figtree", "Fraunces"], SIZES = ["13px", "15px", "18px", "22px", "34px"];
+const oddText = (page: Page) => page.evaluate(([fonts, sizes]) => {
+  const odd = new Set<string>();
+  for (const el of document.querySelectorAll<HTMLElement>("#app *")) {
+    const words = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()), control = el.matches("button, input, select, textarea");
+    if ((!words && !control) || el.closest(".dev, .dev-btn, svg, [role=timer], .show .stage")) continue;
+    const c = getComputedStyle(el), font = c.fontFamily.split(",")[0].replace(/"/g, "");
+    if (!fonts.includes(font) || !sizes.includes(c.fontSize)) odd.add(`${font} ${c.fontSize}: ${(el.textContent || el.className).trim().slice(0, 30)}`);
+  }
+  return [...odd];
+}, [FONTS, SIZES]);
+
+test("every tab opens, in the app's own fonts and five text sizes", async ({ page }) => {
   await open(page, student(42, { exams: true }));
   for (const [tab, text] of [["Garden", "Your garden"], ["Hero", "Tools"], ["Map", "Your map"], ["Stats", "Your stats"], ["Settings", "Settings"], ["Home", "Coming up"]]) {
     await page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${tab}`) }).click();
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+    await page.waitForTimeout(350); // the old tab has slid out
+    expect(await oddText(page), tab).toEqual([]);
+    await expect(page.getByRole("region", { name: "A tip from Shrubert" }), "nobody is told what they know").toHaveCount(0);
+    if (tab === "Hero") {
+      await page.getByRole("button", { name: "Change looks" }).click();
+      expect(await oddText(page), "looks").toEqual([]);
+      await page.getByRole("tab", { name: /^Abilities/ }).click();
+      expect(await oddText(page), "abilities").toEqual([]);
+    }
+    if (tab === "Settings") for (const part of ["Rounds", "Blocking", "Camera", "Backup", "Updates"]) {
+      await page.getByRole("tab", { name: part }).click();
+      expect(await oddText(page), part).toEqual([]);
+    }
   }
+});
+
+test("looks can be changed in Hero, and Stats says the week and shows a year", async ({ page }) => {
+  await open(page, student(42));
+  const tab = (n: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${n}`) }).click();
+  await tab("Hero");
+  await page.getByRole("button", { name: "Change looks" }).click();
+  await page.getByRole("button", { name: "Bob", exact: true }).click();
+  await page.getByLabel("Name").fill("Alex");
+  await page.getByLabel("Name").blur();
+  expect(await app(page, ({ store }) => [store.data.profile.look.hair, store.data.profile.name])).toEqual(["bob", "Alex"]);
+  await tab("Stats");
+  await expect(page.getByRole("radio", { name: "2 weeks" })).toBeChecked();
+  await expect(page.getByText(/^(You studied .* this week|A new week\.)/)).toBeVisible();
+  await page.getByRole("radio", { name: "Year" }).click();
+  await expect(page.getByRole("img", { name: /Best month/ })).toBeVisible();
+});
+
+test("Stats opens on the year for someone back after a break", async ({ page }) => {
+  const save = student(60), cut = Date.now() - 20 * 86_400_000;
+  await open(page, { ...save, rounds: save.rounds.filter((r: any) => r.end < cut) });
+  await page.getByRole("navigation").getByRole("button", { name: /^Stats/ }).click();
+  await expect(page.getByRole("radio", { name: "Year" })).toBeChecked();
+  await page.getByRole("radio", { name: "2 weeks" }).click();
+  await expect(page.getByRole("img", { name: /Bar chart/ })).toBeVisible();
 });
