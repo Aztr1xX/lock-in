@@ -20,7 +20,11 @@ function Install($mode) {
   $a = @("install"); if ($mode) { $a += $mode }
   & $guard @a | Out-Host
   if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $data "guard.log") -ErrorAction SilentlyContinue | Select-Object -Last 10; throw "install $mode failed" }
-  for ($i = 0; $i -lt 40; $i++) { try { return (Guard @{ cmd = "status" }) } catch { Start-Sleep -Milliseconds 500 } }
+  for ($i = 0; $i -lt 40; $i++) { 
+    # "not allowed" means the new Guard hasn't written its new key yet
+    try { $st = Guard @{ cmd = "status" }; if ($st.ok) { return $st } } catch { }
+    Start-Sleep -Milliseconds 500
+  }
   throw "the Guard never answered"
 }
 function Certs { @(Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like "*Lock In focus round*" }).Count }
@@ -75,7 +79,7 @@ Move-Item "$sys.real" $sys -Force
 & $guard uninstall | Out-Host
 Check ($LASTEXITCODE -eq 0) "uninstall"
 Start-Sleep -Seconds 1
-Check (-not (Test-Path $dir)) "its folder is gone ($((Get-ChildItem $dir -Recurse -ErrorAction SilentlyContinue).Name -join ', '))"
+Check (-not (Test-Path $dir)) "its folder is gone"
 Check (-not (Get-Service LockInGuard -ErrorAction SilentlyContinue)) "the service is gone"
 Check (-not (Test-Path $helperKey)) "the add-on's link is gone"
 Check (-not ((Get-Content "$env:SystemRoot\System32\drivers\etc\hosts" -Raw) -match "Lock In")) "the hosts file is clean"

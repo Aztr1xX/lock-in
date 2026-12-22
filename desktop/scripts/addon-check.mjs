@@ -79,8 +79,15 @@ if (!local) {
   await open("/watch?v=dQw4w9WgXcQ");
   await sleep(6000);
   check((await cover()) === 1 && await p.evaluate(() => [...document.querySelectorAll("video")].every((v) => v.paused)), "a music video is held back, and not playing");
+  const said = () => p.evaluate(async () => {
+    const pick = (h) => ["title", "genre"].map((n) => (new RegExp(`<meta (?:name|itemprop)="${n}" content="([^"]*)"`).exec(h) ?? [])[1] ?? null);
+    const h = await fetch(location.href).then((r) => r.text()).catch(String);
+    return JSON.stringify({ here: pick(document.head.outerHTML), fetched: pick(h), size: h.length, tab: document.title });
+  });
+  console.log(`      YouTube says: ${await said()}`);
   await open("/watch?v=WUvTyaaNkzM"); // 3Blue1Brown, The essence of calculus
   check(await until(async () => (await cover()) === 0, 20), `a lesson isn't held back (${await p.title()})`);
+  console.log(`      YouTube says: ${await said()}`);
   await open("/results?search_query=minecraft+hardcore");
   check(await until(async () => (await cover()) === 1), "a search for fun is held back");
   const other = await ctx.newPage();

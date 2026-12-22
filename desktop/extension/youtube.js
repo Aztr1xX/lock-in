@@ -43,21 +43,32 @@
     return id && ID.test(id) ? id : null;
   }
 
-  /** What YouTube says about a video, read from its own page. */
-  async function facts(id) {
-    const html = await fetch(`https://www.youtube.com/watch?v=${id}`, { credentials: "same-origin" }).then((r) => (r.ok ? r.text() : ""));
-    const doc = new DOMParser().parseFromString(html, "text/html");
+  /** What a watch page says about its video. An empty title means it says nothing. */
+  function read(doc, html) {
     const meta = (n) => doc.querySelector(`meta[name="${n}"], meta[itemprop="${n}"]`)?.getAttribute("content") ?? "";
     const text = (key) => {
       const m = new RegExp(`"${key}":("(?:[^"\\\\]|\\\\.)*")`).exec(html);
       try { return m ? JSON.parse(m[1]) : ""; } catch { return ""; }
     };
     return {
-      title: meta("title") || doc.title.replace(/ - YouTube$/, ""),
+      title: meta("title"),
       description: `${meta("description")} ${text("shortDescription").slice(0, 5000)}`,
       keywords: meta("keywords"),
       category: meta("genre") || text("category"),
     };
+  }
+
+  // the page as it was loaded describes the first video; later ones are swapped in without a reload
+  const first = videoHere();
+  /** What YouTube says about a video: from this page, or from the video's own page. */
+  async function facts(id) {
+    if (id === first && !inFrame) {
+      if (document.readyState === "loading") await new Promise((r) => document.addEventListener("DOMContentLoaded", r, { once: true }));
+      const here = read(document, [...document.scripts].map((s) => s.textContent).find((t) => t.includes('"shortDescription"')) ?? "");
+      if (here.title) return here;
+    }
+    const html = await fetch(`https://www.youtube.com/watch?v=${id}`, { credentials: "same-origin" }).then((r) => (r.ok ? r.text() : ""));
+    return read(new DOMParser().parseFromString(html, "text/html"), html);
   }
 
   async function check(id) {
@@ -66,6 +77,11 @@
     for (let i = 0; i < 3 && !video?.title; i++) {
       if (i) await new Promise((r) => setTimeout(r, 1500));
       video = await facts(id).catch(() => null);
+    }
+    // YouTube sometimes leaves the details out; by now the tab's own title names the video
+    if (!video?.title && videoHere() === id && !inFrame) {
+      const title = document.title.replace(/^\(\d+\) /, "").replace(/ - YouTube$/, "");
+      if (title && title !== "YouTube") video = { title };
     }
     // no answer isn't a yes: it says so, and tries again on the next visit
     const ok = video?.title ? await ask({ video }) : null;
