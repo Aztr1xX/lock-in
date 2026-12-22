@@ -6,10 +6,10 @@
 import { arr, bool, num, obj, oneOf, plain, str, uniq, cleanName, CLOCK_TRUST, EARLIEST, ID, LATEST } from "./check";
 import { DAY, MIN, RULES, ALL_SPECIES, freshLedger, upgradeLedger, type Move } from "./engine";
 import { T, RARITIES } from "./tuning";
-import { BASES, FAMILY_NAMES, MECHANICS, type Slot } from "./content";
+import { BASES, FAMILY_NAMES, MECHANIC_KEYS, PAIRS, type Slot } from "./content";
 import { ALL_SHIRTS, LEGACY_KEYS } from "./extras";
 import { convertV1 } from "./v1/convert";
-import type { Boss, Choice, Deduction, Exam, Ledger, Look, Paid, RoundRecord } from "./types";
+import type { Boss, Choice, Deduction, Exam, GameLedger, Growing, Ledger, Look, OldLedger, Paid, RoundRecord } from "./types";
 
 export const DEV_TOOLS = typeof __DEV_TOOLS__ === "undefined" ? true : __DEV_TOOLS__;
 
@@ -47,7 +47,7 @@ export interface Settings {
 export interface SaveData {
   v: 2;
   profile: { name: string; look: Look; onboarded: boolean; created: number };
-  game: Ledger; // everything earned and chosen so far
+  game: GameLedger; // everything earned and chosen so far
   rounds: RoundRecord[]; // your study history, each with what it paid
   exams: Exam[];
   settings: Settings;
@@ -58,7 +58,7 @@ export interface SaveData {
 }
 /** The Dev panel's clock, and the garden as it was before the first test round, with the real rounds
  *  and choices made since, so test rounds can be taken out again. */
-export interface Dev { clock: number; speed: number; before?: Ledger; since?: ({ round: string } | { choice: Choice })[] }
+export interface Dev { clock: number; speed: number; before?: GameLedger; since?: ({ round: string } | { choice: Choice })[] }
 
 export const DEFAULT_LOOK: Look = { skin: "warm", hair: "short", hairColor: "brown", shirt: "sage", hat: true };
 export const DEFAULT_SETTINGS: Settings = {
@@ -111,7 +111,7 @@ function cleanPaid(x: unknown): Paid {
   const p = obj(x);
   const exams = Object.fromEntries(Object.entries(obj(p.exams)).filter(([k, v]) => ID.test(k) && typeof v === "number").map(([k, v]) => [k, num(v, 0, 1e4, 0)]));
   return {
-    score: num(p.score, 0, 100, 0), grade: oneOf(p.grade, ["clean", "good", "rough"] as const, "rough"),
+    score: num(p.score, 0, 100, 0), grade: oneOf(p.grade, ["clean", "good", "rough"] as const, "good"),
     xp: num(p.xp, 0, 1e6, 0), nectar: num(p.nectar, 0, 1e6, 0), growth: num(p.growth, 0, 1e6, 0),
     ...(p.held === true ? { held: true } : {}), ...(typeof p.drop === "string" ? { drop: str(p.drop, 80) } : {}), ...(Object.keys(exams).length ? { exams } : {}),
   };
@@ -139,13 +139,15 @@ export function cleanRound(x: unknown): RoundRecord | null {
     camera: bool(r.camera, false),
     ended: oneOf(r.ended, ["done", "early"] as const, "done"),
     guarded: bool(r.guarded, false) || undefined,
+    onTime: bool(r.onTime, false) || undefined,
+    goal: r.goal === undefined ? undefined : num(r.goal, 15, 720, 120),
     test: bool(r.test, false) || undefined,
     topic: r.topic === undefined ? undefined : plain(r.topic, 40) || undefined,
     paid: r.paid === undefined ? undefined : cleanPaid(r.paid),
   };
 }
 
-const CHOICE_KINDS = ["grow", "rename", "move", "equip", "learn", "resetTree", "challenge", "buy", "ascend", "devExplore", "devRaider", "planDay"] as const;
+const CHOICE_KINDS = ["grow", "rename", "move", "equip", "pick", "buy", "ascend", "devExplore", "devRaider", "planDay"] as const;
 export function cleanChoice(x: unknown): Choice | null {
   const c = obj(x);
   const id = str(c.id, 64);
@@ -158,9 +160,9 @@ export function cleanChoice(x: unknown): Choice | null {
     case "rename": return { ...base, kind, plant: str(c.plant, 80), name: cleanName(c.name) };
     case "move": return { ...base, kind, plant: str(c.plant, 80), spot: num(c.spot, 0, 100_000, 0) | 0 };
     case "equip": return { ...base, kind, item: str(c.item, 80) };
-    case "learn": return { ...base, kind, node: str(c.node, 20) };
+    case "pick": return { ...base, kind, pair: num(c.pair, 0, PAIRS.length - 1, 0) | 0, side: oneOf(c.side, ["a", "b"] as const, "a") };
     case "buy": return { ...base, kind, item: str(c.item, 40), ...(c.trait === undefined ? {} : { trait: str(c.trait, 20) }) };
-    case "ascend": return { ...base, kind, perk: str(c.perk, 20) };
+    case "ascend": return { ...base, kind, pair: num(c.pair, 0, PAIRS.length - 1, 0) | 0 };
     case "devExplore": return { ...base, kind, minutes: num(c.minutes, 0, 2000, 0) };
     case "planDay": {
       const day = str(c.day, 10);
@@ -227,7 +229,36 @@ function checkBoss(b: Boss | null, what: string) {
   if (b === null) return;
   need(b && typeof b === "object" && isStr(b.key) && isStr(b.name) && isStr(b.the) && b.family in FAMILY_NAMES, what);
   need(["raider", "tutorial", "guardian"].includes(b.kind) && isNum(b.hp) && isNum(b.max, 1) && isNum(b.region) && isNum(b.rounds) && isNum(b.started) && isStr(b.startDay, 10), what);
-  need(Array.isArray(b.mechanics) && b.mechanics.every((m) => m in MECHANICS), what);
+  need(Array.isArray(b.mechanics) && b.mechanics.every((m) => MECHANIC_KEYS.includes(m)), what);
+}
+
+function checkGrowing(g: Growing | null, what: string) {
+  need(g === null || (g && isStr(g.id) && SPECIES.has(g.species) && isNum(g.grown) && isNum(g.need, 1) && isNum(g.started) && isNum(g.rounds) && isNum(g.focusMin) && isNum(g.cleanMin) && nums(g.subjects)), what);
+}
+
+/** The parts only older ledgers have, until upgradeLedger moves them over. */
+function checkOld(l: OldLedger) {
+  for (const k of ["dropMisses", "exploreNeed", "siegeClock", "raiderEvery", "actAtAscend"] as const) need(isNum(l[k]), k);
+  for (const k of ["guardianReady", "forceRaider"] as const) need(typeof l[k] === "boolean", k);
+  for (const k of ["learned", "firstDropWeeks"] as const) need(strs(l[k]), k);
+  need(nums(l.held) && isNum(l.held.nectar) && isNum(l.held.growth), "held");
+  checkBoss(l.guardian, "guardian");
+  checkBoss(l.siege, "siege");
+}
+function checkNew(l: GameLedger) {
+  const side = (x: unknown) => x === "a" || x === "b";
+  const pair = (x: unknown) => Number.isInteger(x) && isNum(x, 0, PAIRS.length - 1);
+  for (const k of ["stop", "held", "offered", "packets"] as const) need(isNum(l[k]), k);
+  for (const k of ["force", "dayCrown"] as const) need(typeof l[k] === "boolean", k);
+  need(Array.isArray(l.picks) && l.picks.length === PAIRS.length && l.picks.every((c) => c === null || (c && side(c.side) && (c.was === undefined || (side(c.was) && isStr(c.from, 10))))), "picks");
+  need(Array.isArray(l.kept) && l.kept.every(pair), "kept");
+  need(strs(l.seeds) && l.seeds.every((k) => SPECIES.has(k)), "seeds");
+  need(l.rain && isStr(l.rain.week, 10) && isNum(l.rain.used), "rain");
+  need(l.goldenUntil === null || isStr(l.goldenUntil, 10), "golden");
+  need(Array.isArray(l.opened) && l.opened.every((t) => ["stats", "shop", "hero", "map"].includes(t)), "tabs");
+  need(l.moved === null || (l.moved && isNum(l.moved.nectar) && isNum(l.moved.abilities)), "moved");
+  checkGrowing(l.bed2, "second bed");
+  checkBoss(l.pest, "pest");
 }
 
 /** Checks that a ledger makes sense and gives it back, or throws. It holds everything someone has
@@ -236,22 +267,19 @@ export function checkLedger(x: unknown): Ledger {
   need(x && typeof x === "object", "no ledger");
   const l = x as Ledger;
   if (isNum(l.rules) && l.rules > RULES) throw new SaveError("newer");
-  for (const k of ["rules", "totalMin", "xp", "nectar", "nectarCarry", "nectarSpent", "nectarShop", "bank", "pity", "dropMisses", "region", "explored", "exploreNeed", "siegeClock", "raiderEvery",
-    "cleanRounds", "goodRounds", "longRounds", "ascensions", "actAtAscend", "peakLevel"] as const) need(isNum(l[k]), k);
+  for (const k of ["rules", "totalMin", "xp", "nectar", "nectarCarry", "nectarSpent", "nectarShop", "bank", "pity", "region", "explored",
+    "cleanRounds", "goodRounds", "longRounds", "ascensions", "peakLevel"] as const) need(isNum(l[k]), k);
   for (const k of ["level", "xpCost", "maxLevel"] as const) need(isNum(l[k], 1), k);
-  for (const k of ["firstStarted", "guardianReady", "tutorialDone", "forceRaider"] as const) need(typeof l[k] === "boolean", k);
-  for (const k of ["learned", "owned", "gifts", "kindsFinished", "firstDropWeeks"] as const) need(strs(l[k]), k);
+  for (const k of ["firstStarted", "tutorialDone"] as const) need(typeof l[k] === "boolean", k);
+  for (const k of ["owned", "gifts", "kindsFinished"] as const) need(strs(l[k]), k);
   for (const k of ["lastDay", "lastStoneDay"] as const) need(l[k] === null || isStr(l[k], 10), k);
   for (const k of ["subjects", "lastStudied"] as const) need(nums(l[k]), k);
   need(nums(l.legacy) && Object.keys(l.legacy).every((k) => (LEGACY_KEYS as string[]).includes(k)), "legacy");
-  need(nums(l.held) && isNum(l.held.nectar) && isNum(l.held.growth), "held");
-  const g = l.growing;
-  need(g === null || (g && isStr(g.id) && SPECIES.has(g.species) && isNum(g.grown) && isNum(g.need, 1) && isNum(g.started) && isNum(g.rounds) && isNum(g.focusMin) && isNum(g.cleanMin) && nums(g.subjects)), "growing");
+  if (l.rules >= 2) checkNew(l as GameLedger); else checkOld(l as OldLedger);
+  checkGrowing(l.growing, "growing");
   need(Array.isArray(l.garden) && l.garden.every((p) => p && isStr(p.id) && SPECIES.has(p.species) && isNum(p.spot) && isNum(p.finished) && isNum(p.focusMin) && isNum(p.rounds) && nums(p.subjects) && isStr(p.nickname, 24) && cleanName(p.nickname) === p.nickname), "garden");
   need(Array.isArray(l.items) && l.items.every((i) => i && isStr(i.id) && i.base in BASES && BASES[i.base].slot === i.slot && RARITIES.includes(i.rarity) && isNum(i.region) && strs(i.traits) && isStr(i.from)), "items");
   need(l.equipped && (["tool", "outfit", "charm", "hat"] as Slot[]).every((s) => l.items.some((i) => i.id === l.equipped[s] && i.slot === s)), "equipped");
-  checkBoss(l.guardian, "guardian");
-  checkBoss(l.siege, "siege");
   need(Array.isArray(l.bossesBeaten), "bosses");
   for (const b of l.bossesBeaten) { need(b && isNum(b.at) && isNum(b.rounds), "bosses"); checkBoss(b.boss, "bosses"); }
   const day = /^\d{4}-\d{2}-\d{2}$/;
@@ -317,7 +345,8 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
   };
   if (s.v === 1) {
     const c = convertV1(s, created, now + clock.clock, clock);
-    return { ...base, ...c, game: upgradeLedger(c.game), dev: { ...c.dev, ...(c.dev.before ? { before: upgradeLedger(c.dev.before) } : {}) }, running: null };
+    const { before, ...dev } = c.dev;
+    return { ...base, ...c, game: upgradeLedger(c.game), dev: { ...dev, ...(before ? { before: upgradeLedger(before) } : {}) }, running: null };
   }
   const rounds = uniq(arr(s.rounds, 50_000).map(cleanRound)).sort((a, b) => a.start - b.start);
   const running = s.running ? cleanRound(s.running) : null;

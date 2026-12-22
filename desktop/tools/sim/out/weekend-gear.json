@@ -1,0 +1,308 @@
+[
+ {
+  "persona": "weekend",
+  "way": "apron",
+  "hours": 312,
+  "level": 55,
+  "region": 12,
+  "ascensions": 0,
+  "plants": 98,
+  "species": 96,
+  "golden": 45,
+  "looks": 29,
+  "nectar": 2340,
+  "left": 100,
+  "power": 69.8,
+  "pests": 20,
+  "pestRounds": 2.3,
+  "worst": 4,
+  "guardianRounds": 3.6,
+  "longestDays": 7,
+  "slowed": "22%",
+  "fullFirst20": 8,
+  "fullPer10": 2.6,
+  "bestWeeks": 52,
+  "byRule": {
+   "none": 0,
+   "shielded": 2.1,
+   "bark": 2.3,
+   "restless": 2.6
+  },
+  "loot": {
+   "gear": 11,
+   "packet": 5,
+   "nectar": 4
+  },
+  "opens": {
+   "firstPest": 13,
+   "stats": 13,
+   "shop": 13,
+   "hero": 13,
+   "map": 20,
+   "choices": [
+    14,
+    27,
+    42,
+    69,
+    97,
+    140
+   ]
+  },
+  "refused": []
+ },
+ {
+  "persona": "weekend",
+  "way": "bee",
+  "hours": 312,
+  "level": 55,
+  "region": 12,
+  "ascensions": 0,
+  "plants": 93,
+  "species": 93,
+  "golden": 48,
+  "looks": 27,
+  "nectar": 2329,
+  "left": 139,
+  "power": 60.5,
+  "pests": 21,
+  "pestRounds": 2.1,
+  "worst": 4,
+  "guardianRounds": 3,
+  "longestDays": 7,
+  "slowed": "19%",
+  "fullFirst20": 8,
+  "fullPer10": 2.3,
+  "bestWeeks": 52,
+  "byRule": {
+   "none": 0,
+   "shielded": 2.1,
+   "bark": 2,
+   "restless": 2.2
+  },
+  "loot": {
+   "gear": 9,
+   "packet": 10,
+   "nectar": 2
+  },
+  "opens": {
+   "firstPest": 13,
+   "stats": 13,
+   "shop": 13,
+   "hero": 13,
+   "map": 20,
+   "choices": [
+    14,
+    27,
+    42,
+    69,
+    97,
+    140
+   ]
+  },
+  "refused": []
+ },
+ {
+  "persona": "weekend",
+  "way": "cloak",
+  "hours": 312,
+  "level": 55,
+  "region": 12,
+  "ascensions": 0,
+  "plants": 95,
+  "species": 95,
+  "golden": 44,
+  "looks": 27,
+  "nectar": 2348,
+  "left": 108,
+  "power": 60.5,
+  "pests": 20,
+  "pestRounds": 2.3,
+  "worst": 4,
+  "guardianRounds": 3.5,
+  "longestDays": 7,
+  "slowed": "21%",
+  "fullFirst20": 8,
+  "fullPer10": 2.4,
+  "bestWeeks": 52,
+  "byRule": {
+   "none": 0,
+   "shielded": 2.3,
+   "bark": 2.1,
+   "restless": 2.4
+  },
+  "loot": {
+   "gear": 8,
+   "packet": 7,
+   "nectar": 5
+  },
+  "opens": {
+   "firstPest": 13,
+   "stats": 13,
+   "shop": 13,
+   "hero": 13,
+   "map": 20,
+   "choices": [
+    14,
+    27,
+    42,
+    69,
+    97,
+    140
+   ]
+  },
+  "refused": []
+ },
+ {
+  "persona": "weekend",
+  "way": "acorn",
+  "hours": 312,
+  "level": 55,
+  "region": 12,
+  "ascensions": 0,
+  "plants": 98,
+  "species": 96,
+  "golden": 45,
+  "looks": 29,
+  "nectar": 2340,
+  "left": 100,
+  "power": 69.8,
+  "pests": 20,
+  "pestRounds": 2.3,
+  "worst": 4,
+  "guardianRounds": 3.6,
+  "longestDays": 7,
+  "slowed": "22%",
+  "fullFirst20": 8,
+  "fullPer10": 2.6,
+  "bestWeeks": 52,
+  "byRule": {
+   "none": 0,
+   "shielded": 2.1,
+   "bark": 2.3,
+   "restless": 2.6
+  },
+  "loot": {
+   "gear": 11,
+   "packet": 5,
+   "nectar": 4
+  },
+  "opens": {
+   "firstPest": 13,
+   "stats": 13,
+   "shop": 13,
+   "hero": 13,
+   "map": 20,
+   "choices": [
+    14,
+    27,
+    42,
+    69,
+    97,
+    140
+   ]
+  },
+  "refused": []
+ },
+ {
+  "persona": "weekend",
+  "way": "stone",
+  "hours": 312,
+  "level": 55,
+  "region": 12,
+  "ascensions": 0,
+  "plants": 97,
+  "species": 96,
+  "golden": 49,
+  "looks": 28,
+  "nectar": 2388,
+  "left": 148,
+  "power": 60.5,
+  "pests": 20,
+  "pestRounds": 2.4,
+  "worst": 4,
+  "guardianRounds": 3.3,
+  "longestDays": 7,
+  "slowed": "21%",
+  "fullFirst20": 8,
+  "fullPer10": 2.4,
+  "bestWeeks": 52,
+  "byRule": {
+   "none": 0,
+   "shielded": 2.3,
+   "bark": 2.4,
+   "restless": 2.4
+  },
+  "loot": {
+   "gear": 7,
+   "packet": 9,
+   "nectar": 4
+  },
+  "opens": {
+   "firstPest": 13,
+   "stats": 13,
+   "shop": 13,
+   "hero": 13,
+   "map": 20,
+   "choices": [
+    14,
+    27,
+    42,
+    69,
+    97,
+    140
+   ]
+  },
+  "refused": []
+ },
+ {
+  "persona": "weekend",
+  "way": "sundial",
+  "hours": 312,
+  "level": 55,
+  "region": 11,
+  "ascensions": 0,
+  "plants": 97,
+  "species": 96,
+  "golden": 48,
+  "looks": 30,
+  "nectar": 2325,
+  "left": 135,
+  "power": 46.5,
+  "pests": 20,
+  "pestRounds": 2.6,
+  "worst": 4,
+  "guardianRounds": 3.6,
+  "longestDays": 7,
+  "slowed": "23%",
+  "fullFirst20": 8,
+  "fullPer10": 2.3,
+  "bestWeeks": 52,
+  "byRule": {
+   "none": 0,
+   "shielded": 2.7,
+   "bark": 2.4,
+   "restless": 2.8
+  },
+  "loot": {
+   "gear": 8,
+   "packet": 8,
+   "nectar": 4
+  },
+  "opens": {
+   "firstPest": 13,
+   "stats": 13,
+   "shop": 13,
+   "hero": 13,
+   "map": 20,
+   "choices": [
+    14,
+    27,
+    42,
+    69,
+    97,
+    140
+   ]
+  },
+  "refused": []
+ }
+]

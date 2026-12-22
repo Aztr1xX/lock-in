@@ -47,27 +47,24 @@ export const BASE_SHIRTS = ["sage", "sky", "rust", "mustard", "plum", "oat"];
 export const ALL_SHIRTS = [...BASE_SHIRTS, ...[...SHOP, ...GIFTS].filter((x) => x.kind === "shirt").map((x) => x.art)];
 export const lookItem = (key: string) => SHOP.find((x) => x.key === key) ?? GIFTS.find((x) => x.key === key);
 
-// ---------- Ascending ----------
-// After an act's last guardian you can Ascend: your level and abilities start again (the Nectar
-// they cost comes back), XP is tripled until you pass your old level, bosses turn Heroic, and you
-// keep one Legacy perk for good. Each perk can be taken up to 3 times.
+// ---------- Legacy perks ----------
+// What Ascending gave before 0.6.0. Nobody gets a new one now (Ascending keeps a pair of abilities
+// instead), but the ones people have still work.
 export type LegacyKey = "nectar" | "headstart" | "growth" | "lucky" | "scholar" | "explorer" | "seedling" | "gilded" | "slayer" | "early" | "rarity" | "calm";
 export interface LegacyPerk { key: LegacyKey; name: string; rank: (n: number) => string }
 export const LEGACY: LegacyPerk[] = [
   { key: "nectar", name: "Nectar sense", rank: (n) => `+${10 * n}% Nectar from rounds` },
-  { key: "headstart", name: "Head start", rank: (n) => `Raiders arrive ${10 * n}% hurt` },
+  { key: "headstart", name: "Head start", rank: (n) => `Pests arrive ${10 * n}% hurt` },
   { key: "growth", name: "Rich soil", rank: (n) => `Plants grow ${5 * n}% faster` },
-  { key: "lucky", name: "Lucky streak", rank: (n) => `Raiders drop gear ${4 * n}% more often` },
+  { key: "lucky", name: "Lucky streak", rank: (n) => `Pests drop gear ${4 * n}% more often` },
   { key: "scholar", name: "Scholar", rank: (n) => `+${10 * n}% XP` },
   { key: "explorer", name: "Explorer", rank: (n) => `Regions take ${5 * n}% fewer hours` },
   { key: "seedling", name: "Seed saver", rank: (n) => `Each new plant starts ${5 * n}% grown` },
-  { key: "gilded", name: "Gilded", rank: (n) => `Golden at ${70 - 5 * n}% Clean minutes` },
+  { key: "gilded", name: "Gilded", rank: (n) => `Golden at ${60 - 5 * n}% Clean minutes` },
   { key: "slayer", name: "Giant slayer", rank: (n) => `+${5 * n}% damage to guardians` },
   { key: "early", name: "Early bird", rank: (n) => `+${n} Nectar on your first round each day` },
   { key: "rarity", name: "Collector", rank: (n) => `Rare looks ${n * 2}% more often` },
-  { key: "calm", name: "Quiet garden", rank: (n) => `Raiders come ${30 * n} minutes later` },
+  { key: "calm", name: "Quiet garden", rank: (n) => `Pests come ${30 * n} minutes later` },
 ];
 export const LEGACY_KEYS = LEGACY.map((p) => p.key);
-export const LEGACY_MAX = 3;
-export const ACT_REGIONS = 4; // an act is 4 regions; its last guardian ends it
 export const RARE_TRAIT_KEYS = RARE_TRAITS.map((t) => t.key);
