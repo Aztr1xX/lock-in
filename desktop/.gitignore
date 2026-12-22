@@ -5,3 +5,5 @@ target
 camera-assets
 src-tauri/camera
 __pycache__
+test-results
+playwright-report

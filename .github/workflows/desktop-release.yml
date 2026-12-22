@@ -1,14 +1,15 @@
 name: Desktop release
 
-# To ship an update, change the number in desktop/release-version.txt and push. This builds a signed installer and
-# publishes it, with latest.json, as a release of this repo. Every installed copy of
-# Lock In checks that file and updates itself.
+# To ship an update, change the number in desktop/release-version.txt on main. This checks the app, builds a
+# signed installer and publishes it, with latest.json, as a release of this repo. Every installed copy
+# checks that file and updates itself. Releases only ever come from main, so nothing gets left out.
 #
 # Needs one secret on this repo:
 #   TAURI_SIGNING_PRIVATE_KEY  the updater signing key (keep a backup: losing it breaks updates)
 
 on:
   push:
+    branches: [main]
     paths: ["desktop/release-version.txt"]
   workflow_dispatch:
 
@@ -16,7 +17,33 @@ permissions:
   contents: write
 
 jobs:
+  # A push that touches release-version.txt without raising it must not rebuild a release people already have.
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      new: ${{ steps.v.outputs.new }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(tr -d '[:space:]' < desktop/release-version.txt)
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/desktop-v$v" --silent; then
+            echo "desktop-v$v is already out. Raise desktop/release-version.txt to release."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  checks:
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    uses: ./.github/workflows/checks.yml
+
   release:
+    needs: checks
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -45,17 +72,6 @@ jobs:
           $conf = Get-Content desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
           $conf.version = $v
           $conf | ConvertTo-Json -Depth 20 | Set-Content desktop/src-tauri/tauri.conf.json
-
-      - name: Stop if this version was already released
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # A push that only carries another branch's version bump must not rebuild and overwrite
-          # a release people already have. Raise desktop/release-version.txt to release.
-          gh release view "desktop-v${{ steps.v.outputs.version }}" --repo $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -eq 0) { Write-Host "desktop-v${{ steps.v.outputs.version }} already exists; nothing to release."; exit 1 }
-          exit 0
 
       - name: Build the Guard
         working-directory: desktop

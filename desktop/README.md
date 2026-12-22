@@ -1,7 +1,8 @@
-# Lock In desktop app
+# Study Shrub for Windows
 
-The all-in-one Windows version of Lock In: tray app, timer, system-wide blocking and the garden.
-This folder is phase 0: a test build that proves the risky parts on a real PC.
+A study timer with a garden that grows as you focus, system-wide blocking, a camera check and an exam
+planner. It was called Lock In until December 2026; some folder, service and file names still say so,
+because installed copies depend on them.
 
 - `src/` the app's screens (Svelte 5 + TypeScript)
 - `src-tauri/` the app's core (Tauri 2, Rust): tray, window, talks to the Guard
@@ -42,10 +43,21 @@ GitHub Actions builds the installer on every push that touches this folder
 Local development on Windows: `npm install`, build the Guard with `cargo build -p lockin-guard --release`,
 copy it to `src-tauri/binaries/lockin-guard-x86_64-pc-windows-msvc.exe`, then `npx tauri dev`.
 
+## Tests
+
+- `npm test`: the game rules, the planner and the plant art (Vitest)
+- `npm run e2e`: click tests, the app in a browser (Playwright, in `e2e/`). First time: `npx playwright install chromium`
+- `npm run build`: types, then the app
+- `node tools/sim/run.mjs`: pretend students playing for months, for checking balance
+
+`.github/workflows/checks.yml` runs the first three on every pull request and before every release.
+Start work from `main` and bring it back with a pull request.
+
 ## Updates
 
 Installed copies check `latest.json` on this repo's latest release every
 6 hours, download a newer signed version in the background and offer "Restart to update".
-To ship one: change the number in `release-version.txt` and push (`.github/workflows/desktop-release.yml` does the rest).
+To ship one: rewrite `whats-new.txt`, raise the number in `release-version.txt` and merge that to `main`
+(`.github/workflows/desktop-release.yml` does the rest). Releases only come from `main`.
 The updater's public key is in `src-tauri/tauri.conf.json`; the private key lives only in the
 `TAURI_SIGNING_PRIVATE_KEY` secret and Ryan's own backup.
