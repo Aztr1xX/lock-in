@@ -315,7 +315,10 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
     },
     seen,
   };
-  if (s.v === 1) return { ...base, ...convertV1(s, created, now + clock.clock, clock), running: null };
+  if (s.v === 1) {
+    const c = convertV1(s, created, now + clock.clock, clock);
+    return { ...base, ...c, game: upgradeLedger(c.game), dev: { ...c.dev, ...(c.dev.before ? { before: upgradeLedger(c.dev.before) } : {}) }, running: null };
+  }
   const rounds = uniq(arr(s.rounds, 50_000).map(cleanRound)).sort((a, b) => a.start - b.start);
   const running = s.running ? cleanRound(s.running) : null;
   return {
