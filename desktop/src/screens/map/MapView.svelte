@@ -84,15 +84,15 @@
     const k = shown, r = R[k], isCur = k === cur, done = k < cur, locked = k > cur;
     const explored = isCur ? M.explored : done ? r.hours : 0;
     let status: string;
-    if (reveal && isCur) status = `The ${r.name} is open! ${hrs(r.hours)} of focus takes you to its guardian.`;
+    if (reveal && isCur) status = `${r.land.charAt(0).toUpperCase() + r.land.slice(1)} is open! ${hrs(r.hours)} of focus takes you to its guardian.`;
     else if (isCur) status = `You are here, ${hrs(M.explored)} into a path of ${hrs(r.hours)}. ${M.next}`;
     else if (done) status = "Explored, and its guardian is beaten.";
     else status = `Opens when you beat ${the(R[k - 1].guardian)}. Its path is ${hrs(r.hours)} of focus.`;
     const met = done || (isCur && fighting);
     return {
-      tag: `Region ${k + 1}`, name: isCur && M.wild ? M.wild : r.name, status,
+      tag: `Region ${r.number}`, name: isCur && M.wild ? M.wild : r.name, status,
       bar: isCur || done, pct: Math.min(100, Math.round((100 * explored) / r.hours)),
-      species: (locked ? `${r.species.length} new plants: ` : `${M.found[k]} of ${r.species.length} plants grown: `) + r.species.join(", "),
+      species: (locked ? `${r.species.length} new plants: ` : `${r.found} of ${r.species.length} plants grown: `) + r.species.join(", "),
       gear: r.gear ? `New gear from its pests: ${r.gear}` : "Its pests drop the gear you already know, a little stronger",
       visitor: `New visitor: ${r.visitor.toLowerCase()}`,
       met, gSvg: met ? M.guardianSvgs[k] : "", gBox: M.guardianBoxes[k],
@@ -303,7 +303,7 @@
     {#if reveal}
       <div class="opened panel" role="status">
         <span class="eyebrow">{(R[cur - 1]?.guardian ?? "") + " beaten"}</span>
-        <b>The way to the {R[cur].name} is open</b>
+        <b>The way to {R[cur].land} is open</b>
         <span>{M.dropLine || "The fog is lifting."}</span>
       </div>
     {/if}
@@ -390,7 +390,7 @@
   .g-txt b { font-size: 16px; }
   .g-txt small { font-size: var(--fs-small); color: var(--ink-soft); line-height: 1.4; }
   .asc { gap: 8px; }
-  .asc button { align-self: flex-start; height: 38px; padding: 0 18px; font-size: 14px; }
+  .asc button { flex: none; align-self: flex-start; height: 38px; padding: 0 18px; font-size: 14px; }
   .go { flex: 1; background: var(--cta); color: #f6eedc; box-shadow: 0 3px 0 var(--cta-shadow); }
   @media (prefers-reduced-motion: reduce) { .ring, .me.hop, .fog.clearing { animation: none; } .fog.clearing { opacity: 0; } .opened { animation: none; } }
 </style>

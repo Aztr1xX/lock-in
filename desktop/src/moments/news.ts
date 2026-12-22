@@ -1,6 +1,6 @@
 // What a round brought besides its result, as short cards for the break. Whatever had the full
 // screen is left out. Pure, so the tests and the screens agree on it.
-import { region as regionAt } from "../game/content";
+import { REGIONS, landName } from "../game/content";
 import { T } from "../game/tuning";
 import { itemName, itemPower, speciesOf, fmtPower, type Game } from "../game/engine";
 import { lookItem } from "../game/extras";
@@ -42,7 +42,7 @@ export function news(o: RoundOutcome, g: Game): NewsCard[] {
     if (o.loot === "packet") out.push({ key: "packet", pic: { kind: "packet" }, title: "Seed packet", text: "Your next plant has a rare look." });
   }
   if (also.has("choice")) out.push({ key: "choice", pic: { kind: "level", level: g.level }, title: "A new ability is ready", text: `Pick one of two for ${g.choice?.nectar ?? T.abilityNectar[o.choice!]} Nectar.`, action: { label: "Choose", to: "choice" } });
-  if (also.has("region")) out.push({ key: "region", pic: { kind: "map" }, title: `The way to the ${regionAt(o.regionOpened!).name} is open`, text: "New plants turn up in your seeds from now on.", action: { label: "See the map", to: "region" } });
+  if (also.has("region")) out.push({ key: "region", pic: { kind: "map" }, title: `The way to ${landName(o.regionOpened!)} is open`, text: o.regionOpened! < REGIONS.length ? "New plants turn up in your seeds from now on." : "Its pests drop the gear you know, a little stronger.", action: { label: "See the map", to: "region" } });
   if (also.has("bloom")) {
     const b = o.blooms![o.blooms!.length - 1], more = o.blooms!.length - 1;
     out.push({ key: "bloom", pic: { kind: "plant", plant: b }, title: `Your ${speciesOf(b.species).name.toLowerCase()} bloomed`, text: more ? `And ${more} more. They're in your garden.` : "It's in your garden for good.", action: { label: "Choose what's next", to: "bloom" } });

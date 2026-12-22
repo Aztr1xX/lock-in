@@ -41,7 +41,7 @@ test("the first pest's trowel goes straight into your hand, and Hero opens", asy
   expect(await tabs(page)).not.toContain("Hero");
   await startRound(page);
   await finish(page);
-  await page.getByRole("button", { name: "Open it" }).click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /^Open the/ }).click({ timeout: 15_000 });
   await expect(page.getByText(/Already in your hand/)).toBeVisible();
   await page.getByRole("button", { name: "Carry on" }).click();
   await expect.poll(() => phase(page)).toBe("break");
@@ -127,6 +127,23 @@ test("the map leads to a guardian that comes by itself", async ({ page }) => {
   await expect(page.getByText("Your map", { exact: true })).toBeVisible();
   await expect(page.getByText(/You are here/)).toBeVisible();
   await expect(page.getByRole("button", { name: /challenge/i })).toHaveCount(0);
+});
+
+test("Ascending asks twice, starts the level again and keeps both sides of a choice", async ({ page }) => {
+  await open(page, student(42));
+  await app(page, ({ store }) => {
+    for (let i = 0; i < 60 && !(store.game.ascendReady && !store.game.pest); i++) {
+      if (store.game.choice?.ready) store.choose("pick", { pair: store.game.choice.pair, side: "a" });
+      store.devRounds(Array.from({ length: 12 }, () => ({ grade: "clean", minutes: 50 })));
+    }
+  });
+  await goTo(page, "Map");
+  await page.getByRole("button", { name: "See how it works" }).click();
+  await expect(page.getByRole("button", { name: "Ascend", exact: true })).toBeDisabled();
+  await page.getByRole("radio", { name: /Busy Bee and Double Swing/ }).click();
+  await page.getByRole("button", { name: "Ascend", exact: true }).click();
+  await page.getByRole("button", { name: "Yes, Ascend" }).click();
+  expect(await app(page, ({ store }) => [store.game.level, store.game.ascensions, store.game.kept])).toEqual([1, 1, [0]]);
 });
 
 for (const [width, height] of [[720, 560], [1180, 800], [1280, 800], [1920, 1080]]) {

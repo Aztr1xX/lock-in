@@ -6,8 +6,8 @@
   import Ascend from "../moments/Ascend.svelte";
   import { store } from "../game/store.svelte";
   import { T } from "../game/tuning";
-  import { REGIONS, PEST_RULES, BASES, region } from "../game/content";
-  import { roundDamage, itemName, ALL_SPECIES } from "../game/engine";
+  import { REGIONS, PEST_RULES, BASES, landName, region } from "../game/content";
+  import { roundDamage, itemName } from "../game/engine";
   import { gearOf, hm } from "../game/view";
   import { heroSvg } from "../art/hero";
   import { guardianSvg, GUARDIAN_HEAD_BOX } from "../art/guardians";
@@ -25,19 +25,13 @@
 
   // in the wild lands the last map region stands for the land you are in: its guardian and health
   const regions = $derived(REGIONS.map((r0, i) => (i === cur && g.region >= REGIONS.length ? region(g.region) : r0)).map((r, i) => ({
-    name: r.name, hours: i === cur ? pathMin[pathMin.length - 1] / 60 : T.pathStops(i).at(-1)!, visitor: r.visitor,
+    name: r.name, land: landName(i === cur && !fake ? g.region : i), number: (i === cur && !fake ? g.region : i) + 1, hours: i === cur ? pathMin[pathMin.length - 1] / 60 : T.pathStops(i).at(-1)!, visitor: r.visitor,
     gear: Object.values(BASES).filter((b) => b.fromRegion === i && b.key !== "trowel").map((b) => b.name).join(", "),
-    species: r.species.map((s) => s.name), guardian: r.guardian.name,
+    species: r.species.map((s) => s.name), found: r.species.filter((s) => g.kindsFinished.has(s.key)).length, guardian: r.guardian.name,
     rule: r.guardian.rule ? `${PEST_RULES[r.guardian.rule].name}: ${PEST_RULES[r.guardian.rule].rule}` : "No special rules. A straight fight to learn on.",
   })));
 
   const gKey = (i: number) => (i === cur && !fake && g.region >= REGIONS.length ? region(g.region) : REGIONS[i]).guardian.key;
-  // species you have grown to full size at least once, per region
-  const found = $derived.by(() => {
-    const keys = new Set(g.garden.map((p) => p.species));
-    return REGIONS.map((_, i) => ALL_SPECIES.filter((s) => s.region === i && keys.has(s.key)).length);
-  });
-
   // what happens next on the path, in words
   const next = $derived.by(() => {
     if (fake) return "";
@@ -63,7 +57,7 @@
     explored: fake ? 0 : Math.min(g.explored, pathMin[pathMin.length - 1]) / 60, total: g.totalMin / 60,
     stops: pathMin.slice(0, -1).map((m, i) => ({ at: m / pathMin[pathMin.length - 1], passed: !fake && i < g.stop })),
     fight: guardian ? { hp: guardian.hp, max: guardian.max, rounds: Math.max(1, Math.ceil(guardian.hp / Math.max(1, roundDamage(tool, "good", store.data.settings.roundMin)))) } : null,
-    next, found, regions,
+    next, regions,
     heroSvg: heroSvg(look, gearOf(g), "maph"),
     guardianSvg: guardianSvg(gKey(cur), "mapg"), guardianBox: GUARDIAN_HEAD_BOX[gKey(cur)],
     guardianSvgs: REGIONS.map((_, i) => guardianSvg(gKey(i), "mapp" + i)), guardianBoxes: REGIONS.map((_, i) => GUARDIAN_HEAD_BOX[gKey(i)]),

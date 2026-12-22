@@ -208,3 +208,6 @@ export function subjectColor(name: string, all: string[] = []): string {
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return EXTRA_COLORS[(i || h) % EXTRA_COLORS.length];
 }
+
+/** A region's name in a sentence: "the Orchard", but "Wild lands 3". */
+export const landName = (i: number) => (i >= REGIONS.length ? region(i).name : `the ${region(i).name}`);
