@@ -11,7 +11,7 @@
   import HoldToEnd from "./HoldToEnd.svelte";
   import { SCENES, clock, mmss, spoken, type Mood, type RoundActions, type RoundFace, type SceneKey } from "./look";
 
-  let { R, A, scene, L, width, height, preview = false, growing, ask, details }:
+  let { R, A, scene, L, width, height, preview = false, growing, ask, news, details }:
     { R: RoundFace; A: RoundActions; scene: SceneKey; L: Light; width: number; height: number;
       /** A picture of the screen for Settings: nothing on it can be pressed. */
       preview?: boolean;
@@ -19,6 +19,8 @@
       growing?: Snippet;
       /** A question about the round, on the break's result card. */
       ask?: Snippet;
+      /** The break's cards: what else the round brought. */
+      news?: Snippet;
       details?: Snippet<[() => void]> } = $props();
 
   const S = $derived(SCENES[scene]);
@@ -64,7 +66,7 @@
   </div>
 {/snippet}
 
-<div class="rv sc-{scene} {S.align}" class:beside={open && width < 1280}  style="--wall: {wall}px" inert={preview}>
+<div class="rv sc-{scene} {S.align}" class:beside={onBreak && width < 1360}  style="--wall: {wall}px" inert={preview}>
   <Scene {scene} {L} {width} {height} />
   <svg class="scene" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice">
     {#if R.shrubert}<g class="rshr" transform="translate({S.shrub.x} {S.shrub.y}) scale({S.shrub.s})">{#key mood}<Shrub {mood} {L} />{/key}</g>{/if}
@@ -109,7 +111,7 @@
       {:else if R.cameraFailed}<p class="card cam-off">The camera couldn't start. Timer only this round.</p>{/if}
     </div>
   {/if}
-  {#if onBreak && open}<div class="side">{@render details?.(shut)}</div>{/if}
+  {#if onBreak}<div class="side">{#if open}{@render details?.(shut)}{:else}{@render news?.()}{/if}</div>{/if}
 
   {#if R.phase === "ended"}
     <div class="card ended rv-in" role="status">
@@ -148,7 +150,7 @@
   .sc-greenhouse main { top: 82px; }
   .sc-sky main { left: 72px; right: 360px; top: 110px; }
   .sc-nook main { left: var(--wall); right: 28px; top: 84px; }
-  /* on a narrow window the middle makes room for the open details */
+  /* on a narrow window the middle makes room for the cards beside it */
   .sc-garden.beside main { right: 360px; }
   .sc-greenhouse.beside main { left: 360px; }
   .plate { padding: 12px 32px 16px; border-radius: 32px; }

@@ -1,0 +1,186 @@
+// The game around the studying: what opens when, one full screen a round, choices, seeds, pests.
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import type { Page } from "@playwright/test";
+import { app, expect, open, phase, startRound, student, test, toBreak } from "./app";
+
+const tabs = (page: Page) => page.getByRole("navigation").getByRole("button").evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")!.split(",")[0]));
+const goTo = (page: Page, tab: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${tab}`) }).click();
+const finish = (page: Page) => app(page, ({ run }) => run.devFinish());
+
+/** A brand new user with a gardener and a daisy in the ground. */
+async function newUser(page: Page) {
+  await open(page);
+  await page.getByRole("button", { name: /Hi, Shrubert/ }).click();
+  await page.getByRole("button", { name: "That's me" }).click();
+  await page.getByRole("button", { name: "Show me around" }).click();
+}
+
+test("a new user has three tabs, a tour that fits them, and no pest in the first rounds", async ({ page }) => {
+  await newUser(page);
+  for (let i = 0; i < 8 && !(await page.getByRole("button", { name: /^Start focusing/ }).isVisible()); i++) {
+    const next = page.getByRole("button", { name: /^(Next|Done|Let's go|Got it|Start studying)/ });
+    if (!(await next.first().isVisible())) break;
+    await next.first().click();
+  }
+  await page.getByRole("button", { name: /skip the tour/i }).click({ timeout: 1000 }).catch(() => {});
+  expect(await tabs(page)).toEqual(["Home", "Garden", "Settings"]);
+  for (let i = 0; i < 3; i++) {
+    await startRound(page);
+    await toBreak(page);
+    await page.getByRole("button", { name: "Done for now" }).click();
+  }
+  expect(await tabs(page)).toEqual(["Home", "Garden", "Settings"]);
+  expect(await app(page, ({ store }) => store.game.pest)).toBeNull();
+});
+
+test("the first pest's trowel goes straight into your hand, and Hero opens", async ({ page }) => {
+  await newUser(page);
+  await page.getByRole("button", { name: /skip the tour/i }).click();
+  await app(page, ({ store }) => { store.devChoice("devRaider"); store.devRounds([{ grade: "good", minutes: 25 }]); });
+  expect(await tabs(page)).not.toContain("Hero");
+  await startRound(page);
+  await finish(page);
+  await page.getByRole("button", { name: /^Open the/ }).click({ timeout: 15_000 });
+  await expect(page.getByText(/Already in your hand/)).toBeVisible();
+  await page.getByRole("button", { name: "Carry on" }).click();
+  await expect.poll(() => phase(page)).toBe("break");
+  await page.getByRole("button", { name: "Done for now" }).click();
+  await goTo(page, "Hero");
+  await expect(page.getByText("Uncommon copper trowel").first()).toBeVisible();
+  expect(await app(page, ({ store }) => store.game.items.find((i: any) => i.id === store.game.equipped.tool).rarity)).toBe("uncommon");
+});
+
+test("an ability is one of two, and swapping it is free from tomorrow", async ({ page }) => {
+  await open(page, student(42));
+  await startRound(page);
+  await finish(page);
+  await goToBreakOr(page, "Decide later");
+  await page.getByRole("button", { name: "Done for now" }).click();
+  await goTo(page, "Hero");
+  await page.getByRole("tab", { name: /Abilities/ }).click();
+  const before = await app(page, ({ store }) => store.game.nectar as number);
+  await page.getByRole("button", { name: /^Pick Busy Bee/ }).click();
+  await expect(page.getByText("Busy Bee is yours, from your next round.")).toBeVisible();
+  expect(await app(page, ({ store }) => store.game.nectar)).toBe(before - 20);
+  await page.getByRole("button", { name: /^Swap to Double Swing/ }).click();
+  await expect(page.getByText("Double Swing starts tomorrow.")).toBeVisible();
+  await expect(page.getByText("On until tomorrow")).toBeVisible();
+  expect(await app(page, ({ store }) => store.game.nectar)).toBe(before - 20);
+});
+
+/** On to the break, going past a full screen by the button named. */
+async function goToBreakOr(page: Page, name: string) {
+  for (let i = 0; i < 40 && (await phase(page)) !== "break"; i++) {
+    const b = page.getByRole("button", { name, exact: true });
+    if (await b.isVisible()) await b.click({ timeout: 1000 }).catch(() => {});
+    else await page.keyboard.press("Space");
+    await page.waitForTimeout(250);
+  }
+  expect(await phase(page)).toBe("break");
+}
+
+test("a bloom offers three seeds, and one tap plants yours", async ({ page }) => {
+  await open(page, student(3));
+  await app(page, ({ store }) => { for (let i = 0; i < 12 && store.game.growing.need - store.game.growing.grown > 30; i++) store.devRounds([{ grade: "good", minutes: 10 }]); });
+  const plants = await app(page, ({ store }) => store.game.garden.length as number);
+  await startRound(page);
+  await finish(page);
+  await expect(page.getByText("What grows next?")).toBeVisible({ timeout: 15_000 });
+  const seeds = page.locator(".moment").getByRole("button").filter({ hasText: /about \d+ rounds?/ });
+  await expect(seeds).toHaveCount(3);
+  const quick = seeds.filter({ hasText: "Quick" });
+  const other = (await quick.count()) ? quick : seeds.filter({ hasText: "Slow" });
+  const name = await other.locator("b").first().textContent();
+  await other.click();
+  await expect.poll(() => phase(page)).toBe("break");
+  expect(await app(page, ({ store }) => store.game.garden.length)).toBe(plants + 1);
+  await page.getByRole("button", { name: "Done for now" }).click();
+  await expect(page.locator(".home").getByText(name!, { exact: true }).first()).toBeVisible();
+});
+
+test("a pest that moves in is a card on the break, not a screen of its own", async ({ page }) => {
+  await open(page, student(3));
+  await app(page, ({ store }) => store.devChoice("devRaider"));
+  await startRound(page);
+  await toBreak(page);
+  await expect(page.getByText(/ moved in$/)).toBeVisible();
+  await page.getByRole("button", { name: "Details" }).click(); // one side panel at a time
+  await expect(page.getByText(/ moved in$/)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Done for now" }).click();
+  await expect(page.locator(".home").getByText(/^Half speed, .+ waiting$/)).toBeVisible();
+});
+
+test("the moved over card shows once, and opens abilities", async ({ page }) => {
+  await open(page, student(20));
+  await expect(page.getByRole("heading", { name: "The garden got simpler" })).toBeVisible();
+  await page.getByRole("button", { name: "See abilities" }).click();
+  await expect(page.getByText("Busy Bee", { exact: true })).toBeVisible();
+  await goTo(page, "Home");
+  await expect(page.getByRole("heading", { name: "The garden got simpler" })).toHaveCount(0);
+});
+
+test("the map leads to a guardian that comes by itself", async ({ page }) => {
+  await open(page, student(42));
+  await goTo(page, "Map");
+  await expect(page.getByText("Your map", { exact: true })).toBeVisible();
+  await expect(page.getByText(/You are here/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /challenge/i })).toHaveCount(0);
+});
+
+test("Ascending asks twice, starts the level again and keeps both sides of a choice", async ({ page }) => {
+  await open(page, student(42));
+  await app(page, ({ store }) => {
+    for (let i = 0; i < 60 && !(store.game.ascendReady && !store.game.pest); i++) {
+      if (store.game.choice?.ready) store.choose("pick", { pair: store.game.choice.pair, side: "a" });
+      store.devRounds(Array.from({ length: 12 }, () => ({ grade: "clean", minutes: 50 })));
+    }
+  });
+  await goTo(page, "Map");
+  await page.getByRole("button", { name: "See how it works" }).click();
+  await expect(page.getByRole("button", { name: "Ascend", exact: true })).toBeDisabled();
+  await page.getByRole("radio", { name: /Busy Bee and Double Swing/ }).click();
+  await page.getByRole("button", { name: "Ascend", exact: true }).click();
+  await page.getByRole("button", { name: "Yes, Ascend" }).click();
+  expect(await app(page, ({ store }) => [store.game.level, store.game.ascensions, store.game.kept])).toEqual([1, 1, [0]]);
+});
+
+for (const [width, height] of [[720, 560], [1180, 800], [1280, 800], [1920, 1080]]) {
+  test(`every ability price is readable at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, student(42));
+    await goTo(page, "Hero");
+    await page.getByRole("tab", { name: /Abilities/ }).click();
+    await page.waitForTimeout(700); // the panels rise in
+    const m = await page.evaluate(() => {
+      const seen = (e: Element) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!t && (e.contains(t) || t.contains(e)); };
+      const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const prices = [...document.querySelectorAll(".pairs .price, .pairs .cost")];
+      return { prices: prices.length, hidden: prices.filter((e) => !seen(e)).length, gap: box(".page header .seg").left - box("nav.nav").right, clear: box("nav.nav").left - box(".page header .lv").right };
+    });
+    expect(m.prices).toBeGreaterThanOrEqual(6);
+    expect(m.hidden).toBe(0);
+    expect(m.gap).toBeGreaterThan(0);
+    expect(m.clear).toBeGreaterThan(0);
+  });
+}
+
+// real shapes of 0.4.19 saves: opening one in the app keeps everything you had
+test.describe("old saves", () => {
+  test.use({ timezoneId: "UTC" }); // where they were made, so their study days fall on the same dates
+  const at = (f: string) => new URL(`../src/game/__tests__/saves/${f}`, import.meta.url);
+  const shown: Record<string, { now: number; level: number; plants: number; items: number; nectar: number; region: number; total: number }> = JSON.parse(readFileSync(at("expected.json"), "utf8"));
+  for (const [name, was] of Object.entries(shown)) {
+    test(`${name}: opens with everything still there`, async ({ page }) => {
+      await page.clock.install({ time: was.now });
+      await open(page, JSON.parse(gunzipSync(readFileSync(at(`${name}.json.gz`))).toString()));
+      const g = await app(page, ({ store: { game: g } }) => ({ level: g.level, items: g.items.length, region: g.region, total: Math.round(g.totalMin), plants: g.garden.length as number, nectar: g.nectar as number, back: g.moved?.nectar ?? 0 }));
+      expect(g).toMatchObject({ level: was.level, items: was.items, region: was.region, total: Math.round(was.total) });
+      expect(g.plants).toBeGreaterThanOrEqual(was.plants); // growth a pest had stopped can finish one
+      expect(g.nectar).toBeCloseTo(was.nectar + g.back, 0);
+      await goTo(page, "Garden");
+      await expect(page.getByText(new RegExp(`^${g.plants} plants?`)).first()).toBeVisible();
+    });
+  }
+});

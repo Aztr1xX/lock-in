@@ -9,7 +9,7 @@
   import { gearOf } from "../game/view";
   import { heroSvg } from "../art/hero";
 
-  let { examId, onclose, onpick }: { examId: string; onclose?: () => void; onpick?: (subject: string) => void } = $props();
+  let { examId, onclose, onpick, moment = false }: { examId: string; onclose?: () => void; /** Shown straight after the round that beat it. */ moment?: boolean; onpick?: (subject: string) => void } = $props();
   const g = $derived(store.game);
   const st = $derived([...g.exams, ...g.jars].find((x) => x.exam.id === examId) ?? null);
   const DOW = ["M", "T", "W", "T", "F", "S", "S"];
@@ -85,7 +85,7 @@
 
 {#if X && st}
   <div class="scroll">
-    <Storm {X} {A} />
+    <Storm {X} {A} {moment} />
     {#if pace}<p class="pace" class:behind={pace.behind}>{pace.text}</p>{/if}
     {#if !st.passed && !st.beaten}
       <div class="edit" aria-label="Change this exam">

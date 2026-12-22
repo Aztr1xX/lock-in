@@ -5,18 +5,19 @@
 //
 //   settle(ledger, events, exams)  the ledger after some rounds or choices
 //   view(ledger, exams, now)       the game as the screens show it right now
-//   replay(input, now)             both, from an empty ledger (tests and tools/sim)
+//   replay(input, now)             both, from an empty ledger (tests)
+//   upgradeLedger(ledger)          a ledger from older rules, moved on to today's
 
 import { T, RARITIES, type Grade, type Rarity } from "./tuning";
-import { REGIONS, BASES, BRANCHES, MECHANICS, RAIDERS, RARE_TRAITS, SLOT_BASES, TRAITS, region as regionAt, nodeId, kindOf, type Family, type Mechanic, type Slot } from "./content";
-import { hash, pick, rng } from "./rng";
-import { SHOP, GIFTS, LEGACY_KEYS, LEGACY_MAX, ACT_REGIONS, RARE_TRAIT_KEYS, type LegacyKey } from "./extras";
-import type { Boss, Choice, DamageReport, DayRec, Exam, ExamHit, ExamState, GardenPlant, Growing, GrowthReport, Held, Item, Ledger, LevelGain, Paid, PlanDayBlock, RoundOutcome, RoundRecord, StreakInfo } from "./types";
+import { REGIONS, BASES, PAIRS, RAIDERS, RARE_TRAITS, SLOT_BASES, region as regionAt, isPestRule, kindOf, type Family, type Mechanic, type Side, type Slot } from "./content";
+import { pick, rng } from "./rng";
+import { SHOP, GIFTS, RARE_TRAIT_KEYS, type LegacyKey } from "./extras";
+import { colourFor, floraOf } from "../art/floraData";
+import type { Boss, Chosen, Choice, DamageReport, DayRec, Exam, ExamHit, ExamState, GameLedger, GardenPlant, Growing, GrowthReport, Item, Ledger, LevelGain, OldLedger, Paid, PlanDayBlock, RoundOutcome, RoundRecord, StreakInfo, Tab } from "./types";
 
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
 export const DAY = 24 * HOUR;
-const FIRST_MIN = 25; // first-round-of-the-day bonuses cover this many focused minutes
 
 // ---------- days ----------
 /** The study day a moment belongs to. The day rolls over at 4 AM local time. */
@@ -58,32 +59,27 @@ export function focusScore(r: RoundRecord): number {
   for (const d of r.deductions) if (!d.undone) s -= T.score[d.kind];
   return Math.max(0, s);
 }
-export function gradeOf(score: number): Grade {
-  return score >= T.grades.clean.min ? "clean" : score >= T.grades.good.min ? "good" : "rough";
+/** What was flagged in a round and still counts. */
+export const flagsOf = (r: RoundRecord) => r.deductions.filter((d) => !d.undone).length;
+/** Good, or Clean: the camera or blocking was on and at most one thing was flagged. */
+export function gradeOf(r: RoundRecord): "clean" | "good" {
+  return (r.camera || r.guarded) && flagsOf(r) <= T.cleanMaxFlags ? "clean" : "good";
+}
+/** Nectar for 25 minutes of a round like this one. */
+export function nectarRate(r: RoundRecord): number {
+  return gradeOf(r) === "good" ? T.nectarPer25.good : r.camera && r.guarded ? T.nectarPer25.both : T.nectarPer25.clean;
+}
+/** How a round's result is worded. With a lot of flags it just says the round is done. */
+export function resultWord(grade: Grade, flags: number): string {
+  return grade === "clean" ? T.grades.clean.label : grade === "good" && flags < T.plainFlags ? T.grades.good.label : "Round done";
 }
 export const wholeMin = (focused: number) => Math.floor(focused + 1e-6);
 
 // ---------- abilities ----------
-export const N = {
-  greenThumb: "grower-1", softSoil: "grower-2", morningDew: "grower-3", deepRoots: "grower-4", sunLover: "grower-5",
-  sharpEyes: "grower-6", goldenHour: "grower-7", patient: "grower-8", steadyGrowth: "grower-9", rainBarrel: "grower-10",
-  keenEye: "grower-11", stormRain: "grower-12", bumperCrop: "grower-13", heirloomSeeds: "grower-14", secondSpring: "grower-15",
-  firmGrip: "warden-1", firstStrike: "warden-2", weakSpot: "warden-3", steadyHands: "warden-4", sharpEdges: "warden-5",
-  longSwing: "warden-6", knowFoe: "warden-7", cleanCut: "warden-8", secondWind: "warden-9", guardiansBane: "warden-10",
-  quickStudy: "warden-11", steadyPace: "warden-12", pestWard: "warden-13", rally: "warden-14", lastStand: "warden-15",
-  sharpNose: "seeker-1", bounty: "seeker-2", goodOdds: "seeker-3", treasureNose: "seeker-4", luckyClover: "seeker-5",
-  packRat: "seeker-6", fieldNotes: "seeker-7", trailMaps: "seeker-8", noEmptyHands: "seeker-9", honeyPot: "seeker-10",
-  magpie: "seeker-11", gemCutter: "seeker-12", fortune: "seeker-13", wayfinder: "seeker-14", heirloomEye: "seeker-15",
-} as const;
-
-/** An ability: its branch, place, row, the Nectar it costs and the level its row opens at. */
-export function nodeInfo(id: string) {
-  const [b, n] = id.split("-");
-  const branch = BRANCHES.find((x) => x.key === b);
-  const i = Number(n) - 1;
-  const row = Math.floor(i / 3);
-  return { branch: branch!, index: i, node: branch?.nodes[i], row, nectar: T.abilityNectar[row] ?? 0, level: T.rowLevel[row] ?? 1 };
-}
+/** Where each ability is: its pair and its side. */
+const WHERE = Object.fromEntries(PAIRS.flatMap((p, i) => [[p.a.key, [i, "a"]], [p.b.key, [i, "b"]]])) as Record<string, [number, Side]>;
+/** The side of a chosen pair that counts on a study day (a swap starts the day after). */
+export const sideOn = (c: Chosen, day: string): Side => (c.was && c.from && day < c.from ? c.was : c.side);
 
 // ---------- items ----------
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -101,27 +97,25 @@ export function itemPower(it: Item): number {
 }
 /** Power as people read it: one decimal, no trailing .0 */
 export const fmtPower = (p: number) => String(Math.round(p * 10) / 10);
+/** What an item does, in a few words ("" for a tool: it only has its power). */
 export function itemPerk(it: Item): string {
-  const b = BASES[it.base];
-  const pct = (x: number) => `+${Math.round(x * 100)}%`;
-  if (b.slot === "tool") {
-    if (b.allRounder) return `${pct(T.allRounderBonus[it.rarity])} vs everything`;
-    return `${pct(T.specialistBonus[it.rarity])} vs ${b.family}`;
-  }
-  if (b.slot === "outfit") {
-    if (b.key === "apron") return `Plants grow ${Math.round(T.apronGrowth[it.rarity] * 100)}% faster`;
-    return `${pct(T.outfitBonus[it.rarity])} damage to ${b.family}`;
-  }
-  if (b.slot === "charm") {
-    if (b.key === "acorn") return `${pct(T.acornDrop[it.rarity])} chance a raider drops gear`;
-    if (b.key === "stone") {
-      const d = T.stoneEveryDays[it.rarity], k = T.stoneNectar[it.rarity];
+  const b = BASES[it.base], r = it.rarity;
+  const pc = (x: number) => `${Math.round(x * 100)}%`;
+  switch (b.key) {
+    case "apron": return `Plants grow ${pc(T.apronGrowth[r])} faster`;
+    case "bee": return `+${pc(T.beeDamage[r])} damage to pests`;
+    case "cloak": return `${T.cloakSlow[r] ? `Pests slow your plants by ${pc(T.cloakSlow[r])}` : "Pests don't slow your plants"}, and a win still pays growth back`;
+    case "acorn": return `Rare looks ${pc(T.acornLook[r])} more often`;
+    case "stone": {
+      const d = T.stoneEveryDays[r], k = T.stoneNectar[r];
       return d === 7 ? "+1 Nectar on the first Clean round each week" : d === 1 ? `+${k} Nectar on the first Clean round each day` : `+1 Nectar on a Clean round every ${d} days`;
     }
-    const n = T.sundialEvery[it.rarity], k = T.sundialNectar[it.rarity];
-    return n === 1 ? `+${k} Nectar every round of 50+ minutes` : `+1 Nectar every ${n} rounds of 50+ minutes`;
+    case "sundial": {
+      const n = T.sundialEvery[r], k = T.sundialNectar[r];
+      return n === 1 ? `+${k} Nectar every round of 50+ minutes` : `+1 Nectar every ${n} rounds of 50+ minutes`;
+    }
   }
-  return "Looks only";
+  return b.slot === "hat" ? "Looks only" : "";
 }
 // ---------- plants ----------
 export const ALL_SPECIES = REGIONS.flatMap((r, i) => r.species.map((sp) => ({ ...sp, region: i, kind: kindOf(sp.shape) })));
@@ -143,30 +137,34 @@ export interface Game {
   level: number;
   xp: number; // into the current level
   xpCost: number;
-  learned: Set<string>;
+  picks: (Chosen | null)[]; // the ability chosen in each pair
+  kept: number[]; // pairs owned on both sides for good
+  choice: { pair: number; nectar: number; ready: boolean } | null; // the next choice open at your level; ready: you have the Nectar
+  offered: number;
   nectar: number;
-  nectarSpent: number; // on abilities (a reset gives it back)
+  nectarSpent: number; // on abilities (Ascending gives it back)
   growing: Growing | null;
   garden: GardenPlant[]; // finished plants, by spot
   bank: number; // growth minutes saved while no plant is picked
+  seeds: string[]; // the seeds the last bloom offered (the third was planted)
+  packets: number; // seed packets: your next plants with a rare look
+  bed2: Growing | null; // the Second Bed's plant
+  rain: { week: string; used: number };
+  goldenUntil: string | null;
   items: Item[];
   equipped: Record<Slot, string>;
   region: number; // index of the newest opened region
-  explored: number; // focused minutes explored in the current region
-  exploreNeed: number;
-  guardianReady: boolean;
-  guardian: Boss | null; // a guardian fight in progress (paused during a siege)
-  siege: Boss | null;
-  held: Held;
-  siegeClock: number; // focused minutes outside sieges since the last one ended
-  raiderEvery: number;
-  tutorialDone: boolean;
-  raiderDue: boolean; // a raider arrives at the start of the next round
-  raiderBlockedByExam: Exam | null;
-  nextRaiderIn: number; // focused minutes until one is due (0 when due)
-  forceRaider: boolean;
+  explored: number; // focused minutes along the region's path
+  stops: number[]; // where pests wait on it, in minutes; the last is the guardian
+  stop: number; // how many you have passed
+  pest: Boss | null;
+  held: number; // growth minutes the pest is holding back
+  force: boolean;
+  tutorialDone: boolean; // the first pest has been and gone
+  next: { kind: Boss["kind"]; in: number }; // the next pest, and focused minutes until it's due
+  pestDue: boolean; // it arrives at the start of the next round
+  pestWaits: Exam | null; // it would, but this exam is close
   pity: number; // drops in a row below Rare
-  dropMisses: number; // raiders in a row that dropped nothing
   exams: ExamState[];
   jars: ExamState[];
   streak: StreakInfo;
@@ -181,24 +179,25 @@ export interface Game {
   kindsFinished: Set<string>; // species you have finished at least once
   // counters
   cleanRounds: number;
-  /** A raider that left while you were away, shown when you open the app (not saved). */
+  /** A pest that left while you were away, shown when you open the app (not saved). */
   wanderedOff: Boss | null;
   /** Part of a Nectar drop earned but not yet paid (carried to the next round). */
   nectarCarry: number;
   goodRounds: number;
   longRounds: number;
   lastStoneDay: string | null;
-  firstDropWeeks: Set<string>;
   // the late game
   owned: Set<string>; // shop looks and level gifts you own
   nectarShop: number; // Nectar spent in the shop
   gifts: string[]; // level gifts received, in order ("nectar" after the last look)
   maxLevel: number; // the highest level you have ever reached
   ascensions: number;
-  legacy: Partial<Record<LegacyKey, number>>; // Legacy perks and their ranks
+  legacy: Partial<Record<LegacyKey, number>>; // Legacy perks from before 0.6.0, and their ranks
   peakLevel: number; // XP is tripled while you are below this (the level you last Ascended from)
-  actAtAscend: number; // acts finished when you last Ascended
-  ascendReady: boolean; // an act is finished since then
+  ascendReady: boolean;
+  opened: Set<Tab>; // tabs that have opened
+  dayCrown: boolean;
+  moved: { nectar: number; abilities: number } | null; // what 0.6.0 gave back
 }
 
 export interface ReplayInput {
@@ -215,43 +214,44 @@ const STARTERS: Item[] = [
   { id: "s-straw", base: "straw", slot: "hat", rarity: "common", region: 0, traits: [], from: "Your starter hat", got: 0 },
 ];
 
-/** Bumped when a release changes what a saved ledger means, so it can be moved over (see upgradeLedger). */
-export const RULES = 1;
+/** Bumped when a release changes what a saved ledger means, so it can be moved over (see upgradeLedger).
+ *  2 (0.6.0): six ability choices, one kind of pest on one path, no Rough. */
+export const RULES = 2;
 
 function newGame(created: number): Game {
   const g: Game = {
     now: 0, today: "", totalMin: 0, todayMin: 0,
-    level: 1, xp: 0, xpCost: T.levelCost(1), learned: new Set(), nectar: 0, nectarSpent: 0,
-    growing: null, garden: [], bank: 0,
+    level: 1, xp: 0, xpCost: T.levelCost(1), nectar: 0, nectarSpent: 0,
+    picks: PAIRS.map(() => null), kept: [], choice: null, offered: 0,
+    growing: null, garden: [], bank: 0, seeds: [], packets: 0, bed2: null, rain: { week: "", used: 0 }, goldenUntil: null,
     items: STARTERS.map((x) => ({ ...x, traits: [...x.traits], got: created })),
     equipped: { tool: "s-trowel", outfit: "s-apron", charm: "s-acorn", hat: "s-straw" },
-    region: 0, explored: 0, exploreNeed: T.regionHours(0) * 60, guardianReady: false, guardian: null,
-    siege: null, held: { nectar: 0, growth: 0 }, siegeClock: 0, raiderEvery: T.raiderEveryMin,
-    tutorialDone: false, raiderDue: false, raiderBlockedByExam: null, nextRaiderIn: T.tutorialAtMin, forceRaider: false,
-    pity: 0, dropMisses: 0,
-    exams: [], jars: [], streak: { current: 0, best: 0, freezes: 0, restUsedThisWeek: false, todayCounts: false, milestones: [], fullWeeks: 0, weeks: 0, bestWeeks: 0, weekDays: 0, weekMilestones: [] },
+    region: 0, explored: 0, stops: [], stop: 0, pest: null, held: 0, force: false, tutorialDone: false,
+    next: { kind: "tutorial", in: 0 }, pestDue: false, pestWaits: null, pity: 0,
+    exams: [], jars: [], streak: { weeks: 0, bestWeeks: 0, weekDays: 0, weekMilestones: [], todayCounts: false, days: 0, bestDays: 0 },
     days: new Map(), planDays: new Map(), subjects: {}, lastStudied: {}, outcomes: new Map(), bossesBeaten: [], rejected: [], kindsFinished: new Set(),
-    cleanRounds: 0, goodRounds: 0, nectarCarry: 0, wanderedOff: null, longRounds: 0, lastStoneDay: null, firstDropWeeks: new Set(),
-    owned: new Set(), nectarShop: 0, gifts: [], maxLevel: 1, ascensions: 0, legacy: {}, peakLevel: 0, actAtAscend: 0, ascendReady: false,
+    cleanRounds: 0, goodRounds: 0, nectarCarry: 0, wanderedOff: null, longRounds: 0, lastStoneDay: null,
+    owned: new Set(), nectarShop: 0, gifts: [], maxLevel: 1, ascensions: 0, legacy: {}, peakLevel: 0, ascendReady: false,
+    opened: new Set(), dayCrown: false, moved: null,
   };
   return g;
 }
 
 /** A game nobody has played yet. */
-export const freshLedger = (created = 0): Ledger => freeze(new Sim(newGame(created), []));
+export const freshLedger = (created = 0): GameLedger => freeze(new Sim(newGame(created), []));
 
 /** Something to settle: a finished round, or a choice. */
 export type Move = { round: RoundRecord } | { choice: Choice };
 
 export interface Settled {
-  ledger: Ledger;
+  ledger: GameLedger;
   paid: Map<string, Paid>; // by round id
   rejected: { choice: Choice; why: string }[];
 }
 
 /** The ledger after these rounds and choices, in the order given. The ledger passed in isn't changed.
  *  They don't have to be in time order: a round dated by a wrong clock is paid like any other. */
-export function settle(ledger: Ledger, moves: Move[], exams: Exam[]): Settled {
+export function settle(ledger: GameLedger, moves: Move[], exams: Exam[]): Settled {
   const sim = thaw(ledger, exams);
   const paid = new Map<string, Paid>();
   for (const m of moves) {
@@ -262,7 +262,7 @@ export function settle(ledger: Ledger, moves: Move[], exams: Exam[]): Settled {
 }
 
 /** The game right now: the ledger, plus everything that depends on the date and the exam list. */
-export function view(ledger: Ledger, exams: Exam[], now: number): Game {
+export function view(ledger: GameLedger, exams: Exam[], now: number): Game {
   const sim = thaw(ledger, exams);
   sim.finish(now);
   return sim.g;
@@ -295,7 +295,7 @@ export function receipt(o: Omit<RoundOutcome, "round">): Paid {
 
 /** After an exam's subject or date changed: which rounds count for it now. Minutes another exam
  *  already had stay there, and a goal is only ever reached by a new round. */
-export function recountExam(ledger: Ledger, exam: Exam, rounds: RoundRecord[]): Ledger {
+export function recountExam(ledger: GameLedger, exam: Exam, rounds: RoundRecord[]): GameLedger {
   const was = ledger.exams[exam.id];
   if (was?.beatenAt) return ledger;
   let min = 0;
@@ -314,10 +314,10 @@ function countsFor(e: Exam, r: RoundRecord): boolean {
 }
 
 // ---------- the ledger: a game as plain data ----------
-const RECENT = 12; // outcomes kept for the screens (a raider's arrival still to be shown, today's plan)
+const RECENT = 12; // outcomes kept for the screens (a pest's arrival still to be shown, today's plan)
 const RECENT_MAX = 40;
 
-function freeze(sim: Sim): Ledger {
+function freeze(sim: Sim): GameLedger {
   const g = sim.g;
   const all = [...g.outcomes.values()];
   const lastStart = all.length ? dayKey(all[all.length - 1].round.start) : "";
@@ -326,24 +326,24 @@ function freeze(sim: Sim): Ledger {
     rules: RULES,
     totalMin: g.totalMin, level: g.level, xp: g.xp, xpCost: g.xpCost, maxLevel: g.maxLevel, peakLevel: g.peakLevel,
     nectar: g.nectar, nectarCarry: g.nectarCarry, nectarSpent: g.nectarSpent, nectarShop: g.nectarShop,
-    learned: [...g.learned], owned: [...g.owned], gifts: g.gifts,
+    picks: g.picks, kept: g.kept, offered: g.offered, owned: [...g.owned], gifts: g.gifts,
     growing: g.growing, garden: g.garden, bank: g.bank, kindsFinished: [...g.kindsFinished], firstStarted: sim.firstStarted,
-    items: g.items, equipped: g.equipped, pity: g.pity, dropMisses: g.dropMisses, firstDropWeeks: [...g.firstDropWeeks],
-    region: g.region, explored: g.explored, exploreNeed: g.exploreNeed, guardianReady: g.guardianReady, guardian: g.guardian,
-    siege: g.siege, held: g.held, siegeClock: g.siegeClock, raiderEvery: g.raiderEvery, tutorialDone: g.tutorialDone, forceRaider: g.forceRaider,
+    seeds: g.seeds, packets: g.packets, bed2: g.bed2, rain: g.rain, goldenUntil: g.goldenUntil,
+    items: g.items, equipped: g.equipped, pity: g.pity,
+    region: g.region, explored: g.explored, stop: g.stop, pest: g.pest, held: g.held, force: g.force, tutorialDone: g.tutorialDone,
     bossesBeaten: g.bossesBeaten,
     days: Object.fromEntries(g.days), planDays: Object.fromEntries(g.planDays), subjects: g.subjects, lastStudied: g.lastStudied, lastDay: sim.lastDay,
     cleanRounds: g.cleanRounds, goodRounds: g.goodRounds, longRounds: g.longRounds, lastStoneDay: g.lastStoneDay,
-    ascensions: g.ascensions, legacy: g.legacy, actAtAscend: g.actAtAscend,
+    ascensions: g.ascensions, legacy: g.legacy, opened: [...g.opened], dayCrown: g.dayCrown, moved: g.moved,
     exams: Object.fromEntries(sim.examProg), recent,
-  } satisfies Ledger);
+  } satisfies GameLedger);
 }
 
-function thaw(ledger: Ledger, exams: Exam[]): Sim {
-  const { rules: _, learned, owned, kindsFinished, firstStarted, firstDropWeeks, days, planDays, lastDay, exams: progress, recent, ...rest } = structuredClone(ledger);
+function thaw(ledger: GameLedger, exams: Exam[]): Sim {
+  const { rules: _, owned, opened, kindsFinished, firstStarted, days, planDays, lastDay, exams: progress, recent, ...rest } = structuredClone(ledger);
   const g: Game = {
     ...newGame(0), ...rest,
-    learned: new Set(learned), owned: new Set(owned), kindsFinished: new Set(kindsFinished), firstDropWeeks: new Set(firstDropWeeks),
+    owned: new Set(owned), opened: new Set(opened), kindsFinished: new Set(kindsFinished),
     days: new Map(Object.entries(days)), planDays: new Map(Object.entries(planDays)),
     outcomes: new Map(recent.map((o) => [o.round.id, o])),
   };
@@ -354,17 +354,60 @@ function thaw(ledger: Ledger, exams: Exam[]): Sim {
   return sim;
 }
 
-/** Moves a ledger from an older release on to today's rules. Nothing to do yet: when a release
- *  changes what the ledger holds (abilities refunded, say), raise RULES and convert it here. */
-export function upgradeLedger(ledger: Ledger): Ledger {
-  return ledger;
+/** Moves a ledger from an older release on to today's rules. Nothing earned is lost: levels, gear,
+ *  plants, looks and Legacy perks stay as they are. */
+export function upgradeLedger(ledger: Ledger): GameLedger {
+  return ledger.rules >= 2 ? (ledger as GameLedger) : fromRules1(ledger as OldLedger);
 }
 
+/** 0.6.0. The 45 abilities become six choices, so the Nectar they cost comes back. A raider or a
+ *  guardian fight that was going on goes on as a pest, as hurt as it was, and everything a siege
+ *  held is paid out with the win's bonus. The way through the region carries over by share. */
+function fromRules1(old: OldLedger): GameLedger {
+  const { learned, dropMisses: _a, firstDropWeeks: _b, exploreNeed, guardianReady, guardian, siege, held, siegeClock: _c, raiderEvery: _d, forceRaider: _e, actAtAscend: _f, ...core } = structuredClone(old);
+  const fresh = freshLedger();
+  const sim = thaw({ ...fresh, ...core, rules: RULES }, []);
+  const g = sim.g;
+  const at = Math.max(0, ...core.recent.map((o) => o.round.end));
+  sim.day = sim.lastDay ?? dayKey(at); // a fight moved over is sized from the study days before this one
+  g.nectar += g.nectarSpent;
+  g.nectarSpent = 0;
+  const played = g.totalMin > 0;
+  // every tab was there before, so they all stay
+  if (played) for (const t of ["stats", "shop", "hero", "map"] as Tab[]) g.opened.add(t);
+  g.dayCrown = !!sim.lastDay && sim.streakAsOf(sim.lastDay).days > 0;
+
+  const stops = sim.stops(), gate = stops[stops.length - 1];
+  const share = guardianReady ? 1 : exploreNeed > 0 ? Math.min(1, g.explored / exploreNeed) : 0;
+  g.explored = share * gate;
+  g.stop = stops.slice(0, -1).filter((m) => m <= g.explored + 1e-6).length;
+
+  const fight = siege ?? guardian;
+  if (fight) {
+    const now = sim.newBoss(fight.kind, fight.started);
+    const max = Math.min(now.max, fight.max);
+    const mechanics = fight.mechanics.filter(isPestRule).slice(0, 1);
+    g.pest = {
+      kind: fight.kind, key: fight.key, name: fight.name, the: fight.the, family: fight.family, region: fight.region,
+      max, hp: Math.max(1, Math.round(max * fight.hp / fight.max)), mechanics, shieldUp: fight.shieldUp && mechanics.includes("shielded"),
+      startDay: fight.startDay, started: fight.started, rounds: fight.rounds,
+    };
+  }
+  g.nectar += Math.round(held.nectar * 1.5);
+  if (held.growth > 0) sim.grow(held.growth, at);
+  if (played) g.moved = { nectar: g.nectar - core.nectar, abilities: learned.length };
+  return freeze(sim);
+}
+
+/** What a round brings to the plants growing during it. */
+interface Story { r: RoundRecord; fm: number; score: number; grade: Grade }
+
 class Sim {
+  day = ""; // the study day being settled
   lastDay: string | null = null; // the study day of the last round
-  autoEquipped: string | null = null;
   firstStarted = false; // the first plant you ever picked has started
-  examProg = new Map<string, Ledger["exams"][string]>();
+  blooms: GardenPlant[] = []; // plants finished since the round began
+  examProg = new Map<string, GameLedger["exams"][string]>();
   constructor(public g: Game, public exams: Exam[]) {}
   prog(id: string) {
     let p = this.examProg.get(id);
@@ -372,120 +415,134 @@ class Sim {
     return p;
   }
 
-  has(n: string) { return this.g.learned.has(n); }
+  /** Is this ability working today? */
+  has(key: string): boolean {
+    const [pair, side] = WHERE[key], c = this.g.picks[pair];
+    return this.g.kept.includes(pair) || (!!c && sideOn(c, this.day) === side);
+  }
   /** A Legacy perk's rank (0 when you don't have it). */
   lg(k: LegacyKey) { return this.g.legacy[k] ?? 0; }
-  raiderEveryNow() { return (this.has(N.pestWard) ? 540 : T.raiderEveryMin) + 30 * this.lg("calm"); }
   item(id: string) { return this.g.items.find((i) => i.id === id); }
   eq(slot: Slot) { return this.item(this.g.equipped[slot])!; }
-  equippedItems() { return (["tool", "outfit", "charm", "hat"] as Slot[]).map((s) => this.eq(s)); }
-  hasTrait(t: string) { return this.equippedItems().some((i) => i.traits.includes(t)); }
 
-  // ---------- rounds ----------
+  // ---------- the path and its pests ----------
   examNear(at: number): Exam | null {
     const today = dayKey(at);
     for (const e of this.exams) {
       const d = daysBetween(today, dayKey(e.date + T.dayStartsHour * HOUR));
-      if (d >= 0 && d <= T.noRaidersBeforeExamDays) return e;
+      if (d >= 0 && d <= T.quietDaysBeforeExam) return e;
     }
     return null;
   }
-  due(): boolean {
+  /** Where pests wait along this region, in focused minutes. The last stop is the guardian. */
+  stops(): number[] {
+    const m = T.pathStops(this.g.region).map((h) => h * 60 * (1 - 0.05 * this.lg("explorer")));
+    const gate = m[m.length - 1];
+    return m.map((x, i) => Math.round(i === m.length - 1 ? gate : Math.min(gate - 60, x + 30 * this.lg("calm"))));
+  }
+  /** The next pest, and the focused minutes until it is due. */
+  next(day: string): Game["next"] {
     const g = this.g;
-    if (g.siege) return false;
-    if (g.forceRaider) return true;
-    return g.tutorialDone ? g.siegeClock >= g.raiderEvery : g.siegeClock >= T.tutorialAtMin;
+    if (!g.tutorialDone) {
+      const f = T.firstPest;
+      const first = [...g.days.keys()].reduce((a, b) => (b < a ? b : a), day);
+      const need = (daysBetween(first, day) + 1 >= f.day ? f.hours : f.orHours) * 60;
+      return { kind: "tutorial", in: g.force ? 0 : Math.max(0, need - g.totalMin) };
+    }
+    const stops = this.stops();
+    const left = Math.max(0, stops[g.stop] - g.explored);
+    if (g.force) return { kind: "raider", in: 0 };
+    return { kind: g.stop >= stops.length - 1 ? "guardian" : "raider", in: left };
   }
 
+  /** The health of a pest met today: more in later regions, but fitting your usual study days. */
+  health(kind: Boss["kind"], shielded: boolean): number {
+    const g = this.g;
+    if (kind === "tutorial") return T.firstPestHp;
+    const full = T.pestHp(g.region) * (kind === "guardian" ? T.guardianHp : 1);
+    const cap = T.usualDays[kind] * this.usualDayMin() * itemPower(this.eq("tool")) * T.grades.good.mult;
+    let hp = Math.max(full * T.minShare, Math.min(full, cap)) * (1 + T.ascendHp * g.ascensions);
+    if (shielded) hp *= T.shieldHp;
+    if (this.has("oldRivals") && g.bossesBeaten.some((b) => b.boss.kind === "guardian")) hp *= 1 - T.oldRivals;
+    if (kind === "raider") hp *= 1 - 0.1 * this.lg("headstart");
+    return Math.round(hp);
+  }
   newBoss(kind: Boss["kind"], at: number): Boss {
-    const g = this.g;
-    const R = regionAt(g.region);
-    const r = rng(`boss:${kind}:${g.bossesBeaten.length}:${g.region}`);
-    let family: Family, key: string, name: string, the: string, mechanics: Mechanic[] = [], max: number;
-    if (kind === "tutorial") {
-      family = "rot"; key = "slug"; name = "Garden slug"; the = "the garden slug"; max = T.tutorialHp;
-    } else if (kind === "guardian") {
-      family = R.guardian.family; key = R.guardian.key; name = R.guardian.name; the = /^the /i.test(R.guardian.name) ? R.guardian.name : `the ${R.guardian.name}`; mechanics = [...R.guardian.mechanics];
-      max = T.guardianHp(g.region) * (mechanics.length ? T.mechanicHpShare : 1);
-    } else {
-      family = pick(r, R.raiders);
-      const d = RAIDERS[family];
-      key = d.key; name = d.name; the = d.the;
-      if (R.mechanics.length) mechanics = [pick(r, R.mechanics)];
-      max = T.raiderHp(g.region) * (mechanics.length ? T.mechanicHpShare : 1);
-      if (this.hasTrait("Old faithful")) max *= 0.9;
+    const g = this.g, R = regionAt(g.region);
+    let family: Family = "rot", key = "slug", name = "Garden slug", the = "the garden slug", rule: Mechanic | null = null;
+    if (kind === "guardian") {
+      ({ family, key, name, rule } = R.guardian);
+      the = /^the /i.test(name) ? name : `the ${name}`;
+    } else if (kind === "raider") {
+      family = pick(rng(`boss:raider:${g.bossesBeaten.length}:${g.region}`), R.raiders);
+      ({ key, name, the } = RAIDERS[family]);
+      rule = R.rule;
     }
-    // Heroic (after Ascending): one extra rule the boss doesn't already have
-    const heroic = kind !== "tutorial" && g.ascensions > 0;
-    if (heroic) {
-      const extra = (["shielded", "deep", "bark", "restless", "shifting", "splitting"] as Mechanic[]).filter((m) => !mechanics.includes(m));
-      if (extra.length) mechanics = [...mechanics, pick(r, extra)];
-    }
-    // a raider fits your usual study days, so a light week doesn't mean a week under siege
-    let eased = false;
-    if (kind === "raider") {
-      const usual = this.usualDayMin(dayKey(at));
-      if (usual > 0) {
-        const cap = T.raiderUsualDays * usual * itemPower(this.eq("tool")) * T.grades.good.mult;
-        const fit = Math.max(max * T.raiderMinShare, Math.min(max, cap));
-        if (fit < max - 1) { max = fit; eased = true; }
-      }
-    }
-    max = Math.round(max);
-    const hp = kind === "raider" && this.lg("headstart") ? Math.round(max * (1 - 0.1 * this.lg("headstart"))) : max;
-    return { kind, key, name, the, family, region: g.region, max, hp, mechanics, shieldUp: mechanics.includes("shielded"), startDay: dayKey(at), started: at, rounds: 0, secondWindUsed: false, firstRoundDone: false, heroic, eased };
+    const shielded = rule === "shielded", max = this.health(kind, shielded);
+    return { kind, key, name, the, family, region: g.region, max, hp: max, mechanics: rule ? [rule] : [], shieldUp: shielded, startDay: dayKey(at), started: at, rounds: 0 };
   }
-
   /** Your usual study day: the average focused minutes on the days you studied, over the last 4 weeks. */
-  usualDayMin(today: string): number {
+  usualDayMin(): number {
     let sum = 0, n = 0;
     for (const [k, d] of this.g.days) {
-      const ago = daysBetween(k, today);
+      const ago = daysBetween(k, this.day);
       if (ago < 0 || ago > T.usualLookbackDays || d.min < T.minRoundMin) continue;
       sum += d.min; n++;
     }
-    return n ? sum / n : 0;
+    return n ? sum / n : T.usualMin;
+  }
+  /** Away for over a week: the pest got bored and left. The growth it held comes back, so coming
+   *  back never starts with a fight. A guardian waits a little further along the path. */
+  wander(day: string, at: number): Boss | null {
+    const g = this.g, boss = g.pest;
+    if (!boss || !this.lastDay || daysBetween(this.lastDay, day) <= T.pestLeavesAfterDays) return null;
+    const held = g.held;
+    g.pest = null;
+    g.held = 0;
+    g.tutorialDone = true;
+    if (boss.kind === "guardian") g.explored = Math.max(0, this.stops()[g.stop] - T.pestLeavesPath);
+    if (held > 0) this.grow(held, at);
+    return boss;
   }
 
+  // ---------- rounds ----------
   round(r: RoundRecord) {
     const g = this.g;
     const fm = wholeMin(r.focused);
     const day = dayKey(r.start);
     const score = focusScore(r);
-    const grade = gradeOf(score);
+    const grade = gradeOf(r);
     const counted = fm >= T.minRoundMin;
     const dayRec: DayRec = g.days.get(day) ?? { min: 0, rounds: 0, subjects: {} };
     const todayBefore = dayRec.min;
     const out: RoundOutcome = {
       round: r, counted, score, grade, xp: 0, xpDoubled: 0, levelBefore: g.level, xpBefore: g.xp, levelAfter: g.level, xpAfter: g.xp, costAfter: g.xpCost,
-      levels: [], nectar: 0, growth: null, held: false, arrived: null, damage: null, win: null, drop: null, drop2: null,
+      levels: [], nectar: 0, growth: null, held: false, arrived: null, damage: null, win: null, drop: null, blooms: [],
       regionOpened: null, wandered: null, equippedDrop: false, exams: [], todayMin: todayBefore, perks: [],
     };
     g.outcomes.set(r.id, out);
+    this.day = day;
+    this.blooms = out.blooms!;
     // a short round earns nothing, but it is still time studied today
-    if (!counted) return this.book(r, out, day, dayRec, fm);
+    if (!counted) { this.book(r, out, day, dayRec, fm); return; }
+    const tabs = new Set(g.opened);
 
-    // back after a week or more away: a camped raider got bored and wandered off. Nothing is lost:
-    // what it held comes back (without the win bonus), so coming back never starts with a fight
-    if (g.siege && this.lastDay && daysBetween(this.lastDay, day) > T.siegeLeavesAfterDays) {
-      const boss = g.siege, h = g.held;
-      g.siege = null;
-      g.held = { nectar: 0, growth: 0 };
-      g.nectar += h.nectar;
-      if (h.growth > 0) this.grow(h.growth, r.start);
-      g.siegeClock = 0;
-      g.tutorialDone = true;
-      out.wandered = { ...boss };
-      out.perks.push(`${cap(boss.the)} wandered off while you were away. You got back what it held.`);
+    this.rain(day, r.start, out);
+    out.wandered = this.wander(day, r.start);
+    if (out.wandered) out.perks.push(`${cap(out.wandered.the)} wandered off while you were away. Your plant got back what it held.`);
+    // a pest arrives at the start of the round, never in the middle
+    if (!g.pest) {
+      const next = this.next(day);
+      if (next.in <= 0 && !this.examNear(r.start)) {
+        g.pest = this.newBoss(next.kind, r.start);
+        if (next.kind === "raider" && !g.force) g.stop++;
+        if (next.kind === "guardian") g.opened.add("map");
+        g.force = false;
+        out.arrived = { ...g.pest };
+      }
     }
-    // a raider arrives at the start of the round, never in the middle
-    if (this.due() && !this.examNear(r.start)) {
-      g.siege = this.newBoss(g.tutorialDone ? "raider" : "tutorial", r.start);
-      g.forceRaider = false;
-      out.arrived = { ...g.siege };
-    }
-    const sieged = !!g.siege;
-    out.held = sieged;
+    const pest = g.pest;
+    out.held = !!pest;
     const firstToday = dayRec.rounds === 0;
 
     // XP, doubled for the first 120 focused minutes of the day
@@ -500,13 +557,11 @@ class Sim {
     // Nectar
     // paid by the minute: parts of a drop carry over to the next round, so how you split your
     // study doesn't change what it earns. Whole drops only on the card, so it matches your total.
-    let raw = T.grades[grade].nectarPer25 * fm / 25 + g.nectarCarry;
-    if (grade === "clean" && r.camera) raw += T.cameraCleanBonusNectar * fm / 25;
+    const raw = nectarRate(r) * fm / 25 + g.nectarCarry;
     let nectar = Math.floor(raw + 1e-9);
     g.nectarCarry = Math.max(0, raw - nectar);
     const charm = this.eq("charm");
-    if (grade === "clean") g.cleanRounds++;
-    if (grade === "good") g.goodRounds++;
+    if (grade === "clean") g.cleanRounds++; else g.goodRounds++;
     if (charm.base === "stone" && grade === "clean") {
       const every = T.stoneEveryDays[charm.rarity];
       const ok = every === 7 ? !g.lastStoneDay || weekKey(g.lastStoneDay) !== weekKey(day) : !g.lastStoneDay || Math.abs(daysBetween(g.lastStoneDay, day)) >= every;
@@ -521,67 +576,79 @@ class Sim {
     if (this.lg("nectar")) nectar = Math.round(nectar * (1 + 0.1 * this.lg("nectar")));
     if (this.lg("early") && firstToday) { nectar += this.lg("early"); out.perks.push(`Early bird: +${this.lg("early")} Nectar`); }
     out.nectar = nectar;
+    g.nectar += nectar;
 
-    if (sieged) g.held.nectar += nectar;
-    else g.nectar += nectar;
-
-    // your plant: the round is part of its story, and its growth waits while a siege is on
-    const grow = fm * this.growthMult(fm, grade, firstToday, day);
-    this.remember(r, fm, score, grade);
-    if (sieged) {
-      g.held.growth += grow;
-      const p = g.growing;
-      out.growth = { species: p?.species ?? null, added: grow, held: true, before: p?.grown ?? 0, after: p?.grown ?? 0, need: p?.need ?? 0, finished: null, banked: 0, more: 0, replanted: null };
-    } else out.growth = this.grow(grow, r.end, { r, fm, score, grade });
-
-    // exploring and the raider clock only move outside sieges
-    if (!sieged) {
-      g.siegeClock += fm;
-      if (!g.guardianReady) {
-        g.explored = Math.min(g.exploreNeed, g.explored + fm);
-        if (g.explored >= g.exploreNeed) g.guardianReady = true;
-      }
+    // your plants: a pest slows them, and what it holds back waits for the win (a rain cloak
+    // softens the first without costing any of the second, or it would be worth nothing)
+    const story: Story = { r, fm, score, grade };
+    const min = fm * this.growthMult(grade, firstToday, r, dayRec, out);
+    const second = this.has("secondBed") && g.growing ? min * T.secondBed : 0;
+    const slow = pest ? this.slowdown() : 0;
+    const waiting = pest ? (min + second) * T.pestSlow : 0;
+    g.held += waiting;
+    this.remember(g.growing, story, 1);
+    out.growth = { ...this.grow(min * (1 - slow), r.end, story), added: min, ...(waiting ? { waiting } : {}) };
+    if (second) {
+      if (!g.bed2) this.plant("bed2", this.offer(`b-${r.id}`)[0], `b-${r.id}`, r.end);
+      this.remember(g.bed2, story, 1);
+      this.growBed("bed2", second * (1 - slow), r.end, story);
     }
 
-    // damage to the current target: the siege first, otherwise a guardian you challenged
-    const target = g.siege ?? g.guardian;
-    if (target) {
-      out.damage = this.hit(target, r, fm, grade, firstToday);
-      if (out.damage.beaten) this.beat(target, r, out);
+    if (pest) {
+      out.damage = this.hit(pest, r, fm, grade, firstToday);
+      if (out.damage.beaten) this.beat(pest, r, out);
+    } else if (g.tutorialDone) {
+      // close to an exam the path waits at the next stop, so pests don't pile up behind it
+      g.explored += fm;
+      if (this.examNear(r.start)) g.explored = Math.min(g.explored, Math.max(g.explored - fm, this.stops()[g.stop]));
     }
 
     // exam storms: 1 damage per focused minute on that subject, nearest exam first
-    out.exams = this.examHits(r, fm);
+    out.exams = this.examHits(r, fm, day);
 
     this.book(r, out, day, dayRec, fm);
-    this.planCheck(day, dayRec, out, sieged);
+    this.planCheck(day, dayRec, out);
 
-    // the flower crown for a 30 day streak
+    // the flower crown for a 12 week streak
     if (!g.items.some((i) => i.base === "crown")) {
       const s = this.streakAsOf(day);
-      if (s.current >= 30) this.addItem({ base: "crown", rarity: "common", from: "A 30 day streak" }, `u-crown`, r.end);
-      else if (s.weeks >= T.crownWeeks) this.addItem({ base: "crown", rarity: "common", from: `A ${T.crownWeeks} week streak` }, `u-crown`, r.end);
+      if (s.weeks >= T.crownWeeks) this.addItem({ base: "crown", rarity: "common", from: `A ${T.crownWeeks} week streak` }, `u-crown`, r.end);
+      else if (g.dayCrown && s.days >= T.crownDays) this.addItem({ base: "crown", rarity: "common", from: `A ${T.crownDays} day streak` }, `u-crown`, r.end);
     }
+
+    this.openTabs(day);
+    const opened = [...g.opened].filter((t) => !tabs.has(t));
+    if (opened.length) out.opened = opened;
+    const c = this.openChoice();
+    if (c?.ready && c.pair >= g.offered) { out.choice = c.pair; g.offered = c.pair + 1; }
+  }
+
+  /** Rain Barrel: rest days since your last round each water your plant, up to 2 in a week. */
+  rain(day: string, at: number, out: RoundOutcome) {
+    if (!this.has("rainBarrel") || !this.lastDay) return;
+    const g = this.g, gap = Math.min(60, daysBetween(this.lastDay, day));
+    let n = 0;
+    for (let k = gap - 1; k >= 1; k--) {
+      const week = weekKey(addDays(day, -k));
+      if (week !== g.rain.week) g.rain = { week, used: 0 };
+      if (g.rain.used < T.rainPerWeek) { g.rain.used++; n++; }
+    }
+    if (!n) return;
+    out.rain = n * T.rainMin * T.grades.good.mult;
+    this.grow(out.rain, at);
+    out.perks.push(`Rain Barrel: it rained ${n === 1 ? "on your rest day" : `on ${n} rest days`} and your plant grew`);
   }
 
   /** Today's exam plan: once every block's subject has its minutes, the plan is kept and pays a
-   *  little Nectar (held during a siege, like the rest). Once a day, and only for a real plan. */
-  planCheck(day: string, dayRec: { subjects: Record<string, number> }, out: RoundOutcome, sieged: boolean) {
+   *  little Nectar. Once a day, and only for a real plan. */
+  planCheck(day: string, dayRec: { subjects: Record<string, number> }, out: RoundOutcome) {
     const pd = this.g.planDays.get(day);
-    if (!pd || pd.kept) return;
-    const need: Record<string, number> = {};
-    for (const b of pd.blocks) need[b.subject.toLowerCase()] = (need[b.subject.toLowerCase()] ?? 0) + b.min;
-    const have: Record<string, number> = {};
-    for (const [k, v] of Object.entries(dayRec.subjects)) have[k.toLowerCase()] = (have[k.toLowerCase()] ?? 0) + v;
-    if (!Object.entries(need).every(([k, m]) => (have[k] ?? 0) >= m - 1)) return;
+    if (!pd || pd.kept || !planDone(pd.blocks, dayRec.subjects)) return;
     pd.kept = true;
-    const total = Object.values(need).reduce((a, b) => a + b, 0);
-    if (total < T.planKeptMinMin) return;
-    const nectar = T.planKeptNectar;
-    if (sieged) this.g.held.nectar += nectar;
-    else this.g.nectar += nectar;
-    out.planKept = nectar;
-    out.perks.push(`Today's plan done: +${nectar} Nectar`);
+    if (pd.blocks.reduce((a, b) => a + b.min, 0) < T.planKeptMinMin) return;
+    this.g.nectar += T.planKeptNectar;
+    out.planKept = T.planKeptNectar;
+    out.perks.push(`Today's plan done: +${T.planKeptNectar} Nectar`);
   }
 
   /** Time studied: the day, the subject and the total. */
@@ -589,6 +656,7 @@ class Sim {
     const g = this.g;
     dayRec.min += fm; dayRec.rounds++;
     if (dayRec.min >= T.streakDayMin) dayRec.counts = true; // for good, whatever the number is later
+    if (dayRec.min >= Math.max(T.swingGoalMin, r.goal ?? T.usualGoalMin)) dayRec.goalMet = true;
     const subj = r.subject || "General";
     dayRec.subjects[subj] = (dayRec.subjects[subj] ?? 0) + fm;
     g.days.set(day, dayRec);
@@ -606,7 +674,6 @@ class Sim {
       g.xp -= g.xpCost;
       g.level++;
       g.xpCost = T.levelCost(g.level);
-      const row = T.rowLevel.indexOf(g.level);
       // a gift every 5 levels from 35, once per level (not again after Ascending)
       let gift: string | null = null;
       if (g.level > g.maxLevel) {
@@ -617,284 +684,257 @@ class Sim {
           g.gifts.push(gift);
         }
       }
-      gains.push({ level: g.level, row: row > 0 ? row : null, gift });
+      gains.push({ level: g.level, gift });
     }
   }
 
-  growthMult(fm: number, grade: Grade, firstToday: boolean, day: string): number {
-    let m = grade === "good" && this.has(N.steadyGrowth) ? T.goodGrowSteady : T.grades[grade].mult;
-    if (this.has(N.greenThumb)) m *= 1.03;
-    if (this.has(N.deepRoots)) m *= 1.08;
-    if (this.has(N.bumperCrop)) m *= 1.12;
-    if (this.has(N.sunLover) && fm >= T.longRoundMin) m *= 1.1;
-    // Morning Dew: the first 25 focused minutes of the day, so one long round isn't worth more than several
-    if (this.has(N.morningDew) && firstToday) m *= 1 + 0.5 * Math.min(fm, FIRST_MIN) / Math.max(fm, 1);
-    if (this.has(N.patient)) m *= 1 + Math.min(0.1, 0.02 * this.streakAsOf(day).current);
+  // ---------- growing ----------
+  growthMult(grade: "clean" | "good", firstToday: boolean, r: RoundRecord, dayRec: DayRec, out: RoundOutcome): number {
+    let m: number = T.grades[grade].mult;
+    if (this.has("goldenHour") && firstToday) { m *= 1 + T.goldenHour; out.perks.push("Golden Hour: your first round today grew half as much again"); }
+    if (this.has("mixedBorder") && !dayRec.mixed && dayRec.rounds > 0 && !((r.subject || "General") in dayRec.subjects)) {
+      dayRec.mixed = true;
+      m *= 1 + T.mixedBorder;
+      out.perks.push("Mixed Border: a second subject grew half as much again");
+    }
     const outfit = this.eq("outfit");
     if (outfit.base === "apron") m *= 1 + T.apronGrowth[outfit.rarity];
-    m *= 1 + 0.05 * this.lg("growth");
-    return m;
+    return m * (1 + 0.05 * this.lg("growth"));
+  }
+  /** How much a pest slows your plant. */
+  slowdown() {
+    const o = this.eq("outfit");
+    return o.base === "cloak" ? T.cloakSlow[o.rarity] : T.pestSlow;
   }
 
-  /** Writes a round into the story of the plant you are growing. */
-  remember(r: RoundRecord, fm: number, score: number, grade: Grade) {
-    const p = this.g.growing;
-    if (!p) return;
-    const subj = r.subject || "General";
-    p.rounds++;
-    p.focusMin += fm;
-    if (grade === "clean") p.cleanMin += fm;
-    p.subjects[subj] = (p.subjects[subj] ?? 0) + fm;
-    if (!p.best || score > p.best.score || (score === p.best.score && fm > p.best.minutes)) p.best = { score, minutes: fm, at: r.end, subject: subj };
-  }
-
-  /** Grows your plant. When it finishes, Shrubert plants another of the same kind with the minutes
-   *  left over, so a long round never wastes growth (pick something else any time; growth carries
-   *  over). Minutes with nothing picked are saved for the next plant, up to T.bankMaxMin. */
-  grow(min: number, at: number, story?: { r: RoundRecord; fm: number; score: number; grade: Grade }): GrowthReport {
-    const g = this.g;
-    const p = g.growing;
-    if (!p) {
-      const before = g.bank;
-      g.bank = Math.min(T.bankMaxMin, g.bank + min);
-      return { species: null, added: min, held: false, before: 0, after: 0, need: 0, finished: null, banked: g.bank - before, more: 0, replanted: null };
-    }
-    const before = p.grown;
-    p.grown += min;
-    const rep: GrowthReport = { species: p.species, added: min, held: false, before, after: Math.min(p.grown, p.need), need: p.need, finished: null, banked: 0, more: 0, replanted: null };
-    let cur = p;
-    for (let k = 0; cur.grown >= cur.need && k < T.replantMax; k++) {
-      const left = cur.grown - cur.need;
-      const done = this.finishPlant(at);
-      if (k === 0) rep.finished = done; else rep.more++;
-      // the same kind again, from the minutes left over; this round starts its story
-      this.startPlant(cur.species, `${cur.id.replace(/~\d+$/, "")}~${g.garden.length}`, at, true);
-      const next = g.growing!;
-      next.grown = left;
-      if (story && min > 0) this.credit(next, story, Math.min(1, left / min));
-      rep.replanted = cur.species;
-      cur = next;
-    }
-    if (cur.grown >= cur.need) cur.grown = cur.need - 1; // past the cap, it finishes next round
-    return rep;
-  }
-
-  /** A share of a round written into a plant's story (for a plant replanted mid-round). */
-  credit(p: Growing, s: { r: RoundRecord; fm: number; score: number; grade: Grade }, share: number) {
+  /** Writes a round (or the share of it a plant had) into the plant's story. */
+  remember(p: Growing | null, s: Story, share: number) {
+    if (!p || share <= 0) return;
     const m = s.fm * share, subj = s.r.subject || "General";
     p.rounds++;
     p.focusMin += m;
     if (s.grade === "clean") p.cleanMin += m;
     p.subjects[subj] = (p.subjects[subj] ?? 0) + m;
-    p.best = { score: s.score, minutes: s.fm, at: s.r.end, subject: subj };
+    if (!p.best || s.score > p.best.score || (s.score === p.best.score && s.fm > p.best.minutes)) p.best = { score: s.score, minutes: s.fm, at: s.r.end, subject: subj };
   }
 
-  minRareLook() { return (this.has(N.keenEye) ? 1 / 10 : this.has(N.sharpEyes) ? 1 / 14 : T.rareLook) + 0.02 * this.lg("rarity"); }
-
-  finishPlant(at: number): GardenPlant {
+  /** Grows your plant. When it blooms you are offered a few seeds and Shrubert plants one straight
+   *  away with the minutes left over, so nothing is wasted while you choose. Minutes with nothing
+   *  picked are saved for your first plant, up to T.bankMaxMin. */
+  grow(min: number, at: number, story?: Story): GrowthReport {
+    const g = this.g, p = g.growing;
+    if (!p) {
+      const before = g.bank;
+      g.bank = Math.min(T.bankMaxMin, g.bank + min);
+      return { species: null, added: min, before: 0, after: 0, need: 0, banked: g.bank - before };
+    }
+    const before = p.grown;
+    this.growBed("growing", min, at, story);
+    return { species: p.species, added: min, before, after: Math.min(before + min, p.need), need: p.need, banked: 0 };
+  }
+  growBed(bed: "growing" | "bed2", min: number, at: number, story?: Story) {
     const g = this.g;
-    const p = g.growing!;
+    let p = g[bed]!;
+    p.grown += min;
+    for (let k = 0; p.grown >= p.need && k < T.replantMax; k++) {
+      const left = p.grown - p.need;
+      this.finishPlant(bed, at);
+      const id = `${p.id.replace(/~\d+$/, "")}~${g.garden.length}`;
+      const seeds = this.offer(id);
+      if (bed === "growing") g.seeds = seeds;
+      p = this.plant(bed, seeds[2] ?? seeds[0], id, at);
+      p.grown += left;
+      if (story && min > 0) this.remember(p, story, Math.min(1, left / min));
+    }
+    if (p.grown >= p.need) p.grown = p.need - 1; // past the cap, it finishes next round
+  }
+
+  /** The seeds a bloom offers: a quick one, a slow one and a surprise (the one that gets planted),
+   *  from the kinds you've grown least. A kind only comes back once every open kind has had a turn. */
+  offer(key: string): string[] {
+    const g = this.g, r = rng(`seeds:${key}`);
+    const count = new Map<string, number>();
+    const add = (sp?: string) => { if (sp) count.set(sp, (count.get(sp) ?? 0) + 1); };
+    for (const p of g.garden) add(p.species);
+    // what's in the other bed counts as grown (a plant that just finished is already in the garden)
+    for (const p of [g.growing, g.bed2]) if (p && p.grown < p.need) add(p.species);
+    const open = unlockedSpecies(g).map((sp) => ({ sp, n: count.get(sp.key) ?? 0 })).sort((a, b) => a.n - b.n || a.sp.bloomMin - b.sp.bloomMin);
+    const taken = new Set<string>();
+    const take = (from: typeof open) => {
+      const free = from.filter((x) => !taken.has(x.sp.key));
+      if (!free.length) return null;
+      const x = pick(r, free).sp.key;
+      taken.add(x);
+      return x;
+    };
+    // the least-grown kinds left, quickest first
+    const least = () => { const free = open.filter((x) => !taken.has(x.sp.key)); return free.filter((x) => x.n === free[0].n); };
+    const third = (xs: typeof open) => Math.max(1, Math.ceil(xs.length / 3));
+    const surprise = take(least());
+    const quick = open.length > 1 ? take(least().slice(0, third(least()))) : null;
+    const slow = open.length > 2 ? take(least().slice(-third(least()))) : null;
+    const more: (string | null)[] = [];
+    for (let k = T.seedsOffered; this.has("seedSwap") && k < T.seedSwap && taken.size < open.length; k++) more.push(take(least()));
+    return [quick, slow, surprise, ...more].filter((x): x is string => !!x);
+  }
+
+  rareLook() {
+    const charm = this.eq("charm");
+    return T.rareLook + (charm.base === "acorn" ? T.acornLook[charm.rarity] : 0) + 0.02 * this.lg("rarity");
+  }
+
+  finishPlant(bed: "growing" | "bed2", at: number) {
+    const g = this.g, p = g[bed]!;
     const sp = speciesOf(p.species);
-    const n = g.garden.length + 1;
-    const share = (this.has(N.goldenHour) ? 0.65 : T.goldenShare) - 0.05 * this.lg("gilded");
-    const golden = !!p.seedGolden || (p.focusMin > 0 && p.cleanMin / p.focusMin >= share - 1e-9) || (this.has(N.heirloomSeeds) && n % 8 === 0);
+    const share = T.goldenShare - 0.05 * this.lg("gilded");
+    const golden = !!p.seedGolden || (p.focusMin > 0 && p.cleanMin / p.focusMin >= share - 1e-9) || (!!g.goldenUntil && dayKey(at) <= g.goldenUntil);
     const r = rng(`look:${p.id}`);
-    const rolled = r() < this.minRareLook() ? pick(r, RARE_TRAITS).key : null;
-    const trait = p.seedTrait ?? rolled;
+    const bee = this.has("busyBee") && (g.garden.length + 1) % T.beeEvery === 0;
+    const rolled = r() < this.rareLook() || bee ? pick(r, RARE_TRAITS).key : null;
     const done: GardenPlant = {
       id: p.id, species: p.species, region: sp.region, started: p.started, finished: at, rounds: p.rounds, focusMin: p.focusMin,
-      subjects: { ...p.subjects }, best: p.best ? { ...p.best } : null, golden, trait, nickname: "", spot: this.nextSpot(),
+      subjects: { ...p.subjects }, best: p.best ? { ...p.best } : null, golden, trait: p.seedTrait ?? rolled, nickname: "", spot: this.nextSpot(), ...(p.cw ? { cw: p.cw } : {}),
     };
     g.garden.push(done);
-    if (!g.kindsFinished.has(p.species)) {
-      g.kindsFinished.add(p.species);
-      if (this.has(N.fieldNotes)) g.nectar += 3;
-    }
-    g.growing = null;
-    return done;
+    this.blooms.push(done);
+    g.kindsFinished.add(p.species);
+    g[bed] = null;
   }
 
   nextSpot() { return this.g.garden.reduce((m, x) => Math.max(m, x.spot + 1), 0); }
 
-  /** Starts a plant: it takes saved minutes, up to 90% of its grow time. */
-  startPlant(species: string, id: string, at: number, replant = false) {
-    const g = this.g;
-    const sp = speciesOf(species);
-    if (replant) {
-      g.growing = { id, species, started: at, grown: 0, need: sp.bloomMin, rounds: 0, focusMin: 0, cleanMin: 0, subjects: {}, best: null };
-      return;
-    }
-    let start = 0;
-    if (this.has(N.softSoil)) start += 0.05;
-    if (this.has(N.secondSpring)) start += 0.1;
-    start += 0.05 * this.lg("seedling");
-    // your very first plant starts half grown, so the first one comes on your first day
-    if (!g.garden.length && !this.firstStarted) start += T.firstPlantStart;
-    this.firstStarted = true;
-    const need = sp.bloomMin;
-    const fromBank = Math.min(g.bank, need * T.bankStartMax - need * start);
-    g.bank -= Math.max(0, fromBank);
-    g.growing = { id, species, started: at, grown: need * start + Math.max(0, fromBank), need, rounds: 0, focusMin: 0, cleanMin: 0, subjects: {}, best: null };
+  /** Cuttings: a kind you've grown before comes back in a colour you haven't found. */
+  colour(species: string, id: string): string | undefined {
+    const f = floraOf(species);
+    if (!f || !this.has("cuttings")) return undefined;
+    const got = new Set(this.g.garden.filter((p) => p.species === species).map((p) => p.cw ?? colourFor(f, p.id).key));
+    const fresh = f.colours.filter((c) => !got.has(c.key));
+    return got.size && fresh.length ? pick(rng(`cutting:${id}`), fresh).key : undefined;
   }
 
-  // ---------- bosses ----------
-  hit(boss: Boss, r: RoundRecord, fm: number, grade: Grade, firstToday: boolean): DamageReport {
-    const tool = this.eq("tool");
-    const outfit = this.eq("outfit");
-    const tb = BASES[tool.base];
-    const power = itemPower(tool);
-    let mult = grade === "clean" ? (this.has(N.cleanCut) ? 2.2 : T.grades.clean.mult) : grade === "good" && this.has(N.steadyPace) ? 1.6 : T.grades[grade].mult;
-    const bonuses: { label: string; x: number }[] = [];
-    if (grade === "rough" && this.has(N.secondWind) && !boss.secondWindUsed) { boss.secondWindUsed = true; mult = T.grades.good.mult; bonuses.push({ label: "Second Wind", x: 1 }); }
-    const weak = this.has(N.weakSpot) ? 1.05 : 1;
-    if (tb.family === boss.family) bonuses.push({ label: `vs ${boss.family}`, x: 1 + T.specialistBonus[tool.rarity] * weak });
-    if (tb.allRounder) bonuses.push({ label: "all-rounder", x: 1 + T.allRounderBonus[tool.rarity] * weak });
-    const ob = BASES[outfit.base];
-    if (ob.family && ob.family === boss.family) bonuses.push({ label: ob.name, x: 1 + T.outfitBonus[outfit.rarity] * weak });
-    if (grade === "clean" && this.hasTrait("Balanced")) bonuses.push({ label: "Balanced", x: 1.03 });
-    if (this.has(N.firmGrip)) bonuses.push({ label: "Firm Grip", x: 1.03 });
-    if (this.has(N.sharpEdges)) bonuses.push({ label: "Sharp Edges", x: 1.1 });
-    if (this.has(N.firstStrike) && !boss.firstRoundDone && boss.kind !== "guardian") bonuses.push({ label: "First Strike", x: 1.1 });
-    if (this.has(N.longSwing) && fm >= T.longRoundMin) bonuses.push({ label: "Long Swing", x: 1.25 });
-    if (this.has(N.guardiansBane) && boss.kind === "guardian") bonuses.push({ label: "Guardian's Bane", x: 1.15 });
+  /** Starts a plant. It takes saved minutes, up to 90% of its grow time. */
+  plant(bed: "growing" | "bed2", species: string, id: string, at: number): Growing {
+    const g = this.g, need = speciesOf(species).bloomMin;
+    let start = 0.05 * this.lg("seedling");
+    let fromBank = 0;
+    if (bed === "growing") {
+      // your very first plant starts half grown, so the first one comes on your first day
+      if (!g.garden.length && !this.firstStarted) start += T.firstPlantStart;
+      this.firstStarted = true;
+      fromBank = Math.max(0, Math.min(g.bank, need * (T.bankStartMax - start)));
+      g.bank -= fromBank;
+    }
+    const cw = this.colour(species, id);
+    const p: Growing = { id, species, started: at, grown: need * start + fromBank, need, rounds: 0, focusMin: 0, cleanMin: 0, subjects: {}, best: null, ...(cw ? { cw } : {}) };
+    if (g.packets > 0) { g.packets--; p.seedTrait = pick(rng(`packet:${id}`), RARE_TRAITS).key; }
+    g[bed] = p;
+    return p;
+  }
+
+  // ---------- fighting a pest ----------
+  hit(boss: Boss, r: RoundRecord, fm: number, grade: "clean" | "good", firstToday: boolean): DamageReport {
+    const tool = this.eq("tool"), outfit = this.eq("outfit");
+    const power = itemPower(tool), mult = T.grades[grade].mult;
+    const bonuses: DamageReport["bonuses"] = [];
+    if (outfit.base === "bee") bonuses.push({ label: "beekeeper suit", x: 1 + T.beeDamage[outfit.rarity] });
     if (this.lg("slayer") && boss.kind === "guardian") bonuses.push({ label: "Giant slayer", x: 1 + 0.05 * this.lg("slayer") });
-    if (this.has(N.quickStudy) && firstToday) bonuses.push({ label: "Quick Study", x: 1 + 0.1 * Math.min(fm, FIRST_MIN) / Math.max(fm, 1) });
-    if (this.has(N.rally) && grade === "clean") bonuses.push({ label: "Rally", x: 1.05 });
-    // mechanics
-    const tries = r.deductions.filter((d) => !d.undone && (d.kind === "site" || d.kind === "app")).length;
+    if (this.has("doubleSwing") && firstToday && this.lastDay && this.lastDay !== this.day && this.g.days.get(this.lastDay)?.goalMet) bonuses.push({ label: "Double Swing", x: T.swingMult });
     if (boss.mechanics.includes("shielded") && boss.shieldUp) {
-      const breaks = tries === 0 || (this.has(N.steadyHands) && tries <= 1 && fm >= 20);
-      if (breaks) { boss.shieldUp = false; bonuses.push({ label: "shield broken", x: 1 }); }
+      if (grade === "good") boss.goods = (boss.goods ?? 0) + 1;
+      if (grade === "clean" || boss.goods! >= T.shieldGoods) { boss.shieldUp = false; bonuses.push({ label: "shield broken", x: 1 }); }
       else bonuses.push({ label: "shield", x: 0.5 });
     }
     if (boss.mechanics.includes("bark") && fm >= T.longRoundMin) bonuses.push({ label: "long round vs bark", x: 2 });
     if (boss.mechanics.includes("restless")) {
-      const s = r.subject || "General";
-      const last = this.g.lastStudied[s];
-      if (s !== "General" && (last === undefined || r.start - last >= 7 * DAY)) bonuses.push({ label: `fresh subject`, x: 2 });
+      const s = r.subject || "General", last = this.g.lastStudied[s];
+      if (s !== "General" && (last === undefined || r.start - last >= 7 * DAY)) bonuses.push({ label: "fresh subject", x: 2 });
     }
-    const wk = weakTool(boss, dayKey(r.start));
-    if (wk && tool.base === wk) bonuses.push({ label: `weak to ${BASES[wk].name}`, x: 1.5 });
-
     let raw = fm * power * mult;
     for (const b of bonuses) raw *= b.x;
+    if (this.has("acornToss") && r.onTime) { bonuses.push({ label: "Shrubert's acorn", x: 1 }); raw += T.acornMin * power; }
     const before = boss.hp;
-    // Deep rooted: the last 30% only takes damage on a later study day
-    const floor = boss.mechanics.includes("deep") && dayKey(r.start) === boss.startDay ? Math.round(boss.max * 0.3) : 0;
-    // Last Stand: the last 20% takes double damage from Clean rounds
-    const ls = this.has(N.lastStand) && grade === "clean" ? Math.round(boss.max * 0.2) : -1;
-    let left = raw, hp = boss.hp;
-    if (ls >= 0 && hp > ls) { const a = Math.min(left, hp - ls); hp -= a; left -= a; if (left > 0) { hp -= left * 2; left = 0; } }
-    else if (ls >= 0) { hp -= left * 2; left = 0; }
-    else { hp -= left; left = 0; }
-    hp = Math.max(floor, Math.round(hp));
-    boss.hp = Math.max(0, hp);
+    boss.hp = Math.max(0, Math.round(before - raw));
     boss.rounds++;
-    boss.firstRoundDone = true;
-    const dmg = before - boss.hp;
-    return { boss: { ...boss, mechanics: [...boss.mechanics] }, before, after: boss.hp, dmg, minutes: fm, power, mult, bonuses, beaten: boss.hp <= 0, tool: { ...tool } };
+    return { boss: { ...boss, mechanics: [...boss.mechanics] }, before, after: boss.hp, dmg: before - boss.hp, minutes: fm, power, mult, bonuses, beaten: boss.hp <= 0, tool: { ...tool } };
   }
 
   beat(boss: Boss, r: RoundRecord, out: RoundOutcome) {
     const g = this.g;
     g.bossesBeaten.push({ boss: { ...boss }, at: r.end, rounds: boss.rounds });
-    if (boss === g.siege) {
-      const h = g.held;
-      const nectar = Math.round(h.nectar * (1 + T.heldNectarBonus)) + (boss.kind === "raider" && this.has(N.bounty) ? 3 : 0);
-      const growth = h.growth * (this.has(N.rainBarrel) ? 1.25 : 1);
-      g.siege = null;
-      g.held = { nectar: 0, growth: 0 };
-      g.nectar += nectar;
-      const grew = this.grow(growth, r.end);
-      out.win = { boss: { ...boss }, nectar, growth, finished: grew.finished };
-      if (out.growth) { out.growth.after = grew.after; out.growth.finished = grew.finished; out.growth.banked += grew.banked; }
-      g.siegeClock = 0;
-      g.tutorialDone = true;
-      out.drop = this.drop(boss, r);
-      out.equippedDrop = !!out.drop && this.autoEquipped === out.drop.id;
-    } else {
-      // a guardian: the next region opens
-      g.guardian = null;
-      g.guardianReady = false;
-      out.drop = this.drop(boss, r);
-      out.equippedDrop = !!out.drop && this.autoEquipped === out.drop.id;
-      if (this.has(N.magpie)) out.drop2 = this.drop(boss, r, "2");
+    g.pest = null;
+    g.tutorialDone = true;
+    g.opened.add("hero");
+    const growth = g.held * (this.has("compost") ? T.compost : 1);
+    g.held = 0;
+    if (growth > 0) this.grow(growth, r.end);
+    let nectar = boss.kind === "guardian" ? T.winNectar.guardian : T.winNectar.raider;
+    if (boss.kind === "raider") nectar += this.loot(r, boss, out);
+    else {
+      out.loot = "gear";
+      out.drop = boss.kind === "tutorial"
+        ? this.addItem({ base: "trowel", rarity: "uncommon", from: `Dropped by ${boss.the}`, region: 0 }, `d-${r.id}`, r.end)
+        : this.guardianTool(r, boss);
+      out.equippedDrop = this.useIfBetter(out.drop);
+    }
+    g.nectar += nectar;
+    out.win = { boss: { ...boss }, nectar, growth };
+    if (boss.kind === "guardian") {
       g.region++;
       g.explored = 0;
-      g.exploreNeed = this.exploreNeed(g.region);
+      g.stop = 0;
       out.regionOpened = g.region;
     }
   }
 
-  exploreNeed(i: number) { return Math.round(T.regionHours(i) * 60 * (this.has(N.trailMaps) ? 0.95 : 1) * (this.has(N.wayfinder) ? 0.95 : 1) * (1 - 0.05 * this.lg("explorer"))); }
-
-  /** Gear only comes from bosses: guardians and the tutorial slug always drop, raiders about 1 time in 3. */
-  drop(boss: Boss, r: RoundRecord, n = ""): Item | null {
-    const g = this.g;
-    const rr = rng(`drop:${r.id}${n}`);
-    if (boss.kind === "tutorial") {
-      return this.addItem({ base: "trowel", rarity: "uncommon", from: `Dropped by ${boss.the}`, region: 0 }, `d-${r.id}`, r.end);
+  /** A small pest drops gear, a seed packet or a pouch of Nectar, a third of the time each. */
+  loot(r: RoundRecord, boss: Boss, out: RoundOutcome): number {
+    const g = this.g, rr = rng(`drop:${r.id}`), x = rr(), gear = 1 / 3 + 0.04 * this.lg("lucky");
+    if (x < gear) {
+      let rarity = roll(rr(), T.dropOdds);
+      if (g.pity >= T.pityAfter && rank(rarity) < rank("rare")) rarity = "rare";
+      // only something you don't have, or a better one than yours
+      const best = (b: string) => Math.max(-1, ...g.items.filter((i) => i.base === b).map((i) => rank(i.rarity)));
+      const can = [...SLOT_BASES.outfit, ...SLOT_BASES.charm, ...SLOT_BASES.hat].filter((b) => BASES[b].fromRegion <= g.region && (BASES[b].slot === "hat" ? best(b) < 0 : best(b) < rank(rarity)));
+      const fresh = can.filter((b) => best(b) < 0);
+      if (can.length) {
+        g.pity = rank(rarity) >= rank("rare") ? 0 : g.pity + 1;
+        const base = pick(rr, fresh.length && rr() < 0.6 ? fresh : can);
+        out.loot = "gear";
+        out.drop = this.addItem({ base, rarity: BASES[base].slot === "hat" ? "common" : rarity, from: `Dropped by ${boss.the}` }, `d-${r.id}`, r.end);
+        out.equippedDrop = this.useIfBetter(out.drop);
+        return 0;
+      }
     }
-    if (boss.kind === "raider") {
-      const charm = this.eq("charm");
-      let chance = T.raiderDropChance + (charm.base === "acorn" ? T.acornDrop[charm.rarity] : 0);
-      if (this.has(N.sharpNose)) chance += 0.03;
-      if (this.has(N.packRat)) chance += 0.05;
-      if (this.has(N.fortune)) chance += 0.08;
-      if (this.hasTrait("Lucky find")) chance += 0.02;
-      chance += 0.04 * this.lg("lucky");
-      const pity = this.has(N.noEmptyHands) ? 2 : T.dropMissPity;
-      const lucky = rr() < chance;
-      if (!lucky && g.dropMisses < pity) { g.dropMisses++; return null; }
-      g.dropMisses = 0;
-    }
-    // rarity
-    const odds = { ...T.dropOdds };
-    if (this.has(N.treasureNose)) { odds.rare += 0.05; odds.common -= 0.05; }
-    if (this.has(N.gemCutter)) { odds.heirloom += 0.01; odds.common -= 0.01; }
-    if (boss.heroic && boss.kind === "guardian") { odds.heirloom += T.heroicHeirloom; odds.common -= T.heroicHeirloom; }
-    const x = rr();
-    let acc = 0;
-    let rarity: Rarity = "common";
-    for (const k of RARITIES) { acc += odds[k]; if (x < acc) { rarity = k; break; } }
-    const rank = (k: Rarity) => RARITIES.indexOf(k);
-    if (boss.kind === "guardian" && rank(rarity) < 1) rarity = "uncommon";
-    if (boss.kind === "guardian" && this.has(N.heirloomEye) && !n) rarity = "heirloom";
-    const wk = weekKey(dayKey(r.end));
-    if (this.has(N.luckyClover) && !g.firstDropWeeks.has(wk) && rank(rarity) < 1) rarity = "uncommon";
-    g.firstDropWeeks.add(wk);
-    const pityAt = this.has(N.goodOdds) ? 2 : T.pityAfter;
-    if (g.pity >= pityAt && rank(rarity) < 2) rarity = "rare";
-    g.pity = rank(rarity) >= 2 ? 0 : g.pity + 1;
-    // which item: a slot by weight, then a kind that drops in this region, new kinds first
-    const owned = new Set(g.items.map((i) => i.base));
-    let base: string;
-    if (boss.family === "swarms" && !owned.has("bee")) base = "bee";
-    else {
-      const slotW: [Slot, number][] = n ? [["charm", 0.5], ["hat", 0.5]] : [["tool", 0.4], ["outfit", 0.25], ["charm", 0.2], ["hat", 0.15]];
-      let y = rr(), slot: Slot = slotW[0][0];
-      for (const [sl, w] of slotW) { if (y < w) { slot = sl; break; } y -= w; }
-      const inSlot = SLOT_BASES[slot].filter((b) => BASES[b].fromRegion <= g.region);
-      const fresh = inSlot.filter((b) => !owned.has(b));
-      base = pick(rr, fresh.length && rr() < 0.6 ? fresh : inSlot);
-    }
-    const it = this.addItem({ base, rarity, from: `Dropped by ${boss.the}` }, `d-${r.id}${n}`, r.end, rr);
-    // a stronger tool goes straight into your hands (you can still pick another in Hero)
-    if (it.slot === "tool" && itemPower(it) > itemPower(this.eq("tool")) + 1e-9) { g.equipped.tool = it.id; this.autoEquipped = it.id; }
-    return it;
+    if (x < gear + (1 - gear) / 2) { out.loot = "packet"; g.packets++; return 0; }
+    out.loot = "nectar";
+    return T.pouchNectar;
   }
 
-  addItem(o: { base: string; rarity: Rarity; from: string; region?: number }, id: string, at: number, rr?: () => number): Item {
-    const traits = TRAITS[o.rarity].map((t) => t.name);
-    // a Rare item keeps Lucky find half the time
-    if (o.rarity === "rare" && (rr ?? rng(`trait:${id}`))() < 0.5) traits.splice(traits.indexOf("Lucky find"), 1);
-    const it: Item = { id, base: o.base, slot: BASES[o.base].slot, rarity: o.rarity, region: o.region ?? this.g.region, traits, from: o.from, got: at };
+  /** A guardian always drops a tool made in its own region. */
+  guardianTool(r: RoundRecord, boss: Boss): Item {
+    const g = this.g, rr = rng(`drop:${r.id}`);
+    const rarity = roll(rr(), T.guardianOdds);
+    const can = SLOT_BASES.tool.filter((b) => BASES[b].fromRegion <= g.region);
+    const fresh = can.filter((b) => !g.items.some((i) => i.base === b));
+    return this.addItem({ base: pick(rr, fresh.length && rr() < 0.6 ? fresh : can), rarity, from: `Dropped by ${boss.the}` }, `d-${r.id}`, r.end);
+  }
+
+  /** A stronger tool, or a better one of what you're wearing, goes straight on. */
+  useIfBetter(it: Item): boolean {
+    const now = this.eq(it.slot);
+    const better = it.slot === "tool" ? itemPower(it) > itemPower(now) + 1e-9 : it.base === now.base && rank(it.rarity) > rank(now.rarity);
+    if (better) this.g.equipped[it.slot] = it.id;
+    return better;
+  }
+
+  addItem(o: { base: string; rarity: Rarity; from: string; region?: number }, id: string, at: number): Item {
+    const it: Item = { id, base: o.base, slot: BASES[o.base].slot, rarity: o.rarity, region: o.region ?? this.g.region, traits: [], from: o.from, got: at };
     this.g.items.push(it);
     return it;
   }
 
   // ---------- exams ----------
-  examHits(r: RoundRecord, fm: number): ExamHit[] {
+  examHits(r: RoundRecord, fm: number, day: string): ExamHit[] {
     const list = this.exams
       .filter((e) => countsFor(e, r))
       .sort((a, b) => a.date - b.date);
@@ -912,14 +952,13 @@ class Sim {
       let nectar = 0, grew = 0;
       if (beaten) {
         p.beatenAt = r.end;
-        nectar = Math.round(T.examNectarPerHour * e.goalMin / 60 * (this.has(N.honeyPot) ? 1.5 : 1));
+        nectar = Math.round(T.examNectarPerHour * e.goalMin / 60);
         p.nectar = nectar;
         this.g.nectar += nectar;
+        if (this.has("rainbowWeek")) this.g.goldenUntil = addDays(day, T.rainbowDays);
         // the rainbow: your plant grows a quarter of its grow time
-        const twice = this.has(N.stormRain) ? 2 : 1;
-        grew = (this.g.growing ? this.g.growing.need * T.stormGrowShare : T.stormBankMin) * twice;
-        if (this.g.siege) this.g.held.growth += grew;
-        else this.grow(grew, r.end);
+        grew = this.g.growing ? this.g.growing.need * T.stormGrowShare : T.stormBankMin;
+        this.grow(grew, r.end);
       }
       hits.push({ exam: e, minutes: take, before, after: p.progress, beaten, nectar, grew });
     }
@@ -927,72 +966,83 @@ class Sim {
   }
 
   // ---------- streak ----------
-  streakAsOf(untilDay: string, includeToday = true): StreakInfo {
+  /** The weekly streak, and the daily run that is only kept as a record (a rest day a week doesn't
+   *  end it, nor does one spare day for each full week). */
+  streakAsOf(untilDay: string): StreakInfo {
     const days = this.g.days;
+    const info: StreakInfo = { weeks: 0, bestWeeks: 0, weekDays: 0, weekMilestones: [], todayCounts: false, days: 0, bestDays: 0 };
     const keys = [...days.keys()].sort();
-    const info: StreakInfo = { current: 0, best: 0, freezes: 0, restUsedThisWeek: false, todayCounts: false, milestones: [], fullWeeks: 0, weeks: 0, bestWeeks: 0, weekDays: 0, weekMilestones: [] };
     if (!keys.length) return info;
-    let d = keys[0];
-    let week = weekKey(d), weekDays = 0, restUsed = false, weeksDone = 0;
-    const counts = (k: string) => !!days.get(k)?.counts;
+    let d = keys[0], week = weekKey(d), weekDays = 0, weeksDone = 0;
+    let rested = false, spare = 0;
+    const reach = (weeks: number) => {
+      info.bestWeeks = Math.max(info.bestWeeks, weeks);
+      for (const m of T.weekMilestones) if (weeks >= m && !info.weekMilestones.includes(m)) info.weekMilestones.push(m);
+    };
     while (daysBetween(d, untilDay) >= 0) {
       const wk = weekKey(d);
       if (wk !== week) {
-        if (weekDays >= T.fullWeekDays) { info.fullWeeks++; info.freezes = Math.min(T.maxFreezes, info.freezes + 1); }
-        // the weekly streak: a finished week with 2+ streak days keeps it going, any other ends it
+        // a finished week with 2+ study days keeps the streak going, any other ends it
         weeksDone = weekDays >= T.weekStreakDays ? weeksDone + 1 : 0;
-        info.bestWeeks = Math.max(info.bestWeeks, weeksDone);
-        for (const m of T.weekMilestones) if (weeksDone >= m && !info.weekMilestones.includes(m)) info.weekMilestones.push(m);
-        week = wk; weekDays = 0; restUsed = false;
+        reach(weeksDone);
+        if (weekDays >= T.fullWeekDays) spare = Math.min(T.maxFreezes, spare + 1);
+        week = wk; weekDays = 0; rested = false;
       }
-      const isToday = d === untilDay;
-      if (counts(d)) {
+      if (days.get(d)?.counts) {
         weekDays++;
-        info.current++;
-        if (isToday) info.todayCounts = true;
-      } else if (isToday && includeToday) {
-        // today isn't over, so it can't break the streak yet
-      } else if (info.current > 0) {
-        if (!restUsed) restUsed = true;
-        else if (info.freezes > 0) info.freezes--;
-        else info.current = 0;
+        info.days++;
+        if (d === untilDay) info.todayCounts = true;
+      } else if (d !== untilDay && info.days > 0) { // today isn't over, so it can't end the run yet
+        if (!rested) rested = true;
+        else if (spare > 0) spare--;
+        else info.days = 0;
       }
-      info.best = Math.max(info.best, info.current);
-      for (const m of T.streakMilestones) if (info.current >= m && !info.milestones.includes(m)) info.milestones.push(m);
+      info.bestDays = Math.max(info.bestDays, info.days);
       d = addDays(d, 1);
     }
-    info.restUsedThisWeek = restUsed;
-    // this week joins the run once it has its 2 days; until then it can't break it
+    // this week joins the streak once it has its 2 days; until then it can't break it
     info.weekDays = weekDays;
     info.weeks = weeksDone + (weekDays >= T.weekStreakDays ? 1 : 0);
-    info.bestWeeks = Math.max(info.bestWeeks, info.weeks);
-    for (const m of T.weekMilestones) if (info.weeks >= m && !info.weekMilestones.includes(m)) info.weekMilestones.push(m);
+    reach(info.weeks);
     return info;
   }
 
   // ---------- choices ----------
   reject(c: Choice, why: string) { this.g.rejected.push({ choice: c, why }); }
 
+  /** The lowest ability choice your level has opened and you haven't made. */
+  openChoice(): Game["choice"] {
+    const g = this.g;
+    if (!g.opened.has("hero")) return null;
+    const pair = PAIRS.findIndex((_, i) => !g.picks[i] && !g.kept.includes(i));
+    if (pair < 0 || g.level < T.abilityLevel[pair]) return null;
+    const nectar = T.abilityNectar[pair];
+    return { pair, nectar, ready: g.nectar + 1e-9 >= nectar };
+  }
+
   choice(c: Choice) {
+    const g = this.g;
+    this.day = dayKey(c.at);
+    this.blooms = [];
+    this.make(c);
+    this.openTabs(this.day);
+  }
+
+  make(c: Choice) {
     const g = this.g;
     switch (c.kind) {
       case "grow": {
         const sp = ALL_SPECIES.find((x) => x.key === c.species);
         if (!sp || sp.region > g.region) return this.reject(c, "that plant isn't found yet");
         const p = g.growing;
-        if (p) {
-          if (p.species === sp.key) return this.reject(c, "you're already growing that");
-          // changing your mind keeps the growth and the story; only the plant changes
-          p.species = sp.key;
-          p.need = sp.bloomMin;
-          if (p.grown >= p.need) {
-            g.bank = Math.min(T.bankMaxMin, g.bank + p.grown - p.need);
-            p.grown = p.need;
-            this.finishPlant(c.at);
-          }
-          return;
-        }
-        this.startPlant(sp.key, `p-${c.id}`, c.at);
+        if (!p) { this.plant("growing", sp.key, `p-${c.id}`, c.at); return; }
+        if (p.species === sp.key) return this.reject(c, "you're already growing that");
+        // changing your mind keeps the growth and the story; only the plant changes
+        p.species = sp.key;
+        p.need = sp.bloomMin;
+        const cw = this.colour(sp.key, p.id);
+        if (cw) p.cw = cw; else delete p.cw;
+        this.growBed("growing", 0, c.at); // it may already have enough to bloom
         return;
       }
       case "rename": {
@@ -1016,29 +1066,24 @@ class Sim {
         g.equipped[it.slot] = it.id;
         return;
       }
-      case "learn": {
-        const info = nodeInfo(c.node);
-        if (!info.node) return this.reject(c, "no node");
-        if (info.node.later) return this.reject(c, "coming in a later update");
-        if (g.learned.has(c.node)) return this.reject(c, "already learned");
-        if (g.level < info.level) return this.reject(c, `opens at level ${info.level}`);
-        const inBranch = info.branch.nodes.filter((_, i) => g.learned.has(nodeId(info.branch.key, i))).length;
-        if (inBranch !== info.index) return this.reject(c, "learn the one before first");
-        if (g.nectar + 1e-9 < info.nectar) return this.reject(c, "not enough Nectar");
-        g.nectar -= info.nectar;
-        g.nectarSpent += info.nectar;
-        g.learned.add(c.node);
-        if (c.node === N.pestWard) g.raiderEvery = this.raiderEveryNow();
-        if (c.node === N.trailMaps || c.node === N.wayfinder) g.exploreNeed = this.exploreNeed(g.region);
-        return;
-      }
-      case "resetTree": {
-        // every ability back, and every drop of Nectar spent on them
-        g.learned.clear();
-        g.nectar += g.nectarSpent;
-        g.nectarSpent = 0;
-        g.raiderEvery = this.raiderEveryNow();
-        g.exploreNeed = this.exploreNeed(g.region);
+      case "pick": {
+        if (!PAIRS[c.pair]) return this.reject(c, "no such choice");
+        if (g.kept.includes(c.pair)) return this.reject(c, "you already have both");
+        const had = g.picks[c.pair];
+        if (had) {
+          // swapping is free. It starts the next study day, so one round can't have both
+          if (had.side === c.side) return this.reject(c, "you already chose that");
+          const now = sideOn(had, this.day);
+          g.picks[c.pair] = now === c.side ? { side: c.side } : { side: c.side, was: now, from: addDays(this.day, 1) };
+          return;
+        }
+        if (!g.opened.has("hero")) return this.reject(c, "beat your first pest first");
+        if (g.level < T.abilityLevel[c.pair]) return this.reject(c, `opens at level ${T.abilityLevel[c.pair]}`);
+        const cost = T.abilityNectar[c.pair];
+        if (g.nectar + 1e-9 < cost) return this.reject(c, "not enough Nectar");
+        g.nectar -= cost;
+        g.nectarSpent += cost;
+        g.picks[c.pair] = { side: c.side };
         return;
       }
       case "buy": {
@@ -1061,33 +1106,28 @@ class Sim {
         return;
       }
       case "ascend": {
-        if (!this.canAscend()) return this.reject(c, "finish an act first");
-        if (g.siege || g.guardian) return this.reject(c, "finish the fight first");
-        const perk = c.perk as LegacyKey;
-        if (!LEGACY_KEYS.includes(perk)) return this.reject(c, "pick a Legacy perk");
-        if ((g.legacy[perk] ?? 0) >= LEGACY_MAX) return this.reject(c, "that perk is at its top rank");
-        g.legacy[perk] = (g.legacy[perk] ?? 0) + 1;
+        if (!this.canAscend()) return this.reject(c, "not yet");
+        if (g.pest) return this.reject(c, "beat the pest first");
+        if (!g.picks[c.pair]) return this.reject(c, "keep a choice you've made");
+        g.kept = [...g.kept, c.pair].sort();
         g.ascensions++;
         g.peakLevel = Math.max(g.peakLevel, g.level);
-        g.actAtAscend = Math.floor(g.region / ACT_REGIONS);
-        // your level and abilities start again; the Nectar they cost comes back to spend as rows reopen
+        // your level and choices start again; the Nectar they cost comes back to spend as they reopen
         g.level = 1; g.xp = 0; g.xpCost = T.levelCost(1);
-        g.learned.clear();
+        g.picks = PAIRS.map(() => null);
+        g.offered = 0;
         g.nectar += g.nectarSpent;
         g.nectarSpent = 0;
-        g.raiderEvery = this.raiderEveryNow();
-        g.exploreNeed = this.exploreNeed(g.region);
-        return;
-      }
-      case "challenge": {
-        if (!g.guardianReady || g.guardian) return this.reject(c, "no guardian waiting");
-        g.guardian = this.newBoss("guardian", c.at);
         return;
       }
       case "devExplore": {
-        if (g.guardianReady) return;
-        g.explored = Math.min(g.exploreNeed, g.explored + c.minutes);
-        if (g.explored >= g.exploreNeed) g.guardianReady = true;
+        if (!g.pest && g.tutorialDone) g.explored += c.minutes;
+        const small = this.stops().slice(0, -1);
+        if (c.minutes >= 600) g.stop = small.filter((m) => m <= g.explored).length; // straight to the guardian
+        return;
+      }
+      case "devRaider": {
+        if (!g.pest) g.force = true;
         return;
       }
       case "planDay": {
@@ -1099,55 +1139,43 @@ class Sim {
           return e.subject.toLowerCase() === b.subject.toLowerCase() && e.created <= c.at && examDay >= c.day && c.day >= addDays(examDay, -examWindowDays(e.goalMin));
         }));
         if (!ok) return this.reject(c, "that plan doesn't match your exams");
-        g.planDays.set(c.day, { blocks: c.blocks, at: c.at, kept: false });
-        // rounds already done today count (the plan is fixed from the start of the day)
+        // rounds already done today count (the plan is fixed from the start of the day), but a plan
+        // set after its work was done gives no reward
         const rec = g.days.get(c.day);
-        if (rec) {
-          const pd = g.planDays.get(c.day)!, need: Record<string, number> = {};
-          for (const b of pd.blocks) need[b.subject.toLowerCase()] = (need[b.subject.toLowerCase()] ?? 0) + b.min;
-          const have: Record<string, number> = {};
-          for (const [k, v] of Object.entries(rec.subjects)) have[k.toLowerCase()] = (have[k.toLowerCase()] ?? 0) + v;
-          if (Object.entries(need).every(([k, m]) => (have[k] ?? 0) >= m - 1)) pd.kept = true; // already done: no reward for a plan set afterwards
-        }
-        return;
-      }
-      case "devRaider": {
-        if (!g.siege) g.forceRaider = true;
+        g.planDays.set(c.day, { blocks: c.blocks, at: c.at, kept: !!rec && planDone(c.blocks, rec.subjects) });
         return;
       }
     }
   }
 
-  // ---------- after replay: things that depend on "now" ----------
-  canAscend() { return Math.floor(this.g.region / ACT_REGIONS) > this.g.actAtAscend; }
+  // ---------- things that depend on "now" ----------
+  canAscend() { const n = this.g.kept.length; return n < T.ascendMax && this.g.region >= T.ascendRegions * (n + 1); }
+
+  /** Tabs open one at a time as there is something in them, and stay open. */
+  openTabs(day: string) {
+    const g = this.g;
+    if (g.nectar >= T.shopFromNectar) g.opened.add("shop");
+    const first = [...g.days.keys()].reduce((a, b) => (b < a ? b : a), day);
+    if (daysBetween(first, day) + 1 >= T.statsFromDay) g.opened.add("stats");
+  }
 
   finish(now: number) {
     const g = this.g;
     g.now = now;
-    g.today = dayKey(now);
-    g.ascendReady = this.canAscend();
+    g.today = this.day = dayKey(now);
     g.todayMin = g.days.get(g.today)?.min ?? 0;
     g.streak = this.streakAsOf(g.today);
-    g.raiderBlockedByExam = null;
-    // opening the app after a week or more away shows a calm garden: the raider has already
-    // wandered off (the next round settles it the same way, so the replay stays the same)
-    if (g.siege && this.lastDay && daysBetween(this.lastDay, g.today) > T.siegeLeavesAfterDays) {
-      const h = g.held;
-      g.wanderedOff = { ...g.siege };
-      g.siege = null;
-      g.held = { nectar: 0, growth: 0 };
-      g.nectar += h.nectar;
-      if (h.growth > 0) this.grow(h.growth, g.now);
-      g.siegeClock = 0;
-      g.tutorialDone = true;
-    }
-    if (g.siege) { g.raiderDue = false; g.nextRaiderIn = 0; }
-    else {
-      const need = g.tutorialDone ? g.raiderEvery : T.tutorialAtMin;
-      g.nextRaiderIn = g.forceRaider ? 0 : Math.max(0, need - g.siegeClock);
-      g.raiderDue = g.nextRaiderIn === 0;
-      if (g.raiderDue) { const e = this.examNear(g.now); if (e) { g.raiderDue = false; g.raiderBlockedByExam = e; } }
-    }
+    // opening the app after a week or more away shows a calm garden: the pest has already left
+    // (the next round settles it the same way)
+    g.wanderedOff = this.wander(g.today, now);
+    this.openTabs(g.today);
+    g.ascendReady = this.canAscend();
+    g.choice = this.openChoice();
+    g.stops = this.stops();
+    g.next = this.next(g.today);
+    const due = !g.pest && g.next.in <= 0;
+    g.pestWaits = due ? this.examNear(now) : null;
+    g.pestDue = due && !g.pestWaits;
     const all: ExamState[] = this.exams.map((e) => {
       const p = this.prog(e.id);
       const daysLeft = daysBetween(g.today, dayKey(e.date + T.dayStartsHour * HOUR));
@@ -1162,24 +1190,20 @@ class Sim {
   }
 }
 
-/** Which tool a Shifting or Splitting boss is weak to right now. */
-export function weakTool(boss: Boss, day: string): string | null {
-  if (boss.mechanics.includes("shifting")) return SLOT_BASES.tool[hash(boss.key + day) % SLOT_BASES.tool.length];
-  if (boss.mechanics.includes("splitting")) {
-    const part = Math.min(2, Math.floor((boss.max - boss.hp) / (boss.max / 3)));
-    return ["shears", "trowel", "can"][part];
-  }
-  return null;
+const rank = (k: Rarity) => RARITIES.indexOf(k);
+/** A rarity, from a number in 0 to 1 and the odds of each. */
+function roll(x: number, odds: Partial<Record<Rarity, number>>): Rarity {
+  let acc = 0, last: Rarity = "common";
+  for (const k of RARITIES) { if (!odds[k]) continue; last = k; acc += odds[k]; if (x < acc) return k; }
+  return last;
+}
+/** Has every subject in a day's plan had its minutes? */
+function planDone(blocks: PlanDayBlock[], studied: Record<string, number>): boolean {
+  const have: Record<string, number> = {}, need: Record<string, number> = {};
+  for (const [k, v] of Object.entries(studied)) have[k.toLowerCase()] = (have[k.toLowerCase()] ?? 0) + v;
+  for (const b of blocks) need[b.subject.toLowerCase()] = (need[b.subject.toLowerCase()] ?? 0) + b.min;
+  return Object.entries(need).every(([k, m]) => (have[k] ?? 0) >= m - 1);
 }
 
-/** What a round would do to a boss with a given tool, for the gear compare line. */
-export function previewDamage(boss: { family: Family }, tool: Item, grade: Grade, minutes = 25): number {
-  const b = BASES[tool.base];
-  let x = minutes * itemPower(tool) * T.grades[grade].mult;
-  if (b.family === boss.family) x *= 1 + T.specialistBonus[tool.rarity];
-  if (b.allRounder) x *= 1 + T.allRounderBonus[tool.rarity];
-  if (grade === "clean" && tool.traits.includes("Balanced")) x *= 1.03;
-  return Math.round(x);
-}
-
-export const MECHANIC_INFO = MECHANICS;
+/** What a round does to a pest with a tool, before anything special. */
+export const roundDamage = (tool: Item, grade: "clean" | "good", minutes = 25) => Math.round(minutes * itemPower(tool) * T.grades[grade].mult);

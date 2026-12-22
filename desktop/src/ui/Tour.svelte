@@ -2,17 +2,19 @@
   export type TourScreen = "home" | "garden" | "hero" | "map" | "stats" | "settings";
   export interface TourStep { screen: TourScreen; target: string; title: string; text: string }
   // Shrubert's walk round the app. Each step opens its screen and lights up one thing on it.
-  export const STEPS: TourStep[] = [
+  const STEPS: TourStep[] = [
     { screen: "home", target: ".sb .start", title: "This is Start", text: "One press starts a round: 25 minutes of focus, then a 5 minute break. While it runs, distracting sites stay closed." },
     { screen: "home", target: ".sb .setup", title: "Set up the round", text: "Pick what you're studying, how long the round is, and your camera. The camera looks for your phone and checks you're still there." },
-    { screen: "home", target: ".right .grow", title: "Your first plant", text: "A daisy is already in, so your first round grows something. Every focused minute grows it, Clean rounds twice as fast. Swap it for any plant you like here." },
+    { screen: "home", target: ".right .grow", title: "Your first plant", text: "A daisy is already in, so your first round grows something. Every focused minute grows it, and Clean rounds grow it fastest. When it blooms you pick what comes next." },
     { screen: "garden", target: ".bed", title: "Your garden", text: "Fully grown plants move in here for good, the newest at the front. Scroll up to walk back in time, pick how many plants you see at once, and click one to see its story." },
-    { screen: "hero", target: ".nav .tab.on", title: "Your gardener", text: "Pests turn up now and then and camp in the garden until you beat them, and every round you study hits them. Bosses sometimes drop gear, and Nectar from Clean rounds buys abilities." },
-    { screen: "map", target: ".nav .tab.on", title: "The map", text: "Studying explores each region. Explore all of one and a guardian waits at the gate to the next, with new plants to grow." },
+    { screen: "hero", target: ".nav .tab.on", title: "Your gardener", text: "A pest turns up now and then and slows your plant to half speed. Every round you study hits it. Beat one and it drops something useful. Nectar buys abilities, one of two at a time." },
+    { screen: "map", target: ".nav .tab.on", title: "The map", text: "Studying walks you along the path. The guardian at its end lets you through to the next region, with new plants to grow." },
     { screen: "stats", target: ".nav .tab.on", title: "Your stats", text: "Every round you've done, by day and by subject. Add an exam from Home and it gathers as a storm that your studying breaks up." },
     { screen: "settings", target: ".nav .tab.on", title: "Settings", text: "Blocking, your camera, round lengths and how the focus screen looks. You can take this tour again from here." },
     { screen: "home", target: ".sb .start", title: "That's everything", text: "Only study in a round grows your garden, so press Start each time you sit down to study. I'll be right here." },
   ];
+  /** The steps for the tabs you have: Hero, Map and Stats join once they've opened. */
+  export const tourSteps = (opened: Set<string>) => STEPS.filter((s) => !["hero", "map", "stats"].includes(s.screen) || opened.has(s.screen));
 </script>
 
 <script lang="ts">
@@ -22,11 +24,11 @@
   import { SHRUBERT_IDLE } from "../art/shrubert";
   import { onMount } from "svelte";
 
-  let { at, scale, stageW, stageH, onnext, onback, onclose, onstart }:
-    { at: number; scale: number; stageW: number; stageH: number; onnext: () => void; onback: () => void; onclose: () => void; onstart: () => void } = $props();
+  let { steps, at, scale, stageW, stageH, onnext, onback, onclose, onstart }:
+    { steps: TourStep[]; at: number; scale: number; stageW: number; stageH: number; onnext: () => void; onback: () => void; onclose: () => void; onstart: () => void } = $props();
 
-  const step = $derived(STEPS[at]);
-  const last = $derived(at === STEPS.length - 1);
+  const step = $derived(steps[at]);
+  const last = $derived(at === steps.length - 1);
   let box = $state<{ x: number; y: number; w: number; h: number } | null>(null);
   let root: HTMLDivElement;
 
@@ -83,7 +85,7 @@
   <div class="say" style="left: {place.left}px; top: {place.top}px; width: {BW + 120}px">
     <div class="shr dc-Onboard" aria-hidden="true">{@html SHRUBERT_IDLE}</div>
     <div class="bubble">
-      <span class="count">{at + 1} of {STEPS.length}</span>
+      <span class="count">{at + 1} of {steps.length}</span>
       <h2 id="tour-title">{step.title}</h2>
       <p id="tour-text">{step.text}</p>
       <div class="row">

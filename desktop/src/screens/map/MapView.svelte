@@ -1,9 +1,9 @@
 <script lang="ts">
   // Your map: the eight regions drawn as one old paper map, top-down, the way a picture book would.
   // A dotted trail winds from your cottage in the Meadow up into the mountains; regions you have
-  // not opened are still under drifting fog; you stand on the trail as far as you have explored,
-  // and the guardian waits at the gate on the way out. Click a region to read about it.
-  // props: M (snapshot from MapPage), A (challenge, seenReveal, openGate), L (light of the hour).
+  // not opened are still under drifting fog; you stand on the trail as far as you have walked, past
+  // the spots where smaller pests wait, to the guardian at the end. Click a region to read about it.
+  // props: M (snapshot from MapPage), A (seenReveal, openAscend), L (light of the hour).
   import { onDestroy } from "svelte";
   import type { Light } from "../../ui/daylight";
 
@@ -59,13 +59,11 @@
 
   // ---------- state ----------
   let sel = $state<number | null>(null);
-  let note = $state("");
   const cur = $derived(M.cur as number);
-  $effect(() => { void cur; sel = null; note = ""; });
+  $effect(() => { void cur; sel = null; });
   const shown = $derived(sel ?? cur);
   const R = $derived(M.regions as any[]);
-  const ready = $derived(M.gate === "ready");
-  const fighting = $derived(M.gate === "fighting");
+  const fighting = $derived(!!M.fight);
   const reveal = $derived(!!M.reveal && cur > 0);
   let revealT: ReturnType<typeof setTimeout> | undefined;
   $effect(() => { if (reveal) { clearTimeout(revealT); revealT = setTimeout(() => A.seenReveal(), 3400); } });
@@ -75,7 +73,7 @@
   // where you stand: walking from the region's middle toward its gate as you explore
   const heroAt = $derived.by((): Pt => {
     if (cur >= 7) return [P[7][0] + 10, P[7][1] + 26];
-    return bez(seg(cur), Math.max(0.04, (ready || fighting ? 0.9 : frac) * (GATE_T - 0.1)));
+    return bez(seg(cur), Math.max(0.04, (fighting ? 0.9 : frac * 0.9) * (GATE_T - 0.1)));
   });
   const gateAt = (i: number) => bez(seg(i), GATE_T);
   const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
@@ -85,37 +83,28 @@
   const V = $derived.by(() => {
     const k = shown, r = R[k], isCur = k === cur, done = k < cur, locked = k > cur;
     const explored = isCur ? M.explored : done ? r.hours : 0;
-    const left = Math.max(0, r.hours - M.explored);
     let status: string;
-    if (reveal && isCur) status = `The ${r.name} is open! Explore it for ${hrs(r.hours)} of focus and its guardian appears at the far gate.`;
-    else if (isCur && fighting) status = M.siegeOn ? `You are fighting ${the(r.guardian)}, paused while a raider camps in your garden. Beat the raider first.` : `You are fighting ${the(r.guardian)}. ${fmt(M.fightHp)} of ${fmt(r.hp)} health left. Every round hits it.`;
-    else if (isCur && ready) status = `Fully explored. ${The(r.guardian)} is waiting at the gate${R[k + 1] ? ` to the ${R[k + 1].name}` : ""}. Fight it whenever you like.`;
-    else if (isCur) status = `You are here. ${hrs(M.explored)} of ${hrs(r.hours)} explored. ${hrs(left)} more and ${the(r.guardian)} appears at the gate.`;
-    else if (done) status = "Explored, and its guardian is beaten. Visit any time.";
-    else status = `Opens when you beat ${the(R[k - 1].guardian)}. Then ${hrs(r.hours)} of focus to explore.`;
-    const met = done || (isCur && (ready || fighting));
+    if (reveal && isCur) status = `${r.land.charAt(0).toUpperCase() + r.land.slice(1)} is open! ${hrs(r.hours)} of focus takes you to its guardian.`;
+    else if (isCur) status = `You are here, ${hrs(M.explored)} into a path of ${hrs(r.hours)}. ${M.next}`;
+    else if (done) status = "Explored, and its guardian is beaten.";
+    else status = `Opens when you beat ${the(R[k - 1].guardian)}. Its path is ${hrs(r.hours)} of focus.`;
+    const met = done || (isCur && fighting);
     return {
-      tag: `Region ${k + 1} · ${r.tag}`, name: isCur && M.wild ? M.wild : r.name, status,
+      tag: `Region ${r.number}`, name: isCur && M.wild ? M.wild : r.name, status,
       bar: isCur || done, pct: Math.min(100, Math.round((100 * explored) / r.hours)),
-      species: (locked ? `${r.species.length} new plants: ` : `${M.found[k]} of ${r.species.length} plants grown: `) + r.species.join(", "),
-      gear: r.gear ? `New gear from its bosses: ${r.gear}` : "Its bosses drop the gear you already know, a little stronger",
+      species: (locked ? `${r.species.length} new plants: ` : `${r.found} of ${r.species.length} plants grown: `) + r.species.join(", "),
+      gear: r.gear ? `New gear from its pests: ${r.gear}` : "Its pests drop the gear you already know, a little stronger",
       visitor: `New visitor: ${r.visitor.toLowerCase()}`,
       met, gSvg: met ? M.guardianSvgs[k] : "", gBox: M.guardianBoxes[k],
       gName: locked && k > cur + 1 ? "Not met yet" : r.guardian,
-      gLine: `${r.family} · ${fmt(r.hp)} health${isCur && M.roundsText ? ` · ${M.roundsText}` : ""}`,
-      gMech: done ? "Beaten." : r.mech,
-      canChallenge: isCur && ready && !note,
+      gLine: done ? "Beaten" : isCur && fighting ? `${fmt(M.fight.hp)} of ${fmt(M.fight.max)} health · about ${M.fight.rounds} Good ${M.fight.rounds === 1 ? "round" : "rounds"}` : "Every round hits it once it's here",
+      gMech: done ? "" : r.rule,
     };
   });
   // "the Great Thistle", but "The Gale" already has its own
   const the = (n: string) => (/^the /i.test(n) ? n : `the ${n}`);
   const The = (n: string) => { const t = the(n); return t.charAt(0).toUpperCase() + t.slice(1); };
-  function challenge() {
-    const err = A.challenge();
-    const r = R[cur];
-    note = err ? `Could not start the fight: ${err}` : `Challenge accepted. Your next round hits ${the(r.guardian)}.${M.toolNote ? ` ${M.toolNote}` : ""}`;
-  }
-  const headLine = $derived(`${M.wild ? `Act ${M.act} · ${M.wild} · ` : cur < 4 ? "Act 1 · " : "Act 2 · "}${Math.min(8, cur + 1)} of 8 regions open · ${hrs(M.total).replace(" h", "")} focused hours`);
+  const headLine = $derived(`${M.wild ? `${M.wild} · ` : ""}${Math.min(8, cur + 1)} of 8 regions open · ${hrs(M.total).replace(" h", "")} focused hours`);
   const night = $derived(L.phase === "night" ? "brightness(0.78) sepia(0.15)" : L.phase === "dusk" ? "brightness(0.9) sepia(0.08)" : "brightness(1)");
 </script>
 
@@ -223,8 +212,15 @@
           {#if i === cur}<path d={segD(i)} pathLength="100" fill="none" stroke="#a0462c" stroke-width="4.6" stroke-dasharray="0.1 10" stroke-linecap="round" mask="url(#mv-walk)"></path>{/if}
         {/each}
         {#if cur < 7}
-          <mask id="mv-walk"><path d={segD(cur)} pathLength="1" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="{Math.max(0.03, (ready || fighting ? 0.9 : frac) * (GATE_T - 0.1))} 2"></path></mask>
+          <mask id="mv-walk"><path d={segD(cur)} pathLength="1" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="{Math.max(0.03, (fighting ? 0.9 : frac * 0.9) * (GATE_T - 0.1))} 2"></path></mask>
         {/if}
+
+        <!-- where the smaller pests wait on this region's trail -->
+        {#if cur < 7}{#each M.stops as st}
+          {@const [sx, sy] = bez(seg(cur), st.at * 0.9 * (GATE_T - 0.1))}
+          <circle cx={sx} cy={sy} r="6.5" fill={st.passed ? "#a0462c" : "#f3e8cc"} stroke="#5a3e26" stroke-width="1.6" aria-hidden="true"></circle>
+          {#if st.passed}<path d="M{sx - 3} {sy} l2 2.4 l4 -4.6" stroke="#f3e8cc" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></path>{/if}
+        {/each}{/if}
 
         <!-- fog over the lands not opened yet; the art shows through, faint, like an unfinished sketch -->
         {#each P as _, i}
@@ -276,8 +272,8 @@
         {@const ly = cy + BLOB * 0.86 + 4}
         <g class="pick" role="button" tabindex="0" aria-pressed={shown === i}
           aria-label="{r.name}{i < cur ? ', explored' : i === cur ? ', you are here' : ', not open yet'}"
-          onclick={() => { sel = i; note = ""; }}
-          onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sel = i; note = ""; } }}>
+          onclick={() => { sel = i; }}
+          onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sel = i; } }}>
           <ellipse cx={cx} cy={cy} rx={BLOB * 1.1} ry={BLOB * 0.9} fill="transparent"></ellipse>
           {#if shown === i}<ellipse class="ring" cx={cx} cy={cy} rx={BLOB * 1.18} ry={BLOB * 0.96} fill="none" stroke="#a0462c" stroke-width="2.2" stroke-dasharray="7 6"></ellipse>{/if}
           <g transform="translate({cx} {ly})">
@@ -288,11 +284,10 @@
         </g>
       {/each}
 
-      <!-- the guardian at the gate, once it is there -->
-      {#if cur < 7 && (ready || fighting) && !M.wild}
+      <!-- the guardian on the path, while it is there -->
+      {#if cur < 7 && fighting && !M.wild}
         {@const [gx, gy] = gateAt(cur)}
-        <g class="pick guardian" class:ready role="button" tabindex="0" aria-label="Guardian at the gate: {R[cur].guardian}" transform="translate({gx + 8} {gy - 34})"
-          onclick={() => { sel = cur; A.openGate?.(); }} onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sel = cur; A.openGate?.(); } }}>
+        <g aria-hidden="true" transform="translate({gx + 8} {gy - 34})">
           <path d="M-26 -26 H26 V22 H6 L0 32 L-6 22 H-26 Z" fill="#f3e8cc" stroke="#5a442a" stroke-width="1.4" stroke-linejoin="round"></path>
           <svg x="-24" y="-24" width="48" height="44" viewBox={M.guardianBox}>{@html M.guardianSvg}</svg>
         </g>
@@ -308,8 +303,8 @@
     {#if reveal}
       <div class="opened panel" role="status">
         <span class="eyebrow">{(R[cur - 1]?.guardian ?? "") + " beaten"}</span>
-        <b>The way to the {R[cur].name} is open</b>
-        <span>{M.dropName ? `It dropped ${M.dropName}. Equip it from Hero, Gear.` : "The fog is lifting."}</span>
+        <b>The way to {R[cur].land} is open</b>
+        <span>{M.dropLine || "The fog is lifting."}</span>
       </div>
     {/if}
   </div>
@@ -333,24 +328,17 @@
     <div class="part guard">
       <div class="g-pic" aria-hidden="true">{#if V.met}<svg viewBox={V.gBox} width="54" height="46">{@html V.gSvg}</svg>{:else}<span>?</span>{/if}</div>
       <div class="g-txt">
-        <span class="eyebrow gold">Guardian at the gate</span>
+        <span class="eyebrow gold">Guardian</span>
         <b>{V.gName}</b>
         <small>{V.gLine}</small>
-        <small class="mech">{V.gMech}</small>
+        {#if V.gMech}<small class="mech">{V.gMech}</small>{/if}
       </div>
     </div>
-    {#if V.canChallenge}
-      <div class="acts">
-        <button type="button" class="chip-btn go" onclick={challenge}>Challenge {the(R[cur].guardian)}</button>
-        <button type="button" class="ghost-btn" onclick={() => (note = "No rush. It waits at the gate, and your garden keeps growing meanwhile.")}>Not yet</button>
-      </div>
-    {/if}
-    {#if note}<p class="note" role="status">{note}</p>{/if}
     {#if M.ascendReady || M.ascensions}
       <div class="part asc">
-        <span class="eyebrow gold">{M.ascendReady ? "Act finished" : `Ascended ${M.ascensions} ${M.ascensions === 1 ? "time" : "times"}`}</span>
-        <p class="status">{M.ascendReady ? "You can Ascend: start your level again for a Legacy perk you keep for good. Your garden and gear stay." : M.peakLevel > M.level ? `Triple XP until you pass level ${M.peakLevel}. Bosses are Heroic.` : "Bosses are Heroic: each has one extra rule."}</p>
-        <button type="button" class={M.ascendReady ? "chip-btn go" : "ghost-btn"} onclick={() => A.openAscend?.()}>{M.ascendReady ? "Ascend" : "Legacy perks"}</button>
+        <span class="eyebrow gold">{M.ascendReady ? "You can Ascend" : `Ascended ${M.ascensions} ${M.ascensions === 1 ? "time" : "times"}`}</span>
+        <p class="status">{M.ascendReady ? "Start your level again and keep both sides of one ability choice for good. Your garden and gear stay." : M.peakLevel > M.level ? `Triple XP until you pass level ${M.peakLevel}.` : "You keep both sides of the choices you Ascended with."}</p>
+        <button type="button" class={M.ascendReady ? "chip-btn go" : "ghost-btn"} onclick={() => A.openAscend?.()}>{M.ascendReady ? "See how it works" : "What you kept"}</button>
       </div>
     {/if}
   </aside>
@@ -377,9 +365,6 @@
   .rlab.off { fill: #3a2c18; }
   .nlab { font: 700 var(--fs-small) var(--font-display); fill: #3a2c18; }
   .gate.passed { opacity: 0.6; }
-  .guardian { animation: bob 2.4s ease-in-out infinite; }
-  .guardian:focus-visible path { stroke: #e3b341; stroke-width: 3; }
-  @keyframes bob { 50% { translate: 0 -3px; } }
   .me.hop { animation: hop 0.5s 2.6s ease-out 2; }
   @keyframes hop { 50% { translate: 0 -8px; } }
   .opened { position: absolute; left: 50%; top: 16px; translate: -50% 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 18px; border-radius: 16px; text-align: center; animation: drop 3.4s ease forwards; }
@@ -404,10 +389,8 @@
   .g-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .g-txt b { font-size: 16px; }
   .g-txt small { font-size: var(--fs-small); color: var(--ink-soft); line-height: 1.4; }
-  .acts { display: flex; gap: 8px; margin-top: 14px; }
   .asc { gap: 8px; }
-  .asc button { align-self: flex-start; height: 38px; padding: 0 18px; font-size: 14px; }
+  .asc button { flex: none; align-self: flex-start; height: 38px; padding: 0 18px; font-size: 14px; }
   .go { flex: 1; background: var(--cta); color: #f6eedc; box-shadow: 0 3px 0 var(--cta-shadow); }
-  .note { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(157, 187, 106, 0.18); font-size: var(--fs-small); }
-  @media (prefers-reduced-motion: reduce) { .ring, .guardian, .me.hop, .fog.clearing { animation: none; } .fog.clearing { opacity: 0; } .opened { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .ring, .me.hop, .fog.clearing { animation: none; } .fog.clearing { opacity: 0; } .opened { animation: none; } }
 </style>

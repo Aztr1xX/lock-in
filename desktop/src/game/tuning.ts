@@ -1,8 +1,6 @@
 // Every number the game runs on, in one place (progression doc: "every number lives in one
 // tuning file"). The engine reads nothing else, so changing a value here changes the game.
 
-const T_EXTRA_REGIONS = 8;
-
 export const T = {
   // ---------- rounds and focus ----------
   minRoundMin: 10, // under this, a round earns nothing
@@ -13,34 +11,43 @@ export const T = {
   countUpWarnMin: 10, // a counted-up round warns this long before it reaches maxRoundMin // break after a counted-up round: a fifth of it
   dayStartsHour: 4, // the day rolls over at 4 AM
   score: { start: 100, site: 10, app: 10, phone: 10, away: 5, awayMinMin: 2 },
-  grades: {
-    clean: { min: 90, mult: 2, nectarPer25: 3, label: "Clean" },
-    good: { min: 60, mult: 1.5, nectarPer25: 1, label: "Good" },
-    rough: { min: 0, mult: 1, nectarPer25: 0, label: "Rough" },
-  },
-  cameraCleanBonusNectar: 1, // a Clean round with the camera on
+  // Every counted round is Good. It is Clean when the camera or blocking was on and at most one
+  // thing was flagged, so turning a tool on can never earn less than leaving it off.
+  grades: { clean: { mult: 2, label: "Clean" }, good: { mult: 1.5, label: "Good" } },
+  cleanMaxFlags: 1,
+  plainFlags: 5, // from this many flags the result just says "Round done"
+  guardedShare: 0.8, // blocking counts as on when it held for this share of the round
+  nectarPer25: { good: 1, clean: 3, both: 4 }, // both: a Clean round with the camera and blocking on
 
   // ---------- XP and levels ----------
   xpDoubleUntilMin: 120, // XP is doubled for the first 120 focused minutes each day
   levelCost: (level: number) => 40 + 20 * (level - 1), // XP to go from `level` to level + 1
 
   // ---------- abilities ----------
-  // 5 rows of 3 per branch: what each ability in a row costs, and the level that opens the row
-  abilityNectar: [10, 20, 40, 70, 110],
-  rowLevel: [1, 6, 12, 20, 30], // spread out so levels keep meaning something up to 30
+  // six choices of one from two (content.ts PAIRS): the level each opens at and what it costs
+  abilityLevel: [10, 14, 18, 23, 28, 34],
+  abilityNectar: [20, 30, 40, 60, 80, 100],
+  beeEvery: 4, // Busy Bee
+  swingGoalMin: 50, usualGoalMin: 120, swingMult: 2, // Double Swing: the least a met goal has to be, and the goal when a round has none
+  secondBed: 0.2, // Second Bed: the second plant's share of the growth
+  rainMin: 25, rainPerWeek: 2, // Rain Barrel
+  compost: 2, // Compost Heap: held growth comes back times this
+  acornMin: 10, onTimeSecs: 120, // Acorn Toss: minutes of damage, and how late still counts as on time
+  seedSwap: 5,
+  goldenHour: 0.5, mixedBorder: 0.5,
+  rainbowDays: 7,
+  oldRivals: 0.2,
   giftEvery: 5, giftFrom: 35, // a gift every 5 levels from 35 (extras.ts GIFTS), then Nectar
   giftNectar: 25,
 
   // ---------- growing ----------
-  growScale: 2, // every plant's grow time (content.ts hours) is multiplied by this: about one plant a study day
-
-  // focused minutes grow your plant scaled by the round's grade (grades[].mult)
-  goodGrowSteady: 1.75, // Steady Growth
+  growScale: 1.5, // every plant's grow time (content.ts hours) is multiplied by this
+  seedsOffered: 3, // a bloom offers this many seeds and plants the third
   firstPlantStart: 0.5, // your very first plant starts this far grown
   bankStartMax: 0.9, // saved minutes can grow a newly picked plant up to 90%, never finish it
-  bankMaxMin: 600, // growth saved with no plant picked stops at 10 hours (pick a plant to use it)
-  replantMax: 12, // a plant that finishes mid-round is replanted; one round finishes at most this many
-  goldenShare: 0.7, // a plant grown with this share of Clean minutes comes out golden
+  bankMaxMin: 600, // growth saved with no plant picked stops at 10 hours
+  replantMax: 12, // one round finishes at most this many plants
+  goldenShare: 0.6, // a plant grown with this share of Clean minutes comes out golden
   rareLook: 1 / 20,
   stormGrowShare: 0.25, // beating an exam storm grows your plant by a quarter of its grow time
   stormBankMin: 60, // ...or saves this many minutes if you aren't growing one
@@ -49,41 +56,38 @@ export const T = {
   basePower: 10,
   regionPowerStep: 1.15,
   rarityPower: { common: 1, uncommon: 1.15, rare: 1.3, heirloom: 1.5 },
-  specialistBonus: { common: 0.1, uncommon: 0.2, rare: 0.3, heirloom: 0.45 },
-  allRounderBonus: { common: 0.04, uncommon: 0.08, rare: 0.12, heirloom: 0.18 },
-  outfitBonus: { common: 0.05, uncommon: 0.1, rare: 0.15, heirloom: 0.25 },
   apronGrowth: { common: 0.05, uncommon: 0.08, rare: 0.12, heirloom: 0.18 },
-  acornDrop: { common: 0.03, uncommon: 0.05, rare: 0.08, heirloom: 0.12 }, // added raider drop chance
+  beeDamage: { common: 0.15, uncommon: 0.25, rare: 0.35, heirloom: 0.5 },
+  cloakSlow: { common: 0.25, uncommon: 0.15, rare: 0.05, heirloom: 0 }, // the slowdown with a rain cloak on; the win still pays back pestSlow's share
+  acornLook: { common: 0.01, uncommon: 0.02, rare: 0.04, heirloom: 0.06 }, // added chance of a rare look
   stoneEveryDays: { common: 7, uncommon: 3, rare: 1, heirloom: 1 },
   stoneNectar: { common: 1, uncommon: 1, rare: 1, heirloom: 2 },
   sundialEvery: { common: 3, uncommon: 2, rare: 1, heirloom: 1 }, // long rounds per Nectar
   sundialNectar: { common: 1, uncommon: 1, rare: 1, heirloom: 2 },
   longRoundMin: 50,
-  raiderDropChance: 1 / 3, // a raider drops gear about 1 time in 3 (guardians always do)
-  dropMissPity: 3, // after this many raiders in a row without a drop, the next one drops
-  dropOdds: { common: 0.45, uncommon: 0.35, rare: 0.17, heirloom: 0.03 },
+  dropOdds: { common: 0.45, uncommon: 0.35, rare: 0.17, heirloom: 0.03 }, // a small pest's gear
   pityAfter: 3, // drops in a row below Rare before a guaranteed Rare or better
+  guardianOdds: { uncommon: 0.6, rare: 0.32, heirloom: 0.08 }, // a guardian's tool
 
-  // ---------- bosses ----------
-  tutorialAtMin: 120,
-  tutorialHp: 825,
-  raiderEveryMin: 480, // focused minutes after a siege ends
-  raiderHp: (region: number) => 6 * 25 * 1.5 * 1.1 * 10 * Math.pow(1.15, region), // 2,475 in region 0
-  // past the 8 hand-made regions, guardians grow 10% more per region for 8 regions, since abilities
-  // and heirloom gear outgrow the 15% step (simulated: they fell in 1 to 2 rounds); after that the
-  // 15% step matches your gear's, so fights stop getting longer
-  guardianHp: (region: number) => 2 * 6 * 25 * 1.5 * 1.1 * 10 * Math.pow(1.15, region) * Math.pow(1.1, Math.min(T_EXTRA_REGIONS, Math.max(0, region - 7))), // 4,950
-  mechanicHpShare: 0.85,
-  // a raider never needs more than about this many of your usual study days (Good rounds with your
-  // tool), so a light studier isn't stuck under a siege for a week; never below minShare of full
-  raiderUsualDays: 2, raiderMinShare: 0.5, usualLookbackDays: 28,
-  heroicHeirloom: 0.02, // Heroic guardians: extra Heirloom chance
-  heldNectarBonus: 0.5,
-  noRaidersBeforeExamDays: 3,
-  siegeLeavesAfterDays: 7, // a raider camped while you were away this long has wandered off when you come back
-
-  // ---------- regions ----------
-  regionHours: (i: number) => ([8, 12, 16, 20][i] ?? 22),
+  // ---------- pests ----------
+  // The first one comes after 5 focused hours, but not before your 8th day unless you've done 12.
+  // After it there is one clock: focused hours along each region's path. A pest waits at every stop
+  // and the guardian at the last one; the clock stands still while a pest is in the garden.
+  firstPest: { hours: 5, day: 8, orHours: 12 },
+  firstPestHp: 700,
+  pathStops: (region: number) => [[6], [6, 12], [8, 16], [7, 14, 20]][region] ?? [7, 14, 22], // hours
+  pestHp: (region: number) => 1650 * Math.pow(1.15, Math.min(region, 60)),
+  guardianHp: 1.6, // times pestHp
+  shieldHp: 0.85, // a shielded pest starts with less, since breaking the shield takes a round
+  // a pest fits your usual study days (Good rounds with your tool), but keeps at least minShare
+  usualDays: { raider: 2, guardian: 3 }, minShare: 0.4, usualLookbackDays: 28, usualMin: 60,
+  ascendHp: 0.2, // pests are this much tougher for each time you've Ascended
+  pestSlow: 0.5, // your plant grows this much slower while a pest is here; the rest waits for the win
+  winNectar: { raider: 5, guardian: 15 }, pouchNectar: 8,
+  quietDaysBeforeExam: 3, // no pest arrives this close to an exam
+  pestLeavesAfterDays: 7, // away this long, and the pest has gone when you come back
+  pestLeavesPath: 60, // a guardian that left waits this many focused minutes further along
+  shieldGoods: 2, // Good rounds that break a shield
 
   // ---------- exams ----------
   examShowDays: 21, // a storm shows and counts from 3 weeks out...
@@ -95,19 +99,23 @@ export const T = {
   planKeptNectar: 2, // finishing the day's exam plan (a small thank-you, once a day)
   planKeptMinMin: 50, // only a plan of 2 rounds or more counts, so a tiny plan can't farm it
 
-  // ---------- streak ----------
+  // ---------- the weekly streak ----------
   streakDayMin: 25,
-  fullWeekDays: 4,
-  maxFreezes: 3,
-  streakMilestones: [7, 30, 100, 365],
-  weekStreakDays: 2, // a week counts for the weekly streak with 2 or more streak days in it
+  weekStreakDays: 2, // a week counts with 2 or more days of streakDayMin
   weekMilestones: [4, 12, 26, 52],
-  crownWeeks: 12, // the flower crown also comes with a 12 week streak
+  crownWeeks: 12, // the flower crown
+  crownDays: 30, // ...or this many days in a row, for anyone who was partway there before 0.6.0
+  fullWeekDays: 4, maxFreezes: 3, // the longest daily run, kept as a record: a rest day a week, and spare ones from full weeks
+
+  // ---------- new tabs ----------
+  statsFromDay: 8, shopFromNectar: 40,
 
   // ---------- Ascending ----------
+  ascendRegions: 8, ascendMax: 6, // after every 8th region, up to 6 times
   ascendXp: 3, // XP is tripled until you pass the level you Ascended from
 };
 
+/** "rough" is only on rounds from before 0.6.0. */
 export type Grade = "clean" | "good" | "rough";
 export type Rarity = "common" | "uncommon" | "rare" | "heirloom";
 export const RARITIES: Rarity[] = ["common", "uncommon", "rare", "heirloom"];

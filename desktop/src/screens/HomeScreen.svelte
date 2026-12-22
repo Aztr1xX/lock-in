@@ -1,15 +1,15 @@
 <script lang="ts">
   // Home. The paper garden (drawn behind every tab) with Shrubert, your gardener and the plant
   // you're growing standing in it; the Start button in the middle; your month on the left; your
-  // plant and anything happening in the garden on the right. Siege, storm and win moments play
+  // plant and anything happening in the garden on the right. Pest, storm and win moments play
   // in the scene (HomeSiege.css moves them).
   import "./HomeSiege.css";
   import "./home/heroIdle.css";
   import { store } from "../game/store.svelte";
   import { heroSvg, heroSideSvg } from "../art/hero";
-  import { foeSvg } from "../art/guardians";
+  import { foeSvg, guardianSvg } from "../art/guardians";
   import { stormCloud, RAINBOW } from "../art/skystorm";
-  import { dayKey, daysBetween, speciesOf, growStage } from "../game/engine";
+  import { dayKey, daysBetween, roundDamage, speciesOf, growStage } from "../game/engine";
   import { plantSvg } from "../art/plants";
   import { shrubAwake, shrubAsleep } from "../art/shrubert-home";
   import { BLIGHT } from "../art/blight-home";
@@ -20,6 +20,7 @@
   import MonthPanel from "./home/MonthPanel.svelte";
   import StartBlock from "./home/StartBlock.svelte";
   import EventCard from "./home/EventCard.svelte";
+  import MovedCard from "./home/MovedCard.svelte";
   import GrowingCard from "../garden/GrowingCard.svelte";
   import UpdateCard from "./home/UpdateCard.svelte";
   import VersionTag from "./home/VersionTag.svelte";
@@ -33,11 +34,11 @@
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
   const fmtLeft = (m: number) => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
 
-  // ---------- what's going on: calm, a raider on its way, arriving, camped, or just beaten ----------
-  const mode = $derived(siegeAnim === "arrive" && g.siege ? "arrive" : g.siege ? "siege" : siegeAnim === "win" && lastWin ? "win" : g.raiderDue ? "warn" : "calm");
-  const boss = $derived(mode === "win" ? lastWin.boss : g.siege);
+  // ---------- what's going on: calm, a pest on its way, arriving, camped, or just beaten ----------
+  const mode = $derived(siegeAnim === "arrive" && g.pest ? "arrive" : g.pest ? "siege" : siegeAnim === "win" && lastWin ? "win" : g.pestDue ? "warn" : "calm");
+  const boss = $derived(mode === "win" ? lastWin.boss : g.pest);
   const tool = $derived(g.items.find((i) => i.id === g.equipped.tool)!);
-  const roundsLeft = $derived(boss ? Math.max(1, Math.ceil(boss.hp / Math.max(1, V.previewDamage(boss, tool, "good")))) : 0);
+  const roundsLeft = $derived(boss ? Math.max(1, Math.ceil(boss.hp / Math.max(1, roundDamage(tool, "good", set.roundMin)))) : 0);
 
   // days since you last studied (0 if never), for the welcome back
   const awayDays = $derived.by(() => { const last = store.data.rounds.at(-1); return last ? Math.max(0, daysBetween(dayKey(last.end), g.today)) : 0; });
@@ -49,9 +50,9 @@
   // Shrubert's speech bubble in the scene
   const bubble = $derived.by(() => {
     if (mode === "warn") return [g.tutorialDone ? "Something's rustling by the fence." : "Something's sliding past the fence.", "It'll be here next round."];
-    if (mode === "arrive") return [cap(boss.the) + "! It's after the beds.", V.tip(boss, tool)];
-    if (mode === "siege") return roundsLeft === 1 ? ["It's nearly done for.", "One more Good round does it."] : [V.tip(boss, tool), `About ${roundsLeft} Good rounds to go.`];
-    if (mode === "win") return [g.growing ? "We did it! Your plant's growing again." : "We did it! The garden's ours again.", "Your Nectar came back with extra."];
+    if (mode === "arrive") return [cap(boss.the) + "! It's after the beds.", V.tip(boss)];
+    if (mode === "siege") return roundsLeft === 1 ? ["It's nearly done for.", "One more Good round does it."] : [V.tip(boss), `About ${roundsLeft} Good rounds to go.`];
+    if (mode === "win") return [g.growing ? "We did it! Your plant's at full speed." : "We did it! The garden's ours again.", lastWin.growth >= 1 ? `${V.hm(lastWin.growth)} of growth came back.` : "It never stood a chance."];
     if (planCheer) return ["That's today's plan done!", `+${T.planKeptNectar} Nectar. Anything more is extra.`];
     if (awayDays >= 7 && (g.days.get(g.today)?.min ?? 0) === 0)
       return ["You're back! The garden waited.", g.wanderedOff ? `${cap(g.wanderedOff.the)} got bored and left.` : g.growing ? `Your ${speciesOf(g.growing.species).name.toLowerCase()} waited too.` : "Nothing was lost."];
@@ -62,7 +63,7 @@
   const line = $derived.by(() => {
     const hr = new Date(store.now).getHours();
     const greet = { dawn: "Good morning.", day: L.oy < 0.3 && hr >= 12 ? "Good afternoon." : "Good morning.", golden: "Good afternoon.", dusk: "Good evening.", night: hr >= 23 || hr < 4 ? "Late one tonight." : "Good evening." }[L.phase];
-    if (mode === "warn") return `${greet} A raider arrives next round.`;
+    if (mode === "warn") return `${greet} A pest arrives next round.`;
     if (mode === "arrive") return `${cap(boss.the)} has moved into your garden.`;
     if (mode === "siege") return `${cap(boss.the)} is camped in your garden.`;
     if (mode === "win") return `You beat ${boss.the}!`;
@@ -79,21 +80,17 @@
   });
 
   // what the round will hit, said on the Start button for screen readers
-  const against = $derived(mode === "siege" || mode === "arrive" ? `, against ${boss.the}` : g.guardian ? `, against ${g.guardian.name}` : "");
+  const against = $derived(mode === "siege" || mode === "arrive" ? `, against ${boss.the}` : "");
 
   // ---------- the right column's event card ----------
   const strip = $derived.by(() => {
-    const heldN = Math.floor(g.held.nectar), heldGrow = g.held.growth;
     const rText = (n: number) => (n === 1 ? "One Good round does it" : `About ${n} Good rounds`);
     if (mode === "warn") return { kind: "warn" };
     if (mode === "arrive" || mode === "siege")
-      return { kind: "fight", name: boss.name, fam: cap(V.famName(boss.family)), hp: boss.hp, max: boss.max, art: boss.key, family: boss.family, rounds: rText(roundsLeft),
-        held: heldN === 0 && heldGrow < 1 ? "nothing yet" : `${heldN} Nectar${heldGrow >= 1 ? " and " + V.hm(heldGrow) + " of growth" : ""}`, mechanics: boss.mechanics.map((m: any) => V.mechanicName(m)), growing: !!g.growing };
+      return { kind: "fight", boss, rounds: rText(roundsLeft), held: g.held >= 1 ? V.hm(g.held) : "", rule: V.ruleOf(boss), first: boss.kind === "tutorial" };
     if (mode === "win")
-      return { kind: "win", name: boss.name, grew: lastWin.growth >= 1 ? V.hm(lastWin.growth) + " of growth" : "", finished: lastWin.finished ? V.plantName(lastWin.finished) : "", nectar: Math.floor(lastWin.nectar) + " Nectar",
+      return { kind: "win", name: boss.name, grew: lastWin.growth >= 1 ? V.hm(lastWin.growth) : "", nectar: `${lastWin.nectar} Nectar`,
         loot: lastDrop ? V.itemName(lastDrop) : "", dropId: lastDrop?.id, canEquip: !!lastDrop && !Object.values(g.equipped).includes(lastDrop.id) };
-    if (g.guardian) return { kind: "guardian", name: g.guardian.name, hp: g.guardian.hp, max: g.guardian.max, rounds: rText(Math.max(1, Math.ceil(g.guardian.hp / Math.max(1, V.previewDamage(g.guardian, tool, "good"))))) };
-    if (g.guardianReady) return { kind: "gate", name: V.regionAt(g.region).guardian.name, region: V.regionAt(g.region + 1).name };
     const ex = g.exams.find((e) => e.visible);
     if (ex) {
       const leftMin = Math.max(0, ex.exam.goalMin - ex.progress);
@@ -113,8 +110,8 @@
   const shrubC = $derived({ hi: mix("#c4e08a", L.sky0, L.phase === "dusk" ? 0.18 : 0), body: mix("#9bc65e", L.sky0, L.phase === "dusk" ? 0.18 : 0), shade: mix("#739f45", L.sky0, L.phase === "dusk" ? 0.18 : 0) });
   const shrub = $derived(asleep ? shrubAsleep() : shrubAwake(shrubMode, shrubC));
   const heroFace = $derived({ calm: night ? "hx-calm hi-idle hi-night" : "hx-calm hi-idle", warn: "hx-alert", arrive: "hx-arr", siege: "hx-determined", win: "hx-win" }[mode]);
-  const hero = $derived((g.siege || g.raiderDue || siegeAnim ? heroSideSvg : heroSvg)(store.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
-  const raider = $derived(boss ? foeSvg(boss.key, boss.family, "homeraider") : "");
+  const hero = $derived((g.pest || g.pestDue || siegeAnim ? heroSideSvg : heroSvg)(store.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
+  const raider = $derived(!boss ? "" : boss.kind === "guardian" ? `<g transform="translate(25.3 -57) scale(0.647)">${guardianSvg(boss.key, "homeguard")}</g>` : foeSvg(boss.key, boss.family, "homeraider"));
   const hpW = $derived(boss ? Math.max(4, Math.round((120 * boss.hp) / boss.max)) : 0);
   const gw = $derived(g.growing);
   const growArt = $derived(gw ? plantSvg({ species: gw.species }, Math.max(1, growStage(gw.grown, gw.need))) : plantSvg({ species: "daisy" }, 0));
@@ -172,11 +169,6 @@
       </g>
 
       {@html BLIGHT}
-{#if g.growing}
-      <g class="sg-paused">
-        <g transform="translate(452 600)"><circle r="9" fill="#4a4258" stroke="#e9dfc4" stroke-width="1.5"></circle><path d="M-2.6 -4 v8 M2.6 -4 v8" stroke="#e9dfc4" stroke-width="2.2" stroke-linecap="round"></path></g>
-      </g>
-      {/if}
 
       <!-- Shrubert (a small shrub in a pot) and your gardener, who stands a head taller -->
       <g class="shrubert" class:away={touring} transform="translate(520 600) scale(0.68)">{@html shrub}</g>
@@ -210,7 +202,8 @@
       </main>
       <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} onplan={() => onstrip?.("plan")} /></aside>
       <aside class="right">
-        <div class="panel grow"><GrowingCard growing={g.growing} bank={g.bank} held={g.siege ? 1 : 0} onpick={() => onplot?.()} onopen={() => onplot?.()} /></div>
+        <div class="panel grow"><GrowingCard growing={g.growing} bank={g.bank} pest={g.pest} held={g.held} onpick={() => onplot?.()} onopen={() => onplot?.()} /></div>
+        {#if g.moved && !store.data.seen.moved && !touring}<MovedCard moved={g.moved} onsee={() => { store.markSeen("moved"); onstrip?.("abilities"); }} onclose={() => store.markSeen("moved")} />{/if}
         <EventCard {strip} onaction={(a, arg) => onstrip?.(a, arg)} />
         {#if !touring}<UpdateCard onmore={() => onupdates?.()} />{/if}
       </aside>

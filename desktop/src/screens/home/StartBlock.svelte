@@ -102,7 +102,7 @@
 
 <div class="sb">
   <p class="line rd-ink">{line}</p>
-  <p class="wkstreak" class:ms={milestone} title="Weeks in a row with {T.weekStreakDays} or more study days of 25 minutes or more. Your daily streak is in Stats.">
+  <p class="wkstreak" class:ms={milestone} title="Weeks in a row with {T.weekStreakDays} or more study days of 25 minutes or more. Your longest daily run is in Stats.">
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 14.5C4 12 2.5 9 3.5 5.5 5.5 6 7 7.5 8 9.5 9 7.5 10.5 6 12.5 5.5 13.5 9 12 12 8 14.5Z"></path><path d="M8 9.5V2.5" fill="none"></path></svg>
     {#if milestone}<strong>{wk(milestone)} in a row!</strong>{:else}{streakText}{/if}
   </p>

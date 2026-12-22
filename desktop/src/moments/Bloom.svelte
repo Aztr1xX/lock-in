@@ -1,16 +1,20 @@
 <script lang="ts">
   // The bloom: a fully grown plant opens its buds, and only now do you see its colour. The colour
   // is fixed by the plant (its id), so this is a reveal, not a roll. Rarer colours get a bigger
-  // moment. Click anywhere while it opens to skip to the end.
+  // moment. Click anywhere while it opens to skip to the end. Then a few seeds to grow next: Shrubert
+  // has already planted one, so choosing is never a must.
   import WorldBackdrop from "../ui/WorldBackdrop.svelte";
   import PlantPic from "../garden/PlantPic.svelte";
   import { plantRarity } from "../art/plants";
   import { speciesOf } from "../game/engine";
   import { RARE_TRAITS } from "../game/content";
+  import { store } from "../game/store.svelte";
+  import { T } from "../game/tuning";
+  import { hm } from "../game/view";
   import type { GardenPlant } from "../game/types";
 
-  let { plant, newKind = false, newColour = false, cleanShare = 0, onnext, onbook }: {
-    plant: GardenPlant; newKind?: boolean; newColour?: boolean; cleanShare?: number; onnext: () => void; onbook?: () => void;
+  let { plant, newKind = false, newColour = false, more = 0, onnext }: {
+    plant: GardenPlant; newKind?: boolean; newColour?: boolean; more?: number; onnext: () => void;
   } = $props();
 
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -25,6 +29,24 @@
     const b = setTimeout(() => (phase = "done"), 2100);
     return () => { clearTimeout(a); clearTimeout(b); };
   });
+  const g = $derived(store.game);
+  // the seeds on offer, unless you've moved on to something else since
+  const seeds = $derived(g.growing && g.seeds.includes(g.growing.species) ? g.seeds : []);
+  const waiting = $derived(g.growing ? Math.floor(g.growing.grown) : 0);
+  const cards = $derived.by(() => {
+    const all = seeds.map((k) => speciesOf(k)), by = [...all].sort((a, b) => a.bloomMin - b.bloomMin);
+    const perRound = store.data.settings.roundMin * T.grades.good.mult;
+    return all.map((sp) => {
+      const n = Math.max(1, Math.ceil((sp.bloomMin - waiting) / perRound));
+      return { key: sp.key, name: sp.name, fresh: !g.kindsFinished.has(sp.key), planted: sp.key === g.growing?.species,
+        pace: sp.key === g.growing?.species ? "Shrubert's pick" : sp === by[0] ? "Quick" : sp === by[by.length - 1] ? "Slow" : "In between", rounds: `about ${n} ${n === 1 ? "round" : "rounds"}` };
+    });
+  });
+  let msg = $state("");
+  function choose(species: string) {
+    const why = species === g.growing?.species ? null : store.choose("grow", { species });
+    if (why) msg = `That didn't work: ${why}.`; else onnext();
+  }
   function skip() { if (phase !== "done") phase = "done"; }
   // petals thrown out when it opens: more of them for a rarer plant
   const petals = $derived(Array.from({ length: [10, 16, 26][rar.tier] + (plant.golden ? 6 : 0) }, (_, i) => {
@@ -32,7 +54,12 @@
     const d = 120 + ((i * 37) % 90);
     return { x: Math.cos(a) * d, y: Math.sin(a) * d * 0.7 - 40, r: (i * 47) % 360, c: plant.golden && i % 4 === 0 ? "#F2CF5B" : i % 3 ? rar.colour?.p ?? "#F4B6C2" : rar.colour?.t ?? "#FFFFFF", delay: (i % 5) * 30 };
   }));
-  function onkey(e: KeyboardEvent) { if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); if (phase !== "done") skip(); else onnext(); } }
+  function onkey(e: KeyboardEvent) {
+    if (e.key !== "Enter" && e.key !== " " && e.key !== "Escape") return;
+    if (phase === "done" && e.key !== "Escape" && (e.target as HTMLElement | null)?.closest?.("button")) return; // a seed or a button of its own
+    e.preventDefault();
+    if (phase !== "done") skip(); else onnext();
+  }
 </script>
 
 <svelte:window onkeydown={onkey} />
@@ -43,8 +70,8 @@
     <div class="rays" aria-hidden="true"></div>
     <div class="glow" aria-hidden="true"></div>
     <div class="ring" aria-hidden="true"></div>
-    <div class="plant bud" aria-hidden="true"><PlantPic plant={{ species: plant.species }} stage={3} size={340} /></div>
-    <div class="plant full"><PlantPic plant={plant} stage={4} size={340} /></div>
+    <div class="plant bud" aria-hidden="true"><PlantPic plant={{ species: plant.species }} stage={3} size={250} /></div>
+    <div class="plant full"><PlantPic plant={plant} stage={4} size={250} /></div>
     {#if phase !== "bud"}
       <div class="petals" aria-hidden="true">
         {#each petals as pt}<i style="--x: {pt.x}px; --y: {pt.y}px; --rot: {pt.r}deg; --c: {pt.c}; --d: {pt.delay}ms"></i>{/each}
@@ -64,13 +91,26 @@
         {#if trait || plant.golden}
           <p class="extra">
             {#if trait}<span>Rare look: <b>{trait}</b></span>{/if}
-            {#if plant.golden}<span class="gold">Golden{cleanShare ? `: ${Math.round(cleanShare * 100)}% of its minutes were Clean` : ": most of its minutes were Clean"}</span>{/if}
+            {#if plant.golden}<span class="gold">Golden</span>{/if}
           </p>
         {/if}
         {#if newKind || newColour}<span class="stamp">{newKind ? "New in your seed book" : "New colour for your seed book"}</span>{/if}
+        {#if cards.length}
+          <p class="ask"><b>What grows next?</b>{waiting >= 1 ? ` ${hm(waiting)} of growth ${waiting === 1 ? "is" : "are"} already waiting for it.` : ""}{more ? ` ${more} more ${more === 1 ? "plant" : "plants"} bloomed too.` : ""}</p>
+          <div class="seeds" class:five={cards.length > 3}>
+            {#each cards as c (c.key)}
+              <button type="button" class="seed" onclick={(e) => { e.stopPropagation(); choose(c.key); }} aria-label="{c.name}. {c.pace}, {c.rounds}{c.fresh ? '. New' : ''}">
+                {#if c.fresh}<i class="new">New</i>{/if}
+                <PlantPic plant={{ species: c.key, id: "seed" }} size={cards.length > 3 ? 92 : 112} />
+                <b>{c.name}</b><span>{c.pace}<br />{c.rounds}</span>
+              </button>
+            {/each}
+          </div>
+          {#if msg}<p role="alert">{msg}</p>{/if}
+        {/if}
         <div class="btns">
-          {#if onbook}<button type="button" class="ghost" onclick={(e) => { e.stopPropagation(); onbook?.(); }}>Open the seed book</button>{/if}
-          <button type="button" class="go" onclick={(e) => { e.stopPropagation(); onnext(); }}>Continue</button>
+          {#if cards.length}<button type="button" class="ghost" onclick={(e) => { e.stopPropagation(); onnext(); }}>Let Shrubert choose</button>
+          {:else}<button type="button" class="go" onclick={(e) => { e.stopPropagation(); onnext(); }}>Continue</button>{/if}
         </div>
       {/if}
     {/if}
@@ -80,7 +120,7 @@
 <style>
   .bloom { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #f4ecda; font-family: var(--font-body); outline: none; cursor: default; }
   .dim { position: absolute; inset: 0; background: radial-gradient(60% 55% at 50% 42%, rgba(30, 26, 18, 0.15), rgba(16, 13, 9, 0.72)); }
-  .stage { position: relative; width: 420px; height: 340px; display: grid; place-items: center; }
+  .stage { position: relative; width: 420px; height: 250px; display: grid; place-items: center; }
   .plant { position: absolute; left: 50%; top: 50%; translate: -50% -50%; transform-origin: 50% 88%; }
   .bud { animation: wiggle 0.42s ease-in-out infinite alternate; }
   .full { opacity: 0; transform: scale(0.88); }
@@ -100,8 +140,8 @@
   .petals { position: absolute; left: 50%; top: 45%; }
   .petals i { position: absolute; width: 12px; height: 8px; border-radius: 60% 40% 60% 40%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(43, 33, 24, 0.35); animation: burst 1500ms var(--d) cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 
-  .words { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 190px; text-align: center; }
-  .kicker { margin: 0; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #cfc6b2; }
+  .words { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 420px; text-align: center; }
+  .kicker { margin: 0; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f4ecda; }
   h2 { margin: 0; font: 600 36px/1.1 var(--font-display); font-variation-settings: "SOFT" 100; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
   .colour { margin: 4px 0 0; display: flex; align-items: center; gap: 10px; animation: rise 420ms var(--ease-out) both; }
   .cw { display: inline-flex; align-items: center; gap: 8px; font: italic 600 24px var(--font-display); color: #fff4e0; }
@@ -113,7 +153,15 @@
   .t2 .chip { animation: shine 2.4s 600ms ease-in-out infinite; }
   .extra { margin: 0; display: flex; gap: 14px; font-size: 14px; color: #e6dcc6; animation: rise 420ms 120ms var(--ease-out) both; }
   .gold { color: #f2cf5b; font-weight: 700; }
-  .stamp { margin-top: 2px; padding: 3px 10px; border: 2px solid #e8796b; border-radius: 6px; color: #f0948a; font-size: var(--fs-small); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; rotate: -4deg; animation: stamp 520ms 380ms var(--ease-spring) both; }
+  .stamp { margin-top: 2px; padding: 3px 10px; border: 2px solid #e8796b; border-radius: 6px; background: rgba(28, 24, 18, 0.55); color: #ffb9ad; font-size: var(--fs-small); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; rotate: -4deg; animation: stamp 520ms 380ms var(--ease-spring) both; }
+  .ask { margin: 8px 0 6px; font-size: 16px; animation: rise 420ms 200ms var(--ease-out) both; }
+  .seeds { display: grid; grid-template-columns: repeat(3, 200px); gap: 18px; animation: rise 420ms 240ms var(--ease-out) both; }
+  .seeds.five { grid-template-columns: repeat(5, 172px); gap: 14px; }
+  .seed { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px; border: 0; border-radius: 20px; background: var(--chip); color: var(--chip-ink); box-shadow: 0 5px 0 #b9a888; font: 14.5px/1.35 var(--font-body); cursor: pointer; transition: transform var(--t-quick), box-shadow var(--t-quick); }
+  .seed:hover { transform: translateY(-3px); box-shadow: 0 8px 0 #b9a888; }
+  .seed:active { transform: translateY(2px); box-shadow: 0 3px 0 #b9a888; }
+  .seed b { margin-top: 6px; font: 600 20px/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
+  .new { position: absolute; top: 10px; left: 10px; padding: 2px 9px; border-radius: 999px; background: #b8402f; color: #fff6e6; font: 700 var(--fs-small) var(--font-body); }
   .btns { display: flex; gap: 10px; margin-top: 10px; animation: rise 420ms 260ms var(--ease-out) both; }
   .btns button { height: 42px; padding: 0 20px; border-radius: 999px; font: 700 14.5px var(--font-body); cursor: pointer; }
   .go { border: 0; background: var(--cta); color: #f4ecda; box-shadow: 0 3px 0 var(--cta-shadow); }

@@ -1,16 +1,19 @@
 // Old saves stay whole. saves/*.json.gz are five made-up students' version 1 saves (new, 3 weeks with
 // a raider camped, 1 year, 3 years, after Ascending 6 times). expected.json is what 0.4.19 showed
-// for each, worked out by its own code. If one of these fails, an update would change a garden
+// for each, worked out by its own code. They are first turned into a ledger by those rules, which has
+// to match it exactly, and then moved on to today's rules, where only what 0.6.0 meant to change may.
+//  If one of these fails, an update would change a garden
 // somebody has already grown: fix the code, never expected.json.
 import { afterEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import expected from "./saves/expected.json";
-import { summary } from "./summary";
-import { readSave, SaveError, freshSave } from "../save";
-import { settle, view, recountExam, DAY, MIN } from "../engine";
+import { summary, oldSummary, OLD_ONLY } from "./summary";
+import { readSave, checkLedger, SaveError, freshSave } from "../save";
+import { settle, view, recountExam, upgradeLedger, DAY, MIN } from "../engine";
+import { convertV1 } from "../v1/convert";
 import { T } from "../tuning";
-import type { Exam, Ledger, RoundRecord } from "../types";
+import type { Exam, GameLedger, OldLedger, RoundRecord } from "../types";
 
 process.env.TZ = "UTC"; // study days are local days, and the saves were made in UTC
 const load = (k: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./saves/${k}.json.gz`, import.meta.url))).toString());
@@ -20,12 +23,48 @@ const shown = (k: keyof typeof expected) => { const { now: _, ...rest } = expect
 const round = (start: number, o: Partial<RoundRecord> = {}): RoundRecord =>
   ({ id: `n${start}`, start, end: start + 25 * MIN, planned: 25, focused: 25, subject: "Maths", camera: false, ended: "done", deductions: [], ...o });
 
+/** The save as a ledger of its own rules, before today's. */
+const olds = new Map(KEYS.map((k) => { const c = convertV1(load(k), load(k).profile.created, now(k), { clock: 0, speed: 1 }); return [k, { ...c, game: c.game as OldLedger }]; }));
+const old = (k: keyof typeof expected) => olds.get(k)!;
+const without = <T extends object>(o: T, keys: readonly string[]) => Object.fromEntries(Object.entries(o).filter(([key]) => !keys.includes(key)));
 const opened = new Map(KEYS.map((k) => [k, readSave(load(k), now(k))]));
 
 describe.each(KEYS)("a save from 0.4.19: %s", (k) => {
   const d = opened.get(k)!;
-  it("looks exactly the same after the update", () => {
-    expect(summary(view(d.game, d.exams, now(k)))).toEqual(shown(k));
+  const was = old(k);
+  it("is worked out exactly as 0.4.19 showed it", () => {
+    expect(oldSummary(was.game)).toEqual(without(shown(k), OLD_ONLY.view));
+  });
+  it("keeps its level, plants, gear, looks and storms on today's rules", () => {
+    const g = summary(view(d.game, d.exams, now(k))), before = without(shown(k), ["raiderIn", ...OLD_ONLY.moved]);
+    // a plant can only have grown: a siege gives back what it held
+    const grew = was.game.held.growth > 0 ? ["garden", "plants", "golden", "growing", "bank"] : [];
+    expect(without(g, [...OLD_ONLY.moved, ...grew])).toEqual(without(before, grew));
+    expect(d.game.garden.slice(0, was.game.garden.length)).toEqual(was.game.garden);
+    const [weeks, best, longest] = [shown(k).streak[2], shown(k).streak[3], shown(k).streak[1]];
+    expect(view(d.game, d.exams, now(k)).streak).toMatchObject({ weeks, bestWeeks: best, bestDays: longest });
+  });
+  it("gets back the Nectar its abilities cost and all a siege held", () => {
+    const l = was.game, back = l.nectarSpent + Math.round(l.held.nectar * 1.5);
+    expect(d.game.nectar).toBeCloseTo(l.nectar + back);
+    expect(d.game.nectarSpent).toBe(0);
+    expect(d.game.moved).toEqual(l.totalMin ? { nectar: expect.closeTo(back), abilities: l.learned.length } : null);
+    expect(d.game.picks.every((p) => p === null)).toBe(true);
+    if (l.growing && l.held.growth) {
+      const plants = d.game.garden.length - l.garden.length;
+      expect(plants > 0 || Math.abs(d.game.growing!.grown - l.growing.grown - l.held.growth) < 1e-6).toBe(true);
+    }
+    if (l.growing && d.game.growing!.id === l.growing.id) expect(d.game.growing!.need).toBe(l.growing.need);
+  });
+  it("goes on with a fight as a pest, no harder than it was, and keeps every tab", () => {
+    const fight = was.game.siege ?? was.game.guardian, p = d.game.pest;
+    expect(!!p).toBe(!!fight);
+    if (fight) {
+      expect(p).toMatchObject({ key: fight.key, kind: fight.kind });
+      expect(p!.hp).toBeLessThanOrEqual(fight.hp);
+      expect(p!.hp / p!.max).toBeCloseTo(fight.hp / fight.max, 2);
+    }
+    expect([...d.game.opened].sort()).toEqual(was.game.totalMin ? ["hero", "map", "shop", "stats"] : []);
   });
   it("keeps on every round what it was paid", () => {
     expect(d.rounds).toHaveLength(load(k).rounds.length);
@@ -39,6 +78,20 @@ describe.each(KEYS)("a save from 0.4.19: %s", (k) => {
   });
 });
 
+describe("a siege that was running", () => {
+  it("is sized from your last four weeks of study, not from days long before them", () => {
+    const l = structuredClone(old("3-weeks").game), last = Date.parse(`${l.lastDay}T12:00:00Z`);
+    l.siege = { ...l.siege!, max: 1e6, hp: 5e5 }; // so today's rules decide its size
+    const size = (days: OldLedger["days"]) => upgradeLedger({ ...structuredClone(l), days }).pest!.max;
+    const recent = (min: number) => Object.fromEntries(Object.entries(l.days).map(([k, d]) => [k, { ...d, min }]));
+    const day = Object.values(l.days)[0], usual = size(recent(30));
+    const long = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [new Date(last - (90 - i) * DAY).toISOString().slice(0, 10), { ...day, min: 600 }]));
+    expect(size({ ...long, ...recent(30) })).toBe(usual);
+    // recent days do count
+    expect(size(recent(600))).toBeGreaterThan(usual);
+  });
+});
+
 describe("changing the rules", () => {
   const was = structuredClone(Object.fromEntries(Object.entries(T).filter(([, v]) => typeof v !== "function"))), fns = { ...T };
   afterEach(() => Object.assign(T, fns, structuredClone(was)));
@@ -47,9 +100,9 @@ describe("changing the rules", () => {
     const keep = { dayStartsHour: T.dayStartsHour };
     for (const k of KEYS) {
       const d = opened.get(k)!, before = summary(view(d.game, d.exams, now(k)));
-      const { streak: _a, raiderIn: _b, ...a } = before;
+      const { streak: _a, ...a } = before;
       change(T); T.levelCost = (l) => 7 * l; Object.assign(T, keep);
-      const { streak, raiderIn: _d, ...b } = summary(view(readSave(JSON.parse(JSON.stringify(d)), now(k)).game, d.exams, now(k)));
+      const { streak, ...b } = summary(view(readSave(JSON.parse(JSON.stringify(d)), now(k)).game, d.exams, now(k)));
       expect(b).toEqual(a);
       Object.assign(T, fns, structuredClone(was));
       expect(streak).toBeDefined();
@@ -59,7 +112,7 @@ describe("changing the rules", () => {
     const d = opened.get("1-year")!;
     const r = round(now("1-year") + MIN);
     const before = settle(d.game, [{ round: r }], d.exams).paid.get(r.id)!;
-    T.grades.clean.nectarPer25 = 30;
+    T.nectarPer25.good = 30;
     const after = settle(d.game, [{ round: r }], d.exams);
     expect(after.paid.get(r.id)!.nectar).toBeGreaterThan(before.nectar);
     expect(after.ledger.level).toBeGreaterThanOrEqual(d.game.level);
@@ -68,7 +121,7 @@ describe("changing the rules", () => {
 
 describe("settling", () => {
   const start = new Date(2026, 11, 7, 9).getTime();
-  const fresh = (): Ledger => freshSave(start).game;
+  const fresh = (): GameLedger => freshSave(start).game;
   it("never changes the ledger it was given", () => {
     const l = fresh(), copy = structuredClone(l);
     settle(l, [{ choice: { id: "g", at: start, kind: "grow", species: "daisy" } }, { round: round(start) }], []);
@@ -78,9 +131,9 @@ describe("settling", () => {
     const l = settle(fresh(), [{ choice: { id: "g", at: start, kind: "grow", species: "daisy" } }, { round: round(start + 30 * DAY) }, { round: round(start) }, { round: round(start + 40 * MIN) }], []).ledger;
     const g = view(l, [], start + 2 * 60 * MIN);
     expect(g.totalMin).toBe(75);
-    expect(g.nectar).toBe(9);
+    expect(g.nectar).toBe(3);
     expect(g.todayMin).toBe(50);
-    expect(g.streak.current).toBe(1);
+    expect(g.streak.weekDays).toBe(1);
   });
   it("keeps what a beaten exam gave when the exam is deleted", () => {
     const e: Exam = { id: "e", subject: "Maths", kind: "test", title: "", date: start + 5 * DAY, goalMin: 50, created: start - DAY };
@@ -112,6 +165,8 @@ describe("saves that can't be opened", () => {
     expect(why({ ...good, game: { ...good.game, garden: "gone" } })).toBe("damaged");
     expect(why({ ...good, game: { ...good.game, equipped: {} } })).toBe("damaged");
     expect(why({ ...good, game: { ...good.game, rules: 99 } })).toBe("newer");
+    for (const bad of [{ picks: [] }, { picks: [{ side: "c" }, null, null, null, null, null] }, { kept: [9] }, { pest: {} }, { seeds: ["triffid"] }, { opened: ["vault"] }, { bed2: {} }, { held: null }])
+      expect(why({ ...good, game: { ...good.game, ...bad } })).toBe("damaged");
   });
 });
 
@@ -125,7 +180,7 @@ describe("a version 1 save and a wrong clock", () => {
   });
   it("loses nothing when the clock is years behind on the day of the update", () => {
     const d = readSave(v1(), Date.UTC(2020, 0, 1));
-    expect(summary(view(d.game, d.exams, at))).toEqual(shown("3-weeks"));
+    expect(d.game).toEqual(opened.get("3-weeks")!.game);
   });
   it("lets test rounds be taken out again", () => {
     const s = v1(), n = s.rounds.length;
@@ -133,5 +188,25 @@ describe("a version 1 save and a wrong clock", () => {
     const d = readSave(s, at + DAY);
     expect(d.rounds).toHaveLength(n + 1);
     expect(d.dev.before!.totalMin).toBe(shown("3-weeks").total);
+  });
+});
+
+describe("a save from 0.4.20 to 0.5.0, whose ledger has the old rules", () => {
+  it("opens the same way as the version 1 save it came from", () => {
+    for (const k of KEYS) {
+      const { game, rounds, exams } = old(k), d = opened.get(k)!;
+      const saved = JSON.parse(JSON.stringify({ ...d, game, rounds, exams }));
+      expect(readSave(saved, now(k)).game).toEqual(JSON.parse(JSON.stringify(d.game)));
+    }
+  });
+  it("is only moved over once", () => {
+    const l = opened.get("1-year")!.game;
+    expect(upgradeLedger(l)).toBe(l);
+    expect(checkLedger(JSON.parse(JSON.stringify(l)))).toBeTruthy();
+  });
+  it("isn't opened when its own parts are damaged", () => {
+    const { game, rounds, exams } = old("3-weeks"), d = opened.get("3-weeks")!;
+    for (const bad of [{ learned: null }, { held: {} }, { siege: {} }, { exploreNeed: "8" }])
+      expect(() => readSave({ ...d, game: { ...game, ...bad }, rounds, exams }, now("3-weeks"))).toThrow(SaveError);
   });
 });

@@ -13,5 +13,5 @@
 </script>
 
 <div style="position: fixed; inset: 0">
-  {#key key}<Bloom {plant} newColour={q.get("new") !== "0"} cleanShare={0.78} onnext={() => key++} onbook={() => {}} />{/key}
+  {#key key}<Bloom {plant} newColour={q.get("new") !== "0"} onnext={() => key++} />{/key}
 </div>

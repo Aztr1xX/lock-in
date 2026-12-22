@@ -11,16 +11,16 @@
   let confirmReset = $state(false);
   const g = $derived(store.game);
   const h = (min: number) => (min >= 60 ? `${Math.floor(min / 60)} h ${Math.round(min % 60)} min` : `${Math.round(min)} min`);
-  const regionLeft = $derived(Math.max(0, g.exploreNeed - g.explored));
+  const regionLeft = $derived(Math.max(0, (g.stops.at(-1) ?? 0) - g.explored));
 
-  function add(grade: "clean" | "good" | "rough") {
+  function add(grade: "clean" | "good") {
     const [r] = store.devRounds([{ grade, minutes: 25 }]);
     if (r) devBus.playOutcome?.(r.id);
   }
   function skip(hours: number) {
     store.devRounds(Array.from({ length: hours * 2 }, () => ({ grade: "good" as const, minutes: 30 })));
   }
-  const MOMENTS = [["strike", "Hero strike"], ["arrival", "Raider arrives"], ["win", "Siege won"], ["levelup", "Level up"], ["loot", "Loot pouch"], ["reveal", "New region"], ["storm", "Storm passes"]];
+  const MOMENTS = [["strike", "Hero strike"], ["arrival", "Pest arrives"], ["win", "Pest beaten"], ["choice", "Ability choice"], ["bloom", "Bloom"], ["loot", "Loot pouch"], ["reveal", "New region"], ["storm", "Storm passes"]];
 </script>
 
 <button class="dev-btn" type="button" aria-expanded={open} onclick={() => (open = !open)}>Dev</button>
@@ -40,7 +40,6 @@
       <div class="row">
         <button onclick={() => add("clean")}>+ Clean round</button>
         <button onclick={() => add("good")}>+ Good</button>
-        <button onclick={() => add("rough")}>+ Rough</button>
       </div>
       <p class="note">Each is 25 min of study, with the after-round moments.</p>
       <div class="row">
@@ -51,12 +50,12 @@
     </section>
 
     <section>
-      <h3>Bosses and regions</h3>
-      <button disabled={!!g.siege || g.raiderDue} onclick={() => store.devChoice("devRaider")}>
-        {g.tutorialDone ? "Call the next raider" : "Call the tutorial raider"}
-        <em>{g.siege ? "a siege is on" : g.raiderDue ? "already due" : h(g.nextRaiderIn) + " of study"}</em>
+      <h3>Pests and regions</h3>
+      <button disabled={!!g.pest || g.pestDue} onclick={() => store.devChoice("devRaider")}>
+        {g.tutorialDone ? "Call the next pest" : "Call the first pest"}
+        <em>{g.pest ? "one is here" : g.pestDue ? "already due" : h(g.next.in) + " of study"}</em>
       </button>
-      <button disabled={g.guardianReady} onclick={() => store.devChoice("devExplore", regionLeft)}>Finish exploring {region(g.region).name} <em>{g.guardianReady ? "done" : h(regionLeft) + " of study"}</em></button>
+      <button disabled={!!g.pest || !g.tutorialDone} onclick={() => store.devChoice("devExplore", Math.max(600, regionLeft))}>Walk to the guardian of {region(g.region).name} <em>{h(regionLeft)} of study</em></button>
     </section>
 
     <section>
@@ -85,13 +84,13 @@
       <dl>
         <dt>Focused</dt><dd>{h(g.totalMin)} (today {h(g.todayMin)})</dd>
         <dt>Level</dt><dd>{g.level}, {Math.floor(g.xp)} / {g.xpCost} XP</dd>
-        <dt>Abilities</dt><dd>{g.learned.size} learned, {Math.round(g.nectarSpent)} Nectar spent</dd>
-        <dt>Nectar</dt><dd>{Math.floor(g.nectar)}{g.held.nectar ? ` (+${Math.floor(g.held.nectar)} held)` : ""}</dd>
-        <dt>Growing</dt><dd>{g.growing ? `${g.growing.species} ${Math.floor(g.growing.grown)} / ${g.growing.need}` : "nothing"}{g.bank >= 1 ? `, ${Math.floor(g.bank)} saved` : ""}{g.held.growth >= 1 ? `, ${Math.floor(g.held.growth)} held` : ""}; {g.garden.length} in the garden</dd>
-        <dt>Region</dt><dd>{region(g.region).name}, {h(g.explored)} / {h(g.exploreNeed)}</dd>
-        <dt>Boss</dt><dd>{g.siege ? `${g.siege.name} ${g.siege.hp} / ${g.siege.max} HP` : g.guardian ? `${g.guardian.name} ${g.guardian.hp} / ${g.guardian.max}` : g.raiderDue ? "raider due next round" : `raider in ${h(g.nextRaiderIn)}`}</dd>
+        <dt>Abilities</dt><dd>{g.picks.filter(Boolean).length} of 6 chosen, {Math.round(g.nectarSpent)} Nectar spent</dd>
+        <dt>Nectar</dt><dd>{Math.floor(g.nectar)}</dd>
+        <dt>Growing</dt><dd>{g.growing ? `${g.growing.species} ${Math.floor(g.growing.grown)} / ${g.growing.need}` : "nothing"}{g.bank >= 1 ? `, ${Math.floor(g.bank)} saved` : ""}{g.held >= 1 ? `, ${Math.floor(g.held)} waiting` : ""}; {g.garden.length} in the garden</dd>
+        <dt>Region</dt><dd>{region(g.region).name}, {h(g.explored)} / {h(g.stops.at(-1) ?? 0)}, stop {g.stop + 1} of {g.stops.length}</dd>
+        <dt>Pest</dt><dd>{g.pest ? `${g.pest.name} ${g.pest.hp} / ${g.pest.max}` : g.pestDue ? "due next round" : g.pestWaits ? "waiting for the exam to pass" : `${g.next.kind} in ${h(g.next.in)}`}</dd>
         <dt>Pity</dt><dd>{g.pity} of {T.pityAfter} below Rare</dd>
-        <dt>Streak</dt><dd>{g.streak.current} days (best {g.streak.best}), {g.streak.freezes} freezes</dd>
+        <dt>Streak</dt><dd>{g.streak.weeks} weeks (best {g.streak.bestWeeks}), {g.streak.days} days</dd>
       </dl>
     </section>
 

@@ -68,7 +68,7 @@ export async function startRound(page: Page) {
 export async function toBreak(page: Page) {
   await app(page, ({ run }) => run.devFinish());
   for (let i = 0; i < 40 && (await phase(page)) !== "break"; i++) {
-    const go = page.locator(".moment").getByRole("button", { name: "Continue", exact: true });
+    const go = page.locator(".moment").getByRole("button", { name: /^(Continue|Decide later|Let Shrubert choose|Open the.*|Carry on|Close)$/ }).first();
     if (await go.isVisible()) await go.click({ timeout: 1000 }).catch(() => {});
     else await page.keyboard.press("Space");
     await page.waitForTimeout(300);

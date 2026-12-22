@@ -19,7 +19,7 @@ for (const scene of SCENES) {
     await expect(page.getByRole("timer")).toBeVisible();
     await expect(page.getByRole("button", { name: "Details" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Start round/ })).toBeVisible();
-    await expect(page.locator(".rv .card")).toHaveCount(scene === "greenhouse" ? 2 : 1); // the greenhouse's timer has a panel
+    await expect(page.locator(".rv .card:not(.news *)")).toHaveCount(scene === "greenhouse" ? 2 : 1); // the greenhouse's timer has a panel
     await expect(page.locator("#round-details")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Details" }).click();
@@ -97,13 +97,13 @@ for (const [width, height] of [[1280, 800], [1920, 1080]]) {
       }
     };
     await page.evaluate(() => (window as any).__dev.showMoment("arrival"));
-    await expect.poll(() => app(page, ({ store }) => !!store.game.siege)).toBe(true);
+    await expect.poll(() => app(page, ({ store }) => !!store.game.pest)).toBe(true);
     await clear(); // arriving
     await page.waitForTimeout(2500);
     await clear(); // camped
     await page.evaluate(() => {
       const s = (window as any).__store;
-      for (let i = 0; i < 40 && s.game.siege; i++) s.devRounds([{ grade: "clean", minutes: 50 }]);
+      for (let i = 0; i < 40 && s.game.pest; i++) s.devRounds([{ grade: "clean", minutes: 50 }]);
       (window as any).__dev.showMoment("win");
     });
     await clear(); // beaten
@@ -113,7 +113,7 @@ for (const [width, height] of [[1280, 800], [1920, 1080]]) {
 test("the strike moves until it leaves, about 3 seconds in", async ({ page }) => {
   await open(page, student(20));
   await page.evaluate(() => (window as any).__dev.showMoment("arrival"));
-  await expect.poll(() => app(page, ({ store }) => !!store.game.siege)).toBe(true);
+  await expect.poll(() => app(page, ({ store }) => !!store.game.pest)).toBe(true);
   await startRound(page);
   await app(page, ({ run }) => run.devFinish());
   const strike = page.locator(".sk-root");

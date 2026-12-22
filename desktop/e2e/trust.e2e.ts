@@ -17,17 +17,6 @@ const sleepFor = (page: Page, min: number) => page.evaluate((ms) => {
   Date.now = () => date() + ms;
 }, min * 60_000);
 
-test("See abilities opens Hero over the break, and goes back to it", async ({ page }) => {
-  await open(page, student(0)); // the first round is always worth a level
-  await startRound(page);
-  await app(page, ({ run }) => run.devFinish());
-  await page.getByRole("button", { name: "See abilities" }).click();
-  await expect(page.getByText("Grower", { exact: true })).toBeVisible();
-  expect(await phase(page)).toBe("break");
-  await page.getByRole("button", { name: /Back to your break/ }).click();
-  await expect(page.getByRole("button", { name: /^Start round/ })).toBeVisible();
-});
-
 test("every \"That wasn't me\" gives its points back", async ({ page }) => {
   await open(page, student(3));
   await startRound(page);

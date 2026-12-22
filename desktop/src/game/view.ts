@@ -1,7 +1,7 @@
-// Small helpers the screens share: names, colours, the gardener's gear, Shrubert's boss tips.
-import { BASES, FAMILY_NAMES, MECHANICS, region as regionAt, subjectColor, RARE_TRAITS, type Family } from "./content";
-import { dayKey, addDays, itemName, previewDamage, speciesOf, HOUR, type Game } from "./engine";
-import type { Boss, GardenPlant, Item } from "./types";
+// Small helpers the screens share: names, colours, the gardener's gear, Shrubert's pest tips.
+import { PEST_RULES, isPestRule, region as regionAt, subjectColor, RARE_TRAITS } from "./content";
+import { dayKey, addDays, itemName, speciesOf, HOUR, type Game } from "./engine";
+import type { Boss, GardenPlant } from "./types";
 import type { HeroGear } from "../art/hero";
 
 export function gearOf(g: Game): HeroGear {
@@ -16,8 +16,8 @@ export const hm = (m: number) => {
   return h ? `${h} h${r ? ` ${r} min` : ""}` : `${r} min`;
 };
 
-export const famName = (f: Family) => FAMILY_NAMES[f];
-export const mechanicName = (m: keyof typeof MECHANICS) => MECHANICS[m].name;
+/** A pest's special rule, if it has one: its name and what it means. */
+export const ruleOf = (b: Pick<Boss, "mechanics">) => { const m = b.mechanics.find(isPestRule); return m ? PEST_RULES[m] : null; };
 export const traitName = (k: string) => RARE_TRAITS.find((t) => t.key === k)?.name ?? k;
 /** "Daisy", or its nickname with the kind after it: "Sunny (daisy)". */
 export const plantName = (p: { species: string; nickname?: string }) => (p.nickname ? `${p.nickname} (${speciesOf(p.species).name.toLowerCase()})` : speciesOf(p.species).name);
@@ -25,14 +25,13 @@ export const plantName = (p: { species: string; nickname?: string }) => (p.nickn
 export const plantLook = (p: GardenPlant) => `${p.golden ? "Golden " + speciesOf(p.species).name.toLowerCase() : speciesOf(p.species).name}${p.trait ? `, ${traitName(p.trait).toLowerCase()}` : ""}`;
 export const dayKeyOfDate = (ms: number) => dayKey(ms + 12 * HOUR);
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** Shrubert's one-line boss tip: which tool hits this family harder. */
-export function tip(boss: Boss, tool: Item): string {
-  const strong = Object.values(BASES).find((b) => b.slot === "tool" && b.family === boss.family);
-  if (BASES[tool.base].family === boss.family) return `Your ${BASES[tool.base].name} is strong against ${FAMILY_NAMES[boss.family]}.`;
-  if (strong) return `${/s$/.test(strong.name) ? cap(strong.name) : (/^[aeiou]/i.test(strong.name) ? "An " : "A ") + strong.name} would hit it harder.`;
+/** Shrubert's one-line tip for a pest. */
+export function tip(boss: Boss): string {
+  const m = boss.mechanics.find(isPestRule);
+  if (m === "shielded" && boss.shieldUp) return "One Clean round breaks its shield.";
+  if (m === "bark") return "Rounds of 50 minutes or more hit it twice as hard.";
+  if (m === "restless") return "A subject you haven't touched for a week hits it twice as hard.";
   return "Clean rounds hit it hardest.";
 }
 
-export { regionAt, subjectColor, itemName, previewDamage, addDays };
+export { regionAt, subjectColor, itemName, addDays };

@@ -7,7 +7,7 @@
 
 import { settle, view, recountExam, MIN, HOUR, DAY, type Game, type Move } from "./engine";
 import { T } from "./tuning";
-import type { Choice, Exam, Ledger, Look, RoundRecord } from "./types";
+import type { Choice, Exam, GameLedger, Look, RoundRecord } from "./types";
 import { BASE_SHIRTS, SHOP, GIFTS } from "./extras";
 import { planNow, blocksToFix, type PlanNow } from "./planView";
 import { estimateGoalMin } from "./planner";
@@ -36,7 +36,7 @@ class Store {
   /** A round that was going when the app closed, until it's kept or let go. */
   leftover = $state.raw<RoundRecord | null>(null);
   /** The garden just before the last round, and the choices made since, so a flag can be taken back. */
-  private last: { id: string; before: Ledger; after: Choice[] } | null = null;
+  private last: { id: string; before: GameLedger; after: Choice[] } | null = null;
   /** The exam plan (worked out, never saved, except today's, which is fixed once a day). */
   plan: PlanNow | null = $derived(planNow(this.game, this.data));
   /** Fix today's plan the first time it's shown, so keeping it means what you saw. */
@@ -66,8 +66,9 @@ class Store {
       else {
         const raw: unknown = JSON.parse(r.data);
         this.open(readSave(raw));
-        // written straight away in the new format; the old file stays as it was
-        if ((raw as { v?: number }).v !== this.data.v) await this.flush();
+        // moved over to a new format or new rules: written straight away (the file before it is kept)
+        const was = raw as { v?: number; game?: { rules?: number } };
+        if (was.v !== this.data.v || was.game?.rules !== this.data.game.rules) await this.flush();
       }
     } catch (e) {
       console.error("The save couldn't be opened:", e);
@@ -265,17 +266,16 @@ class Store {
     return d.dev.before ? d : { ...d, dev: { ...d.dev, before: d.game, since: [] } };
   }
   /** Logs finished test rounds back to back from now, moving the Dev clock past them. */
-  devRounds(list: { grade: "clean" | "good" | "rough"; minutes: number; subject?: string }[]): RoundRecord[] {
+  devRounds(list: { grade: "clean" | "good"; minutes: number; subject?: string }[]): RoundRecord[] {
     if (!DEV_TOOLS) return [];
     let t = Math.max(this.now, this.lastEnd() + 1000);
     const added: RoundRecord[] = [];
     for (const x of list) {
       const start = t;
       const end = start + x.minutes * MIN;
-      const n = x.grade === "good" ? 2 : x.grade === "rough" ? 5 : 0;
       const r = cleanRound({
-        id: uid(), start, end, planned: x.minutes, focused: x.minutes, subject: x.subject ?? this.data.settings.subject, camera: false, ended: "done", test: true,
-        deductions: Array.from({ length: n }, (_, i) => ({ kind: "site", at: start + (i + 1) * MIN, what: "youtube.com" })),
+        id: uid(), start, end, planned: x.minutes, focused: x.minutes, subject: x.subject ?? this.data.settings.subject, camera: false, guarded: x.grade === "clean", goal: this.data.settings.goalMin, ended: "done", test: true,
+        deductions: Array.from({ length: x.grade === "good" ? 2 : 0 }, (_, i) => ({ kind: "site", at: start + (i + 1) * MIN, what: "youtube.com" })),
       });
       if (r) added.push(r);
       t = end + 1000;

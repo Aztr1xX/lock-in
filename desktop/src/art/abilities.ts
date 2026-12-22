@@ -1,0 +1,29 @@
+// The little pictures of the twelve abilities, in a 120 x 116 box. ui/AbilityPic.svelte shows one.
+import { toolSvg } from "./hero";
+import { guardianSvg } from "./guardians";
+import { shrubAwake } from "./shrubert-home";
+import { plantSvg, plantHeight, type PlantLook } from "./plants";
+
+/** The id of the paint filter the plants use (AbilityPic defines it once per picture). */
+const PAINT = "__paint__";
+const ink = 'stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
+const pl = (sp: string, x: number, y: number, h: number, o: Partial<PlantLook> = {}) => { const k = h / plantHeight(sp); return `<g transform="translate(${x} ${y}) scale(${k.toFixed(3)})">${plantSvg({ species: sp, ...o }, 4, PAINT)}</g>`; };
+const soil = (x: number, y: number, r: number) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.24}" fill="#6e5138"/><ellipse cx="${x - 1}" cy="${y - 1}" rx="${r * 0.7}" ry="${r * 0.15}" fill="#82603f"/>`;
+const drop = (x: number, y: number, s = 1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -7 C4 -1 5 2 5 4 A5 5 0 0 1 -5 4 C-5 2 -4 -1 0 -7 Z" fill="#8EC1DE" ${ink}/>`;
+const packet = (x: number, y: number, r: number, c: string, sp: string) => `<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-17" y="-48" width="34" height="48" rx="3" fill="#F4EAD6" ${ink}/><path d="M-17 -38 h34" ${ink} stroke-width="1.6"/><rect x="-16" y="-47" width="32" height="8.5" fill="${c}"/>${pl(sp, 0, -6, 27)}</g>`;
+const ART: Record<string, () => string> = {
+  busyBee: () => `${soil(74, 108, 26)}${pl("cosmos", 74, 107, 70)}<path d="M18 62 q10 -22 26 -14" fill="none" stroke="#B98A3E" stroke-width="2.6" stroke-dasharray="2 6" stroke-linecap="round"/><g transform="translate(42 38) rotate(-8) scale(1.15)"><ellipse cx="-3" cy="-13" rx="8" ry="11" fill="#EAF3F6" opacity=".95" ${ink} transform="rotate(-24 -3 -13)"/><ellipse cx="8" cy="-13" rx="7" ry="10" fill="#EAF3F6" opacity=".95" ${ink} transform="rotate(14 8 -13)"/><ellipse cx="0" cy="0" rx="17" ry="12" fill="#F2C94C" ${ink}/><path d="M-7 -10.5 q-3 10 0 21 M1 -12 q-3 12 0 24" stroke="#2B2118" stroke-width="4.5" fill="none"/><circle cx="10" cy="-2" r="1.9" fill="#2B2118"/><path d="M8 4 q3 2.4 5.6 0" fill="none" stroke="#2B2118" stroke-width="1.6" stroke-linecap="round"/></g>`,
+  doubleSwing: () => `<g fill="none" stroke="#D9A441" stroke-linecap="round"><path d="M22 74 Q30 26 78 22" stroke-width="6" opacity=".9"/><path d="M38 86 Q44 44 90 40" stroke-width="6" opacity=".5"/></g><g transform="translate(46 34) rotate(-42) scale(1.12)">${toolSvg("trowel", "uncommon")}</g>`,
+  secondBed: () => `${soil(36, 104, 24)}${pl("tulip", 36, 103, 74)}${soil(88, 104, 20)}${pl("primrose", 88, 103, 40)}`,
+  rainBarrel: () => `<path d="M34 46 Q26 78 36 108 H84 Q94 78 86 46 Z" fill="#B88A52" ${ink}/><path d="M50 46 Q45 78 51 108 M70 46 Q75 78 69 108" fill="none" stroke="#8a6338" stroke-width="2"/><path d="M31 62 Q60 69 89 62 M31 92 Q60 99 89 92" fill="none" stroke="#5e6a70" stroke-width="5"/><ellipse cx="60" cy="46" rx="26" ry="7.5" fill="#7FB4D2" ${ink}/><path d="M47 45 q6 -3 12 0" stroke="#D8ECF6" stroke-width="2" fill="none" stroke-linecap="round"/>${drop(44, 22)}${drop(64, 14, 1.15)}${drop(82, 26, .9)}`,
+  compost: () => `<path d="M12 106 Q22 78 42 70 Q58 50 76 68 Q98 76 108 106 Z" fill="#6E5138" ${ink}/><path d="M28 96 q8 -6 14 0 M58 84 q8 -6 14 0 M76 98 q8 -6 14 0" stroke="#4a3524" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="42" cy="86" rx="7" ry="3.4" fill="#9BC65E" ${ink} transform="rotate(-20 42 86)"/><ellipse cx="86" cy="88" rx="7" ry="3.4" fill="#D9A24A" ${ink} transform="rotate(24 86 88)"/><path d="M60 62 C60 50 61 42 60 32" stroke="#4F7A35" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M60 42 C46 40 40 30 40 22 C52 22 60 30 60 42 Z M60 36 C72 34 80 26 80 16 C68 16 60 24 60 36 Z" fill="#A6CF6A" ${ink}/>`,
+  acornToss: () => `<g transform="translate(-4 34) scale(.47)">${shrubAwake("sh-cheer", { hi: "#c4e08a", body: "#9bc65e", shade: "#739f45" }, "ab-ac")}</g><path d="M50 44 Q66 14 88 24" fill="none" stroke="#B98A3E" stroke-width="2.8" stroke-dasharray="2 7" stroke-linecap="round"/><g transform="translate(97 38) rotate(38) scale(1.15)"><path d="M-10 -2 Q-10 14 0 19 Q10 14 10 -2 Z" fill="#C98F4A" ${ink}/><path d="M-13 -2 Q-12 -13 0 -13 Q12 -13 13 -2 Q0 3 -13 -2 Z" fill="#7C5A36" ${ink}/><path d="M0 -13 v-6" ${ink} fill="none"/></g>`,
+  seedSwap: () => packet(24, 104, -18, "#D98AA0", "poppy") + packet(98, 104, 18, "#7FA9C9", "cornflower") + packet(42, 98, -8, "#E3B341", "sunflower") + packet(80, 98, 8, "#9C8BD1", "lupin") + packet(61, 95, 0, "#8DAA5B", "tulip"),
+  cuttings: () => `${soil(60, 106, 50)}${pl("tulip", 26, 105, 62, { id: "c4" })}${pl("tulip", 94, 105, 62, { id: "c9" })}${pl("tulip", 60, 107, 78, { id: "c15" })}`,
+  goldenHour: () => `<circle cx="60" cy="50" r="42" fill="#F9CF7A" opacity=".35"/><circle cx="60" cy="50" r="28" fill="#F6C65A" ${ink}/><path d="M60 50 V32 M60 50 L73 57" ${ink} stroke-width="3.4" fill="none"/>${soil(60, 110, 30)}${pl("marigold", 42, 109, 36)}${pl("marigold", 79, 109, 30, { id: "z" })}`,
+  mixedBorder: () => `${soil(60, 106, 52)}${pl("lavender", 22, 105, 62)}${pl("poppy", 58, 107, 72)}${pl("cornflower", 95, 105, 62)}`,
+  rainbowWeek: () => `<g fill="none" stroke-width="7" stroke-linecap="butt"><path d="M10 84 A50 50 0 0 1 110 84" stroke="#D9705A"/><path d="M17 84 A43 43 0 0 1 103 84" stroke="#F2C46A"/><path d="M24 84 A36 36 0 0 1 96 84" stroke="#9DBB6A"/><path d="M31 84 A29 29 0 0 1 89 84" stroke="#7FA9C9"/></g>${soil(60, 108, 28)}${pl("sunflower", 60, 107, 62, { golden: true })}`,
+  oldRivals: () => `<g transform="translate(4 2) scale(.40)">${guardianSvg("thistle", "abg")}</g>`,
+};
+
+export const abilityArt = (key: string, paint: string) => (ART[key]?.() ?? "").replaceAll(PAINT, paint);

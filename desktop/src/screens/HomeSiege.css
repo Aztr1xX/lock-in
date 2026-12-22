@@ -173,9 +173,9 @@ a{color:#F1E7D2}a:hover{color:#D9E8B8}
 
 
 .sg-root svg *{transform-box:view-box}
-.sg-blight,.sg-raider,.sg-hp,.sg-loot,.sg-poof,.sg-peek,.sg-paused,.sg-spark{opacity:0}
+.sg-blight,.sg-raider,.sg-hp,.sg-loot,.sg-poof,.sg-peek,.sg-spark{opacity:0}
 .sg-siege .sg-blight,.sg-arrive .sg-blight,.sg-siege .sg-raider,.sg-arrive .sg-raider,.sg-siege .sg-hp,.sg-arrive .sg-hp,
-.sg-siege .sg-paused,.sg-arrive .sg-paused,.sg-warn .sg-peek,.sg-win .sg-loot{opacity:1}
+.sg-warn .sg-peek,.sg-win .sg-loot{opacity:1}
 .sg-vine{stroke-dasharray:1;stroke-dashoffset:0}
 .sg-root .h-arm{transition:none}
 .sg-siege .sg-hero .h-arm,.sg-arrive .sg-hero .h-arm{transform:rotate(-38deg)}
@@ -198,7 +198,6 @@ a{color:#F1E7D2}a:hover{color:#D9E8B8}
 .sg-arrive .sg-hp{animation:sg-fadein__SiegeHome 0.3s 1.4s both}
 .sg-arrive .sg-hpfill{transform-origin:790px 0;animation:sg-hpfill__SiegeHome 0.8s 1.5s ease-out both}
 
-.sg-arrive .sg-paused{animation:sg-fadein__SiegeHome 0.4s 1.8s both}
 .sg-arrive .sg-hero .h-arm{animation:sg-ready__SiegeHome 0.5s 1.2s ease-out both}
 
 
