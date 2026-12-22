@@ -127,7 +127,17 @@ test("looks can be changed in Hero, and Stats says the week and shows a year", a
   await page.getByLabel("Name").blur();
   expect(await app(page, ({ store }) => [store.data.profile.look.hair, store.data.profile.name])).toEqual(["bob", "Alex"]);
   await tab("Stats");
+  await expect(page.getByRole("radio", { name: "2 weeks" })).toBeChecked();
   await expect(page.getByText(/^(You studied .* this week|A new week\.)/)).toBeVisible();
   await page.getByRole("radio", { name: "Year" }).click();
   await expect(page.getByRole("img", { name: /Best month/ })).toBeVisible();
+});
+
+test("Stats opens on the year for someone back after a break", async ({ page }) => {
+  const save = student(60), cut = Date.now() - 20 * 86_400_000;
+  await open(page, { ...save, rounds: save.rounds.filter((r: any) => r.end < cut) });
+  await page.getByRole("navigation").getByRole("button", { name: /^Stats/ }).click();
+  await expect(page.getByRole("radio", { name: "Year" })).toBeChecked();
+  await page.getByRole("radio", { name: "2 weeks" }).click();
+  await expect(page.getByRole("img", { name: /Bar chart/ })).toBeVisible();
 });

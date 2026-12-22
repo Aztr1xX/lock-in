@@ -16,7 +16,9 @@
   const st = $derived(store.data.settings);
   let view = $state<"stats" | "jars">("stats");
   let range = $state<"week" | "all">("week");
-  let span = $state<"days" | "year">("days");
+  // back after a while away, two empty weeks say nothing, so the year is up first
+  const recent = () => Array.from({ length: 14 }, (_, i) => store.game.days.get(addDays(store.game.today, -i))?.min ?? 0).some((m) => m > 0);
+  let span = $state<"days" | "year">(store.game.totalMin >= 1 && !recent() ? "year" : "days");
 
   const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const dateOf = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d, 12); };

@@ -129,7 +129,8 @@ class Run {
 
   // ---------- focus ----------
   async start(subject?: string) { await this.begin(subject, false); }
-  /** The very first round: short, and just the timer. The camera waits until you've been told about it. */
+  /** The very first round: short, and just the timer. The camera and blocking wait until you've been told
+   *  about them (blocking also needs setting up first). */
   async tryOne() { await this.begin(undefined, true); }
   private async begin(subject: string | undefined, short: boolean) {
     if (this.phase === "focus" || store.leftover) return;
@@ -177,7 +178,7 @@ class Run {
     this.blockedSecs = 0;
     this.polledAt = 0;
     this.blockProblem = "";
-    if (st.blocking && inTauri) {
+    if (st.blocking && inTauri && !short) {
       const err = await guardBlock(this.planned + 15);
       this.blockOn = !err;
       this.guardMisses = 0;
