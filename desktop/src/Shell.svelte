@@ -23,6 +23,8 @@
   import PlanPage from "./screens/PlanPage.svelte";
   import StatsPage from "./screens/StatsPage.svelte";
   import SettingsPage from "./screens/SettingsPage.svelte";
+  import Recovery from "./screens/Recovery.svelte";
+  import Leftover from "./round/Leftover.svelte";
   import OnboardHero from "./screens/Onboard.svelte";
   import Tour, { STEPS } from "./ui/Tour.svelte";
   import RoundScreen from "./round/RoundScreen.svelte";
@@ -95,7 +97,7 @@
     store.load();
     const onResize = () => { vw = window.innerWidth; vh = window.innerHeight; };
     window.addEventListener("resize", onResize);
-    const flush = () => store.flush();
+    const flush = () => { run.note(); store.flush(); };
     window.addEventListener("beforeunload", flush);
     devBus.openLab = () => (screen = "lab");
     devBus.showMoment = (k: string) => {
@@ -213,7 +215,7 @@
       if (h.beaten && !store.data.seen[`rain:${h.exam.id}`]) { store.markSeen(`rain:${h.exam.id}`); if (!opened) stormId = h.exam.id; }
     }
   }
-  // Dev: "+ Clean round" and friends play the moments over Home
+  // a round kept after a crash, and Dev's "+ Clean round" and friends, play the moments over Home
   let devOutcome = $state<RoundOutcome | null>(null);
   $effect(() => { if (run.phase === "after" && !run.outcome) run.startBreak(); });
 </script>
@@ -224,7 +226,10 @@
 {:else}
   <div class="viewport" use:windowDrag={dragBand} style={lightVars(light)}>
     <div class="stage" style="width: {stageW}px; height: {stageH}px; transform: scale({scale})">
-      {#if !store.loaded}
+      {#if store.broken}
+        <World L={light} width={stageW} height={stageH} />
+        <Recovery />
+      {:else if !store.loaded}
         <div class="loading" aria-busy="true"></div>
       {:else if !store.data.profile.onboarded}
         <World L={light} width={stageW} height={stageH} />
@@ -256,6 +261,7 @@
           {/key}
         {/if}
         {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} onspend={() => { devOutcome = null; heroTab = "abilities"; screen = "hero"; }} /></div>{/if}
+        {#if store.leftover && !inRound}<Leftover round={store.leftover} onkept={(o) => { if (o?.counted) devOutcome = o; }} ondropped={() => {}} />{/if}
         {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24"><PlanPage onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
@@ -266,6 +272,7 @@
   </div>
 {/if}
 
+{#if store.saveError}<div class="unsaved" role="alert"><span><b>Your garden isn't saving.</b> {store.saveError} Leave the app open while you fix it.</span><button type="button" onclick={() => store.flush()}>Try again</button></div>{/if}
 {#if updater.installing}<UpdatingCard version={updater.installing.version} error={updater.installing.error} onclose={() => (updater.installing = null)} />{/if}
 {#if DEV_TOOLS && store.loaded}<DevPanel />{/if}
 
@@ -280,6 +287,9 @@
   .nav-slot { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 20; }
   .lab-scroll { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; }
   .lab-wc { position: fixed; top: 12px; right: 16px; z-index: 40; }
+  .unsaved { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 90; display: flex; align-items: center; gap: 14px; max-width: min(640px, calc(100vw - 40px)); box-sizing: border-box; padding: 12px 14px 12px 18px; border-radius: 16px; background: #5a2c1e; color: #f8ead2; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6); font: 14px/1.4 var(--font-body); }
+  .unsaved button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: #f1e7d2; color: #3a1e14; font: 600 13px var(--font-body); cursor: pointer; }
+  .unsaved button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .break-hero { z-index: 28; }
   .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 15px var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
   .back:hover { background: var(--cta-hi); }

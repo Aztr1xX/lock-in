@@ -94,7 +94,7 @@ class Store {
   }
   /** Carries on from another save. The one it replaces is kept. */
   async restore(d: SaveData) {
-    if (this.loaded) { await this.flush(); await disk.keep(); }
+    if (this.loaded) { await this.flush(); await disk.keep(); d = { ...d, running: null }; }
     else await disk.setAside();
     this.open(d);
     await this.flush();

@@ -5,3 +5,9 @@
 - If blocking stops during a round, Study Shrub turns it back on or tells you
 - Home fits properly in smaller windows
 - Storm messages now say what beating a storm really gives you
+- Rounds are paid once and for good, so an update can never take away Nectar, levels or plants you already earned
+- If Study Shrub closes in the middle of a round, you can keep the minutes you did when you open it again
+- Save your garden to a backup file, and open it on any PC (Settings, Backup)
+- A copy of your garden is kept for each of the last 10 days you used it
+- If a save ever won't open, Study Shrub tells you and offers your backups instead of starting again
+- Everything feels quicker once you have months of study behind you

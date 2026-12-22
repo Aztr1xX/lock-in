@@ -3,6 +3,7 @@
   // same dark style. Everything saves as it changes.
   import SettingsFocusLive from "./SettingsFocusLive.svelte";
   import type { Light } from "../ui/daylight";
+  import Backup from "./Backup.svelte";
   import SiteList from "../lib/SiteList.svelte";
   import AppList from "../lib/AppList.svelte";
   import { store, inTauri } from "../game/store.svelte";
@@ -15,7 +16,7 @@
   import { updater, checkNow, installUpdate, ago, THIS_VERSION_NOTES } from "../lib/updater.svelte";
   import { onMount } from "svelte";
 
-  type Section = "focus" | "rounds" | "blocking" | "camera" | "updates";
+  type Section = "focus" | "rounds" | "blocking" | "camera" | "backup" | "updates";
   let { cameras = [], camId = "", guard = "ok", section: first = "focus", onpickcam, onsetupguard, ontour, L }:
     { L: Light; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; section?: Section; onpickcam?: (id: string) => void; onsetupguard?: () => void; ontour?: () => void } = $props();
 
@@ -38,7 +39,7 @@
     : inTauri ? `Study Shrub looks by itself when it opens and every 15 minutes${updater.checkedAt ? `. Last checked ${ago(updater.checkedAt, now)}.` : "."}` : "");
 
   let section = $state<Section>(first);
-  const TABS: [Section, string][] = [["focus", "Focus screen"], ["rounds", "Rounds"], ["blocking", "Blocking"], ["camera", "Camera"], ["updates", "Updates"]];
+  const TABS: [Section, string][] = [["focus", "Focus screen"], ["rounds", "Rounds"], ["blocking", "Blocking"], ["camera", "Camera"], ["backup", "Backup"], ["updates", "Updates"]];
   const st = $derived(store.data.settings);
 
   // ---------- focus screen: the mockup's keys <-> saved settings ----------
@@ -111,8 +112,8 @@
   <div class="frame page">
     <div class="col">
       <div class="head">{@render tabs()}
-        <h1>{section === "rounds" ? "Rounds" : section === "blocking" ? "Blocking" : section === "updates" ? "Updates" : "Camera"}</h1>
-        <span class="sub">{section === "rounds" ? "How long you focus, rest and aim for each day, and what you study." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : section === "updates" ? "Which version you're on, and anything newer." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
+        <h1>{section === "rounds" ? "Rounds" : section === "blocking" ? "Blocking" : section === "updates" ? "Updates" : section === "backup" ? "Backup" : "Camera"}</h1>
+        <span class="sub">{section === "rounds" ? "How long you focus, rest and aim for each day, and what you study." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : section === "backup" ? "So a lost or broken PC never costs you your garden." : section === "updates" ? "Which version you're on, and anything newer." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
       </div>
 
       {#if section === "updates"}
@@ -156,7 +157,8 @@
         </section>
       {/if}
 
-      {#if section === "rounds"}
+      {#if section === "backup"}<Backup />
+      {:else if section === "rounds"}
         <section class="card">
           <div class="line"><span><b>Round length</b><small>How long each focus round runs.</small></span>
             <span class="stepper"><button type="button" aria-label="5 minutes less" onclick={() => step("roundMin", -5, T.minRoundMin, T.maxSetRoundMin)}>−</button><output aria-live="polite">{st.roundMin} min</output><button type="button" aria-label="5 minutes more" onclick={() => step("roundMin", 5, T.minRoundMin, T.maxSetRoundMin)}>+</button></span></div>
