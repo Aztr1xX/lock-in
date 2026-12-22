@@ -369,6 +369,7 @@ function fromRules1(old: OldLedger): GameLedger {
   const sim = thaw({ ...fresh, ...core, rules: RULES }, []);
   const g = sim.g;
   const at = Math.max(0, ...core.recent.map((o) => o.round.end));
+  sim.day = sim.lastDay ?? dayKey(at); // a fight moved over is sized from the study days before this one
   g.nectar += g.nectarSpent;
   g.nectarSpent = 0;
   const played = g.totalMin > 0;

@@ -78,6 +78,20 @@ describe.each(KEYS)("a save from 0.4.19: %s", (k) => {
   });
 });
 
+describe("a siege that was running", () => {
+  it("is sized from your last four weeks of study, not from days long before them", () => {
+    const l = structuredClone(old("3-weeks").game), last = Date.parse(`${l.lastDay}T12:00:00Z`);
+    l.siege = { ...l.siege!, max: 1e6, hp: 5e5 }; // so today's rules decide its size
+    const size = (days: OldLedger["days"]) => upgradeLedger({ ...structuredClone(l), days }).pest!.max;
+    const recent = (min: number) => Object.fromEntries(Object.entries(l.days).map(([k, d]) => [k, { ...d, min }]));
+    const day = Object.values(l.days)[0], usual = size(recent(30));
+    const long = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [new Date(last - (90 - i) * DAY).toISOString().slice(0, 10), { ...day, min: 600 }]));
+    expect(size({ ...long, ...recent(30) })).toBe(usual);
+    // recent days do count
+    expect(size(recent(600))).toBeGreaterThan(usual);
+  });
+});
+
 describe("changing the rules", () => {
   const was = structuredClone(Object.fromEntries(Object.entries(T).filter(([, v]) => typeof v !== "function"))), fns = { ...T };
   afterEach(() => Object.assign(T, fns, structuredClone(was)));
