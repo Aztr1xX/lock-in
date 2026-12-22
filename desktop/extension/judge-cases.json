@@ -1,0 +1,79 @@
+{
+ "searches": [
+  [
+   "organic chemistry alkenes",
+   "study"
+  ],
+  [
+   "Minecraft hardcore",
+   "fun"
+  ],
+  [
+   "taylor swift",
+   "unsure"
+  ],
+  [
+   "calculus funny",
+   "study"
+  ],
+  [
+   "codex",
+   "unsure"
+  ],
+  [
+   "let's play",
+   "fun"
+  ],
+  [
+   "Économie: exam!",
+   "study"
+  ]
+ ],
+ "videos": [
+  {
+   "title": "Alkene Addition Reactions: Crash Course Organic Chemistry #16",
+   "study": true
+  },
+  {
+   "title": "Lecture 3",
+   "category": "Education",
+   "study": true
+  },
+  {
+   "title": "The Map of Mathematics",
+   "description": "An animated tour that explains how the fields of maths fit together.",
+   "category": "Science & Technology",
+   "study": true
+  },
+  {
+   "title": "Why do cells divide?",
+   "description": "We explain mitosis step by step.",
+   "category": "People & Blogs",
+   "study": true
+  },
+  {
+   "title": "Rick Astley - Never Gonna Give You Up (Official Video)",
+   "description": "The official video",
+   "category": "Music",
+   "study": false
+  },
+  {
+   "title": "Minecraft but chemistry is real",
+   "category": "Gaming",
+   "study": false
+  },
+  {
+   "title": "My week in Cape Town",
+   "description": "Of course I had to try the food",
+   "keywords": "vlog",
+   "category": "People & Blogs",
+   "study": false
+  },
+  {
+   "title": "Top 10 goals",
+   "description": "learn more on our site",
+   "category": "Sports",
+   "study": false
+  }
+ ]
+}

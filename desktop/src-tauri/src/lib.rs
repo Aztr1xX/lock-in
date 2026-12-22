@@ -91,12 +91,17 @@ fn guard(mut req: Value) -> Result<Value, String> {
     serde_json::from_str(&line).map_err(|e| format!("bad reply: {e}"))
 }
 
-/// Runs the bundled Guard with "install" or "uninstall", through the Windows admin prompt.
+/// Runs the bundled Guard through the Windows admin prompt: "install" (keeps the mode it has, or
+/// starts in normal), "normal", "strong" or "uninstall".
 #[tauri::command]
-async fn guard_setup(action: String) -> Result<String, String> {
-    if action != "install" && action != "uninstall" {
-        return Err("unknown action".into());
-    }
+async fn guard_setup(app: tauri::AppHandle, action: String) -> Result<String, String> {
+    let args = match action.as_str() {
+        "install" => "install",
+        "normal" => "install normal",
+        "strong" => "install strong",
+        "uninstall" => "uninstall",
+        _ => return Err("unknown action".into()),
+    };
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let guard = exe.with_file_name(if cfg!(windows) {
         "lockin-guard.exe"
@@ -109,9 +114,92 @@ async fn guard_setup(action: String) -> Result<String, String> {
             guard.display()
         ));
     }
-    tauri::async_runtime::spawn_blocking(move || elevated::run(&guard, &action))
+    let beside = guard.parent().map(|p| p.to_path_buf()).unwrap_or_default();
+    if action == "strong" {
+        driver::fetch(&app.package_info().version.to_string(), &beside).await?;
+    }
+    let done = tauri::async_runtime::spawn_blocking(move || elevated::run(&guard, args))
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+    driver::tidy(&beside);
+    done
+}
+
+/// Strong mode's network driver. The app doesn't come with it, so it is never on the PC of someone
+/// who hasn't chosen strong mode: it is downloaded from this version's own release when they do.
+/// Only the exact files we ship are kept, and the Guard checks them again before it installs them.
+mod driver {
+    use std::path::Path;
+    use std::time::Duration;
+
+    const FILES: [&str; 2] = ["WinDivert.dll", "WinDivert64.sys"];
+    const SUMS: &str = include_str!("../../guard/windivert/SHA256SUMS");
+    /// Both files are under 100 KB.
+    const MAX: usize = 1024 * 1024;
+
+    fn genuine(name: &str, bytes: &[u8]) -> bool {
+        let sum: String = ring::digest::digest(&ring::digest::SHA256, bytes)
+            .as_ref()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        SUMS.lines()
+            .filter_map(|l| l.split_once("  "))
+            .any(|(want, n)| n.trim() == name && want == sum)
+    }
+
+    fn have(folder: &Path, name: &str) -> bool {
+        std::fs::read(folder.join(name)).is_ok_and(|b| genuine(name, &b))
+    }
+
+    pub async fn fetch(version: &str, beside: &Path) -> Result<(), String> {
+        let installed = std::env::var_os("ProgramFiles")
+            .map(|p| Path::new(&p).join("Lock In Guard"))
+            .unwrap_or_default();
+        for name in FILES {
+            if have(&installed, name) || have(beside, name) {
+                continue;
+            }
+            let bytes = get(&format!(
+                "https://github.com/Aztr1xX/lock-in/releases/download/desktop-v{version}/{name}"
+            ))
+            .await
+            .map_err(|_| {
+                "Strong mode's extra part couldn't be downloaded. Check your connection and try again. Nothing was changed.".to_string()
+            })?;
+            if !genuine(name, &bytes) {
+                return Err("The download wasn't the file it should be, so it was thrown away. Nothing was changed.".into());
+            }
+            std::fs::write(beside.join(name), bytes).map_err(|e| e.to_string())?;
+        }
+        Ok(())
+    }
+
+    async fn get(url: &str) -> Result<Vec<u8>, reqwest::Error> {
+        let mut r = reqwest::Client::builder()
+            .timeout(Duration::from_secs(60))
+            .https_only(true)
+            .build()?
+            .get(url)
+            .send()
+            .await?
+            .error_for_status()?;
+        let mut out = vec![];
+        while let Some(part) = r.chunk().await? {
+            out.extend_from_slice(&part);
+            if out.len() > MAX {
+                break; // far too big to be ours; the check that follows refuses it
+            }
+        }
+        Ok(out)
+    }
+
+    /// The Guard has its own copy by now, so none is left lying next to the app.
+    pub fn tidy(beside: &Path) {
+        for name in FILES {
+            let _ = std::fs::remove_file(beside.join(name));
+        }
+    }
 }
 
 /// Your saved game (see ../savefile): sealed files in the app's own data folder with daily backups,

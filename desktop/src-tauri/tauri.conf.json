@@ -47,8 +47,6 @@
       "binaries/lockin-camera"
     ],
     "resources": {
-      "../guard/windivert/WinDivert.dll": "WinDivert.dll",
-      "../guard/windivert/WinDivert64.sys": "WinDivert64.sys",
       "../guard/windivert/LICENSE.txt": "WinDivert-LICENSE.txt",
       "camera/onnxruntime.dll": "onnxruntime.dll",
       "camera/DirectML.dll": "DirectML.dll",

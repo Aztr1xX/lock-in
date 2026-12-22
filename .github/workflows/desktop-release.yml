@@ -118,3 +118,21 @@ jobs:
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
+
+      # Strong blocking's driver isn't in the installer. The app downloads it from its own version's
+      # release, only when someone turns strong mode on, and checks it against SHA256SUMS.
+      - name: Add strong mode's driver to the release
+        working-directory: desktop
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item guard/windivert/LICENSE.txt WinDivert-LICENSE.txt
+          # The release is already public here, so a passing network error must not leave strong mode without its driver.
+          foreach ($wait in 5, 15, 45, 90, 0) {
+            gh release upload "desktop-v${{ steps.v.outputs.version }}" guard/windivert/WinDivert.dll guard/windivert/WinDivert64.sys WinDivert-LICENSE.txt --clobber
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds $wait
+          }
+          Write-Host "::error::The driver isn't on the release, so nobody can turn strong mode on. Add the three files to it by hand."
+          exit 1

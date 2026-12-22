@@ -33,7 +33,7 @@
   import type { Moment } from "./moments/moment";
   import { sampleOutcome } from "./moments/samples";
   import type { RoundOutcome } from "./game/types";
-  import { guardState } from "./round/guard";
+  import { guardSetup, guardState } from "./round/guard";
   import { listCameras, preferred } from "./lib/live";
   import { initPageCamera } from "./lib/pagecam";
   import { invoke } from "@tauri-apps/api/core";
@@ -209,7 +209,7 @@
   }
   function pickCamera(id: string) { camId = id; saveCamera(id); }
   async function setupGuard() {
-    try { await invoke("guard_setup", { action: "install" }); } catch { /* Windows said no; the pill keeps offering */ }
+    await guardSetup("install"); // if Windows said no, the pill keeps offering
     setTimeout(loadDevices, 1500);
   }
   // after the round: the strike and at most one full screen, then the break. Its cards can open Hero or
@@ -257,7 +257,7 @@
           {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage L={light} preview={devReveal} onpreviewdone={() => (devReveal = false)} />
-          {:else if screen === "settings"}<SettingsPage L={light} {cameras} {camId} {guard} section={settingsSection} onpickcam={pickCamera} onsetupguard={setupGuard} ontips={() => { store.startTips(); go("home"); }} />
+          {:else if screen === "settings"}<SettingsPage L={light} {cameras} {camId} {guard} section={settingsSection} onpickcam={pickCamera} onguardchanged={loadDevices} ontips={() => { store.startTips(); go("home"); }} />
           {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} />
           {/if}
           </div>

@@ -1,4 +1,4 @@
-# Smoke test for Lock In Guard on a Windows machine with admin rights (GitHub's runners have it).
+# Smoke test for Lock In Guard in strong mode (normal mode: smoke-normal.ps1), on a Windows machine with admin rights (GitHub's runners have it).
 # Installs the service, blocks a site, checks Windows now resolves it to the Guard, checks the
 # Guard saw the attempt, closes Notepad through it, then removes everything.
 $ErrorActionPreference = "Stop"
@@ -23,7 +23,7 @@ function Check($ok, $what) {
 }
 $failed = $false
 
-& $guard install
+& $guard install strong
 if ($LASTEXITCODE -ne 0) { throw "install failed" }
 # The service writes its control key once it has started; a busy runner can take a few seconds.
 $keyFile = Join-Path $data "control.key"

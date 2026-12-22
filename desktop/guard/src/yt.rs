@@ -4,42 +4,26 @@
 //! under when YouTube says (Education, Science & Technology), and otherwise by its title,
 //! description and tags: it has to read like it teaches something and not like entertainment.
 
-const ALLOWED: &[&str] = &["Education", "Science & Technology"];
-/// Categories that are almost never study unless the title says so.
-const LEISURE: &[&str] = &["Gaming", "Music", "Comedy", "Sports", "Entertainment", "Film & Animation"];
+/// The word lists, shared with the browser add-on so both modes judge the same way.
+#[derive(serde::Deserialize)]
+struct Words {
+    allowed: Vec<String>,
+    /// Categories that are almost never study unless the title says so.
+    leisure: Vec<String>,
+    study: Vec<String>,
+    fun: Vec<String>,
+    /// YouTube's own category names; pages have other "category" keys that aren't these.
+    categories: Vec<String>,
+}
 
-const STUDY: &[&str] = &[
-    "lecture", "lectures", "lesson", "lessons", "tutorial", "tutorials", "explained", "explanation", "how to",
-    "revision", "revise", "exam", "exams", "gcse", "a level", "a levels", "alevel", "ib", "sat", "hsc", "vce",
-    "atar", "matric", "nsc", "ieb", "past paper", "past papers", "worked example", "worked examples",
-    "practice questions", "crash course", "online course", "khan", "physics", "chemistry", "biology", "math", "maths",
-    "mathematics", "calculus", "algebra", "geometry", "trig", "trigonometry", "statistics", "equation",
-    "equations", "derivative", "derivatives", "integral", "integrals", "integration", "differentiation",
-    "history", "geography", "economics", "accounting", "psychology", "english", "essay", "essays", "grammar",
-    "literature", "shakespeare", "poetry", "afrikaans", "spanish", "french", "german", "japanese", "chinese",
-    "programming", "coding", "python", "javascript", "java", "computer science", "study", "notes", "summary",
-    "science", "cell", "cells", "atom", "atoms", "molecule", "molecules", "organic", "vector", "vectors",
-    "matrix", "matrices", "probability", "thermodynamics", "quantum", "electricity", "circuit", "circuits",
-    "genetics", "dna", "evolution", "photosynthesis", "mitosis", "meiosis", "enzyme", "enzymes", "anatomy",
-    "physiology", "study with me", "pomodoro", "proof", "theorem", "formula", "definition", "learn",
-    "learning", "explain", "explains", "understand", "understanding", "introduction", "intro to", "basics",
-    "fundamentals", "beginner", "beginners", "concept", "concepts", "theory", "solve", "solving",
-    "examples", "university", "professor", "teacher", "teach", "teaching", "education", "educational",
-    "step by step", "alkene", "alkenes", "alkane", "alkanes", "reaction", "reactions", "stoichiometry",
-    "titration", "kinematics", "momentum", "electrons", "lesson plan", "syllabus", "grade 12", "grade 11",
-    "grade 10", "matric", "olympiad", "linear algebra", "differential equations", "economics",
-];
-const FUN: &[&str] = &[
-    "minecraft", "valorant", "fortnite", "roblox", "gta", "call of duty", "cod", "warzone", "csgo", "cs2",
-    "counter strike", "league of legends", "apex", "overwatch", "rocket league", "fifa", "ea fc",
-    "clash royale", "clash of clans", "brawl stars", "among us", "gameplay", "lets play", "let's play",
-    "speedrun", "stream", "twitch", "funny", "prank", "meme", "memes", "compilation", "fails", "react",
-    "reacts", "reaction", "vlog", "vlogs", "mrbeast", "tiktok", "shorts", "asmr", "music video",
-    "official video", "lyrics", "song", "songs", "playlist", "album", "movie", "movies", "trailer", "episode",
-    "anime", "highlights", "nba", "nfl", "ufc", "wwe", "f1", "unboxing", "try not to laugh", "drama", "edit",
-    "edits", "brawlhalla", "official music video", "official audio", "remix", "challenge", "funniest",
-    "mukbang", "haul", "tier list", "gaming",
-];
+fn words() -> &'static Words {
+    static W: std::sync::OnceLock<Words> = std::sync::OnceLock::new();
+    W.get_or_init(|| serde_json::from_str(include_str!("../../extension/words.json")).expect("words.json"))
+}
+
+fn listed(list: &[String], s: &str) -> bool {
+    list.iter().any(|x| x == s)
+}
 
 fn words_of(q: &str) -> String {
     format!(
@@ -48,21 +32,21 @@ fn words_of(q: &str) -> String {
     )
 }
 
-fn has_any(q: &str, words: &[&str]) -> bool {
+fn has_any(q: &str, words: &[String]) -> bool {
     hits(q, words) > 0
 }
 
 /// How many different words from `words` appear in `q` (whole words only).
-fn hits(q: &str, words: &[&str]) -> usize {
+fn hits(q: &str, words: &[String]) -> usize {
     let padded = words_of(q);
     words.iter().filter(|w| padded.contains(&format!(" {w} "))).count()
 }
 
 /// "study", "fun", or "unsure" from the words of the search alone.
 pub fn judge_query(q: &str) -> &'static str {
-    if has_any(q, STUDY) {
+    if has_any(q, &words().study) {
         "study"
-    } else if has_any(q, FUN) {
+    } else if has_any(q, &words().fun) {
         "fun"
     } else {
         "unsure"
@@ -71,25 +55,18 @@ pub fn judge_query(q: &str) -> &'static str {
 
 /// Whether a video teaches something, from what YouTube says about it.
 pub fn is_study(title: &str, description: &str, keywords: &str, category: &str) -> bool {
-    if ALLOWED.contains(&category) {
+    if listed(&words().allowed, category) {
         return true;
     }
-    if has_any(title, FUN) {
+    if has_any(title, &words().fun) {
         return false;
     }
-    let in_title = hits(title, STUDY);
-    if LEISURE.contains(&category) && in_title == 0 {
+    let in_title = hits(title, &words().study);
+    if listed(&words().leisure, category) && in_title == 0 {
         return false;
     }
-    in_title * 2 + hits(&format!("{description} {keywords}"), STUDY) >= 2
+    in_title * 2 + hits(&format!("{description} {keywords}"), &words().study) >= 2
 }
-
-/// YouTube's own category names; pages have other "category" keys that aren't these.
-const CATEGORIES: &[&str] = &[
-    "Film & Animation", "Autos & Vehicles", "Music", "Pets & Animals", "Sports", "Travel & Events", "Gaming",
-    "People & Blogs", "Comedy", "Entertainment", "News & Politics", "Howto & Style", "Education",
-    "Science & Technology", "Nonprofits & Activism",
-];
 
 pub fn parse_category(html: &str) -> String {
     for key in ["\"category\":\"", "itemprop=\"genre\" content=\""] {
@@ -98,7 +75,7 @@ pub fn parse_category(html: &str) -> String {
             let start = from + i + key.len();
             let rest = &html[start..];
             let value = rest[..rest.find('"').unwrap_or(0)].replace("\\u0026", "&").replace("&amp;", "&");
-            if CATEGORIES.contains(&value.as_str()) {
+            if listed(&words().categories, &value) {
                 return value;
             }
             from = start;
@@ -112,24 +89,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn judges_searches() {
-        assert_eq!(judge_query("organic chemistry alkenes"), "study");
-        assert_eq!(judge_query("Minecraft hardcore"), "fun");
-        assert_eq!(judge_query("taylor swift"), "unsure");
-        assert_eq!(judge_query("calculus funny"), "study"); // study words win
-        assert_eq!(judge_query("codex"), "unsure"); // whole words only
+    fn judges_the_shared_cases() {
+        let c: serde_json::Value = serde_json::from_str(include_str!("../../extension/judge-cases.json")).unwrap();
+        for s in c["searches"].as_array().unwrap() {
+            assert_eq!(judge_query(s[0].as_str().unwrap()), s[1].as_str().unwrap(), "{s}");
+        }
+        for v in c["videos"].as_array().unwrap() {
+            let f = |k: &str| v[k].as_str().unwrap_or("").to_string();
+            assert_eq!(is_study(&f("title"), &f("description"), &f("keywords"), &f("category")), v["study"].as_bool().unwrap(), "{v}");
+        }
     }
 
     #[test]
-    fn judges_videos() {
-        assert!(is_study("Alkene Addition Reactions: Crash Course Organic Chemistry #16", "", "", ""));
-        assert!(is_study("Lecture 3", "", "", "Education"));
-        assert!(is_study("The Map of Mathematics", "An animated tour that explains how the fields of maths fit together.", "", "Science & Technology"));
-        assert!(is_study("Why do cells divide?", "We explain mitosis step by step.", "", "People & Blogs"));
-        assert!(!is_study("Rick Astley - Never Gonna Give You Up (Official Video)", "The official video", "", "Music"));
-        assert!(!is_study("Minecraft but chemistry is real", "", "", "Gaming"));
-        assert!(!is_study("My week in Cape Town", "Of course I had to try the food", "vlog", "People & Blogs"));
-        assert!(!is_study("Top 10 goals", "learn more on our site", "", "Sports"));
+    fn reads_the_category() {
         assert_eq!(parse_category(r#"..."category":"VIDEO","category":"Science \u0026 Technology",..."#), "Science & Technology");
     }
 }

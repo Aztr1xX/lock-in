@@ -1,0 +1,45 @@
+{
+  "allowed": [
+    "Education", "Science & Technology"
+  ],
+  "leisure": [
+    "Gaming", "Music", "Comedy", "Sports", "Entertainment", "Film & Animation"
+  ],
+  "study": [
+    "lecture", "lectures", "lesson", "lessons", "tutorial", "tutorials", "explained", "explanation", "how to",
+    "revision", "revise", "exam", "exams", "gcse", "a level", "a levels", "alevel", "ib", "sat", "hsc", "vce",
+    "atar", "matric", "nsc", "ieb", "past paper", "past papers", "worked example", "worked examples",
+    "practice questions", "crash course", "online course", "khan", "physics", "chemistry", "biology", "math",
+    "maths", "mathematics", "calculus", "algebra", "geometry", "trig", "trigonometry", "statistics",
+    "equation", "equations", "derivative", "derivatives", "integral", "integrals", "integration",
+    "differentiation", "history", "geography", "economics", "accounting", "psychology", "english", "essay",
+    "essays", "grammar", "literature", "shakespeare", "poetry", "afrikaans", "spanish", "french", "german",
+    "japanese", "chinese", "programming", "coding", "python", "javascript", "java", "computer science",
+    "study", "notes", "summary", "science", "cell", "cells", "atom", "atoms", "molecule", "molecules",
+    "organic", "vector", "vectors", "matrix", "matrices", "probability", "thermodynamics", "quantum",
+    "electricity", "circuit", "circuits", "genetics", "dna", "evolution", "photosynthesis", "mitosis",
+    "meiosis", "enzyme", "enzymes", "anatomy", "physiology", "study with me", "pomodoro", "proof", "theorem",
+    "formula", "definition", "learn", "learning", "explain", "explains", "understand", "understanding",
+    "introduction", "intro to", "basics", "fundamentals", "beginner", "beginners", "concept", "concepts",
+    "theory", "solve", "solving", "examples", "university", "professor", "teacher", "teach", "teaching",
+    "education", "educational", "step by step", "alkene", "alkenes", "alkane", "alkanes", "reaction",
+    "reactions", "stoichiometry", "titration", "kinematics", "momentum", "electrons", "lesson plan",
+    "syllabus", "grade 12", "grade 11", "grade 10", "olympiad", "linear algebra", "differential equations"
+  ],
+  "fun": [
+    "minecraft", "valorant", "fortnite", "roblox", "gta", "call of duty", "cod", "warzone", "csgo", "cs2",
+    "counter strike", "league of legends", "apex", "overwatch", "rocket league", "fifa", "ea fc",
+    "clash royale", "clash of clans", "brawl stars", "among us", "gameplay", "lets play", "let's play",
+    "speedrun", "stream", "twitch", "funny", "prank", "meme", "memes", "compilation", "fails", "react",
+    "reacts", "reaction", "vlog", "vlogs", "mrbeast", "tiktok", "shorts", "asmr", "music video",
+    "official video", "lyrics", "song", "songs", "playlist", "album", "movie", "movies", "trailer", "episode",
+    "anime", "highlights", "nba", "nfl", "ufc", "wwe", "f1", "unboxing", "try not to laugh", "drama", "edit",
+    "edits", "brawlhalla", "official music video", "official audio", "remix", "challenge", "funniest",
+    "mukbang", "haul", "tier list", "gaming"
+  ],
+  "categories": [
+    "Film & Animation", "Autos & Vehicles", "Music", "Pets & Animals", "Sports", "Travel & Events", "Gaming",
+    "People & Blogs", "Comedy", "Entertainment", "News & Politics", "Howto & Style", "Education",
+    "Science & Technology", "Nonprofits & Activism"
+  ]
+}
