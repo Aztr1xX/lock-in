@@ -34,7 +34,6 @@ export const kindOf = (shape: Shape): PlantKind => (["fern", "grass", "herb", "s
 export interface Region {
   key: string;
   name: string;
-  tag: string;
   material: string;
   visitor: string;
   species: Species[];
@@ -53,49 +52,49 @@ const fromFlora = (region: number): Species[] => FLORA.filter((f) => f.region ==
 
 export const REGIONS: Region[] = [
   {
-    key: "meadow", name: "Meadow", tag: "Home", material: "copper", visitor: "Bees",
+    key: "meadow", name: "Meadow", material: "copper", visitor: "Bees",
     species: fromFlora(0),
     guardian: { key: "thistle", name: "Great Thistle", family: "brambles", rule: null },
     raiders: ["rot", "swarms", "brambles"], rule: null,
   },
   {
-    key: "orchard", name: "Orchard", tag: "Act 1", material: "oak", visitor: "Robin",
+    key: "orchard", name: "Orchard", material: "oak", visitor: "Robin",
     species: fromFlora(1),
     guardian: { key: "moth", name: "Codling Moth Queen", family: "swarms", rule: "shielded" },
     raiders: ["swarms", "rot", "birds"], rule: "shielded",
   },
   {
-    key: "pond", name: "Pond", tag: "Act 1", material: "river stone", visitor: "Frog",
+    key: "pond", name: "Pond", material: "river stone", visitor: "Frog",
     species: fromFlora(2),
     guardian: { key: "blanketweed", name: "Blanketweed", family: "rot", rule: "restless" },
     raiders: ["rot", "weather", "brambles"], rule: "restless",
   },
   {
-    key: "bramble", name: "Bramble Wood", tag: "Act 1 finale", material: "bramble wood", visitor: "Hedgehog",
+    key: "bramble", name: "Bramble Wood", material: "bramble wood", visitor: "Hedgehog",
     species: fromFlora(3),
     guardian: { key: "briar", name: "Old Briar", family: "brambles", rule: "bark" },
     raiders: ["brambles", "birds", "rot"], rule: "bark",
   },
   {
-    key: "cliff", name: "Cliffside", tag: "Act 2", material: "slate", visitor: "Puffin",
+    key: "cliff", name: "Cliffside", material: "slate", visitor: "Puffin",
     species: fromFlora(4),
     guardian: { key: "gale", name: "The Gale", family: "weather", rule: "shielded" },
     raiders: ["weather", "birds", "swarms"], rule: "shielded",
   },
   {
-    key: "marsh", name: "Marsh", tag: "Act 2", material: "reed", visitor: "Heron",
+    key: "marsh", name: "Marsh", material: "reed", visitor: "Heron",
     species: fromFlora(5),
     guardian: { key: "mist", name: "Marsh Mist", family: "weather", rule: "restless" },
     raiders: ["weather", "rot", "swarms"], rule: "restless",
   },
   {
-    key: "winter", name: "Winter Hollow", tag: "Act 2", material: "frost glass", visitor: "Fox",
+    key: "winter", name: "Winter Hollow", material: "frost glass", visitor: "Fox",
     species: fromFlora(6),
     guardian: { key: "frost", name: "Black Frost", family: "weather", rule: "bark" },
     raiders: ["weather", "birds", "brambles"], rule: "bark",
   },
   {
-    key: "mountain", name: "Mountain Greenhouse", tag: "Act 2 finale", material: "glass", visitor: "Moth",
+    key: "mountain", name: "Mountain Greenhouse", material: "glass", visitor: "Moth",
     species: fromFlora(7),
     guardian: { key: "mould", name: "Grey Mould", family: "rot", rule: "shielded" },
     raiders: ["rot", "swarms", "weather"], rule: "shielded",
@@ -111,7 +110,7 @@ export function region(i: number): Region {
   const rule = (["bark", "restless", "shielded"] as const)[n % 3];
   return {
     ...REGIONS[REGIONS.length - 1], species: src.species, raiders: src.raiders, rule, guardian: { ...src.guardian, rule },
-    key: `wild${i}`, name: `Wild lands ${n + 1}`, tag: "New lands",
+    key: `wild${i}`, name: `Wild lands ${n + 1}`,
   };
 }
 
@@ -185,7 +184,7 @@ export const PAIRS: Pair[] = [
   { ask: "What are pests good for?",
     a: { key: "compost", name: "Compost Heap", rule: "Beat a pest and the growth it held comes back doubled." },
     b: { key: "acornToss", name: "Acorn Toss", rule: "Start on time after a break and Shrubert throws an acorn at the pest." } },
-  { ask: "Something new, or a favourite?",
+  { ask: "New, or a favourite?",
     a: { key: "seedSwap", name: "Seed Swap", rule: "Choose from five seeds at every bloom, not three." },
     b: { key: "cuttings", name: "Cuttings", rule: "Regrow a favourite and get a colour you haven't found." } },
   { ask: "How do you study?",

@@ -90,7 +90,7 @@
     else status = `Opens when you beat ${the(R[k - 1].guardian)}. Its path is ${hrs(r.hours)} of focus.`;
     const met = done || (isCur && fighting);
     return {
-      tag: `Region ${k + 1} · ${r.tag}`, name: isCur && M.wild ? M.wild : r.name, status,
+      tag: `Region ${k + 1}`, name: isCur && M.wild ? M.wild : r.name, status,
       bar: isCur || done, pct: Math.min(100, Math.round((100 * explored) / r.hours)),
       species: (locked ? `${r.species.length} new plants: ` : `${M.found[k]} of ${r.species.length} plants grown: `) + r.species.join(", "),
       gear: r.gear ? `New gear from its pests: ${r.gear}` : "Its pests drop the gear you already know, a little stronger",

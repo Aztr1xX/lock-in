@@ -26,7 +26,7 @@
 <div class="choice dc-SiegeHome" role="dialog" aria-modal="true" aria-labelledby="ch-title">
   <svg class="pal l" viewBox="0 0 140 200" width="176" aria-hidden="true"><g class="hx-happy">{@html heroSvg(store.look, gearOf(store.game), "chh")}</g></svg>
   {#if store.data.settings.shrubert}<svg class="pal r" viewBox="0 0 140 170" width="118" aria-hidden="true">{@html shrubAwake("sh-cheer", { hi: "#c4e08a", body: "#9bc65e", shade: "#739f45" }, "ch-s")}</svg>{/if}
-  <h1 id="ch-title">Level {T.abilityLevel[pair]}. {P.ask}</h1>
+  <h1 id="ch-title">{store.game.level === T.abilityLevel[pair] ? `Level ${store.game.level}. ` : ""}{P.ask}</h1>
   <p>Pick one. You can swap later for free.</p>
   <div class="two">
     {#each ["a", "b"] as const as side}

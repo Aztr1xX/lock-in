@@ -32,8 +32,8 @@
 </div>
 
 <style>
-  .page { position: absolute; inset: 0; overflow-y: auto; padding: 24px 32px 20px; color: var(--ink-on-panel); font-family: var(--font-body); }
-  header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; padding-right: 150px; }
+  .page { position: absolute; inset: 0; overflow-y: auto; padding: 24px 32px 14px; color: var(--ink-on-panel); font-family: var(--font-body); }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding-right: 116px; }
   header .panel { height: 50px; border-radius: var(--r-pill); display: flex; align-items: center; }
   .lv { gap: 12px; padding: 0 18px 0 6px; font-size: 14px; font-weight: 600; margin-right: auto; }
   .lv b { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #33502a; box-shadow: 0 0 0 2px var(--gold); font: 600 17px var(--font-display); font-variant-numeric: lining-nums; }
@@ -41,11 +41,11 @@
   .bar { display: block; width: 120px; height: 8px; margin-top: 5px; border-radius: 9px; overflow: hidden; background: rgba(12, 10, 8, 0.5); }
   .bar > span { display: block; height: 100%; background: var(--leaf); }
   .seg { padding: 5px; gap: 2px; }
-  .seg button { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
+  .seg button { display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   .seg button:hover { background: var(--hover-on-panel); }
   .seg button[aria-selected="true"] { background: var(--chip); color: var(--chip-ink); }
   .seg button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .seg i { width: 9px; height: 9px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 1.5px #2a2418; }
-  .nec { gap: 8px; padding: 0 18px; font-weight: 700; color: #f6dc92; font-variant-numeric: tabular-nums; }
+  .nec { gap: 7px; padding: 0 14px; font-weight: 700; color: #f6dc92; font-variant-numeric: tabular-nums; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

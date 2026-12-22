@@ -25,7 +25,7 @@
 
   // in the wild lands the last map region stands for the land you are in: its guardian and health
   const regions = $derived(REGIONS.map((r0, i) => (i === cur && g.region >= REGIONS.length ? region(g.region) : r0)).map((r, i) => ({
-    name: r.name, tag: r.tag, hours: i === cur ? pathMin[pathMin.length - 1] / 60 : T.pathStops(i).at(-1)!, visitor: r.visitor,
+    name: r.name, hours: i === cur ? pathMin[pathMin.length - 1] / 60 : T.pathStops(i).at(-1)!, visitor: r.visitor,
     gear: Object.values(BASES).filter((b) => b.fromRegion === i && b.key !== "trowel").map((b) => b.name).join(", "),
     species: r.species.map((s) => s.name), guardian: r.guardian.name,
     rule: r.guardian.rule ? `${PEST_RULES[r.guardian.rule].name}: ${PEST_RULES[r.guardian.rule].rule}` : "No special rules. A straight fight to learn on.",

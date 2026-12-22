@@ -1,7 +1,11 @@
-- The round screen is rebuilt: one clear layout for studying and for your break, in all four focus scenes and every timer style
-- Your break shows the countdown and how the round went side by side, with the rest one click away under Details
-- Settings, Focus screen now previews the real round screen
-- Text is easier to read all day and all night, on every screen
-- Your hero's strike at the end of a round hits harder, and you can still skip it
-- Shrubert's speech bubble and the storm clouds sit where they should
-- You can get around Home and the calendar with only the keyboard
+- The garden is simpler. A new gardener starts with Home, Garden and Settings, and the rest opens as you go
+- The 45 small abilities are now six choices, each one from two. All the Nectar you spent on them is back in your pocket
+- You can swap an ability for free, and the swap starts the next day
+- When a plant blooms you pick what grows next from three seeds. If you don't, Shrubert plants something you haven't grown
+- Pests only slow your plant to half speed now, they never stop it. The other half comes back when you beat them
+- Pests and guardians wait along one path on your map, and turn up by themselves
+- Turning on blocking or the camera can now earn you a Clean round. With just the timer, a round is Good. Flags never pay less than the timer alone
+- One full screen at most after a round. Everything else is a small card on your break
+- One streak instead of two: weeks with 2 or more study days
+- The first tool you win goes straight into your hand
+- Your level, plants, gear and looks are just as you left them

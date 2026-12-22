@@ -47,7 +47,7 @@ export function news(o: RoundOutcome, g: Game): NewsCard[] {
     const b = o.blooms![o.blooms!.length - 1], more = o.blooms!.length - 1;
     out.push({ key: "bloom", pic: { kind: "plant", plant: b }, title: `Your ${speciesOf(b.species).name.toLowerCase()} bloomed`, text: more ? `And ${more} more. They're in your garden.` : "It's in your garden for good.", action: { label: "Choose what's next", to: "bloom" } });
   }
-  if (o.drop && shown !== "gear" && shown !== "firstWin") {
+  if (o.drop && !["gear", "firstWin", "region"].includes(shown ?? "")) {
     const tool = o.drop.slot === "tool";
     out.push({ key: "drop", pic: { kind: "gear", item: o.drop }, title: itemName(o.drop), text: o.equippedDrop ? `Power ${fmtPower(itemPower(o.drop))}. You're already using it.` : tool ? `Power ${fmtPower(itemPower(o.drop))}. It's in your gear.` : "It's in your gear.", ...(o.equippedDrop ? {} : { action: { label: "Look at it", to: "gear" as const } }) });
   }

@@ -46,7 +46,7 @@ test("a round can be paused and resumed", async ({ page }) => {
 test("every tab opens", async ({ page }) => {
   await open(page, student(42, { exams: true }));
   for (const [tab, text] of [["Garden", "Your garden"], ["Hero", "Tools"], ["Map", "Your map"], ["Stats", "Your stats"], ["Settings", "Settings"], ["Home", "Coming up"]]) {
-    await page.getByRole("button", { name: tab, exact: true }).click();
+    await page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${tab}`) }).click();
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
   }
 });
