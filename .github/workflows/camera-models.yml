@@ -8,9 +8,10 @@ name: Camera models
 # The pre-release is never marked "latest", so the app's updater (which reads the latest
 # release) never sees it.
 
+# Started by hand only: it replaces the model files every build downloads, so merging a branch must
+# never set it off.
+
 on:
-  push:
-    paths: ["desktop/camera/models/**", ".github/workflows/camera-models.yml"]
   workflow_dispatch:
 
 permissions:
