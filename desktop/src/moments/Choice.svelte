@@ -49,10 +49,10 @@
   h1 { font-size: var(--fs-display); }
   p { margin: 8px 0 26px; font-size: var(--fs-lead); }
   .two { position: relative; display: grid; grid-template-columns: 300px 300px; gap: 28px; }
-  .ab { display: flex; flex-direction: column; align-items: center; padding: 26px 24px 22px; border: 0; border-radius: 22px; background: var(--chip); color: var(--chip-ink); box-shadow: 0 5px 0 #b9a888; font: inherit; cursor: pointer; transition: transform var(--t-quick), box-shadow var(--t-quick); animation: rise 380ms var(--ease-out) both; }
+  .ab { display: flex; flex-direction: column; align-items: center; padding: 26px 24px 22px; border: 1px solid var(--bubble-edge); border-radius: 22px; background: var(--grain), var(--bubble); color: var(--ink-on-panel); box-shadow: 0 5px 0 rgba(12, 14, 10, 0.55); font: inherit; cursor: pointer; transition: transform var(--t-quick), box-shadow var(--t-quick); animation: rise 380ms var(--ease-out) both; }
   .ab:last-of-type { animation-delay: 90ms; }
-  .ab:hover { transform: translateY(-4px); box-shadow: 0 9px 0 #b9a888; }
-  .ab:active { transform: translateY(2px); box-shadow: 0 3px 0 #b9a888; }
+  .ab:hover { transform: translateY(-4px); box-shadow: 0 9px 0 rgba(12, 14, 10, 0.55); }
+  .ab:active { transform: translateY(2px); box-shadow: 0 3px 0 rgba(12, 14, 10, 0.55); }
   h2 { margin: 14px 0 6px; font-size: var(--fs-title); }
   .rule { min-height: 67px; font-size: var(--fs-body); line-height: 1.4; }
   .price { display: inline-flex; gap: 7px; align-items: center; margin-top: 12px; font-weight: 700; }

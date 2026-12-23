@@ -16,7 +16,7 @@ import { mix, type Light } from "./daylight";
 export interface WorldStyle { fence: string; wall: string; roof: string; door: string; path: string | null; stones?: "brick" | "flag"; petals?: string }
 /** `path: null` is bare earth, which follows the light by itself. `stones` lays the path in bricks or flagstones,
  *  `petals` is the colour of the blossom that has fallen on it. */
-export const DEFAULT_STYLE: WorldStyle = { fence: "#f4e9cf", wall: "#f2e5c9", roof: "#b9603f", door: "#5d7f63", path: null };
+export const DEFAULT_STYLE: WorldStyle = { fence: "#e6dabd", wall: "#e8dabb", roof: "#b9603f", door: "#5d7f63", path: null };
 
 const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
 const deep = (c: string, t: number) => mix(c, "#141c1c", t);

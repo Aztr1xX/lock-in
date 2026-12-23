@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { app, expect, open, student, test } from "./app";
 
 const toColours = async (page: Page) => {
-  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Garden/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Garden\b/ }).click();
   await page.getByRole("button", { name: /^Nectar shop/ }).click();
   await page.getByRole("radio", { name: "Colours" }).click();
 };

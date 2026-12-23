@@ -10,7 +10,7 @@
 </section>
 
 <style>
-  .mv { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; }
+  .mv { box-sizing: border-box; width: 340px; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; }
   h2 { margin: 0; font: 600 var(--fs-lead)/1.25 var(--font-display); font-variation-settings: "SOFT" 100; }
   p { margin: 0; font-size: var(--fs-small); line-height: 1.45; color: var(--ink-soft); }
   div { display: flex; gap: 8px; }

@@ -45,8 +45,8 @@
   const onPace = $derived(x.plan ? !x.plan.tight : week >= per);
   const pace = $derived(
     today ? { chip: "Exam day", main: "Rounds today still count.", sub: `A short warm-up is plenty. You did ${hm(done)}.` }
-      : x.plan ? { chip: onPace ? "On plan" : "Tight", main: x.plan.tight ? `${hm(Math.min(x.plan.short, left))} of it won't fit at your hours` : `${hm(per)} a day breaks it by ${by}`, sub: x.plan.today }
-        : { chip: onPace ? "On pace" : "A bit behind", main: `${hm(per)} a day breaks it by ${by}`, sub: `Your last 7 days averaged ${hm(week)} of ${x.subject}.` });
+      : x.plan ? { chip: onPace ? "On plan" : "Tight", main: x.plan.tight ? `${hm(Math.min(x.plan.short, left))} of it won't fit at your hours` : `${hm(per)} a day reaches your ${hm(x.goalMin)} goal by ${by}`, sub: x.plan.today }
+        : { chip: onPace ? "On pace" : "A bit behind", main: `${hm(per)} a day reaches your ${hm(x.goalMin)} goal by ${by}`, sub: `Your last 7 days averaged ${hm(week)} of ${x.subject}.` });
   const tallest = $derived(Math.max(75, ...x.log));
 
   // ---------- words ----------
@@ -176,8 +176,8 @@
   .bow { opacity: 0.85; animation: show 2s 2.2s ease-out backwards; }
   .you { position: absolute; left: 470px; bottom: calc(40px + var(--floor)); }
   .shrub { position: absolute; left: 170px; bottom: calc(60px + var(--floor)); }
-  .says { position: absolute; left: 96px; bottom: calc(232px + var(--floor)); width: 300px; box-sizing: border-box; padding: 12px 16px; border-radius: 18px; background: #f6eedc; color: #2a2418; border: 2px solid #2a2418; line-height: 1.4; box-shadow: 0 4px 0 rgba(20, 17, 12, 0.25); animation: say 0.4s 0.4s ease-out both; }
-  .says::after { content: ""; position: absolute; left: 110px; bottom: -11px; width: 18px; height: 18px; background: #f6eedc; border: solid #2a2418; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .says { position: absolute; left: 96px; bottom: calc(232px + var(--floor)); width: 300px; box-sizing: border-box; padding: 12px 16px; border-radius: 18px; background: var(--bubble); color: var(--ink-on-panel); border: 1px solid var(--bubble-edge); line-height: 1.4; box-shadow: 0 4px 0 rgba(20, 17, 12, 0.25); animation: say 0.4s 0.4s ease-out both; }
+  .says::after { content: ""; position: absolute; left: 110px; bottom: -10px; width: 18px; height: 18px; background: var(--bubble); border: solid var(--bubble-edge); border-width: 0 1px 1px 0; transform: rotate(45deg); }
 
   /* the card */
   .card { position: relative; flex: none; align-self: flex-end; margin: 88px 28px 24px; width: 392px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; border-radius: var(--r-panel); background: var(--paper-panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--paper-edge); }
@@ -185,15 +185,15 @@
   .row.base { align-items: baseline; }
   .row.mid { justify-content: flex-start; }
   header, .health { display: flex; flex-direction: column; gap: 6px; }
-  .tag { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #f2d98a; }
+  .tag { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
   .tag.early { color: #c4e08a; }
   h1, .big { font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
   h1 { min-width: 0; overflow-wrap: anywhere; }
-  .when { flex: none; padding: 5px 12px; border-radius: 999px; background: rgba(227, 179, 65, 0.22); font-size: var(--fs-small); font-weight: 700; }
-  .when.now { background: var(--gold); color: var(--ink); }
+  .when { flex: none; padding: 5px 12px; border-radius: 999px; background: rgba(241, 231, 210, 0.16); font-size: var(--fs-small); font-weight: 700; }
+  .when.now { background: var(--warn-ink); color: var(--ink); }
   .passed .when { background: rgba(241, 231, 210, 0.16); }
   .soft { font-size: var(--fs-small); line-height: 1.4; color: var(--ink-soft); }
-  .soft.warn { color: #f2c38a; }
+  .soft.warn { color: var(--warn-ink); }
   .bar { position: relative; height: 14px; border-radius: 999px; background: rgba(16, 14, 10, 0.55); overflow: hidden; }
   .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6e7684, #8d96a4); transition: width 300ms; }
   .bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(241, 231, 210, 0.45) 0 0) 25% 0 / 2px 100% no-repeat, linear-gradient(rgba(241, 231, 210, 0.45) 0 0) 50% 0 / 2px 100% no-repeat; }
@@ -202,9 +202,9 @@
   .box.pace { flex-direction: column; align-items: stretch; gap: 8px; line-height: 1.4; }
   .jar { flex: none; }
   .won .jar { animation: land 0.7s 2.8s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-  .chip { flex: none; padding: 3px 10px; border-radius: 999px; background: #f2d98a; color: var(--ink); font-size: var(--fs-small); font-weight: 700; }
-  .chip.good { background: #c4e08a; }
-  .chip.day { background: var(--gold); }
+  .chip { flex: none; padding: 3px 10px; border-radius: 999px; background: rgba(241, 231, 210, 0.16); color: var(--ink-on-panel); font-size: var(--fs-small); font-weight: 700; }
+  .chip.good { background: var(--chip); color: var(--chip-ink); }
+  .chip.day { background: var(--warn-ink); color: var(--ink); }
   b { font-weight: 600; }
   .days { display: flex; align-items: flex-end; gap: 5px; height: 64px; padding-top: 6px; }
   .days div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
@@ -225,7 +225,7 @@
   .card .ghost.sm { flex: none; height: 32px; padding: 0 12px; font-size: var(--fs-small); }
   .card .ghost.step { width: 38px; height: 38px; padding: 0; border-radius: 12px; font-size: var(--fs-lead); }
   .card .pick { height: 38px; padding: 0 16px; }
-  .card .pick[aria-checked="true"] { background: var(--cream); color: var(--ink); }
+  .card .pick[aria-checked="true"] { background: var(--chip); border-color: transparent; color: var(--chip-ink); }
   input { width: 64px; height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 10px; border: 1.5px solid #8f846e; background: rgba(16, 14, 10, 0.4); color: var(--cream); font: 600 var(--fs-body) var(--font-body); }
   button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 

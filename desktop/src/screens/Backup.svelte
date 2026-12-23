@@ -45,7 +45,7 @@
 
 <section class="card">
   <b>Save a backup file</b>
-  <small>Keep it on a USB stick or in your cloud folder. It holds your garden, hero, study history, exams and settings.</small>
+  <small>Keep it on a USB stick or in your cloud folder. It holds your garden, gardener, study history, exams and settings.</small>
   <form class="two" onsubmit={save}>
     <label>Password<input type="password" autocomplete="new-password" bind:value={pw} /></label>
     <label>Same again<input type="password" autocomplete="new-password" bind:value={again} /></label>

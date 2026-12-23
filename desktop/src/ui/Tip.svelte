@@ -10,7 +10,7 @@
         : { key: "tip:setup", target: ".sb .setup", title: "Set up your next round", text: "Click a part to change it. The camera notices your phone and when you step away, and blocking closes distracting sites. With either on, a round can be Clean, which pays best." };
       case "garden": return { key: "tip:garden", target: ".bed", title: "Your garden", text: plants ? "Everything you finish growing stays here for good, newest at the front. Click a plant to see its story." : "Every plant you finish growing moves in here for good. When one blooms, you pick what grows next." };
       case "hero": return { key: "tip:hero", target: ".me", title: "Your gardener", text: "Beating a pest can drop better gear, and a stronger tool hits harder. Nectar buys abilities, one of two at a time." };
-      case "map": return { key: "tip:map", target: ".nav .tab.on", title: "Your path", text: "Studying walks you along it. A guardian waits at the end of each region, and beating it opens new plants." };
+      case "map": return { key: "tip:map", target: ".nav .tab.on", title: "Your path", text: "Studying walks you along it. A boss waits at the end of each region, and beating it opens new plants." };
       case "stats": return { key: "tip:stats", target: ".nav .tab.on", title: "Your study time", text: "Every round you've done, by day and by subject. Switch to Year to see the long run." };
       default: return null;
     }
@@ -61,12 +61,12 @@
 
 <style>
   .tip-layer { position: absolute; inset: 0; z-index: 22; pointer-events: none; }
-  .ring { position: absolute; border: 2.5px dashed #f2d98a; border-radius: 26px; animation: in 320ms var(--ease-out) both; }
+  .ring { position: absolute; border: 2.5px dashed var(--leaf); border-radius: 26px; animation: in 320ms var(--ease-out) both; }
   .say { position: absolute; display: flex; align-items: flex-end; gap: 8px; pointer-events: auto; animation: in 320ms 120ms var(--ease-out) both; }
   @keyframes in { from { opacity: 0; translate: 0 8px; } }
   .shr { flex: none; width: 96px; height: 117px; }
-  .bubble { position: relative; flex: 1; padding: 14px 18px 16px; border: 2px solid #2a2418; border-radius: 20px; background: #f6eedc; color: #2a2418; }
-  .bubble::before { content: ""; position: absolute; left: -11px; bottom: 28px; width: 18px; height: 18px; background: inherit; border: solid #2a2418; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+  .bubble { position: relative; flex: 1; padding: 14px 18px 16px; border: 1px solid var(--bubble-edge); border-radius: 20px; background: var(--bubble); color: var(--ink-on-panel); }
+  .bubble::before { content: ""; position: absolute; left: -10px; bottom: 28px; width: 18px; height: 18px; background: inherit; border: solid var(--bubble-edge); border-width: 0 0 1px 1px; transform: rotate(45deg); }
   h2 { margin: 0 0 4px; font: 600 var(--fs-title) / 1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
   p { margin: 0; line-height: 1.45; }
   button { height: 38px; margin-top: 10px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font-weight: 600; cursor: pointer; }

@@ -1,9 +1,9 @@
 <script lang="ts">
-  // A small labelled on/off switch, on glass or on a card.
-  let { on, label, glass = false, onclick }: { on: boolean; label: string; glass?: boolean; onclick: () => void } = $props();
+  // A small labelled on/off switch.
+  let { on, label, onclick }: { on: boolean; label: string; onclick: () => void } = $props();
 </script>
 
-<button type="button" class="sw rv-btn" class:glass role="switch" aria-checked={on} {onclick}><i class:on aria-hidden="true"></i>{label}</button>
+<button type="button" class="sw rv-btn" role="switch" aria-checked={on} {onclick}><i class:on aria-hidden="true"></i>{label}</button>
 
 <style>
   .sw { gap: 8px; padding: 0 12px 0 7px; }

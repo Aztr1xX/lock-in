@@ -4,7 +4,7 @@
 
 <script lang="ts">
   // The tab bar on every main screen: icons only, with the name in a small label on hover or
-  // keyboard focus. Stats, Hero and Map join it once there is something in them. The open tab sits on a cream paper chip.
+  // keyboard focus. Stats, Hero and Map join it once there is something in them. The open tab sits on a green chip.
   import { updater } from "../lib/updater.svelte";
   import { store } from "../game/store.svelte";
   import { TAB_ICONS } from "./icons";
@@ -12,7 +12,7 @@
   const TABS: { key: Tab; label: string }[] = [
     { key: "home", label: "Home" },
     { key: "garden", label: "Garden" },
-    { key: "hero", label: "Hero" },
+    { key: "hero", label: "Gardener" },
     { key: "map", label: "Map" },
     { key: "stats", label: "Stats" },
     { key: "settings", label: "Settings" },
@@ -42,8 +42,8 @@
   .tab.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
   .dot { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(28, 30, 26, 0.85); }
   .tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  /* hangs off the bar and ends above the panels, which start 14 px below it */
-  .tip { position: absolute; top: calc(100% - 2px); left: 50%; transform: translate(-50%, -4px); padding: 0 10px; border-radius: var(--r-pill); background: var(--chip); color: var(--chip-ink); font: 600 var(--fs-small) Figtree, "Segoe UI", sans-serif; line-height: 19px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms, transform 160ms var(--ease-out); box-shadow: 0 2px 0 var(--chip-shadow); z-index: 5; }
+  /* small enough to hang in the gap between the bar and the panels, which start 14 px below it */
+  .tip { position: absolute; top: calc(100% + 1px); left: 50%; transform: translate(-50%, -4px); padding: 0 8px; border-radius: 6px; background: var(--pop); color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms, transform 160ms var(--ease-out); z-index: 5; }
   .tab:hover .tip, .tab:focus-visible .tip { opacity: 1; transform: translate(-50%, 0); transition-delay: 250ms; }
   @media (prefers-reduced-motion: reduce) { .tab, .tip { transition: none; } }
 </style>

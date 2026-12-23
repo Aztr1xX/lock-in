@@ -277,3 +277,13 @@ describe("how loud the sounds are", () => {
     for (const volume of [-5, 400, "loud", null, NaN]) { const v = settings({ volume }).volume; expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(100); }
   });
 });
+
+describe("the plants you keep on Home", () => {
+  it("are at most three different ones, whatever the file says", () => {
+    const read = (homePlants: unknown, camOpen?: unknown) => { const s = freshSave(); return readSave({ ...s, settings: { ...s.settings, homePlants, camOpen } }).settings; };
+    expect(freshSave().settings.homePlants).toEqual([]);
+    expect(read(["a", "a", 7, "b", "c", "d"]).homePlants.length).toBeLessThanOrEqual(3);
+    expect(read(["a", "x".repeat(200)]).homePlants).toEqual(["a"]);
+    expect(read("nonsense", "yes")).toMatchObject({ homePlants: [], camOpen: false });
+  });
+});

@@ -304,7 +304,7 @@ const BRIDGE = `<g transform="translate(708 349)"><path d="M-11 -13V13H11V-13Z" 
 /** Mist over a region you haven't reached. The next one along has less of it. */
 export function mist(i: number, near: boolean): string {
   const e = EDGES[i], x0 = Math.min(...e.map((p) => p[0])), x1 = Math.max(...e.map((p) => p[0])), y0 = Math.min(...e.map((p) => p[1])), h = Math.max(...e.map((p) => p[1])) - y0, w = x1 - x0;
-  const paper = lit({ cloud: "#f5ebd0", cloudShade: "#d6c39a" });
+  const paper = lit({ cloud: "#dccfae", cloudShade: "#bda982" });
   const at: [number, number, number][] = near ? [[0.02, 0.3, 0.4], [0.62, 0.86, 0.38]] : [[-0.02, 0.34, 0.5], [0.5, 0.26, 0.46], [0.2, 0.62, 0.6], [0.56, 0.86, 0.46], [0.02, 0.9, 0.4]];
   // the wild lands are a long low strip: a bank of small clouds from end to end
   if (i === REGION_COUNT) at.splice(0, 9, ...([[0, 0.5, 0.2], [0.16, 0.9, 0.24], [0.24, 0.44, 0.2], [0.43, 0.86, 0.22], [0.5, 0.4, 0.2], [0.68, 0.94, 0.2], [0.76, 0.5, 0.2]] as [number, number, number][]).filter((_, k) => !near || k % 3 === 0));
@@ -332,7 +332,7 @@ const looks = (s: WorldStyle) => [s.fence, s.wall, s.roof, s.door].join("");
 export function landPicture(cur: number, opening = false, style: WorldStyle = DEFAULT_STYLE): string {
   const key = `${cur}${opening ? "o" : ""}${looks(style)}`, lands = pictures.has(key) ? [] : regionArt(style);
   const done = opening ? cur - 1 : cur;
-  return picture(key, () => `<rect width="${MAP_W}" height="${MAP_H}" fill="#eadcb6" filter="url(#mv-paper)"></rect><g filter="url(#mv-paint)">${WATERS}</g>`
+  return picture(key, () => `<rect width="${MAP_W}" height="${MAP_H}" fill="#cbbd97" filter="url(#mv-paper)"></rect><g filter="url(#mv-paint)">${WATERS}</g>`
     + `<g style="filter: grayscale(1) sepia(0.5) brightness(1.12) contrast(0.8)" opacity="0.42">${lands.slice(done + 1).join("")}</g><g filter="url(#mv-paint)">${lands.slice(0, done + 1).join("")}</g>${BRIDGE}`
     + SHAPES.map((_, i) => (i > cur ? `<g opacity="${i === cur + 1 ? 0.8 : 0.9}">${mist(i, i === cur + 1)}</g>` : "")).join("")
     + `${COMPASS}${FOLDS}<rect width="${MAP_W}" height="${MAP_H}" fill="url(#mv-vig)"></rect>`);

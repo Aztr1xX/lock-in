@@ -160,9 +160,9 @@
   .ask { margin: 8px 0 6px; font-size: var(--fs-body); animation: rise 420ms 200ms var(--ease-out) both; }
   .seeds { display: grid; grid-template-columns: repeat(3, 200px); gap: 18px; animation: rise 420ms 240ms var(--ease-out) both; }
   .seeds.five { grid-template-columns: repeat(5, 172px); gap: 14px; }
-  .seed { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px; border: 0; border-radius: 20px; background: var(--chip); color: var(--chip-ink); box-shadow: 0 5px 0 #b9a888; font: var(--fs-body)/1.35 var(--font-body); cursor: pointer; transition: transform var(--t-quick), box-shadow var(--t-quick); }
-  .seed:hover { transform: translateY(-3px); box-shadow: 0 8px 0 #b9a888; }
-  .seed:active { transform: translateY(2px); box-shadow: 0 3px 0 #b9a888; }
+  .seed { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px; border: 1px solid var(--bubble-edge); border-radius: 20px; background: var(--grain), var(--slip-deep); color: var(--ink-on-panel); box-shadow: 0 5px 0 rgba(12, 14, 10, 0.55); font: var(--fs-body)/1.35 var(--font-body); cursor: pointer; transition: transform var(--t-quick), box-shadow var(--t-quick); }
+  .seed:hover { transform: translateY(-3px); box-shadow: 0 8px 0 rgba(12, 14, 10, 0.55); }
+  .seed:active { transform: translateY(2px); box-shadow: 0 3px 0 rgba(12, 14, 10, 0.55); }
   .seed b { margin-top: 6px; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
   .new { position: absolute; top: 10px; left: 10px; padding: 2px 9px; border-radius: 999px; background: #b8402f; color: #fff6e6; font: 700 var(--fs-small) var(--font-body); }
   .btns { display: flex; gap: 10px; margin-top: 10px; animation: rise 420ms 260ms var(--ease-out) both; }

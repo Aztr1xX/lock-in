@@ -1,12 +1,15 @@
 <script lang="ts">
-  // The camera during a round: its picture, what it makes of it, and its two or three controls.
-  // Only there when the round really has a camera.
+  // The camera during a round. Folded it is one line that says it's on, or what is wrong with it; open it has
+  // its picture, what it makes of it and its controls. It stays the way you left it. Only there when the round
+  // really has a camera.
   import Switch from "./Switch.svelte";
+  import { store } from "../game/store.svelte";
   import { FLAG_COLOR, clock, minutes, type CameraFace, type RoundActions } from "./look";
 
   let { cam, A, held }: { cam: CameraFace; A: RoundActions; held: "" | "paused" | "away" } = $props();
 
   let info = $state(false);
+  const open = $derived(store.data.settings.camOpen);
   const OK = "#9DBB6A";
   const s = $derived(cam.state);
   const rows = $derived([
@@ -18,6 +21,8 @@
     { label: "Camera", color: !s || s.health === "ok" ? OK : "#D98A5F",
       value: !s || s.health === "ok" ? "Clear picture" : s.health === "covered" ? "Looks covered" : "Picture froze" },
   ]);
+  const trouble = $derived(!!s && s.health !== "ok");
+  const line = $derived(cam.status !== "on" ? "Starting the camera" : !s || s.health === "ok" ? "Camera on" : s.health === "covered" ? "Camera looks covered" : "Camera picture froze");
   const passed = $derived(Math.max(1, cam.now - cam.startAt));
   const span = $derived(Math.max(passed, cam.plannedSecs * 1000));
   const events = $derived(cam.flags.map((f) => ({
@@ -29,7 +34,7 @@
   const focused = $derived(Math.floor(cam.focusedSecs / 60));
 </script>
 
-{#if info}
+{#if open && info}
   <section class="card info rv-in" aria-label="What the camera sees">
     <h3>Right now</h3>
     <dl>{#each rows as r}<div><dt>{r.label}</dt><dd><i style="background: {r.color}"></i>{r.value}</dd></div>{/each}</dl>
@@ -43,12 +48,12 @@
     <p>Checked on this PC twice a second. Nothing is saved or sent.</p>
   </section>
 {/if}
-<section class="card" aria-label="Camera">
+<section class="card" class:folded={!open} aria-label="Camera">
+  {#if open}
   {#if cam.view && !cam.floating}
     {#if cam.picture}<img src={cam.picture} alt="What the camera sees" />
     {:else}<div class="none">{cam.status === "starting" ? "Starting the camera..." : "Checking. No picture yet."}</div>{/if}
   {/if}
-  <div class="row"><strong><i style="background: {cam.status === 'on' ? OK : '#E3B341'}"></i>{cam.status === "on" ? "Camera on" : "Starting..."}</strong></div>
   <div class="row">
     <Switch on={cam.view} label="View" onclick={() => A.setView(!cam.view)} />
     <Switch on={info} label="What it sees" onclick={() => (info = !info)} />
@@ -57,15 +62,26 @@
     <button type="button" class="rv-btn" onclick={() => A.setFloating(!cam.floating)}>{cam.floating ? "Back in this card" : "Pop out"}</button>
     <button type="button" class="rv-btn" disabled={!s?.posture} title={s?.posture ? "Take how you sit now as sitting well" : "Posture is checked once the camera can see you"} onclick={() => A.resetPosture()}>{cam.postureDone ? "Posture reset" : "Reset posture"}</button>
   </div>
+  {/if}
+  <span class="sr" role="status">{trouble ? line : ""}</span>
+  <button type="button" class="fold" aria-expanded={open} onclick={() => store.setSettings({ camOpen: !open })}>
+    <i style="background: {trouble ? '#D98A5F' : cam.status === 'on' ? OK : '#E3B341'}"></i><span>{line}</span>
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 {open ? 4 : 8}L6 {open ? 8 : 4}L9.5 {open ? 4 : 8}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+  </button>
 </section>
 
 <style>
   .card { flex: none; width: 300px; padding: 12px; border-radius: 20px; display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-small); }
+  .folded { width: auto; align-self: flex-end; padding: 0; border-radius: var(--r-pill); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .fold { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border: 0; border-radius: var(--r-pill); background: none; color: inherit; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .folded .fold { padding: 9px 14px; }
+  .fold > svg { width: 12px; margin-left: auto; }
+  .fold:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .info { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 16px; }
   img, .none { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #221d17; }
   .none { display: grid; place-items: center; color: var(--ink-soft); }
   .row { display: flex; gap: 6px; }
-  strong { display: flex; align-items: center; gap: 7px; font-weight: 600; }
   i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
   dl, ul, p { margin: 0; padding: 0; }
   dl, ul { display: flex; flex-direction: column; gap: 8px; list-style: none; }

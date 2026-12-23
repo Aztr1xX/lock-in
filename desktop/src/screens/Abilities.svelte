@@ -39,7 +39,8 @@
   {#each pairs as p (p.i)}
     <section class="panel pair {p.state}" aria-label={p.ask} in:riseIn={{ i: p.i }}>
       <header><h2>{p.ask}</h2><span class="tag">{p.tag}{#if p.state === "locked"}<span class="cost"><Nectar size={11} /> {p.cost}<span class="sr"> Nectar</span></span>{/if}</span></header>
-      <div class="two">
+      {#if p.state === "locked"}<p class="later">{p.sides[0].name} or {p.sides[1].name}</p>
+      {:else}<div class="two">
         {#each p.sides as a (a.s)}
           {@const act = p.state === "open" || a.off}
           <svelte:element this={act ? "button" : "div"} type={act ? "button" : undefined} role={act ? "button" : "group"} class="ab" class:on={a.on} class:off={a.off} class:act
@@ -52,14 +53,15 @@
           </svelte:element>
         {/each}
         <i aria-hidden="true">{p.state === "kept" ? "and" : "or"}</i>
-      </div>
+      </div>{/if}
     </section>
   {/each}
 </div>
 <p class="foot ui-glass" role="status">{msg || "Swapping is free. It starts tomorrow."}</p>
 
 <style>
-  .pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
+  .later { margin: 0; padding: 0 4px; color: var(--ink-soft); }
   .pair { padding: 11px 14px 12px; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 9px; }
   h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; font-variation-settings: "SOFT" 100; }
@@ -71,15 +73,13 @@
   .ab { position: relative; min-height: 226px; padding: 12px 10px 10px; border: 0; border-radius: 16px; background: rgba(244, 236, 218, 0.1); color: inherit; font: inherit; text-align: center; display: flex; flex-direction: column; align-items: center; }
   h3 { margin-top: 8px; font-size: var(--fs-lead); }
   .ab p { margin: 4px 0 0; font-size: var(--fs-small); line-height: 1.35; color: #e6dcc6; }
-  .ab.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 3px 0 var(--chip-shadow), 0 0 0 3px var(--leaf); }
-  .ab.on p { color: #4a4032; }
+  .ab.on { background: var(--picked); box-shadow: inset 0 0 0 2.5px var(--leaf); }
   .off > :global(svg) { opacity: 0.55; }
   .act { cursor: pointer; transition: background-color var(--t-quick), transform var(--t-quick); }
   .act:hover { background: rgba(244, 236, 218, 0.2); transform: translateY(-2px); }
   .act:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .open .ab { box-shadow: inset 0 0 0 2px rgba(246, 220, 146, 0.75); }
   .price { margin-top: auto; padding-top: 6px; font-size: var(--fs-small); font-weight: 700; color: #f6dc92; }
-  .on .price { color: #5a4a1c; }
   .swap { position: absolute; top: 8px; right: 11px; font-size: var(--fs-small); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
   i { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #2c342e; color: #f4ecda; font: italic 600 var(--fs-body) var(--font-display); box-shadow: 0 0 0 2px rgba(244, 236, 218, 0.35); pointer-events: none; }
   .foot { width: fit-content; margin: 12px auto 0; padding: 7px 18px; border-radius: 999px; color: var(--ink-on-panel); text-align: center; font-weight: 600; font-size: var(--fs-body); }

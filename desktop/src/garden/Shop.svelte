@@ -1,6 +1,6 @@
 <script lang="ts">
   // The Nectar shop: looks for your garden, its fence, cottage, path and hedge (YardShop.svelte) and your
-  // gardener, and seeds that change the plant you are growing now. Abilities come first in Hero; this is where Nectar goes once they're owned.
+  // gardener, and seeds that change the plant you are growing now. Abilities come first; this is where Nectar goes once they're owned.
   // Every purchase is a choice the engine checks (enough Nectar, owned once, a plant to seed).
   import { store } from "../game/store.svelte";
   import { SHOP, GIFTS, BASE_SHIRTS, type ShopItem } from "../game/extras";
@@ -48,7 +48,7 @@
   <header>
     <div>
       <h2 id="sh-title">Nectar shop</h2>
-      <p>Looks for your garden and gardener. Abilities in Hero come first; this is for what's left.</p>
+      <p>Looks for your garden and gardener. Your gardener's abilities come first; this is for what's left.</p>
     </div>
     <span class="purse" aria-label="{nectar} Nectar to spend"><i aria-hidden="true"></i>{nectar}</span>
     <button class="x" type="button" aria-label="Close" onclick={onclose}>×</button>
@@ -138,7 +138,7 @@
   .chips button, .traits button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
   .traits button { height: 28px; padding: 0 10px; font-size: var(--fs-small); }
   .chips button:hover, .traits button:hover { background: rgba(241, 231, 210, 0.12); }
-  .chips button.on, .traits button.on { background: var(--cream); color: var(--ink); border-color: var(--cream); }
+  .chips button.on, .traits button.on { background: var(--chip); color: var(--chip-ink); border-color: transparent; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; overflow-y: auto; padding: 2px 4px 4px 2px; margin-right: -8px; }
   .card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 10px; border-radius: var(--r-card); border: 1px solid var(--glass-line); background: rgba(241, 231, 210, 0.06); text-align: center; }
   .card.own { border-color: rgba(196, 224, 138, 0.5); }
@@ -149,12 +149,12 @@
   .nm { font-size: var(--fs-body); font-weight: 700; }
   .meta { font-size: var(--fs-small); color: var(--ink-soft); min-height: 30px; }
   .have { margin-top: 4px; font-size: var(--fs-small); font-weight: 700; color: #C4E08A; }
-  .buy { margin-top: 4px; height: 32px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--cream); color: var(--ink); font: 700 var(--fs-small) var(--font-body); cursor: pointer; white-space: nowrap; }
-  .buy.ask { background: #E9C25A; }
+  .buy { margin-top: 4px; height: 32px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--chip); color: var(--chip-ink); font: 700 var(--fs-small) var(--font-body); cursor: pointer; white-space: nowrap; }
+  .buy.ask { background: #E9C25A; color: var(--ink); }
   .buy:disabled { opacity: 0.45; cursor: default; }
   .seeds { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
   .gold { display: flex; align-items: center; gap: 8px; }
-  .gold i { flex: none; width: 9px; height: 9px; border-radius: 3px; rotate: 45deg; background: #E9C25A; }
+  .gold i { flex: none; width: 9px; height: 9px; border-radius: 3px; rotate: 45deg; background: #E9C25A; color: var(--ink); }
   .now { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: var(--r-card); background: rgba(241, 231, 210, 0.06); }
   .now div { display: flex; flex-direction: column; }
   .now span, .txt span { font-size: var(--fs-small); color: var(--ink-soft); }

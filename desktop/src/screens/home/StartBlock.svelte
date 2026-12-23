@@ -8,8 +8,7 @@
   // 3, 2, 1 so a mis-click can be cancelled.
   import { store } from "../../game/store.svelte";
   import { subjectColor, hm } from "../../game/view";
-  import { addDays, dayKey } from "../../game/engine";
-  import { T } from "../../game/tuning";
+  import { addDays } from "../../game/engine";
   import { run } from "../../round/run.svelte";
 
   let { line, against = "", cameras = [], camId = "", guard = "ok", onstart, onpress, oncancel, onpickcam, onsetupguard }:
@@ -29,23 +28,9 @@
     picked.add(k);
     if (set.subject !== next.subject) store.setSettings({ subject: next.subject });
   });
-  const fromPlan = $derived(!!next && next.subject === set.subject);
   const rounds = $derived(g.days.get(g.today)?.rounds ?? 0);
   const label = $derived(rounds === 0 ? "Start focusing" : `Start round ${rounds + 1}`);
   const lenText = $derived(set.countUp ? "Count up" : `${set.roundMin} min`);
-
-  // the week streak: weeks in a row with 2 or more study days (25+ min each)
-  const sk = $derived(g.streak);
-  const need = $derived(Math.max(0, T.weekStreakDays - sk.weekDays));
-  const wk = (n: number) => `${n} ${n === 1 ? "week" : "weeks"}`;
-  const streakText = $derived(
-    sk.weeks > 0
-      ? need === 0 ? `${wk(sk.weeks)} in a row` : `${wk(sk.weeks)} in a row · ${need === 1 ? "1 more day" : need + " more days"} this week keeps it`
-      : need === 0 ? "1 week in a row" : `${need === 1 ? "1 more day" : need + " study days"} this week ${need === 1 ? "starts" : "start"} a streak`,
-  );
-  // a milestone (4, 12, 26, 52 weeks) glows for the day it's reached
-  const milestone = $derived([...sk.weekMilestones].reverse().find((m) => { if (sk.weeks < m) return false; const at = store.data.seen[`weekms:${m}`]; return !at || dayKey(at) === g.today; }) ?? null);
-  $effect(() => { if (milestone && !store.data.seen[`weekms:${milestone}`]) store.markSeen(`weekms:${milestone}`); });
 
   // 3, 2, 1
   let count = $state(0);
@@ -68,7 +53,7 @@
   const toggle = (k: "subject" | "length" | "camera") => (open = open === k ? null : k);
   const cams = $derived(cameras);
   const camOn = $derived(set.camera && cams.length > 0);
-  const camName = $derived(camOn ? (cams.find((c) => c.id === camId) ?? cams[0]).name : cams.length ? "No camera" : "No camera found");
+  const camName = $derived(camOn ? (cams.find((c) => c.id === camId) ?? cams[0]).name : cams.length ? "No camera" : "No camera");
   const weekOf = (n: string) => {
     let m = 0;
     for (let i = 0; i < 7; i++) m += g.days.get(addDays(g.today, -i))?.subjects[n] ?? 0;
@@ -104,10 +89,6 @@
 
 <div class="sb">
   <p class="line rd-ink">{line}</p>
-  <p class="wkstreak" class:ms={milestone} title="Weeks in a row with {T.weekStreakDays} or more study days of 25 minutes or more. Your longest daily run is in Stats.">
-    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 14.5C4 12 2.5 9 3.5 5.5 5.5 6 7 7.5 8 9.5 9 7.5 10.5 6 12.5 5.5 13.5 9 12 12 8 14.5Z"></path><path d="M8 9.5V2.5" fill="none"></path></svg>
-    {#if milestone}<strong>{wk(milestone)} in a row!</strong>{:else}{streakText}{/if}
-  </p>
   <div class="go">
     {#if count === 0}
       <button type="button" class="start" onclick={start} aria-label="{label}: {set.subject}, {set.countUp ? 'counting up' : set.roundMin + ' minutes'}{against}">
@@ -121,7 +102,7 @@
 
   <div class="setup" use:outside role="group" aria-label="This round">
     <div class="seg">
-      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i><span class="subj">{set.subject}</span>{#if fromPlan && next}<span class="plantag" class:plain={!next.topics.length}>{next.topics.length ? next.topics[Math.min(next.done, next.topics.length - 1)] : "planned"}</span>{/if}</button>
+      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i><span class="subj">{set.subject}</span></button>
       {#if open === "subject"}
         <div class="pop" role="radiogroup" aria-label="Subject">
           {#each set.subjects as n (n)}
@@ -175,13 +156,8 @@
 </div>
 
 <style>
-  .plantag { margin-left: 7px; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 1px 7px; border-radius: 999px; background: rgba(244, 236, 218, 0.14); font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); }
   .sb { width: 100%; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .line { margin: 0; font: 500 var(--fs-lead)/1.3 var(--font-display); font-variation-settings: "SOFT" 100; text-align: center; max-width: 560px; }
-  .wkstreak { margin: -6px 0 0; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: var(--paper-panel); color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); }
-  .wkstreak svg { fill: #9dbb6a; stroke: #9dbb6a; stroke-width: 1.4; stroke-linecap: round; }
-  .wkstreak.ms { background: #e3b341; color: #241b0c; }
-  .wkstreak.ms svg { fill: #3f5a22; stroke: #3f5a22; }
   .go { display: flex; align-items: center; gap: 10px; height: 76px; }
   .start { height: 72px; min-width: 300px; padding: 0 44px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; cursor: pointer;
     box-shadow: 0 5px 0 var(--cta-shadow), 0 18px 34px -16px rgba(0, 0, 0, 0.6); transition: transform 120ms, box-shadow 120ms, background-color 140ms; display: grid; place-items: center; }
@@ -198,19 +174,18 @@
     .setup { flex-wrap: wrap; justify-content: center; border-radius: 22px; }
     .setup .sep { display: none; }
   }
-  @container (max-width: 580px) { .setup .opt { padding: 0 9px; } .plantag.plain { display: none; } }
   .seg { position: relative; flex: none; }
-  /* a long subject or topic is the part that gives way */
+  /* a long subject is the part that gives way */
   .seg:first-child { flex: 0 1 auto; min-width: 0; }
   .seg:first-child .opt { max-width: 100%; }
   .subj { min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
   .sep { width: 1px; height: 18px; background: var(--paper-edge); }
-  .opt { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; white-space: nowrap; }
+  .opt { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 9px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; white-space: nowrap; }
   .opt:hover, .opt[aria-expanded="true"] { background: var(--hover-on-panel); }
   .opt:focus-visible, .row:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
   .opt svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  .opt.warn { color: #f2c46a; }
-  .cam { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+  .opt.warn { color: var(--warn-ink); }
+  .cam { max-width: 128px; overflow: hidden; text-overflow: ellipsis; }
   .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
   .pop { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 30; min-width: 240px; display: flex; flex-direction: column; gap: 2px; padding: 6px;
     border-radius: 16px; background: var(--grain), #221f19; border: 1px solid var(--paper-edge); box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65); animation: pop-in 160ms var(--ease-out); }

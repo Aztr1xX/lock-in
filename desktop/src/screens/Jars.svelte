@@ -157,12 +157,12 @@
   .jar:hover svg { transform: translateY(-4px) rotate(-1.5deg); }
   .jar:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; }
   /* a paper label hanging from the edge of the shelf */
-  .tag { margin-top: 12px; box-sizing: border-box; width: calc(100% - 14px); padding: 6px 8px; border-radius: 5px; border: 1.5px solid #2a2418; background: #f1e3c2; color: #2a2418; font-size: var(--fs-small); line-height: 1.35; text-align: center; box-shadow: 0 3px 0 rgba(20, 12, 8, 0.3); transition: background-color var(--t-quick); }
+  .tag { margin-top: 12px; box-sizing: border-box; width: calc(100% - 14px); padding: 6px 8px; border-radius: 5px; border: 1.5px solid #2a2418; background: #c9b58a; color: #2a2418; font-size: var(--fs-small); line-height: 1.35; text-align: center; box-shadow: 0 3px 0 rgba(20, 12, 8, 0.3); transition: background-color var(--t-quick); }
   .tag b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-  .tag span { display: block; color: #5e5440; font-variant-numeric: tabular-nums; }
-  .jar:hover .tag { background: #f8edd2; }
-  .jar[aria-pressed="true"] .tag { background: #f2d98a; }
-  .note { position: absolute; top: 22px; width: 268px; margin: 0; box-sizing: border-box; padding: 14px 16px; border-radius: 6px; border: 1.5px solid #2a2418; background: #f1e3c2; color: #2a2418; font-size: var(--fs-body); line-height: 1.4; text-align: center; rotate: -1deg; box-shadow: 0 3px 0 rgba(20, 12, 8, 0.3); }
+  .tag span { display: block; color: #3f3524; font-variant-numeric: tabular-nums; }
+  .jar:hover .tag { background: #d6c49b; }
+  .jar[aria-pressed="true"] .tag { background: #a9c37c; }
+  .note { position: absolute; top: 22px; width: 268px; margin: 0; box-sizing: border-box; padding: 14px 16px; border-radius: 6px; border: 1.5px solid #2a2418; background: #c9b58a; color: #2a2418; font-size: var(--fs-body); line-height: 1.4; text-align: center; rotate: -1deg; box-shadow: 0 3px 0 rgba(20, 12, 8, 0.3); }
   .note b { display: block; }
 
   .about { position: absolute; right: var(--pad); top: 296px; width: 340px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; z-index: 1; }

@@ -57,7 +57,7 @@ test("with a pest the strike is the ending, and any key skips it", async ({ page
   await withPest(page);
   await startRound(page);
   await end(page);
-  await expect(page.getByRole("dialog", { name: /^Your gardener strikes/ })).toBeFocused();
+  await expect(page.getByRole("dialog", { name: /hit on/ })).toBeFocused();
   await expect(ending(page)).toHaveCount(0);
   await page.keyboard.press("j");
   await expect(page.locator(".sk-skipped")).toBeVisible();

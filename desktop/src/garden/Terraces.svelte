@@ -64,8 +64,10 @@
   const count = $derived(plants.length);
   const slots = $derived(count + (growing ? 1 : 0));
   // a garden that needs scrolling with its plants at their biggest has a strip of dates beside it. It
-  // stays at every size, so the garden doesn't change width as you step through them.
-  const dated = $derived(FRONTH + 170 + HEAD + Math.ceil(slots / ACROSS[0]) * pitchFor(inner(full) / ACROSS[0]) > height);
+  // stays at every size, so the garden doesn't change width as you step through them. With fewer than three
+  // months to tell apart it would be an empty strip, so the hillside gets the room instead.
+  const months = $derived(new Set(plants.filter((p) => !p.legacy).map((p) => { const d = new Date(p.finished); return d.getFullYear() * 12 + d.getMonth(); })).size);
+  const dated = $derived(months > 2 && FRONTH + 170 + HEAD + Math.ceil(slots / ACROSS[0]) * pitchFor(inner(full) / ACROSS[0]) > height);
   const width = $derived(dated ? full - RAIL - RAIL_GAP : full);
   const innerW = $derived(inner(width));
   const spot = $derived(innerW / n);
@@ -151,7 +153,9 @@
   }
 
   // ---------- months: a signpost on the stair wherever a new month starts ----------
-  const mon = (t: number) => { const d = new Date(t); return { key: d.getFullYear() * 12 + d.getMonth(), m: d.toLocaleDateString("en-GB", { month: "short" }), y: d.getFullYear(), jan: d.getMonth() === 0 }; };
+  // (the twelve names are looked up once: asking for one per plant took longer than anything else here)
+  const MONTHS = Array.from({ length: 12 }, (_, m) => new Date(2026, m, 1).toLocaleDateString("en-GB", { month: "short" }));
+  const mon = (t: number) => { const d = new Date(t), m = d.getMonth(); return { key: d.getFullYear() * 12 + m, m: MONTHS[m], y: d.getFullYear(), jan: m === 0 }; };
   const signs = $derived.by(() => {
     const out: { k: number; label: string; short: string; y: number }[] = [];
     let last = -1, first = true;
@@ -357,7 +361,7 @@
   const nowLabel = $derived.by(() => {
     const k = Math.max(0, Math.min(T - 1, Math.floor((scrollY + height / 2 - off - TOPH) / P)));
     const p = plants.slice(k * n, (k + 1) * n).find((x) => !x.legacy);
-    return p ? new Date(p.finished).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : "";
+    return p ? mon(p.finished).m : "";
   });
   const thumb = $derived({ y: (scrollY / totalH) * railH, h: Math.max(18, (height / totalH) * railH) });
   let railDrag = $state(false);
@@ -524,7 +528,7 @@
       onpointermove={(e) => { if (railDrag) railTo(e, e.currentTarget as HTMLElement); }}
       onpointerup={() => (railDrag = false)}>
       {#if totalH > height + 2}<span class="thumb" style="top: {thumb.y}px; height: {thumb.h}px"></span>{/if}
-      {#if nowLabel}<span class="now panel" class:show={moving || railDrag} style="top: {thumb.y + thumb.h / 2}px">{nowLabel}</span>{/if}
+      {#if nowLabel}<span class="now" class:show={moving || railDrag} style="top: {Math.min(railH - 14, Math.max(14, thumb.y + thumb.h / 2))}px">{nowLabel}</span>{/if}
       {#each railMarks as m}<span class="mark" class:year={m.year} style="top: {m.y}px">{m.text}</span>{/each}
     </div>
   {/if}
@@ -577,11 +581,11 @@
   .growing { position: absolute; pointer-events: auto; }
   .growing :global(.pp) { position: absolute; left: 0; top: 0; filter: var(--pdim); }
   /* what is growing, on a little sign in front of it */
-  .stake { white-space: nowrap; position: absolute; z-index: 1; translate: -50% 0; padding: 1px 6px 4px; border-radius: 4px; background: #f3ead2; border: 1.5px solid #5e4330; font: 700 var(--fs-small) var(--font-body); color: #3a2a1c; font-variant-numeric: tabular-nums; filter: var(--pdim); }
-  .stake i { position: absolute; left: 4px; bottom: 2px; height: 2px; max-width: calc(100% - 8px); border-radius: 2px; background: #6e9a4a; }
+  .stake { white-space: nowrap; position: absolute; z-index: 1; translate: -50% 0; padding: 1px 6px 4px; border-radius: 4px; background: #cdba90; border: 1.5px solid #5e4330; font: 700 var(--fs-small) var(--font-body); color: #3a2a1c; font-variant-numeric: tabular-nums; filter: var(--pdim); }
+  .stake i { position: absolute; left: 4px; bottom: 2px; height: 2px; max-width: calc(100% - 8px); border-radius: 2px; background: #4a7436; }
   .stake::after { content: ""; position: absolute; left: 50%; top: 100%; width: 3px; height: 6px; translate: -50% 0; background: #6e5038; }
   /* a wooden signpost on the stair */
-  .post { position: absolute; translate: -50% 0; padding: 3px 9px; border-radius: 4px; background: #e8d6ae; border: 2px solid #5e4330; font: 700 var(--fs-small) var(--font-body); color: #3a2a1c; white-space: nowrap; box-shadow: 0 2px 0 rgba(30, 20, 10, 0.35); filter: var(--pdim); pointer-events: none; }
+  .post { position: absolute; translate: -50% 0; padding: 3px 9px; border-radius: 4px; background: #c9b48a; border: 2px solid #5e4330; font: 700 var(--fs-small) var(--font-body); color: #3a2a1c; white-space: nowrap; box-shadow: 0 2px 0 rgba(30, 20, 10, 0.35); filter: var(--pdim); pointer-events: none; }
   .post::after { content: ""; position: absolute; left: 50%; top: 100%; width: 4px; height: 14px; translate: -50% 0; background: #6e5038; border-radius: 0 0 2px 2px; }
   .post.began { display: flex; flex-direction: column; align-items: center; line-height: 1.15; padding: 3px 8px; }
   .post.began small { font-size: var(--fs-small); font-weight: 600; opacity: 0.8; }
@@ -592,13 +596,13 @@
   .rail { position: absolute; right: 0; box-sizing: border-box; border-radius: 16px; cursor: pointer; touch-action: none; }
   .thumb { position: absolute; right: 3px; width: 5px; border-radius: 999px; background: rgba(244, 236, 218, 0.75); }
   .mark { position: absolute; right: 12px; translate: 0 -50%; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); white-space: nowrap; pointer-events: none; }
-  .now { position: absolute; right: calc(100% + 6px); translate: 0 -50%; padding: 4px 10px; border-radius: 999px; font: 700 var(--fs-small) var(--font-body); white-space: nowrap; opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
+  .now { position: absolute; right: 10px; translate: 0 -50%; padding: 2px 5px; border-radius: 6px; font: 700 var(--fs-small) var(--font-body); white-space: nowrap; background: var(--chip); color: var(--chip-ink); opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
   .now.show { opacity: 1; }
   .mark.year { font-weight: 800; color: var(--ink-on-panel); }
   /* plants on screen */
   .view-bar { position: absolute; bottom: 14px; translate: -50% 0; display: flex; gap: 8px; align-items: center; }
   /* no frosted blur here: the garden scrolls underneath, and re-blurring it every frame is costly */
-  .view-bar .panel, .rail .panel { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--grain), rgba(30, 32, 26, 0.86); }
+  .view-bar .panel { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--grain), rgba(30, 32, 26, 0.86); }
   .zoom { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
   .zl { padding: 0 10px 0 12px; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); white-space: nowrap; }
   .zoom button { min-width: 44px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 700 var(--fs-small) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--t-quick); white-space: nowrap; }

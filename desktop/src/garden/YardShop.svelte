@@ -74,8 +74,8 @@
   .what { flex: 1; display: flex; flex-direction: column; }
   .what b { font-size: var(--fs-body); }
   .what span { font-size: var(--fs-small); color: var(--ink-soft); }
-  .buy { height: 36px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--cream); color: var(--ink); font: 700 var(--fs-small) var(--font-body); cursor: pointer; white-space: nowrap; }
-  .buy.ask { background: #E9C25A; }
+  .buy { height: 36px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--chip); color: var(--chip-ink); font: 700 var(--fs-small) var(--font-body); cursor: pointer; white-space: nowrap; }
+  .buy.ask { background: #E9C25A; color: var(--ink); }
   .buy:disabled { opacity: 0.6; cursor: default; }
   .have { font-size: var(--fs-small); font-weight: 700; color: #C4E08A; }
   .parts { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding: 3px; margin: 0 -3px; }

@@ -23,7 +23,7 @@
     <div class="panel lv"><b>{g.level}</b><span>Level {g.level} gardener
       <span class="bar" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax={g.xpCost} aria-valuenow={Math.floor(g.xp)}><span style="width: {(100 * g.xp) / Math.max(1, g.xpCost)}%"></span></span></span>
       <small>{Math.floor(g.xp)} / {g.xpCost} XP</small></div>
-    <div class="panel seg" role="tablist" aria-label="Hero" tabindex="-1" onkeydown={arrow}>
+    <div class="panel seg" role="tablist" aria-label="Gardener" tabindex="-1" onkeydown={arrow}>
       {#each TABS as [k, label]}<button type="button" role="tab" id="hero-{k}" aria-controls="hero-panel" aria-selected={open === k} tabindex={open === k ? 0 : -1} onclick={() => (open = k)}>{label}{#if k === "abilities" && g.choice?.ready}<i title="One to choose"><span class="sr">, one to choose</span></i>{/if}</button>{/each}
     </div>
     <div class="panel nec"><Nectar /> {Math.floor(g.nectar + 1e-9)} Nectar</div>

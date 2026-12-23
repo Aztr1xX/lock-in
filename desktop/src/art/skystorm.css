@@ -16,9 +16,10 @@
 .hp-done .st-rain{display:none}
 .st-bolt{animation:st-flash__sky 3.4s linear infinite}
 .st-bob{animation:st-bob__sky 4.5s ease-in-out infinite}
-.st-f-grump,.st-f-worry,.st-f-calm{transform-box:fill-box;transform-origin:50% 50%}
-.st-blink ellipse{transform-box:fill-box;transform-origin:50% 50%;animation:st-blink__sky 5s linear infinite}
-@media (prefers-reduced-motion: reduce){.st-rain path,.st-bolt,.st-bob,.st-blink ellipse{animation:none}.st-bolt{opacity:1}}
+/* doubled, so a screen's own rule for everything in its scene (HomeSiege.css) can't move what they turn around */
+.st-face.st-face{transform-box:fill-box;transform-origin:50% 50%}
+.st-blink.st-blink ellipse{transform-box:fill-box;transform-origin:50% 50%;animation:st-blink__sky 5s linear infinite}
+@media (prefers-reduced-motion: reduce){.st-rain path,.st-bolt,.st-bob,.st-blink.st-blink ellipse{animation:none}.st-bolt{opacity:1}}
 .ex-slot{transition:opacity 300ms}
 .ex-bow{animation:ex-fade__sky 1.6s ease-out both}
 @media (prefers-reduced-motion: reduce){.ex-bow{animation:none}}

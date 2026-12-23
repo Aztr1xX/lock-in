@@ -19,7 +19,7 @@
   let said = $state("");
   const done = $derived(said || (I.on ? (I.held ? "Already in your hand: it beats your old one." : "You're wearing it already: it beats your old one.") : ""));
   function equip() { said = onequip() || "Equipped. Your gardener uses it next round."; }
-  function keep() { said = "Kept. Swap it in any time from Hero, Gear."; }
+  function keep() { said = "Kept. Swap it in any time from Gardener."; }
   /** Each step's main button has the keyboard as soon as it's there. */
   const main = (n: HTMLElement) => { n.focus({ preventScroll: true }); };
   const shrub = shrubAwake("sh-cheer", { hi: "#c4e08a", body: "#9bc65e", shade: "#739f45" }, "lts");
@@ -61,6 +61,10 @@
         {#if I.compareText}<span class="than">{I.compareText}</span>{/if}
         {#if I.rows.length}
           <div class="rows">{#each I.rows as row}<span>{row.label}</span><span class="old">{row.old}</span><b style="color: {row.color}">{row.now}</b>{/each}</div>
+        {/if}
+        {#if I.bars.length}
+          <p class="better">{I.bars[0].pct > I.bars[1].pct ? "It hits harder." : I.bars[0].pct < I.bars[1].pct ? "It doesn't hit as hard." : "It hits just as hard."}</p>
+          <div class="bars" aria-hidden="true">{#each I.bars as b, i}<span>{b.name}</span><span class="meter" class:old={i}><span style="width: {b.pct}%"></span></span>{/each}</div>
         {/if}
         {#if I.dupe}<p class="dupe">{I.dupeText}</p>{/if}
         {#if I.note}<p class="note">{I.note}</p>{/if}
@@ -104,6 +108,11 @@
   .info { width: 440px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-radius: 22px; border: 1px solid var(--paper-edge); background: var(--paper-panel); color: var(--ink-on-panel); animation: arrive 0.45s 0.35s ease-out both; }
   .than { font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); }
   .rows { display: grid; grid-template-columns: 1fr auto auto; gap: 8px 14px; align-items: baseline; font-variant-numeric: tabular-nums; }
+  .better { font-weight: 600; }
+  .bars { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; }
+  .meter { height: 8px; border-radius: 999px; background: rgba(20, 17, 12, 0.5); overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: 999px; background: var(--leaf); }
+  .meter.old > span { background: rgba(241, 231, 210, 0.5); }
   .old { color: var(--ink-soft); }
   p { margin: 0; line-height: 1.4; }
   .dupe, .done { padding: 10px 14px; border-radius: 12px; background: rgba(241, 231, 210, 0.08); }

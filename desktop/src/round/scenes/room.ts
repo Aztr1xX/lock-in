@@ -26,13 +26,13 @@ export interface Pot { x: number; y: number; /** How wide the rim is. */ w: numb
 const potShade = (x: number, y: number, w: number) => `<path d="M${n1(x - w * 0.42)} ${n1(y + 1)}Q${n1(x)} ${n1(y - 4)} ${n1(x + w * 0.8)} ${n1(y + 1)}Q${n1(x + w * 0.5)} ${n1(y + 6)} ${n1(x - w * 0.1)} ${n1(y + 5)}T${n1(x - w * 0.42)} ${n1(y + 1)}Z" fill="#0e0a08" opacity="0.24"></path>`;
 
 /** A clay pot with a plant of yours in it, or a seedling while you have none to show. Its foot is at (x, y). */
-export function potted(p: Pot, plant: PlantLook | null, tone: (c: string, k?: number) => string, dim: string): string {
+export function potted(p: Pot, plant: PlantLook | null, tone: (c: string, k?: number) => string, dim: string, /** How far grown it is, 1 to 4. */ stage = 4): string {
   const { x, y, w } = p, tall = w * 0.74, rim = w * 0.24, c = tone(p.colour), line = edge(c), t = y - tall, r = w / 2, b = w * 0.34;
   const soil = tone("#5b4230");
   let green: string;
   if (plant) {
     const box = p.h * (1 + 2 * PIC_PAD);
-    green = `<image href="${plantPicture(plant).src}" x="${n1(x - box / 2)}" y="${n1(t + 3 - p.h * (0.9 + PIC_PAD))}" width="${n1(box)}" height="${n1(box)}" style="filter: ${dim}"></image>`;
+    green = `<image href="${plantPicture(plant, stage).src}" x="${n1(x - box / 2)}" y="${n1(t + 3 - p.h * (0.9 + PIC_PAD))}" width="${n1(box)}" height="${n1(box)}" style="filter: ${dim}"></image>`;
   } else {
     const g = tone("#7fae58"), s = w * 0.03;
     green = `<path d="M${n1(x)} ${n1(t + 2)}Q${n1(x - 1)} ${n1(t - w * 0.3)} ${n1(x + 1)} ${n1(t - w * 0.42)}" stroke="${edge(g)}" stroke-width="${n1(s * 2.6)}" fill="none" stroke-linecap="round"></path>`

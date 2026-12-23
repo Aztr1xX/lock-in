@@ -124,7 +124,7 @@
       <div class="plot" bind:clientWidth={CW} bind:clientHeight={CH}>
         <svg viewBox="0 0 {CW} {CH}" width={CW} height={CH} role="img" aria-label="Bar chart of focused minutes per day">
           {#each ticks as t}<line x1={PADL} x2={CW} y1={yOf(t)} y2={yOf(t)} stroke="rgba(241,231,210,0.1)" /><text x={PADL - 6} y={yOf(t) + 4} text-anchor="end" class="ax">{t / 60} h</text>{/each}
-          <line x1={PADL} x2={CW} y1={yOf(st.goalMin)} y2={yOf(st.goalMin)} stroke="#E3B341" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.8" />
+          <line x1={PADL} x2={CW} y1={yOf(st.goalMin)} y2={yOf(st.goalMin)} stroke="#f4ecda" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.8" />
           <line x1={PADL} x2={CW} y1={CH - PADB} y2={CH - PADB} stroke="rgba(241,231,210,0.3)" />
           {#each bars as b, i}
             {@const x = PADL + slot * i + (slot - bw) / 2}
@@ -200,7 +200,7 @@
   .scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; }
   .page { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 88px 28px 28px; color: var(--ink-on-panel); font-family: var(--font-body); min-height: 100%; box-sizing: border-box; }
   .card { background: var(--grain), var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--paper-edge); border-radius: var(--r-panel); box-shadow: var(--paper-lift); padding: 16px 22px; box-sizing: border-box; }
-  h1 { margin: 0 0 4px; font: 700 var(--fs-small) var(--font-body); color: #f2d98a; }
+  h1 { margin: 0 0 4px; font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   h2 { margin: 0; font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
   p { margin: 0; }
   .s { font-size: var(--fs-small); line-height: 1.4; color: var(--ink-soft); }
@@ -225,8 +225,8 @@
   .plot { position: relative; flex: 1; min-height: 260px; margin-bottom: 8px; }
   .plot > svg { position: absolute; inset: 0; }
   .ax { font: var(--fs-small) var(--font-body); fill: var(--ink-soft); }
-  .gk { display: inline-block; width: 18px; height: 0; border-top: 2px dashed #e3b341; vertical-align: middle; margin-right: 6px; }
-  .tip { position: absolute; width: 190px; transform: translateY(-100%); display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: #f6eedc; color: #2a2418; font-size: var(--fs-small); box-shadow: 0 4px 14px rgba(20, 17, 12, 0.35); pointer-events: none; z-index: 2; }
+  .gk { display: inline-block; width: 18px; height: 0; border-top: 2px dashed #f4ecda; vertical-align: middle; margin-right: 6px; }
+  .tip { position: absolute; width: 190px; transform: translateY(-100%); display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--paper-edge); background: var(--grain), var(--pop); color: var(--ink-on-panel); font-size: var(--fs-small); box-shadow: 0 4px 14px rgba(20, 17, 12, 0.35); pointer-events: none; z-index: 2; }
   .tip .tr { display: flex; align-items: center; gap: 6px; }
   .tip em { margin-left: auto; font-style: normal; font-variant-numeric: tabular-nums; }
   .tip i, .nm i { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
@@ -237,7 +237,7 @@
   .mo { grid-row: 1; }
   .year i, .key i { border-radius: 4px; background: rgba(241, 231, 210, 0.09); }
   .year i:hover { outline: 2px solid var(--ink-on-panel); }
-  .year i.now { box-shadow: inset 0 0 0 2px var(--gold); }
+  .year i.now { box-shadow: inset 0 0 0 2px #f4ecda; }
   i.l1 { background: #4d6b3a !important; }
   i.l2 { background: #6e8e48 !important; }
   i.l3 { background: #94b45f !important; }
@@ -252,7 +252,7 @@
   ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .subj li, .ex { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; }
   .nm { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
-  .nm em { font-style: normal; color: #f2d98a; font-size: var(--fs-small); }
+  .nm em { font-style: normal; color: var(--ink-soft); font-size: var(--fs-small); }
   .bar { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: rgba(20, 17, 12, 0.45); overflow: hidden; }
   .bar span { display: block; height: 100%; border-radius: 999px; }
   .v { font-variant-numeric: tabular-nums; }

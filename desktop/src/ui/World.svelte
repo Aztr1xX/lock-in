@@ -1,6 +1,6 @@
 <script lang="ts">
   // The garden behind every tab, drawn like a page from a picture book: patchwork fields, a cottage behind
-  // a picket fence, a path, and your own newest plants standing along it. The pieces come from scenery.ts,
+  // a picket fence, a path, and three of your own plants in pots on a stone step. The pieces come from scenery.ts,
   // the composition from land.ts, and where the sun and your plants go from skyline.ts.
   // It stays put while tabs change, so every tab feels like the same place. Colours follow the real time
   // of day (daylight.ts).
@@ -9,12 +9,12 @@
   // smoke, stars, fireflies, a butterfly) is a small layer of its own that slides over them.
   import type { Light } from "./daylight";
   import { mix } from "./daylight";
-  import { plantPicture, PIC_PAD } from "../art/plants";
-  import { store } from "../game/store.svelte";
+    import { store } from "../game/store.svelte";
   import { cloud, frontGrass, GLOW, type WorldStyle } from "./scenery";
   import { yardStyle } from "./yard";
-  import { bed, cornerFlowers, emptyBed, gardenLand, meadowLand } from "./land";
-  import { HOME_SPOTS, lightMoved, orbAt, plantsInBeds, RIDGE, ROUND_SPOTS, type Place } from "./skyline";
+  import { cornerFlowers, gardenLand, meadowLand, stoneStep } from "./land";
+  import { plantLight, potted } from "../round/scenes/room";
+  import { HOME_POTS, lightMoved, orbAt, plantsOnHome, RIDGE, type Place } from "./skyline";
 
   let { L: now, width, height, calm = false, variant = "full", place = "home", plants = "none", style: given }: {
     L: Light; width: number; height: number;
@@ -24,9 +24,9 @@
     variant?: "full" | "sky";
     /** What's in front, so the sun and clouds keep clear of it. */
     place?: Place;
-    /** Your own newest plants: "home" fills every bed along the path, "round" only a few, "none" leaves them
-     *  out (the Garden tab shows the real thing). */
-    plants?: "home" | "round" | "none";
+    /** Three of your own plants on their step ("home"), or not ("none": a round has the one you're growing, and
+     *  the Garden tab shows the real thing). */
+    plants?: "home" | "none";
     /** The colours of the fence, the cottage and the path, if not the ones you've put up. */
     style?: WorldStyle;
   } = $props();
@@ -68,17 +68,10 @@
   const land = $derived(sky ? meadowLand(L, style) : gardenLand(L, style, id));
   const front = $derived(frontGrass(L) + (sky ? "" : cornerFlowers(L)));
 
-  // your own plants, each as a still picture in its bed (the pictures are cached, see art/plants.ts)
+  // your own plants, each as a still picture in its pot (the pictures are cached, see art/plants.ts)
   const garden = $derived(plants !== "none" && store.loaded && !store.broken ? store.game.garden : []);
-  const beds = $derived(plants === "none" || sky ? [] : plantsInBeds(garden, plants === "round" ? ROUND_SPOTS : HOME_SPOTS));
-  const wild = $derived(beds.map((b, i) => (b.plant ? "" : emptyBed(b.spot, i + 2, L))).join(""));
-  const planted = $derived(beds.flatMap(({ spot, plant }) => {
-    if (!plant) return [];
-    const h = 120 * spot.k, box = h * (1 + 2 * PIC_PAD);
-    return [{ spot, id: plant.id, src: plantPicture(plant).src, h, box, soil: bed(h, L) }];
-  }).sort((a, b) => a.spot.y - b.spot.y));
-  // plants keep their colour after dark, as in the Garden tab
-  const dim = $derived(L.phase === "night" ? "brightness(0.9) saturate(0.95)" : L.phase === "dusk" ? "brightness(0.95) sepia(0.06)" : L.phase === "golden" ? "sepia(0.1) saturate(1.05)" : "none");
+  const pots = $derived(plants === "none" || sky ? "" : stoneStep(L)
+    + plantsOnHome(garden, store.data.settings.homePlants).map((p, i) => potted(HOME_POTS[i], p, (c) => mix(c, L.near, L.stars * 0.4), plantLight(L))).join(""));
 </script>
 
 {#snippet puff(c: { w: number; seed: number; dur: number; at: number }, foot: number)}
@@ -121,7 +114,7 @@
         <feComposite in="SourceGraphic" in2="g" operator="arithmetic" k1="0.36" k2="0.82"></feComposite>
       </filter>
     </defs>
-    <g transform={tf} filter="url(#{id}-paint)">{@html land}{@html wild}</g>
+    <g transform={tf} filter="url(#{id}-paint)">{@html land}</g>
   </svg>
 
   {#if !sky && place === "home"}
@@ -129,19 +122,7 @@
     <svg class="smoke" viewBox="-14 -46 28 48" width={28 * s} height={48 * s} style="left: {ox + 837 * s}px; top: {oy + 428 * s}px; animation-delay: {-born}s"><g fill="none" stroke={L.cloud} stroke-linecap="round" opacity="0.55"><path d="M0 0C-7 -9 6 -14 0 -24S4 -38 -2 -44" stroke-width="4.500"></path></g></svg>
   {/if}
 
-  {#if planted.length}
-    <svg class="layer" viewBox="0 0 {width} {height}" {width} {height}>
-      <g transform={tf}>
-        {#each planted as p (p.id)}
-          <g transform="translate({p.spot.x} {p.spot.y})">
-            <path d="M{-p.h * 0.22} 3Q{p.h * 0.1} {-p.h * 0.05} {p.h * 0.42} 1Q{p.h * 0.3} {p.h * 0.1} {-p.h * 0.05} {p.h * 0.09}Z" fill="#0c1410" opacity="0.2"></path>
-            {@html p.soil}
-            <image href={p.src} x={-p.box / 2} y={-p.h * (0.9 + PIC_PAD) + 1} width={p.box} height={p.box} style="filter: {dim}"></image>
-          </g>
-        {/each}
-      </g>
-    </svg>
-  {/if}
+  {#if pots}<svg class="layer" viewBox="0 0 {width} {height}" {width} {height}><g transform={tf}>{@html pots}</g></svg>{/if}
 
   <svg class="layer" viewBox="0 0 {width} {height}" {width} {height}><g transform={tf}>{@html front}</g></svg>
   {#each TUFTS as [x, y, k], i}

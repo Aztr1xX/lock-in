@@ -57,9 +57,8 @@ test("Space pauses and resumes a round, but not from a button", async ({ page })
   await expect.poll(() => paused(page)).toBe(true);
   await page.keyboard.press("Space");
   await expect.poll(() => paused(page)).toBe(false);
-  await page.getByRole("switch", { name: "Shrubert" }).focus();
+  await page.getByRole("button", { name: "Hold to end" }).focus();
   await page.keyboard.press("Space");
-  await expect(page.getByRole("switch", { name: "Shrubert" })).toHaveAttribute("aria-checked", "false");
   expect(await paused(page)).toBe(false);
 });
 
@@ -90,7 +89,7 @@ for (const [width, height] of [[1280, 800], [1920, 1080]]) {
     const clear = async () => {
       await expect(page.locator(".home .bubble")).toBeVisible();
       for (let i = 0; i < 6; i++) { // while the scene plays
-        const [b, hero, left] = [await box(page, ".home .bubble"), await box(page, ".home .sg-hero"), await box(page, ".home .left > *")];
+        const [b, hero, left] = [await box(page, ".home .bubble"), await box(page, ".home .sg-hero"), await box(page, ".home .left .panel")];
         expect(b.right).toBeLessThan(hero.left);
         expect(b.left).toBeGreaterThan(left.right);
         await page.waitForTimeout(300);
@@ -130,20 +129,21 @@ test("the strike moves until it leaves, about 3 seconds in", async ({ page }) =>
 });
 
 for (const scene of ["greenhouse", "sky"]) {
-  test(`${scene}: with a pest, what the camera sees still has room beside your plant`, async ({ page }) => {
+  test(`${scene}: the camera is one line until you open it, and stays the way you left it`, async ({ page }) => {
     await open(page, student(20, { settings: { scene } }));
-    await page.evaluate(() => (window as any).__dev.showMoment("arrival"));
-    await expect.poll(() => app(page, ({ store }) => !!store.game.pest)).toBe(true);
     await startRound(page);
-    await app(page, ({ run }) => { run.camOn = true; run.camStatus = "on"; });
-    await expect(page.locator(".pest")).toBeVisible();
+    const cameraOn = () => app(page, ({ run }) => { run.camOn = true; run.camStatus = "on"; });
+    await cameraOn();
+    const fold = page.getByRole("button", { name: "Camera on" });
+    expect((await fold.boundingBox())!.height).toBeLessThan(44);
+    await expect(page.getByRole("switch", { name: "View" })).toHaveCount(0);
+    await fold.click();
     await page.getByRole("switch", { name: "What it sees" }).click();
-    await expect(page.locator(".pest")).toBeHidden();
     const panel = page.locator(".dock .info");
     expect(await panel.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThan(2);
-    const [a, b] = [await box(page, ".dock .info"), await box(page, ".dock .grow")];
-    expect(a.top >= b.bottom || b.top >= a.bottom).toBe(true);
-    await page.getByRole("switch", { name: "What it sees" }).click();
-    await expect(page.locator(".pest")).toBeVisible();
+    expect(await app(page, ({ store }) => store.data.settings.camOpen)).toBe(true);
+    await fold.click();
+    await expect(panel).toHaveCount(0);
+    expect(await app(page, ({ store }) => store.data.settings.camOpen)).toBe(false);
   });
 }

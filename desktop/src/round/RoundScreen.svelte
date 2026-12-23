@@ -15,10 +15,8 @@
   import CameraPip from "./CameraPip.svelte";
   import RoundView from "./RoundView.svelte";
   import BreakDetails from "./BreakDetails.svelte";
-  import PestRow from "./PestRow.svelte";
   import { FLAG_COLOR, clock, minutes, type CameraFace, type Ending, type RoundActions, type RoundFace } from "./look";
   import type { Light } from "../ui/daylight";
-  import GrowingCard from "../garden/GrowingCard.svelte";
   import { postureHere } from "../lib/live";
 
   let { fromHome = false, onleave, onnews, L, stageW, stageH }: { /** Started from Home, where Shrubert was standing in the grass. */ fromHome?: boolean; onleave?: () => void; /** A break card wants to show something. */ onnews?: (to: NewsAction) => void; L: Light; stageW: number; stageH: number } = $props();
@@ -142,20 +140,21 @@
   });
   const note = $derived([run.longBreak ? "A longer break, 4 rounds done." : "", st.blocking ? "Blocked sites are open until your next round." : "", run.record?.camera ? "The camera is resting." : ""].filter(Boolean).join(" "));
 
-  // the plant you're growing, creeping along as you focus (at the Good-round pace until the
-  // round is graded; the saved number takes over when it ends)
-  const growLive = $derived.by(() => {
+  // the plant you're growing, creeping along as you focus (at the Good-round pace until the round is
+  // graded; the saved number takes over when it ends). Only its stage shows, so it's drawn again only then.
+  const kind = $derived(g.growing?.species ?? "");
+  const stage = $derived.by(() => {
     const gw = g.growing;
-    if (!gw) return null;
-    if (run.phase !== "focus") return gw;
-    return { ...gw, grown: Math.min(gw.need * 0.999, gw.grown + (run.focusedSecs / 60) * T.grades.good.mult * (g.pest || g.pestDue ? 1 - T.pestSlow : 1)) };
+    if (!gw) return 1;
+    const more = run.phase === "focus" ? (run.focusedSecs / 60) * T.grades.good.mult * (g.pest || g.pestDue ? 1 - T.pestSlow : 1) : 0;
+    return Math.max(1, growStage(Math.min(gw.need * 0.999, gw.grown + more), gw.need));
   });
+  const sprout = $derived(kind ? { species: kind, stage } : null);
 
   const A: RoundActions = {
     togglePause: () => run.togglePause(),
     endEarly: () => run.finish("early"),
     dismissToast: () => run.dismissToast(),
-    toggleShrubert: () => store.setSettings({ shrubert: !store.data.settings.shrubert }),
     setView: (on) => run.setView(on),
     setFloating: (on) => run.setPip(on),
     resetPosture: () => {
@@ -192,8 +191,7 @@
 
 <svelte:window onkeydown={key} />
 
-<RoundView {R} {A} scene={st.scene} {L} width={stageW} height={stageH} hop={fromHome}>
-  {#snippet growing()}<GrowingCard growing={growLive} bank={g.bank} pest={g.pest} held={g.held} compact />{#if g.pest}<PestRow boss={g.pest} />{/if}{/snippet}
+<RoundView {R} {A} scene={st.scene} {L} width={stageW} height={stageH} hop={fromHome} {sprout}>
   {#snippet ask()}
     {#if run.record?.topic}
       {#if run.topicRated}<p class="ask">Noted. Shaky topics come back sooner.</p>

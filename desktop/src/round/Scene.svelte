@@ -4,12 +4,11 @@
   import NookScene from "./scenes/NookScene.svelte";
   import GreenhouseScene from "./scenes/GreenhouseScene.svelte";
   import type { Light } from "../ui/daylight";
-  import type { SceneKey } from "./look";
+  import type { SceneKey, Sprout } from "./look";
 
-  let { scene, L, width, height }: { scene: SceneKey; L: Light; width: number; height: number } = $props();
+  let { scene, L, width, height, sprout = null }: { scene: SceneKey; L: Light; width: number; height: number; /** What you're growing, for a pot indoors. */ sprout?: Sprout | null } = $props();
 </script>
 
-<!-- a few of your own plants stand by the fence in the garden scene; the other scenes keep them out of sight -->
-<World {L} {width} {height} place="round" variant={scene === "sky" ? "sky" : "full"} plants={scene === "garden" ? "round" : "none"} />
-{#if scene === "nook"}<NookScene {L} {width} {height} />
-{:else if scene === "greenhouse"}<GreenhouseScene {L} {width} {height} />{/if}
+<World {L} {width} {height} place="round" variant={scene === "sky" ? "sky" : "full"} />
+{#if scene === "nook"}<NookScene {L} {width} {height} {sprout} />
+{:else if scene === "greenhouse"}<GreenhouseScene {L} {width} {height} {sprout} />{/if}

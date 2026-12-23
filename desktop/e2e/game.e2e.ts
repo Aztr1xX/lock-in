@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { app, expect, open, phase, startRound, student, test, toBreak } from "./app";
 
 const tabs = (page: Page) => page.getByRole("navigation").getByRole("button").evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")!.split(",")[0]));
-const goTo = (page: Page, tab: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${tab}`) }).click();
+const goTo = (page: Page, tab: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${tab}\\b`) }).click();
 const finish = (page: Page) => app(page, ({ run }) => run.devFinish());
 
 /** A brand new user with a gardener and a daisy in the ground. */
@@ -22,24 +22,24 @@ test("a new user has three tabs and no pest in the first rounds", async ({ page 
   for (let i = 0; i < 3; i++) {
     await startRound(page);
     await toBreak(page);
-    await page.getByRole("button", { name: "Done for now" }).click();
+    await page.getByRole("button", { name: "Finish" }).click();
   }
   expect(await tabs(page)).toEqual(["Home", "Garden", "Settings"]);
   expect(await app(page, ({ store }) => store.game.pest)).toBeNull();
 });
 
-test("the first pest's trowel goes straight into your hand, and Hero opens", async ({ page }) => {
+test("the first pest's trowel goes straight into your hand, and Gardener opens", async ({ page }) => {
   await newUser(page);
   await app(page, ({ store }) => { store.devChoice("devRaider"); store.devRounds([{ grade: "good", minutes: 25 }]); });
-  expect(await tabs(page)).not.toContain("Hero");
+  expect(await tabs(page)).not.toContain("Gardener");
   await startRound(page);
   await finish(page);
   await page.getByRole("button", { name: /^Open the/ }).click({ timeout: 15_000 });
   await expect(page.getByText(/Already in your hand/)).toBeVisible();
   await page.getByRole("button", { name: "Carry on" }).click();
   await expect.poll(() => phase(page)).toBe("break");
-  await page.getByRole("button", { name: "Done for now" }).click();
-  await goTo(page, "Hero");
+  await page.getByRole("button", { name: "Finish" }).click();
+  await goTo(page, "Gardener");
   await expect(page.getByText("Uncommon copper trowel").first()).toBeVisible();
   expect(await app(page, ({ store }) => store.game.items.find((i: any) => i.id === store.game.equipped.tool).rarity)).toBe("uncommon");
 });
@@ -49,8 +49,8 @@ test("an ability is one of two, and swapping it is free from tomorrow", async ({
   await startRound(page);
   await finish(page);
   await goToBreakOr(page, "Decide later");
-  await page.getByRole("button", { name: "Done for now" }).click();
-  await goTo(page, "Hero");
+  await page.getByRole("button", { name: "Finish" }).click();
+  await goTo(page, "Gardener");
   await page.getByRole("tab", { name: /Abilities/ }).click();
   const before = await app(page, ({ store }) => store.game.nectar as number);
   await page.getByRole("button", { name: /^Pick Busy Bee/ }).click();
@@ -88,7 +88,7 @@ test("a bloom offers three seeds, and one tap plants yours", async ({ page }) =>
   await other.click();
   await expect.poll(() => phase(page)).toBe("break");
   expect(await app(page, ({ store }) => store.game.garden.length)).toBe(plants + 1);
-  await page.getByRole("button", { name: "Done for now" }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.locator(".home").getByText(name!, { exact: true }).first()).toBeVisible();
 });
 
@@ -101,8 +101,8 @@ test("a pest that moves in is a card on the break, not a screen of its own", asy
   await page.getByRole("button", { name: "Details" }).click(); // one side panel at a time
   await expect(page.getByText(/ moved in$/)).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Done for now" }).click();
-  await expect(page.locator(".home").getByText(/^Half speed, .+ waiting$/)).toBeVisible();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.locator(".home").getByText("Growing slowly")).toBeVisible();
 });
 
 test("the moved over card shows once, and opens abilities", async ({ page }) => {
@@ -114,7 +114,7 @@ test("the moved over card shows once, and opens abilities", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "The garden got simpler" })).toHaveCount(0);
 });
 
-test("the map leads to a guardian that comes by itself", async ({ page }) => {
+test("the map leads to a boss that comes by itself", async ({ page }) => {
   await open(page, student(42));
   await goTo(page, "Map");
   await expect(page.getByText("Your map", { exact: true })).toBeVisible();
@@ -186,7 +186,7 @@ for (const [width, height] of [[720, 560], [1180, 800], [1280, 800], [1920, 1080
   test(`every ability price is readable at ${width} x ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, student(42));
-    await goTo(page, "Hero");
+    await goTo(page, "Gardener");
     await page.getByRole("tab", { name: /Abilities/ }).click();
     await page.waitForTimeout(700); // the panels rise in
     const m = await page.evaluate(() => {
@@ -225,12 +225,12 @@ test("a first short round counts as a day of study", async ({ page }) => {
   const save = student(1);
   const at = Date.now() - 20 * 60_000;
   await open(page, { ...save, rounds: [{ id: "r1", start: at, end: at + 10 * 60_000, planned: 10, focused: 10, subject: "Maths", camera: false, ended: "done", deductions: [] }] });
-  await expect(page.getByText("10 min this month, over 1 day")).toBeVisible();
+  await expect(page.locator(".home .left").getByText("10 min", { exact: true })).toBeVisible();
 });
 
 test("each piece of gear says its rarity once", async ({ page }) => {
   await open(page, student(200));
-  await goTo(page, "Hero");
+  await goTo(page, "Gardener");
   const rows = await page.locator("button.item").allInnerTexts();
   expect(rows.length).toBeGreaterThan(1);
   for (const r of rows) for (const word of ["Uncommon", "Rare", "Heirloom"]) expect(r.match(new RegExp(word, "gi"))?.length ?? 0, r).toBeLessThan(2);

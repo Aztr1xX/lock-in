@@ -3,11 +3,12 @@
 </script>
 
 <script lang="ts">
-  // Home's left column: today at a glance, the whole month (shaded by how long you studied, a
-  // gold dot on exam days), the day you pick, and what's coming up.
+  // Home's only panel: today and your weeks in a row, the month (shaded by how long you studied, a
+  // dot on exam days), today's plan or the day you pick, and the next exam.
   import { tick } from "svelte";
   import { store } from "../../game/store.svelte";
   import { subjectColor, dayKeyOfDate, hm } from "../../game/view";
+  import { dayKey } from "../../game/engine";
   import { T } from "../../game/tuning";
 
   import AddExam from "./AddExam.svelte";
@@ -29,7 +30,15 @@
   const goal = $derived(set.goalMin);
   const C = 2 * Math.PI * 15;
   const ringLen = $derived(Math.min(C, (today.min / goal) * C));
-  const met = $derived(today.min >= goal);
+
+  // weeks in a row with 2 or more study days (25+ min each)
+  const sk = $derived(g.streak);
+  const need = $derived(Math.max(0, T.weekStreakDays - sk.weekDays));
+  const wk = (n: number) => `${n} ${n === 1 ? "week" : "weeks"}`;
+  const streakText = $derived(sk.weeks === 0 ? (need === 0 ? "1 week in a row" : `${need} more ${need === 1 ? "day" : "days"} starts a streak`) : `${wk(sk.weeks)} in a row${need ? `, ${need} more ${need === 1 ? "day" : "days"} to keep it` : ""}`);
+  // a milestone (4, 12, 26, 52 weeks) stands out for the day it's reached
+  const milestone = $derived([...sk.weekMilestones].reverse().find((m) => { if (sk.weeks < m) return false; const at = store.data.seen[`weekms:${m}`]; return !at || dayKey(at) === g.today; }) ?? null);
+  $effect(() => { if (milestone && !store.data.seen[`weekms:${milestone}`]) store.markSeen(`weekms:${milestone}`); });
 
   // the month
   let off = $state(0);
@@ -78,12 +87,6 @@
     grid?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
   }
   const monthName = $derived(first.toLocaleDateString("en-GB", { month: "long", year: "numeric" }));
-  const monthTotal = $derived.by(() => {
-    let m = 0, days = 0;
-    for (const c of cells) if (!c.blank) { const r = g.days.get(c.key); if (r && r.min > 0) { m += r.min; days++; } }
-    return { m, days };
-  });
-
   // the picked day (today unless you pick another)
   const sel = $derived(picked ?? g.today);
   const selRec = $derived(g.days.get(sel));
@@ -99,7 +102,8 @@
   const pips = (n: number) => Array.from({ length: n }, (_, i) => i);
 
   // coming up
-  const upcoming = $derived(g.exams.slice(0, 3));
+  const nearest = $derived(g.exams[0]);
+  const inDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
   let adding = $state(false);
 </script>
 
@@ -107,11 +111,11 @@
   <header>
     <svg class="ring" viewBox="0 0 36 36" width="40" height="40" role="img" aria-label="{hm(today.min)} of a {hm(goal)} goal today">
       <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(244,236,218,0.16)" stroke-width="4"></circle>
-      <circle cx="18" cy="18" r="15" fill="none" stroke={met ? "#e3b341" : "#9dbb6a"} stroke-width="4" stroke-linecap="round" stroke-dasharray="{ringLen} {C}" transform="rotate(-90 18 18)"></circle>
+      <circle cx="18" cy="18" r="15" fill="none" stroke="var(--leaf)" stroke-width="4" stroke-linecap="round" stroke-dasharray="{ringLen} {C}" transform="rotate(-90 18 18)"></circle>
     </svg>
     <div class="tday">
       <span class="big">{hm(today.min)} <span class="of">of {hm(goal)}</span></span>
-      <span class="small">{today.rounds === 0 ? "Nothing yet today" : `${today.rounds} ${today.rounds === 1 ? "round" : "rounds"} today`}{met ? ", goal met" : ""}</span>
+      <span class="small" class:ms={milestone} title="Weeks in a row with {T.weekStreakDays} or more study days of 25 minutes or more.">{milestone ? `${wk(milestone)} in a row!` : streakText}</span>
     </div>
   </header>
 
@@ -130,7 +134,6 @@
         onclick={() => (picked = picked === c.key ? null : c.key)}>{c.d}{#if c.ex}<i class="ex"></i>{/if}{#if c.dots.length}<span class="pdots" aria-hidden="true">{#each c.dots as col}<i style="background: {col}"></i>{/each}</span>{/if}</button>{/if}
     {/each}
   </div>
-  <p class="mtot">{monthTotal.m ? `${hm(monthTotal.m)} this month, over ${monthTotal.days} ${monthTotal.days === 1 ? "day" : "days"}` : "Nothing logged this month yet"}</p>
 
   <div class="selday">
     {#if sel === g.today}
@@ -140,7 +143,7 @@
           {#each pn.today as b (b.examId + b.kind)}
             <li class:done={b.done >= b.rounds} class:now={pn.next === b}>
               <i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i>
-              <span class="pt"><span class="ps">{b.subject}{#if pn.next === b}<span class="nexttag">Next</span>{/if}</span><span class="pk">{kindText(b.kind, b.topics)}</span></span>
+              <span class="pt"><span class="ps">{#if pn.next === b}<span class="sr">Next: </span>{/if}{b.subject}</span>{#if pn.next === b}<span class="pk">{kindText(b.kind, b.topics)}</span>{/if}</span>
               <span class="pips" role="img" aria-label="{b.done} of {b.rounds} rounds done">{#each pips(b.rounds) as i}<i class:on={i < b.done} style="--c: {subjectColor(b.subject, set.subjects)}"></i>{/each}</span>
             </li>
           {/each}
@@ -183,18 +186,15 @@
   </div>
 
   <div class="coming">
-    <div class="plhead"><span class="lbl">Coming up</span>{#if pn}<button type="button" class="mini" onclick={() => onplan?.()}>Full plan</button>{/if}</div>
-    {#each upcoming as x (x.exam.id)}
-      {@const ep = pn?.plan.exams.find((p) => p.id === x.exam.id)}
-      {@const tight = !!ep && ep.shortMin > 0}
-      <button type="button" class="exam up" onclick={() => onstorm?.(x.exam.id)} aria-label="{x.exam.title || x.exam.subject}, {x.daysLeft === 0 ? 'today' : x.daysLeft === 1 ? 'tomorrow' : `in ${x.daysLeft} days`}, {hm(x.progress)} of {hm(x.exam.goalMin)} revised{tight ? ', more than your plan can fit' : ''}. Open its storm">
-        <i style="background: {subjectColor(x.exam.subject, set.subjects)}"></i>
-        <span class="en">{x.exam.title || x.exam.subject}</span>
-        <span class="upbar" class:tight title="{hm(x.progress)} of {hm(x.exam.goalMin)} revised"><span style="width: {Math.min(100, (100 * x.progress) / x.exam.goalMin)}%; background: {subjectColor(x.exam.subject, set.subjects)}"></span></span>
-        <span class="when">{x.daysLeft === 0 ? "Today" : x.daysLeft === 1 ? "Tomorrow" : `${x.daysLeft} days`}</span>
-      </button>
-    {/each}
-    <button type="button" class="addbtn" onclick={() => (adding = true)}>+ Add an exam or test</button>
+    {#if nearest}
+      {@const x = nearest}
+      <button type="button" class="next" onclick={() => onstorm?.(x.exam.id)} aria-label="{x.exam.title || x.exam.subject}, {inDays(x.daysLeft)}, {hm(x.progress)} of {hm(x.exam.goalMin)} revised. Open its storm">
+        <span class="en">{x.exam.title || x.exam.subject}</span><span class="when">{inDays(x.daysLeft)}</span></button>
+    {/if}
+    <div class="links">
+      {#if pn}<button type="button" class="mini" onclick={() => onplan?.()}>Full plan</button>{/if}
+      <button type="button" class="mini" onclick={() => (adding = true)}>+ Add an exam or test</button>
+    </div>
   </div>
 </section>
 
@@ -223,10 +223,9 @@
   .lv4 { background: #a9c777; color: #14110c; }
   .fut { color: var(--ink-soft); }
   .day.today { font-weight: 800; box-shadow: inset 0 0 0 2px #f4ead6; }
-  .sel { box-shadow: inset 0 0 0 2px #e3b341; }
-  .ex { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #e3b341; }
-  .day:focus-visible, .arrows button:focus-visible, .exam:focus-visible, .addbtn:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-  .mtot { margin: 0; font-size: var(--fs-small); color: var(--ink-soft); }
+  .sel { box-shadow: inset 0 0 0 2px var(--leaf); }
+  .ex { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #f4ecda; }
+  .day:focus-visible, .arrows button:focus-visible, .exam:focus-visible, .next:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
   .selday, .coming { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--paper-edge); }
   .lbl { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }
   .parts { display: flex; height: 8px; border-radius: 999px; overflow: hidden; gap: 2px; }
@@ -239,19 +238,16 @@
   .exam:hover { background: var(--hover-on-panel); }
   .en { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .when { font-size: var(--fs-small); font-weight: 500; color: var(--ink-soft); }
-  .addbtn { align-self: flex-start; padding: 4px 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
   .err { font-size: var(--fs-small); color: #f2b8a8; }
   .pdots { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; }
   .pdots i { width: 4px; height: 4px; border-radius: 50%; }
   .plhead { display: flex; justify-content: space-between; align-items: baseline; }
-  .pdone { font-size: var(--fs-small); font-weight: 700; color: #e3b341; }
-  .nexttag { margin-left: 7px; padding: 0 6px; border-radius: 999px; background: #e3b341; color: #1e1a14; font-size: var(--fs-small); font-weight: 700; vertical-align: 1px; }
-  .up { gap: 8px; padding: 6px 9px; }
-  .up i { margin-right: 0; flex: none; }
-  .upbar { flex: none; width: 44px; height: 5px; border-radius: 999px; background: rgba(244, 236, 218, 0.14); overflow: hidden; }
-  .upbar.tight { box-shadow: 0 0 0 1.5px rgba(242, 195, 138, 0.8); }
-  .upbar span { display: block; height: 100%; border-radius: 999px; }
-  .up .when { width: 62px; text-align: right; flex: none; }
+  .pdone { font-size: var(--fs-small); font-weight: 700; color: var(--leaf); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .small.ms { color: var(--leaf); font-weight: 700; }
+  .next { display: flex; gap: 10px; align-items: baseline; margin: 0 -8px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; text-align: left; }
+  .next:hover { background: var(--hover-on-panel); }
+  .links { display: flex; gap: 6px 16px; flex-wrap: wrap; }
   .mini { padding: 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
   .mini:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .pcount { font-size: var(--fs-small); color: var(--ink-soft); font-variant-numeric: tabular-nums; }

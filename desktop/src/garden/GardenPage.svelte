@@ -16,6 +16,7 @@
   import Shop from "./Shop.svelte";
   import SeedBook from "./SeedBook.svelte";
   import { FLORA } from "../art/floraData";
+  import { HOME_POTS } from "../ui/skyline";
   import Terraces from "./Terraces.svelte";
   import type { Light } from "../ui/daylight";
   import { yardHedge, yardStyle } from "../ui/yard";
@@ -71,6 +72,13 @@
   // ---------- the story ----------
   const sel = $derived(selId ? g.garden.find((p) => p.id === selId) ?? null : null);
   $effect(() => { if (selId && !sel) selId = null; });
+  // Home shows three plants: the ones you turn on here, then your newest. A fourth takes the first one's place.
+  const onHome = $derived(!!sel && store.data.settings.homePlants.includes(sel.id));
+  function keepOnHome(on: boolean) {
+    if (!sel) return;
+    const others = store.data.settings.homePlants.filter((id) => id !== sel.id && g.garden.some((p) => p.id === id));
+    store.setSettings({ homePlants: on ? [...others, sel.id].slice(-HOME_POTS.length) : others });
+  }
   const fmtDate = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const days = (p: GardenPlant) => Math.max(1, Math.round((p.finished - p.started) / 86400000) + 1);
   const subjParts = $derived(sel ? Object.entries(sel.subjects).sort((a, b) => b[1] - a[1]).map(([n, m]) => ({ name: n, min: m, color: subjectColor(n, subjects), pct: (100 * m) / Math.max(1, sel.focusMin) })) : []);
@@ -136,6 +144,9 @@
             <span class="look">{plantLook(sel)}</span>
           </div>
         </div>
+        {#if g.garden.length > HOME_POTS.length}
+          <button type="button" class="home" role="switch" aria-checked={onHome} onclick={() => keepOnHome(!onHome)}><span>Always show on Home</span><i class:on={onHome} aria-hidden="true"></i></button>
+        {/if}
         {#if sel.legacy}
           <p class="note">From your first garden, before plants had stories.</p>
         {:else}
@@ -156,7 +167,7 @@
       </div>
       {/key}
     {:else if g.garden.length > 0}
-      <p class="hint" role="status">{#if none}No plant here matches all of that. Try another month or subject.{:else}Click a plant to see its story. Plants stand in the order you grew them, newest at the front; scroll up to walk back in time.{/if}</p>
+      <p class="hint" role="status">{#if none}No plant here matches all of that. Try another month or subject.{:else}Click a plant to see its story. The newest stand at the front.{/if}</p>
     {/if}
   </aside>
 
@@ -180,6 +191,12 @@
   .head-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .shop-btn span.book { background: #cfe0a8; }
   .shop-btn span { padding: 2px 8px; border-radius: 999px; background: #E9C25A; color: #2a2418; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .home { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px; border: 0; border-radius: 10px; background: none; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
+  .home:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .home i { flex: none; width: 34px; height: 20px; box-sizing: border-box; padding: 3px; border-radius: 999px; background: rgba(241, 231, 210, 0.22); transition: background-color var(--t-quick); }
+  .home i::before { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: #e6dcc6; transition: transform var(--t-quick); }
+  .home i.on { background: #6f9a4c; }
+  .home i.on::before { transform: translateX(14px); }
   .link { align-self: flex-start; padding: 2px 4px; border: 0; background: none; color: var(--ink-soft); font: 600 var(--fs-small) var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .link:hover { color: var(--ink-on-panel); }
   .filters { gap: 10px; }
