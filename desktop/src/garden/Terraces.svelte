@@ -45,11 +45,14 @@
   } = $props();
 
   // ---------- the frame (the same at every size, so only the plants reflow) ----------
-  const FRONTH = 200; // the lawn by the gate, with your ornaments on it
+  const FRONTH = 224; // the lawn by the gate, with your ornaments on it
   const HEDGE = 34, STAIR = 66, END = 56, RAIL = 50, RAIL_GAP = 8, HEAD = 58;
   const x0 = HEDGE + STAIR;
 
-  let level = $state(savedLevel());
+  // the step you chose; one bigger than this garden needs falls back to the biggest that makes sense
+  // (worked out, not set in an effect: that came after the first scroll and left it at the top)
+  let chosen = $state(savedLevel());
+  const level = $derived.by(() => Math.min(chosen, last));
   const n = $derived(ACROSS[level]);
   const inner = (w: number) => w - HEDGE * 2 - STAIR - END;
   // a plant's box is wider than its spot (the drawings are tall and narrow, so neighbours'
@@ -173,8 +176,8 @@
   // ---------- ornaments: each has its own place on the front lawn, so buying one never moves another ----------
   // [how far along the lawn, how far down it, size]: tall ones along the wall, low ones in front of them
   const PLACES: Record<string, [number, number, number]> = {
-    obelisk: [0.03, 60, 1.04], dovecote: [0.28, 60, 1.04], fountain: [0.51, 66, 1.08], sundial: [0.755, 58, 1], topiary: [0.985, 62, 1],
-    gnome: [0.175, 116, 0.92], skep: [0.385, 122, 0.94], gazing: [0.645, 122, 0.92], barrow: [0.865, 124, 0.96], rabbit: [1.09, 120, 0.92],
+    obelisk: [0.03, 84, 1.04], dovecote: [0.28, 84, 1.04], fountain: [0.51, 90, 1.08], sundial: [0.755, 82, 1], topiary: [0.985, 86, 1],
+    gnome: [0.175, 140, 0.92], skep: [0.385, 146, 0.94], gazing: [0.645, 146, 0.92], barrow: [0.865, 148, 0.96], rabbit: [1.09, 144, 0.92],
   };
   // (with small plants they are a little smaller too, so they never hide the newest ones)
   const placed = $derived(ornaments.flatMap((key) => {
@@ -256,15 +259,13 @@
     }
     return out;
   });
-  // a saved step bigger than this garden needs falls back to the biggest that makes sense
-  $effect(() => { const max = steps[steps.length - 1].i; if (level > max) untrack(() => (level = max)); });
+  const last = $derived(steps[steps.length - 1].i);
 
   let zooming = $state(false);
   let zt = 0;
   /** Changes the step, keeping the plant nearest (sx, sy) in the view where it was. */
   async function setLevel(next: number, sx = width / 2, sy = height / 2, fromPointer = false) {
-    const max = steps[steps.length - 1].i;
-    next = Math.max(0, Math.min(max, next));
+    next = Math.max(0, Math.min(last, next));
     if (next === level || !scroller) return;
     // the plant under the pointer (or the middle of the view) stays put
     // (the picked plant wins when it's on screen and the change didn't come from the pointer)
@@ -276,7 +277,7 @@
     }
     const atBottom = scrollY >= totalH - height - 4;
     const screenY = best >= 0 ? at(best, plants[best].id).y - scrollY : 0;
-    level = next;
+    chosen = next;
     saveLevel(next);
     zooming = true;
     clearTimeout(zt);
@@ -317,7 +318,7 @@
     stuck = scrollY >= scroller.scrollHeight - scroller.clientHeight - 4;
   }
   $effect(() => {
-    void totalH;
+    void totalH; void height;
     if (scroller && stuck) untrack(() => { scroller!.scrollTop = scroller!.scrollHeight; scrollY = scroller!.scrollTop; });
   });
   const away = $derived(totalH - height - scrollY > height * 0.6);

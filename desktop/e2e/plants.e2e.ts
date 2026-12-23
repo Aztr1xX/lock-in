@@ -42,6 +42,17 @@ test("the plants are one Tab stop, and arrow keys walk the hill", async ({ page 
   expect(await on(page)).toBe(0);
 });
 
+// A young garden falls back to bigger plants than the step you had, which once left it at the top.
+for (const [w, h] of [[1280, 800], [1280, 900]]) test(`a young garden opens at its newest plants, ${w}x${h}`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  await open(page, student(45));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Garden/ }).click();
+  const place = () => page.locator("#garden-scroll").evaluate((e) => ({ hidden: e.scrollHeight - e.clientHeight, below: e.scrollHeight - e.clientHeight - e.scrollTop }));
+  await expect.poll(async () => (await place()).below).toBeLessThan(3);
+  expect((await place()).hidden).toBeGreaterThan(20); // or there was nothing to scroll
+  await expect(page.locator(".growing")).toBeInViewport();
+});
+
 test("the garden's lists pick out plants, and what you own stands on the lawn", async ({ page }) => {
   await open(page, student(300));
   await app(page, ({ store }) => { store.choose("buy", { item: "orn-gnome" }); store.choose("buy", { item: "orn-skep" }); });

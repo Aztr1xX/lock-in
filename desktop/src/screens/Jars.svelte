@@ -44,7 +44,7 @@
   const rows = $derived(Math.max(2, Math.ceil(jars.length / across)));
   const spare = (i: number): "jar" | "twine" | "pots" | null => {
     const last = rows * across - 1;
-    if (i === last) return "pots";
+    if (i === last) return !jars.length && across < 5 ? null : "pots"; // the note needs the room there
     if (i < Math.max(across, jars.length) + 2) return "jar";
     return i === last - 1 && jars.length ? "twine" : null;
   };
