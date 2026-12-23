@@ -1,7 +1,27 @@
-// Which full screen a round gets. One at most, the biggest thing that happened; everything else is
-// a card on the break (News.svelte). The strike plays on every round against a pest and isn't one
-// of these.
+// What plays between a round and its break. One celebration: the strike when there was a pest to hit, the
+// full screen when something big happened (one at most, the biggest; everything else is a card on the
+// break, see News.svelte), and the plain ending when there was neither.
 import type { RoundOutcome } from "../game/types";
+import type { Grade, Rarity } from "../game/tuning";
+
+/** What the strike shows, worked out by AfterRound. */
+export interface StrikeInfo {
+  title: string; grade: Grade; /** How the round went, in a word. */ word: string;
+  tool: string; raider: string; beaten: boolean;
+  dmg: number; before: number; after: number; max: number; name: string; the: string;
+  minutes: number; power: string; mult: string; bonus: string;
+  /** What it dropped. Empty when a pouch is opened next: that's where you find out. */
+  loot: string;
+  heroSvg: string; raiderSvg: string; shrubert: boolean;
+}
+/** What was in the pouch, and how it compares with what you have. */
+export interface LootInfo {
+  rarity: Rarity; /** Without its rarity, which has a tag of its own. */ name: string; from: string; slotName: string;
+  heroSvg: string; svg: string; compareText: string;
+  rows: { label: string; old: string; now: string; color: string }[];
+  /** It's on already. */ on: boolean; /** It's a tool, so it's in your hand rather than worn. */ held: boolean;
+  dupe: boolean; dupeText: string; note: string;
+}
 
 export type Moment = "storm" | "region" | "firstWin" | "choice" | "gear" | "bloom";
 
@@ -19,3 +39,12 @@ export function moments(o: RoundOutcome): Moment[] {
 }
 /** The one that gets the screen. */
 export const fullScreen = (o: RoundOutcome): Moment | null => moments(o)[0] ?? null;
+
+export type Step = "strike" | "ending" | Moment;
+/** Everything that plays after this round, in order. Nothing for a round too short to earn anything. */
+export function steps(o: RoundOutcome): Step[] {
+  const all = [o.damage ? "strike" as const : null, fullScreen(o)].filter((x) => x !== null);
+  return all.length ? all : o.counted ? ["ending"] : [];
+}
+/** Whether a pouch is opened after the strike, so the strike mustn't say what's in it. */
+export const pouchNext = (o: RoundOutcome): boolean => ["gear", "firstWin"].includes(fullScreen(o) ?? "");

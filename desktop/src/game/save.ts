@@ -34,8 +34,10 @@ export interface Settings {
   flipV: boolean;
   /** Rounds count up from zero with no set length (Flowtime); the break is a fifth of the focus. */
   countUp: boolean;
-  /** A soft chime when a round or break ends. */
+  /** Sounds: a soft bell when a round or break ends, and a happy one for a bloom or a beaten pest. */
   chime: boolean;
+  /** How loud they are, 0 to 100. */
+  volume: number;
   /** A Windows notification and a flashing taskbar button when a round or break ends out of sight. */
   alerts: boolean;
   /** A longer break after every 4th round of the day. */
@@ -66,7 +68,7 @@ export const DEFAULT_SETTINGS: Settings = {
   roundMin: 25, breakMin: 5, goalMin: 120, scene: "garden", timer: "stem", numbers: true, shrubert: true,
   subjects: ["General", "Maths", "Physical Sciences", "Life Sciences", "English"], subject: "General",
   blocking: true, camera: true, flipH: false, flipV: false, countUp: false,
-  chime: true, alerts: true, longBreak: true,
+  chime: true, volume: 60, alerts: true, longBreak: true,
   planWeek: [null, null, null, null, null, null, null], planOff: [],
 };
 
@@ -338,7 +340,7 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
       flipH: bool(st.flipH, false),
       flipV: bool(st.flipV, false),
       countUp: bool(st.countUp, false),
-      chime: bool(st.chime, true),
+      chime: bool(st.chime, true), volume: num(st.volume, 0, 100, 60),
       alerts: bool(st.alerts, true),
       longBreak: bool(st.longBreak, true),
       planWeek: Array.from({ length: 7 }, (_, i) => { const v = Array.isArray(st.planWeek) ? st.planWeek[i] : null; return v === null || v === undefined ? null : num(v, 0, 720, 120) | 0; }),

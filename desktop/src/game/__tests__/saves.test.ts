@@ -264,3 +264,16 @@ describe("a save from 0.4.20 to 0.5.0, whose ledger has the old rules", () => {
       expect(() => readSave({ ...d, game: { ...game, ...bad }, rounds, exams }, now("3-weeks"))).toThrow(SaveError);
   });
 });
+
+describe("how loud the sounds are", () => {
+  const settings = (o: object) => { const s = freshSave(); return readSave({ ...s, settings: { ...s.settings, ...o } }).settings; };
+  it("starts at the loudness the bell always had, and leaves on or off as it was", () => {
+    const { volume, ...before } = settings({ chime: false });
+    expect(volume).toBe(60);
+    expect(readSave({ ...freshSave(), settings: before }).settings).toMatchObject({ chime: false, volume: 60 });
+  });
+  it("stays between silent and full", () => {
+    expect([25, 0, 100].map((volume) => settings({ volume }).volume)).toEqual([25, 0, 100]);
+    for (const volume of [-5, 400, "loud", null, NaN]) { const v = settings({ volume }).volume; expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(100); }
+  });
+});

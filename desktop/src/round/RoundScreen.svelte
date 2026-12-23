@@ -4,7 +4,8 @@
   import { onMount } from "svelte";
   import { store } from "../game/store.svelte";
   import { subjectColor } from "../game/content";
-  import { dayKey, flagsOf, resultWord, speciesOf } from "../game/engine";
+  import { dayKey, flagsOf, growStage, resultWord, speciesOf } from "../game/engine";
+  import { steps } from "../moments/moment";
   import { T } from "../game/tuning";
   import News from "../moments/News.svelte";
   import type { NewsAction } from "../moments/news";
@@ -14,12 +15,13 @@
   import CameraPip from "./CameraPip.svelte";
   import RoundView from "./RoundView.svelte";
   import BreakDetails from "./BreakDetails.svelte";
-  import { FLAG_COLOR, clock, minutes, type CameraFace, type RoundActions, type RoundFace } from "./look";
+  import PestRow from "./PestRow.svelte";
+  import { FLAG_COLOR, clock, minutes, type CameraFace, type Ending, type RoundActions, type RoundFace } from "./look";
   import type { Light } from "../ui/daylight";
   import GrowingCard from "../garden/GrowingCard.svelte";
   import { postureHere } from "../lib/live";
 
-  let { onleave, onnews, L, stageW, stageH }: { onleave?: () => void; /** A break card wants to show something. */ onnews?: (to: NewsAction) => void; L: Light; stageW: number; stageH: number } = $props();
+  let { fromHome = false, onleave, onnews, L, stageW, stageH }: { /** Started from Home, where Shrubert was standing in the grass. */ fromHome?: boolean; onleave?: () => void; /** A break card wants to show something. */ onnews?: (to: NewsAction) => void; L: Light; stageW: number; stageH: number } = $props();
 
   const st = $derived(store.data.settings);
   const g = $derived(store.game);
@@ -96,6 +98,20 @@
     return { grade: word === T.grades.clean.label || word === T.grades.good.label ? `${word} round` : word, color: COLOR[rec.paid?.grade === "clean" ? "clean" : "good"], parts: [xp, grew?.line ?? ""].filter(Boolean), line: `${lineFor(run.flags, rec.camera)} ${whyFor(rec)}`, marks, focused, chips };
   });
 
+  // a round with no pest and nothing big gets the plain ending: what you did, and your plant growing
+  const ending = $derived.by<Ending | null>(() => {
+    const o = run.outcome, rec = run.record;
+    if (run.phase !== "after" || !o || !rec || steps(o)[0] !== "ending") return null;
+    const m = Math.floor(rec.focused), gw = o.growth;
+    const first = [...g.outcomes.values()].filter((x) => x.counted).length === 1;
+    return {
+      title: first ? "Your first round, done." : `${m} minutes, all yours.`,
+      parts: [first ? `${m} minutes, all yours` : result.grade, result.parts[0]?.startsWith("+") ? result.parts[0] : ""].filter(Boolean),
+      plant: gw?.species && gw.added > 0 ? { species: gw.species, from: Math.min(1, gw.before / gw.need), to: Math.min(1, gw.after / gw.need), stageFrom: Math.max(1, growStage(gw.before, gw.need)), stageTo: Math.max(1, growStage(gw.after, gw.need)) } : null,
+      grew: grew?.line ?? "",
+    };
+  });
+
   const today = $derived(g.days.get(dayKey(store.now)));
   const roundNo = $derived(run.record ? Math.max(1, today?.rounds ?? 1) : (today?.rounds ?? 0) + 1);
   const now = $derived(store.now + (wall - store.tick));
@@ -119,6 +135,7 @@
     breakLabel: `${run.longBreak ? "Long break" : "Break"} until ${clock(now + run.breakLeft * 1000)}`,
     nextRound: roundNo + 1, nextSubject: run.nextSubject, nextColor: subjectColor(run.nextSubject, subjects),
     result: { grade: result.grade, color: result.color, parts: result.parts, flagged: run.record ? run.flags.filter((f) => f.counted).length : 0 },
+    ending,
     endedLine: run.record
       ? `${minutes(run.record.focused)} of ${run.subject} still ${Math.floor(run.record.focused) === 1 ? "counts" : "count"} toward today.${st.blocking ? " Blocking is off until your next round." : ""}`
       : run.saveProblem ? `This round wasn't saved. ${run.saveProblem}` : "That was under a minute, so nothing was saved.",
@@ -148,6 +165,7 @@
     extend: () => run.extend(),
     cycleSubject: () => run.cycleSubject(),
     leave: () => { run.leave(); onleave?.(); },
+    endingDone: () => { if (run.phase === "after") run.startBreak(); },
   };
 
   // Space pauses and resumes, unless it's meant for a control of its own
@@ -174,8 +192,8 @@
 
 <svelte:window onkeydown={key} />
 
-<RoundView {R} {A} scene={st.scene} {L} width={stageW} height={stageH}>
-  {#snippet growing()}<GrowingCard growing={growLive} bank={g.bank} pest={g.pest} held={g.held} compact />{/snippet}
+<RoundView {R} {A} scene={st.scene} {L} width={stageW} height={stageH} hop={fromHome}>
+  {#snippet growing()}<GrowingCard growing={growLive} bank={g.bank} pest={g.pest} held={g.held} compact />{#if g.pest}<PestRow boss={g.pest} />{/if}{/snippet}
   {#snippet ask()}
     {#if run.record?.topic}
       {#if run.topicRated}<p class="ask">Noted. Shaky topics come back sooner.</p>

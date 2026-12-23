@@ -3,6 +3,7 @@
   // First drawn as a mockup; this file is now the source.
   import { dcMount, DCLogic } from "../lib/dc.svelte.js";
   import "./Storm.css";
+  import { hm } from "../game/view";
 
   const DEFAULTS = {};
   let props = $props();
@@ -17,7 +18,6 @@ class Component extends DCLogic {
     const goalH = X.goalMin / 60, hp = X.goalMin, done = Math.min(hp, X.done);
     const left = Math.max(0, hp - done), prevLeft = Math.max(0, hp - Math.min(hp, X.prevDone ?? X.done));
     const pct = 100 * left / hp, fromPct = 100 * prevLeft / hp;
-    const hm = (m) => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h && r ? h + ' h ' + r + ' m' : h ? h + ' h' : r + ' m'; };
     const st = X.passed ? 'passed' : X.beaten ? 'weathered' : X.daysLeft === 0 ? 'exam day' : X.hit ? 'after a round' : 'closing in';
     const fight = st === 'closing in' || st === 'after a round' || st === 'exam day';
     const hpCls = left === 0 ? 'hp-done' : pct < 25 ? 'hp-low' : pct < 50 || X.size === 'shower' ? 'hp-mid' : 'hp-full';
@@ -263,7 +263,7 @@ class Component extends DCLogic {
 </svg></div>
       <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.1em; color: #C4E08A">{v.wonTag}</span><span style="font-size: var(--fs-body); line-height: 1.45">{v.wonLine}</span></div>
     </div>
-    <div style="display: flex; gap: 8px"><button type="button" class="ex-btn" onclick={v.close} style="height: 46px; padding: 0 26px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">{v.last}</button></div>
+    <div style="display: flex; gap: 8px"><button type="button" class="ex-btn" data-autofocus={props.moment ? "" : undefined} onclick={v.close} style="height: 46px; padding: 0 26px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; box-shadow: 0 3px 0 var(--cta-shadow)">{v.last}</button></div>
   {/if}
 
   {#if v.isPassed}

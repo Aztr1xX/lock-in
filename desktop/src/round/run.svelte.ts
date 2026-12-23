@@ -8,7 +8,8 @@ import { dayKey } from "../game/engine";
 import { topicFor } from "../game/planView";
 import type { Deduction, RoundOutcome, RoundRecord } from "../game/types";
 import { blockHolds, guardBlock, guardStatus, guardUnblock } from "./guard";
-import { announce } from "../lib/alerts";
+import { announce, outOfView } from "../lib/alerts";
+import { fullScreen, steps, type Moment } from "../moments/moment";
 import { startBeat, stopBeat } from "../lib/beat";
 import { lane } from "../lib/lane";
 import {
@@ -86,6 +87,8 @@ class Run {
   /** Why the round that just ended couldn't be saved, if it couldn't. */
   saveProblem = $state("");
   outcome = $state<RoundOutcome | null>(null);
+  /** The full screen of a round that ended while the window was hidden. It waits until you're back. */
+  waiting = $state<Moment | null>(null);
   // break
   breakStart = $state(0);
   breakSecs = $state(300);
@@ -167,6 +170,7 @@ class Run {
     this.record = null;
     this.saveProblem = "";
     this.outcome = null;
+    this.waiting = null;
     this.camSummary = null;
     this.camRound = null;
     this.camState = null;
@@ -535,8 +539,14 @@ class Run {
       stopBeat();
       return;
     }
+    // nobody is looking at a hidden window, so the break starts at once and nothing is played to an empty room
+    const unseen = await outOfView();
+    const play = this.outcome ? steps(this.outcome) : [];
     this.phase = "after";
     void announce("round", rec ? `${Math.floor(focused)} minutes of ${this.subject} done. Time for a break.` : "Time for a break.");
+    if (!unseen && play.length) return;
+    this.waiting = unseen && this.outcome ? fullScreen(this.outcome) : null;
+    this.startBreak();
   }
 
   /** "That wasn't me": takes back one flag from the round that just ended, so its grade and

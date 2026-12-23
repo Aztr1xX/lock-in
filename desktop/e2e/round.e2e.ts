@@ -19,7 +19,7 @@ for (const scene of SCENES) {
     await expect(page.getByRole("timer")).toBeVisible();
     await expect(page.getByRole("button", { name: "Details" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Start round/ })).toBeVisible();
-    await expect(page.locator(".rv .card:not(.news *)")).toHaveCount(scene === "greenhouse" ? 2 : 1); // the greenhouse's timer has a panel
+    await expect(page.locator(".rv .card:not(.news *)")).toHaveCount(1);
     await expect(page.locator("#round-details")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Details" }).click();
@@ -46,7 +46,7 @@ test("open details never cover the break, even in the smallest window", async ({
   await toBreak(page);
   await page.getByRole("button", { name: "Details" }).click();
   const d = await box(page, "#round-details");
-  for (const s of [".rv .plate", ".rv .result", ".rv .next"]) expect((await box(page, s)).left).toBeGreaterThan(d.right);
+  for (const s of [".rv [role=timer]", ".rv .result", ".rv .next"]) expect((await box(page, s)).left).toBeGreaterThan(d.right);
 });
 
 test("Space pauses and resumes a round, but not from a button", async ({ page }) => {
@@ -128,3 +128,22 @@ test("the strike moves until it leaves, about 3 seconds in", async ({ page }) =>
   expect(Date.now() - from).toBeLessThan(4200);
   expect(await phase(page)).toBe("break");
 });
+
+for (const scene of ["greenhouse", "sky"]) {
+  test(`${scene}: with a pest, what the camera sees still has room beside your plant`, async ({ page }) => {
+    await open(page, student(20, { settings: { scene } }));
+    await page.evaluate(() => (window as any).__dev.showMoment("arrival"));
+    await expect.poll(() => app(page, ({ store }) => !!store.game.pest)).toBe(true);
+    await startRound(page);
+    await app(page, ({ run }) => { run.camOn = true; run.camStatus = "on"; });
+    await expect(page.locator(".pest")).toBeVisible();
+    await page.getByRole("switch", { name: "What it sees" }).click();
+    await expect(page.locator(".pest")).toBeHidden();
+    const panel = page.locator(".dock .info");
+    expect(await panel.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThan(2);
+    const [a, b] = [await box(page, ".dock .info"), await box(page, ".dock .grow")];
+    expect(a.top >= b.bottom || b.top >= a.bottom).toBe(true);
+    await page.getByRole("switch", { name: "What it sees" }).click();
+    await expect(page.locator(".pest")).toBeVisible();
+  });
+}

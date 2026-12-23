@@ -6,6 +6,7 @@
   import { LEGACY } from "../game/extras";
   import { PAIRS } from "../game/content";
   import { T } from "../game/tuning";
+  import { dialog } from "../ui/dialog";
   import { riseIn } from "../ui/motion";
 
   let { onclose }: { onclose: () => void } = $props();
@@ -28,9 +29,8 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => { if (e.key === "Escape") onclose(); }} />
 <div class="veil" role="presentation" onclick={onclose}></div>
-<div class="sheet ui-glass" role="dialog" aria-modal="true" aria-labelledby="as-title" in:riseIn>
+<div class="sheet ui-glass" role="dialog" aria-modal="true" aria-labelledby="as-title" in:riseIn use:dialog={{ onescape: onclose }}>
   <header>
     <div>
       <h2 id="as-title">{ready ? "Ascend" : `Ascended ${g.ascensions} ${g.ascensions === 1 ? "time" : "times"}`}</h2>

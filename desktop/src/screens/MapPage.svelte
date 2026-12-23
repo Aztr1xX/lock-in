@@ -1,7 +1,7 @@
 <script lang="ts">
   // Feeds Your map: the regions from content, how far along the path you are, the pests on it, and
   // which plants you have grown.
-  import MapView from "./map/MapView.svelte";
+  import MapView, { type MapFace } from "./map/MapView.svelte";
   import type { Light } from "../ui/daylight";
   import Ascend from "../moments/Ascend.svelte";
   import { store } from "../game/store.svelte";
@@ -9,29 +9,34 @@
   import { REGIONS, PEST_RULES, BASES, landName, region } from "../game/content";
   import { roundDamage, itemName } from "../game/engine";
   import { gearOf, hm } from "../game/view";
+  import type { GardenPlant } from "../game/types";
   import { heroSvg } from "../art/hero";
-  import { guardianSvg, GUARDIAN_HEAD_BOX } from "../art/guardians";
 
   // preview: Dev "New region" plays the reveal again (in the Meadow it shows the Orchard opening)
   let { preview = false, onpreviewdone, L }: { preview?: boolean; onpreviewdone?: () => void; L: Light } = $props();
   const g = $derived(store.game);
   const look = $derived(store.look);
   const fake = $derived(preview && g.region === 0);
-  const cur = $derived(Math.min(REGIONS.length - 1, fake ? 1 : g.region));
+  const LANDS = REGIONS.length;
+  // the eight regions are drawn on the map; everything after them is the wild lands, the ninth place
+  const cur = $derived(fake ? 1 : Math.min(LANDS, g.region));
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const tool = $derived(g.items.find((i) => i.id === g.equipped.tool) ?? g.items[0]);
   const guardian = $derived(!fake && g.pest?.kind === "guardian" ? g.pest : null);
   const pathMin = $derived(fake ? T.pathStops(1).map((h) => h * 60) : g.stops);
 
-  // in the wild lands the last map region stands for the land you are in: its guardian and health
-  const regions = $derived(REGIONS.map((r0, i) => (i === cur && g.region >= REGIONS.length ? region(g.region) : r0)).map((r, i) => ({
-    name: r.name, land: landName(i === cur && !fake ? g.region : i), number: (i === cur && !fake ? g.region : i) + 1, hours: i === cur ? pathMin[pathMin.length - 1] / 60 : T.pathStops(i).at(-1)!, visitor: r.visitor,
+  // the newest plant you grew of every kind, for its picture
+  const own = $derived.by(() => { const m = new Map<string, GardenPlant>(); for (const p of g.garden) if ((m.get(p.species)?.finished ?? 0) <= p.finished) m.set(p.species, p); return m; });
+  const regions = $derived((g.region >= LANDS ? [...REGIONS, region(g.region)] : REGIONS).map((r, i) => ({
+    name: r.name, land: landName(i === LANDS ? g.region : i), min: i === cur ? pathMin[pathMin.length - 1] : T.pathStops(i).at(-1)! * 60,
+    // the wild lands bring back visitors you know
+    visitor: i < LANDS ? r.visitor : "",
     gear: Object.values(BASES).filter((b) => b.fromRegion === i && b.key !== "trowel").map((b) => b.name).join(", "),
-    species: r.species.map((s) => s.name), found: r.species.filter((s) => g.kindsFinished.has(s.key)).length, guardian: r.guardian.name,
+    plants: r.species.map((s) => ({ key: s.key, name: s.name, grown: g.kindsFinished.has(s.key), own: own.get(s.key) ?? null })),
+    guardian: r.guardian.name, guardianKey: r.guardian.key,
     rule: r.guardian.rule ? `${PEST_RULES[r.guardian.rule].name}: ${PEST_RULES[r.guardian.rule].rule}` : "No special rules. A straight fight to learn on.",
   })));
 
-  const gKey = (i: number) => (i === cur && !fake && g.region >= REGIONS.length ? region(g.region) : REGIONS[i]).guardian.key;
   // what happens next on the path, in words
   const next = $derived.by(() => {
     if (fake) return "";
@@ -52,15 +57,11 @@
     return "";
   });
 
-  const M = $derived({
-    cur, wild: g.region >= REGIONS.length ? region(g.region).name : "",
-    explored: fake ? 0 : Math.min(g.explored, pathMin[pathMin.length - 1]) / 60, total: g.totalMin / 60,
+  const M = $derived<MapFace>({
+    cur, explored: fake ? 0 : Math.min(g.explored, pathMin[pathMin.length - 1]), total: g.totalMin,
     stops: pathMin.slice(0, -1).map((m, i) => ({ at: m / pathMin[pathMin.length - 1], passed: !fake && i < g.stop })),
     fight: guardian ? { hp: guardian.hp, max: guardian.max, rounds: Math.max(1, Math.ceil(guardian.hp / Math.max(1, roundDamage(tool, "good", store.data.settings.roundMin)))) } : null,
-    next, regions,
-    heroSvg: heroSvg(look, gearOf(g), "maph"),
-    guardianSvg: guardianSvg(gKey(cur), "mapg"), guardianBox: GUARDIAN_HEAD_BOX[gKey(cur)],
-    guardianSvgs: REGIONS.map((_, i) => guardianSvg(gKey(i), "mapp" + i)), guardianBoxes: REGIONS.map((_, i) => GUARDIAN_HEAD_BOX[gKey(i)]),
+    next, regions, heroSvg: heroSvg(look, gearOf(g), "maph"),
     reveal: preview || (g.region > 0 && !store.data.seen[revealKey]), dropLine: fake ? "" : dropLine,
     ascendReady: !fake && g.ascendReady, ascensions: g.ascensions, peakLevel: g.peakLevel, level: g.level,
   });

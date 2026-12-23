@@ -1,6 +1,7 @@
 <script lang="ts">
   // What you see between a round and its break: the strike when there's a pest to hit, then at most
-  // one full screen (moment.ts says which). `only` opens a single one again, from a break card.
+  // one full screen (moment.ts says which). `only` opens a single one, from a break card. The plain ending
+  // isn't here: it plays on the round's own screen (round/Ending.svelte).
   import { store } from "../game/store.svelte";
   import { T } from "../game/tuning";
   import { BASES } from "../game/content";
@@ -16,7 +17,9 @@
   import Region from "./Region.svelte";
   import Loot from "./Loot.svelte";
   import Bloom from "./Bloom.svelte";
-  import { fullScreen, type Moment } from "./moment";
+  import { playHappy } from "../lib/alerts";
+  import { lift } from "../ui/motion";
+  import { pouchNext, steps as stepsOf, type LootInfo, type Moment, type StrikeInfo } from "./moment";
 
   let { outcome, title = "Round done", only, ondone }: { outcome: RoundOutcome; title?: string; only?: Moment; ondone?: () => void } = $props();
 
@@ -28,14 +31,22 @@
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
   // worked out once, when the outcome arrives
-  const steps = $derived((only ? [only] : [outcome.damage ? "strike" : null, fullScreen(outcome)]).filter((x): x is Moment | "strike" => !!x));
+  const steps = $derived(only ? [only] : stepsOf(outcome).filter((x) => x !== "ending"));
   let at = $state(0);
   const step = $derived(steps[at]);
+  let over = false; // it hands over once, also when a key is pressed while it fades
   function next() {
-    if (at + 1 < steps.length) at++;
-    else ondone?.();
+    if (over) return;
+    if (at + 1 < steps.length) { at++; return; }
+    over = true;
+    ondone?.();
   }
-  $effect(() => { if (!steps.length) ondone?.(); });
+  // one happy sound for the whole celebration: when the pest goes up in a puff, or the buds open
+  let cheered = false;
+  function cheer() { if (!cheered) { cheered = true; playHappy(); } }
+  /** A key that's still held down from the screen before can't press a button on this one. */
+  function held(e: KeyboardEvent) { if (e.repeat && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); } }
+  $effect(() => { if (!steps.length) next(); });
 
   const storm = $derived(outcome.exams.find((h) => h.beaten)?.exam.id ?? "");
 
@@ -49,7 +60,7 @@
     return { kind: others.length === 0, colour: !others.some((p) => plantColour(p)?.key === cw) };
   });
 
-  const S = $derived.by(() => {
+  const S = $derived.by((): StrikeInfo | null => {
     const d = outcome.damage;
     if (!d) return null;
     const gear: HeroGear = { ...gearOf(g), tool: d.tool.base as HeroGear["tool"], toolRarity: d.tool.rarity };
@@ -63,13 +74,13 @@
       dmg: d.dmg, before: d.before, after: d.after, max: d.boss.max, name: d.boss.name, the: d.boss.the,
       minutes: d.minutes, power: fmtPower(d.power), mult: num(d.mult),
       bonus: mult.length > 1 ? `× ${num(prod)} bonuses` : mult.length ? `× ${num(prod)} ${mult[0].label}` : d.bonuses.length ? cap(d.bonuses[0].label) : "",
-      loot: outcome.drop ? itemName(outcome.drop) : outcome.loot === "packet" ? "A seed packet" : outcome.loot === "nectar" ? `${T.pouchNectar} Nectar` : "",
+      loot: pouchNext(outcome) ? "" : outcome.drop ? itemName(outcome.drop) : outcome.loot === "packet" ? "A seed packet" : outcome.loot === "nectar" ? `${T.pouchNectar} Nectar` : "",
       heroSvg: strikeHeroSvg(look, gear, "skh"), raiderSvg: foe,
       shrubert: store.data.settings.shrubert,
     };
   });
 
-  const I = $derived.by(() => {
+  const I = $derived.by((): LootInfo | null => {
     const it = outcome.drop;
     if (!it) return null;
     const b = BASES[it.base];
@@ -89,23 +100,24 @@
     }
     const dupe = !on && !!eq && eq.base === it.base && RANK[it.rarity] <= RANK[eq.rarity] && it.region <= eq.region;
     return {
-      rarity: it.rarity, name: itemName(it), from: it.from, heroSvg: heroSvg(look, gearOf(g), "lth"),
+      rarity: it.rarity, name: itemName({ ...it, rarity: "common" }), held: b.slot === "tool", from: it.from, heroSvg: heroSvg(look, gearOf(g), "lth"),
       slotName: [cap(b.slot), itemPerk(it)].filter(Boolean).join(" · "),
       svg: gearSvg(b.slot, b.art, it.rarity, look, "lti"),
       compareText: eq ? `Compared with your ${itemName(eq).toLowerCase()}` : "",
-      rows, on, dupe, dupeText: `You already have a ${b.name} at least this good. This one is a spare.`,
+      rows, on, dupe, dupeText: `You already have one at least this good, so this is a spare.`,
       note: outcome.win?.boss.kind === "tutorial" ? "You beat your first pest. Hero has opened in the bar at the top: gear and abilities live there."
         : outcome.win?.boss.kind === "guardian" ? "" : `Three finds in a row below Rare, and the next one is Rare or better.`,
     };
   });
 </script>
 
-<div class="moment">
-  {#if step === "strike" && S}<Strike {S} onnext={next} />
+<svelte:window onkeydowncapture={held} />
+<div class="moment" out:lift|global>
+  {#if step === "strike" && S}<Strike {S} onnext={next} onbeaten={cheer} />
   {:else if step === "storm" && storm}<StormPage examId={storm} onclose={next} moment />
   {:else if step === "region"}<Region onnext={next} />
   {:else if step === "choice" && outcome.choice !== undefined}<Choice pair={outcome.choice} onnext={next} />
-  {:else if step === "bloom" && bloomed}<Bloom plant={bloomed} more={outcome.blooms!.length - 1} newKind={bloomNew.kind} newColour={bloomNew.colour} onnext={next} />
+  {:else if step === "bloom" && bloomed}<Bloom plant={bloomed} more={outcome.blooms!.length - 1} newKind={bloomNew.kind} newColour={bloomNew.colour} onopen={cheer} onnext={next} />
   {:else if (step === "gear" || step === "firstWin") && I && outcome.drop}<Loot {I} onnext={next}
       onequip={() => store.choose("equip", { item: outcome.drop!.id })} />
   {/if}
@@ -113,6 +125,4 @@
 
 <style>
   .moment { position: absolute; inset: 0; z-index: 30; }
-  .moment > :global(.dc-root) { width: 100%; height: 100%; }
-  .moment > :global(.dc-root > div:first-child) { min-height: 100% !important; height: 100%; }
 </style>

@@ -10,6 +10,7 @@
   import { subjectColor, hm } from "../../game/view";
   import { addDays, dayKey } from "../../game/engine";
   import { T } from "../../game/tuning";
+  import { run } from "../../round/run.svelte";
 
   let { line, against = "", cameras = [], camId = "", guard = "ok", onstart, onpress, oncancel, onpickcam, onsetupguard }:
     { line: string; against?: string; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown";
@@ -83,6 +84,7 @@
     newSubject = ""; adding = false; open = null;
   }
   function onkey(e: KeyboardEvent) {
+    if (run.phase !== "idle") return; // Home is still fading out under the round
     if (e.key === "Escape" && open) open = null;
     // Space starts a round from anywhere on Home that isn't a control of its own
     const el = e.target as HTMLElement | null;

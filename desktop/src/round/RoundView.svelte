@@ -9,12 +9,15 @@
   import Switch from "./Switch.svelte";
   import CameraCard from "./CameraCard.svelte";
   import HoldToEnd from "./HoldToEnd.svelte";
+  import Ending from "./Ending.svelte";
   import { SCENES, clock, mmss, spoken, type Mood, type RoundActions, type RoundFace, type SceneKey } from "./look";
 
-  let { R, A, scene, L, width, height, preview = false, growing, ask, news, details }:
+  let { R, A, scene, L, width, height, preview = false, hop = false, growing, ask, news, details }:
     { R: RoundFace; A: RoundActions; scene: SceneKey; L: Light; width: number; height: number;
       /** A picture of the screen for Settings: nothing on it can be pressed. */
       preview?: boolean;
+      /** Shrubert was standing on Home a moment ago, so he hops over from there. */
+      hop?: boolean;
       /** The plant you're growing. */
       growing?: Snippet;
       /** A question about the round, on the break's result card. */
@@ -29,7 +32,7 @@
   const held = $derived(R.away ? "away" : R.paused ? "paused" : "");
   const mood = $derived<Mood>(
     focus ? (held ? "idle" : R.toast?.kind === "phone" ? "nudge" : "focus")
-    : onBreak && !preview ? (R.breakPassed < 7.2 ? "cheer" : R.breakPassed < 13.4 ? "break" : "idle") : "idle");
+    : R.ending ? "cheer" : "idle");
 
   // the last moments: a round's last minute, a break's last 30 seconds
   const ending = $derived(focus ? !R.countUp && R.secs <= 60 : onBreak && R.secs <= 30);
@@ -41,6 +44,21 @@
 
   // the nook's right curtain ends at x 748 of the 1280 x 800 scene; its wall starts just past it
   const wall = $derived.by(() => { const k = Math.max(width / 1280, height / 800); return Math.round((width - 1280 * k) / 2 + 784 * k); });
+  // the disc sits beside its numbers, 480 wide in all: on a narrow window the nook's wall has less room than that
+  const size = $derived(scene === "nook" && R.timer === "disc" ? Math.min(S.size, (width - wall - 28) / 480) : S.size);
+
+  // on a break the cards have a side of their own, as wide as they can be without reaching the timer
+  // in the middle (at most 236 px to either side of it)
+  const side = $derived(Math.min(340, Math.round(width / 2 - 28 - 14 - 236)));
+
+  // when the round starts, ends or turns into a break, the button you were on is gone. The keyboard
+  // carries on from the middle of the screen: the next Tab is its first button
+  let middle = $state<HTMLElement>(), card = $state<HTMLElement>();
+  $effect(() => {
+    void R.phase;
+    const to = middle ?? card, at = document.activeElement;
+    if (!preview && to && (!at || at === document.body || !at.isConnected || at.closest("[inert]"))) to.focus({ preventScroll: true });
+  });
 
   let open = $state(false);
   let opener = $state<HTMLButtonElement>();
@@ -52,7 +70,7 @@
 <svelte:window onkeydown={(e) => { if (open && e.key === "Escape") { e.preventDefault(); shut(); } }} />
 
 {#snippet time()}
-  <Timer kind={R.timer} text={mmss(R.secs)} label={said} left={R.left} numbers={R.numbers} size={S.size} align={S.align} {dark} tone={ending ? "warn" : onBreak ? "break" : "focus"} />
+  <Timer kind={R.timer} text={mmss(R.secs)} label={said} left={R.left} numbers={R.numbers} {size} align={S.align} {dark} tone={ending ? "warn" : onBreak ? "break" : "focus"} />
 {/snippet}
 {#snippet tags()}
   <div class="row">
@@ -66,19 +84,21 @@
   </div>
 {/snippet}
 
-<div class="rv sc-{scene} {S.align}" class:beside={onBreak && width < 1360}  style="--wall: {wall}px" inert={preview}>
+<div class="rv sc-{scene} {S.align}" style="--wall: {wall}px; --side: {side}px" inert={preview}>
   <Scene {scene} {L} {width} {height} />
   <svg class="scene" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice">
-    {#if R.shrubert}<g class="rshr" transform="translate({S.shrub.x} {S.shrub.y}) scale({S.shrub.s})">{#key mood}<Shrub {mood} {L} />{/key}</g>{/if}
+    {#if R.shrubert}<g class="spot" class:hop={hop && S.meadow} style="transform: translate({S.shrub.x}px, {S.shrub.y}px) scale({S.shrub.s})"><g class={R.ending ? "lively" : "rshr"}>{#key mood}<Shrub {mood} {L} />{/key}</g></g>{/if}
   </svg>
 
   {#if focus && !preview}<div class="shrub-switch"><Switch glass on={R.shrubert} label="Shrubert" onclick={() => A.toggleShrubert()} /></div>{/if}
   {#if focus && S.align === "center"}<div class="card now"><strong>{clock(R.now)}</strong><span>{day}</span></div>{/if}
 
+  {#if R.ending}<div class="col"><Ending E={R.ending} {dark} align={S.align} ondone={() => A.endingDone()} /></div>{/if}
+
   {#if focus || onBreak}
-    <main>
+    <main class="col" class:rest={onBreak && !preview} bind:this={middle} tabindex="-1">
       {#if S.align === "center" || onBreak}{@render tags()}{:else}<p class={S.onSky ? "line rd-ink" : "tag"}><strong>{clock(R.now)}</strong> · {day}</p>{/if}
-      {#if S.plate}<div class="card plate">{@render time()}</div>{:else}{@render time()}{/if}
+      {@render time()}
       {#if focus}
         {#if S.align === "left"}{@render tags()}{/if}
         <div class="row">
@@ -90,7 +110,7 @@
       {:else}
         <!-- a break is three things: the clock, one line about the round, and what's next -->
         <div class="card result">
-          <div class="line1"><p><i class="leaf" style="background: {R.result.color}"></i><span><strong>{R.result.grade}</strong>{#each R.result.parts as part}<span class="part">{" · "}<span>{part}</span></span>{/each}</span></p>
+          <div class="line1"><p><i class="leaf" style="background: {R.result.color}"></i><span class="said"><span><strong>{R.result.grade}</strong>{#each R.result.parts as part}<span class="part"><span class="dot">·</span> {part}</span>{/each}</span></span></p>
             <button type="button" class="rv-btn" bind:this={opener} aria-expanded={open} aria-controls="round-details" onclick={() => (open ? shut() : (open = true))}>{R.result.flagged ? `Details, ${R.result.flagged} flagged` : "Details"}</button></div>
           {@render ask?.()}
         </div>
@@ -114,7 +134,7 @@
   {#if onBreak}<div class="side">{#if open}{@render details?.(shut)}{:else}{@render news?.()}{/if}</div>{/if}
 
   {#if R.phase === "ended"}
-    <div class="card ended rv-in" role="status">
+    <div class="card ended rv-in" role="status" bind:this={card} tabindex="-1">
       <h2>Round ended early</h2>
       <p>{R.endedLine}</p>
       <button type="button" class="rv-btn main big" onclick={() => A.leave()}>Back to the garden</button>
@@ -144,16 +164,16 @@
   .now { position: absolute; top: 24px; left: 28px; display: flex; flex-direction: column; padding: 8px 16px; border-radius: 16px; font-size: var(--fs-small); color: var(--ink-soft); }
   .now strong { font: 600 var(--fs-title) / 1.2 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; color: var(--ink-on-panel); }
 
-  main { position: absolute; z-index: 1; top: 100px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
+  .col { position: absolute; z-index: 1; top: 100px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
+  main:focus, .ended:focus { outline: none; }
   main > :global(*) { pointer-events: auto; }
-  .left main { align-items: flex-start; }
-  .sc-greenhouse main { top: 82px; }
-  .sc-sky main { left: 72px; right: 360px; top: 110px; }
-  .sc-nook main { left: var(--wall); right: 28px; top: 84px; }
-  /* on a narrow window the middle makes room for the cards beside it */
-  .sc-garden.beside main { right: 360px; }
-  .sc-greenhouse.beside main { left: 360px; }
-  .plate { padding: 12px 32px 16px; border-radius: 32px; }
+  .rest { animation: rv-fade 320ms ease-out; }
+  @keyframes rv-fade { from { opacity: 0; } }
+  .left .col { align-items: flex-start; }
+  .sc-sky .col { left: 72px; right: 360px; top: 110px; }
+  .sc-nook .col { left: var(--wall); right: 28px; top: 84px; }
+  /* the timer never moves: on a break it's the lines under it that keep clear of the cards beside them */
+  .center .result, .center .next { max-width: calc(100% - 2 * (28px + var(--side) + 14px)); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .center .row { justify-content: center; }
   .line { margin: 0; min-height: 34px; display: flex; align-items: center; gap: 6px; }
@@ -166,12 +186,17 @@
   i.leaf { width: 12px; height: 12px; border-radius: 0 60% 60% 60%; transform: rotate(45deg); }
   .toast { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 8px 8px 18px; border-radius: 24px; }
 
-  .result { display: flex; flex-direction: column; gap: 8px; max-width: 100%; padding: 7px 8px 7px 18px; border-radius: 26px; }
+  .result { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; max-width: 100%; padding: 7px 8px 7px 18px; border-radius: 26px; }
   .line1 { display: flex; align-items: center; gap: 14px; }
   .line1 p { margin: 0; display: flex; align-items: center; gap: 10px; line-height: 1.4; }
   .line1 strong { font-weight: 700; }
+  /* the dots hang in the space before each part, which is cut off at the start of a line: when the line
+     wraps, no dot is left over at either end */
+  .said { min-width: 0; overflow: hidden; }
+  .said > span { display: flex; flex-wrap: wrap; margin-left: -13px; }
+  .said strong, .part { position: relative; padding-left: 13px; }
   .part { color: var(--ink-soft); }
-  .part span { display: inline-block; }
+  .dot { position: absolute; left: 0; width: 13px; text-align: center; }
   .next { margin-top: 4px; }
 
   /* the plant and the camera: each scene keeps them clear of its own timer */
@@ -185,15 +210,24 @@
   .sc-greenhouse .cam, .sc-greenhouse .cam-off { margin-top: auto; }
   .sc-sky .dock { align-items: flex-end; flex-direction: column-reverse; justify-content: flex-end; }
   .sc-sky .cam { flex-direction: column-reverse; }
+  /* here the camera shares its column with the plant: the pest makes room while you look at what it sees */
+  :is(.sc-greenhouse, .sc-sky) .dock:has(:global(.info)) :global(.pest) { display: none; }
   .sc-nook .dock { justify-content: flex-end; }
   .sc-nook .cam { flex-direction: row; align-items: flex-end; }
 
   .side { position: absolute; z-index: 3; top: 96px; bottom: 24px; right: 28px; display: flex; align-items: flex-start; pointer-events: none; }
   .side > :global(*) { pointer-events: auto; }
+  .side > :global(.details) { box-sizing: border-box; width: var(--side); }
+  .sc-sky .side > :global(.details), .sc-nook .side > :global(.details) { width: 340px; }
   .sc-nook .side, .sc-greenhouse .side { right: auto; left: 28px; }
 
   .ended { position: absolute; z-index: 2; left: 50%; top: 170px; translate: -50% 0; width: 420px; padding: 24px 26px; border-radius: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
   .ended h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
   .ended p { margin: 0; line-height: 1.45; color: var(--ink-soft); }
-  @media (prefers-reduced-motion: reduce) { .rv :global(.rv-in) { animation: none; } .rv :global(.rv-btn) { transition: none; } }
+  /* from his spot on Home to his spot here, in three hops while Home fades */
+  .spot.hop { animation: spot 840ms 280ms linear backwards; }
+  .spot.hop > g { animation: hop 280ms 280ms 3; }
+  @keyframes spot { from { transform: translate(520px, 600px) scale(0.68); } }
+  @keyframes hop { 0%, 100% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); } 50% { transform: translateY(-40px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); } }
+  @media (prefers-reduced-motion: reduce) { .spot.hop, .spot.hop > g, .rest { animation: none; } .rv :global(.rv-in) { animation: none; } .rv :global(.rv-btn) { transition: none; } }
 </style>
