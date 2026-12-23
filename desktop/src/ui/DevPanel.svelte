@@ -17,8 +17,19 @@
     const [r] = store.devRounds([{ grade, minutes: 25 }]);
     if (r) devBus.playOutcome?.(r.id);
   }
+  // Pressing fast asks for study quicker than the garden can be drawn, and every press left waiting froze
+  // the app until it had its own turn. So presses made while it's still drawing go in together, as one.
+  let waiting = 0, drawing = false;
   function skip(hours: number) {
-    store.devRounds(Array.from({ length: hours * 2 }, () => ({ grade: "good" as const, minutes: 30 })));
+    waiting += hours;
+    if (!drawing) addWaiting();
+  }
+  function addWaiting() {
+    drawing = waiting > 0;
+    if (!drawing) return;
+    store.devRounds(Array.from({ length: waiting * 2 }, () => ({ grade: "good" as const, minutes: 30 })));
+    waiting = 0;
+    requestAnimationFrame(() => setTimeout(addWaiting)); // once this lot is on the screen
   }
   const MOMENTS = [["strike", "Hero strike"], ["arrival", "Pest arrives"], ["win", "Pest beaten"], ["choice", "Ability choice"], ["bloom", "Bloom"], ["loot", "Loot pouch"], ["reveal", "New region"], ["storm", "Storm passes"]];
 </script>
