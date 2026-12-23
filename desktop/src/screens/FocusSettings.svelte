@@ -46,7 +46,7 @@
   const sprout = $derived(gw ? { species: gw.species, stage: Math.max(1, growStage(gw.grown, gw.need)) } : null);
   // the preview can't be pressed
   const nothing = () => {};
-  const A: RoundActions = { togglePause: nothing, endEarly: nothing, dismissToast: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, cycleSubject: nothing, leave: nothing, endingDone: nothing };
+  const A: RoundActions = { togglePause: nothing, endEarly: nothing, dismissToast: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, pickSubject: nothing, leave: nothing, endingDone: nothing };
 </script>
 
 {#snippet icon(k: TimerStyle)}

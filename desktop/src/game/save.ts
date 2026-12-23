@@ -17,6 +17,9 @@ export const DEV_TOOLS = typeof __DEV_TOOLS__ === "undefined" ? true : __DEV_TOO
 export type Scene = "garden" | "sky" | "nook" | "greenhouse";
 export type TimerStyle = "stem" | "blocks" | "disc" | "ring" | "sun" | "bar" | "numbers";
 
+/** Subjects a save keeps. Anything that adds one says so when the list is full (store.addSubject). */
+export const MAX_SUBJECTS = 40;
+
 export interface Settings {
   roundMin: number;
   breakMin: number;
@@ -49,6 +52,9 @@ export interface Settings {
   /** The camera's card in a round is open. Folded, it's one line. */
   camOpen: boolean;
   homePlants: string[];
+  /** Larger words everywhere, and the tabs' names always written under their icons. */
+  bigText: boolean;
+  tabNames: boolean;
 }
 
 export interface SaveData {
@@ -73,7 +79,7 @@ export const DEFAULT_SETTINGS: Settings = {
   subjects: ["General", "Maths", "Physical Sciences", "Life Sciences", "English"], subject: "General",
   blocking: true, camera: true, flipH: false, flipV: false, countUp: false,
   chime: true, volume: 60, alerts: true, longBreak: true,
-  planWeek: [null, null, null, null, null, null, null], planOff: [], homePlants: [], camOpen: false,
+  planWeek: [null, null, null, null, null, null, null], planOff: [], homePlants: [], camOpen: false, bigText: false, tabNames: false,
 };
 
 export function freshSave(now = Date.now()): SaveData {
@@ -154,7 +160,10 @@ export function cleanRound(x: unknown): RoundRecord | null {
   };
 }
 
-const CHOICE_KINDS = ["grow", "rename", "move", "equip", "pick", "buy", "ascend", "devExplore", "devRaider", "planDay"] as const;
+/** A real day, as a key. */
+const isDay = (k: string) => { const d = /^\d{4}-\d{2}-\d{2}$/.test(k) ? new Date(`${k}T12:00:00Z`) : null; return !!d && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === k; };
+
+const CHOICE_KINDS = ["grow", "rename", "move", "equip", "pick", "buy", "ascend", "devExplore", "devRaider", "planDay", "holiday", "holidayEnd"] as const;
 export function cleanChoice(x: unknown): Choice | null {
   const c = obj(x);
   const id = str(c.id, 64);
@@ -171,6 +180,11 @@ export function cleanChoice(x: unknown): Choice | null {
     case "buy": return { ...base, kind, item: str(c.item, 40), ...(c.trait === undefined ? {} : { trait: str(c.trait, 20) }) };
     case "ascend": return { ...base, kind, pair: num(c.pair, 0, PAIRS.length - 1, 0) | 0 };
     case "devExplore": return { ...base, kind, minutes: num(c.minutes, 0, 2000, 0) };
+    case "holiday": case "holidayEnd": {
+      const from = str(c.from, 10), to = str(c.to, 10);
+      if (!isDay(from) || (kind === "holiday" && !isDay(to))) return null;
+      return kind === "holiday" ? { ...base, kind, from, to } : { ...base, kind, from };
+    }
     case "planDay": {
       const day = str(c.day, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
@@ -180,7 +194,7 @@ export function cleanChoice(x: unknown): Choice | null {
         const rounds = num(o.rounds, 1, 12, 1) | 0;
         if (!subject) return [];
         return [{ examId: str(o.examId, 64), subject, rounds, min: num(o.min, 5, 720, 25) | 0,
-          kind: oneOf(o.kind, ["learn", "review", "mixed", "eve", "fresh"] as const, "review"),
+          kind: oneOf(o.kind, ["learn", "review", "mixed", "eve", "fresh", "work"] as const, "review"),
           topics: arr(o.topics, 6).map((t) => plain(t, 40)).filter(Boolean) }];
       });
       if (!blocks.length) return null;
@@ -210,16 +224,18 @@ export function cleanExam(x: unknown): Exam | null {
   return {
     id, date,
     subject: str(e.subject, 40, "General") || "General",
-    kind: oneOf(e.kind, ["test", "exam"] as const, "exam"),
+    kind: oneOf(e.kind, ["test", "exam", "project"] as const, "exam"),
     title: str(e.title, 60),
     goalMin: num(e.goalMin, 30, 6000, 600),
     created: num(e.created, EARLIEST, 8.64e15, date - 30 * DAY),
     test: bool(e.test, false) || undefined,
     how: e.how === undefined ? undefined : oneOf(e.how, ["Rough", "Okay", "Went well"] as const, "Okay"),
     mark: e.mark === undefined ? undefined : num(e.mark, 0, 100, 0) | 0,
-    size: e.size === undefined ? undefined : oneOf(e.size, ["small", "medium", "large", "huge"] as const, "medium"),
+    size: e.size === undefined ? undefined : oneOf(e.size, ["quiz", "small", "medium", "large", "huge"] as const, "medium"),
     hard: e.hard === undefined ? undefined : oneOf(e.hard, ["easy", "okay", "hard"] as const, "okay"),
     topics: Array.isArray(e.topics) ? cleanTopics(e.topics) : undefined,
+    fullMin: e.fullMin === undefined ? undefined : num(e.fullMin, 30, 6000, 600),
+    series: typeof e.series === "string" && ID.test(e.series) ? str(e.series, 64) : undefined,
   };
 }
 
@@ -267,6 +283,7 @@ function checkNew(l: GameLedger) {
   need(l.moved === null || (l.moved && isNum(l.moved.nectar) && isNum(l.moved.abilities)), "moved");
   checkGrowing(l.bed2, "second bed");
   checkBoss(l.pest, "pest");
+  need(l.away === undefined || (Array.isArray(l.away) && l.away.length <= 1000 && l.away.every((h) => h && isStr(h.from, 10) && isStr(h.to, 10) && isDay(h.from) && isDay(h.to) && h.from <= h.to)), "holidays");
 }
 
 /** Checks that a ledger makes sense and gives it back, or throws. It holds everything someone has
@@ -308,7 +325,7 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
   const l = obj(p.look), yard = obj(p.yard);
   const st = obj(s.settings);
   const d = obj(s.dev);
-  const subjects = arr(st.subjects, 20).map((x) => str(x, 40)).filter(Boolean);
+  const subjects = arr(st.subjects, MAX_SUBJECTS).map((x) => str(x, 40)).filter(Boolean);
   const seen: Record<string, number> = {};
   for (const [k, v] of Object.entries(obj(s.seen)).slice(0, 50_000)) if (typeof v === "number" && k.length <= 80) seen[k] = v;
   // the Dev clock only exists in builds with the Dev panel
@@ -350,6 +367,8 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
       planWeek: Array.from({ length: 7 }, (_, i) => { const v = Array.isArray(st.planWeek) ? st.planWeek[i] : null; return v === null || v === undefined ? null : num(v, 0, 720, 120) | 0; }),
       planOff: [...new Set(arr(st.planOff, 120).filter((k): k is string => typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k)))],
       camOpen: st.camOpen === true,
+      bigText: st.bigText === true,
+      tabNames: st.tabNames === true,
       homePlants: [...new Set(arr(st.homePlants, 3).filter((k): k is string => typeof k === "string" && k.length <= 60))],
     },
     seen,

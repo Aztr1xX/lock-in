@@ -125,7 +125,7 @@ export interface RoundActions {
   resetPosture(): void;
   startNext(): void;
   extend(): void;
-  cycleSubject(): void;
+  pickSubject(name: string): void;
   leave(): void;
   /** The ending has played, or was skipped. */
   endingDone(): void;

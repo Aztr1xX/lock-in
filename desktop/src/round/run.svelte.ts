@@ -4,7 +4,7 @@
 
 import { store, DEV_TOOLS, inTauri, MIN } from "../game/store.svelte";
 import { T } from "../game/tuning";
-import { dayKey } from "../game/engine";
+import { dayKey, examDay } from "../game/engine";
 import { topicFor } from "../game/planView";
 import type { Deduction, RoundOutcome, RoundRecord } from "../game/types";
 import { blockHolds, guardBlock, guardStatus, guardUnblock } from "./guard";
@@ -597,7 +597,9 @@ class Run {
     const t = this.record?.topic;
     if (!t || this.topicRated) return;
     const subj = this.record!.subject.toLowerCase();
-    const e = store.data.exams.find((x) => x.subject.toLowerCase() === subj && x.topics?.some((y) => y.name === t));
+    // the next exam with that topic, not one from last term that shares it
+    const today = store.game.today;
+    const e = store.data.exams.filter((x) => x.subject.toLowerCase() === subj && examDay(x.date) >= today && x.topics?.some((y) => y.name === t)).sort((a, b) => a.date - b.date)[0];
     if (e?.topics) store.updateExam(e.id, { topics: e.topics.map((y) => (y.name === t ? { ...y, conf } : y)) });
     this.topicRated = true;
   }
@@ -610,11 +612,7 @@ class Run {
     this.breakAnnounced = false;
     startBeat(() => this.tick());
   }
-  cycleSubject() {
-    const list = store.data.settings.subjects.length ? store.data.settings.subjects : ["General"];
-    const i = list.indexOf(this.nextSubject);
-    this.nextSubject = list[(i + 1) % list.length];
-  }
+  pickSubject(name: string) { if (store.data.settings.subjects.includes(name)) this.nextSubject = name; }
   devSkipBreak() { if (this.phase === "break") this.breakLeft = 0; }
   private stopBreak() { if (this.phase === "break") this.breakLeft = 0; }
 

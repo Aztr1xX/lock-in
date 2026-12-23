@@ -162,7 +162,7 @@
     },
     startNext: () => run.start(run.nextSubject),
     extend: () => run.extend(),
-    cycleSubject: () => run.cycleSubject(),
+    pickSubject: (name) => run.pickSubject(name),
     leave: () => { run.leave(); onleave?.(); },
     endingDone: () => { if (run.phase === "after") run.startBreak(); },
   };

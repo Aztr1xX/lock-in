@@ -128,7 +128,7 @@
         <div class="row next">
           <button type="button" class="rv-btn glass big main" onclick={() => A.startNext()}>Start round {R.nextRound}</button>
           {#if ending && !R.extended}<button type="button" class="rv-btn glass big" onclick={() => A.extend()}>2 more minutes</button>{/if}
-          <button type="button" class="rv-btn glass big" onclick={() => A.cycleSubject()} aria-label="Next subject: {R.nextSubject}. Click to change"><i style="background: {R.nextColor}"></i>Next: {R.nextSubject}</button>
+          <button type="button" class="rv-btn glass big" onclick={() => A.pickSubject(R.nextSubject)} aria-label="Next subject: {R.nextSubject}. Click to change"><i style="background: {R.nextColor}"></i>Next: {R.nextSubject}</button>
           <button type="button" class="rv-btn glass big" onclick={() => A.leave()}>Finish</button>
         </div>
       {/if}
