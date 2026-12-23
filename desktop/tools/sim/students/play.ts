@@ -9,6 +9,7 @@ import { addDays, dayKey, daysBetween, itemPower, weekKey, examWindowDays, unloc
 import { PAIRS, REGIONS } from "../../../src/game/content";
 import { SHOP } from "../../../src/game/extras";
 import { estimateGoalMin } from "../../../src/game/planner";
+import { goalThatFits, weekThatFits } from "../../../src/game/planView";
 import { fullScreen, steps } from "../../../src/moments/moment";
 import { news } from "../../../src/moments/news";
 import { dayKeyOfDate } from "../../../src/game/view";
@@ -94,6 +95,32 @@ export async function play(p: Person, o: Opt = {}) {
     session = new Set();
   }
 
+  /** Goes away in a while: some people mark it before they go. */
+  const asked = new Set<string>();
+  function markHoliday() {
+    for (let k = plus(day, 1), n = 1; n <= 14; k = plus(k, 1), n++) {
+      const trip = p.away.find((a) => a.from === k && /spain|new job/i.test(a.why));
+      if (!trip && !(p.phase(k) === "break" && p.phase(plus(k, -1)) !== "break")) continue;
+      if (asked.has(k)) return;
+      asked.add(k);
+      if (!chance(0.6)) return;
+      let to = trip?.to ?? k;
+      if (!trip) for (let m = 1; m < 84 && p.phase(plus(k, m)) === "break"; m++) to = plus(k, m);
+      const no = store.choose("holiday", { from: k, to });
+      if (no) once("holiday refused", no); else { add("holidays marked"); note("holiday", `Marked ${k} to ${to} as a holiday.`); }
+      return;
+    }
+  }
+  /** The plan page's offer to use the week they really have. */
+  let offered = 0;
+  function fitWeek() {
+    if (dn - offered < 28 || !store.plan) return;
+    const w = weekThatFits(store.game, store.data.settings.planWeek.map((m) => m ?? store.data.settings.goalMin));
+    if (!w) return;
+    offered = dn; add("offered their usual week");
+    if (chance(0.6)) { store.setPlanWeek(w.week); add("took their usual week"); }
+  }
+
   /** What Home does when it is on the screen (StartBlock and MonthPanel). */
   function lookAtHome() {
     const g = store.game, pn = store.plan;
@@ -114,7 +141,9 @@ export async function play(p: Person, o: Opt = {}) {
       if (!e.inApp || e.app || e.day <= day || daysBetween(day, e.day) > e.lead) continue;
       if (!store.data.settings.subjects.includes(e.subject)) store.setSettings({ subjects: [...store.data.settings.subjects, e.subject] });
       const before = store.data.exams.length, topics = e.topics && chance(p.lists) ? topicNames(e) : [];
-      store.addExam({ title: e.title, subject: e.subject, kind: e.kind, date: midnight(e.day), goalMin: estimateGoalMin(e.size, e.hard, topics.length), size: e.size, hard: e.hard, topics: topics.map((name) => ({ name, conf: 0 as const })) });
+      const full = estimateGoalMin(e.size, e.hard, topics.length), fit = goalThatFits(store.game, store.data, { subject: e.subject, day: e.day, fullMin: full });
+      if (!fit.fits) add("offered a goal that fits");
+      store.addExam({ title: e.title, subject: e.subject, kind: e.kind, date: midnight(e.day), goalMin: fit.goalMin, ...(fit.fits ? {} : { fullMin: full }), size: e.size, hard: e.hard, topics: topics.map((name) => ({ name, conf: 0 as const })) });
       if (store.data.exams.length !== before + 1) { bug("exam not added", e.title); continue; }
       e.app = store.data.exams.at(-1)!.id;
       added++; add("exams added");
@@ -124,7 +153,7 @@ export async function play(p: Person, o: Opt = {}) {
       e.wide = examWindowDays(store.data.exams.at(-1)!.goalMin);
       if ((pl?.shortMin ?? 0) > 0) add("told it won't fit when adding");
       const clash = store.data.exams.find((x) => x.id !== e.app && dayKeyOfDate(x.date) === e.day);
-      if (clash) { e.same = true; add("two exams on one day"); once("same day", `${e.title} is on the same day as ${clash.title}. The calendar has room for one.`); }
+      if (clash) { e.same = true; add("two exams on one day"); once("same day", `${e.title} is on the same day as ${clash.title}.`); }
     }
     if (added >= 2) {
       const pn = store.plan;
@@ -214,7 +243,11 @@ export async function play(p: Person, o: Opt = {}) {
     roundLog.push(focused);
     add("rounds");
     intended[wanted] = (intended[wanted] ?? 0) + focused;
-    if (wanted !== subject) { misfiled += focused; }
+    if (wanted !== subject) {
+      const mend = chance(0.35); // some notice and put it right in the calendar
+      if (mend && store.data.settings.subjects.includes(wanted)) { if (store.setRoundSubject(run.record.id, wanted)) add("rounds put under the right subject"); else bug("a round's subject could not be corrected", `${subject} to ${wanted}`); }
+      else misfiled += focused;
+    }
     learn(wanted, focused, wanted === subject ? run.topic : undefined);
     lately[wanted] = clock.now;
     if (!out.counted) { add("rounds too short to count"); }
@@ -298,7 +331,7 @@ export async function play(p: Person, o: Opt = {}) {
     const ph = p.phase(day), hrs = { term: p.term, break: p.brk, exam: p.exam }[ph][dow(day)];
     if (ph !== phase) {
       phase = ph;
-      if (setUp && chance(p.tidy)) { const w = { term: p.term, break: p.brk, exam: p.exam }[ph]; store.setSettings({ planWeek: w.map((m) => (m === store.data.settings.goalMin ? null : m)) }); add("weekly hours set by hand"); }
+      if (setUp && chance(p.tidy)) { const w = { term: p.term, break: p.brk, exam: p.exam }[ph]; store.setPlanWeek(w.map((m) => (m === store.data.settings.goalMin ? null : m))); add("weekly hours set by hand"); }
       const missing = subs().filter((s) => !store.data.settings.subjects.includes(s));
       if (missing.length) { store.setSettings({ subjects: [...store.data.settings.subjects, ...missing] }); note("subjects", `${missing.length} new subjects. The list now has ${store.data.settings.subjects.length}.`); }
     }
@@ -320,7 +353,9 @@ export async function play(p: Person, o: Opt = {}) {
       store.setSettings({ roundMin: p.round, breakMin: p.brkMin, goalMin: p.goal, countUp: !!p.countUp });
     }
     const T0 = wall(); void store.game; void store.plan; const ms = wall() - T0; views++; slow += ms; slowest = Math.max(slowest, ms);
+    fitWeek();
     addExams();
+    markHoliday();
     lookAtHome();
     const g0 = store.game;
     if (g0.pestWaits) { quiet++; stuck++; stuckMax = Math.max(stuckMax, stuck); } else if (!g0.pestDue) stuck = 0;
@@ -335,7 +370,7 @@ export async function play(p: Person, o: Opt = {}) {
       const len = p.countUp ? Math.max(12, Math.min(180, p.round * (0.5 + r() * 1.3))) : store.data.settings.roundMin;
       const before = store.game.exams.map((x) => [x.exam, x.progress] as const);
       const f = await doRound(want, len, k++, left);
-      for (const [e, had] of before) if (e.subject === want && store.data.rounds.at(-1)?.subject === want) { const x = store.game.exams.find((y) => y.exam.id === e.id); if (x && x.progress === had && x.daysLeft > examWindowDays(e.goalMin) && f >= 10) { const s = all.find((y) => y.app === e.id); if (s) s.early += f; add("minutes before an exam's window opened", f); once("early study", `Studied ${want} for ${e.title}, ${x.daysLeft} days away. Its bar stays at nothing until ${examWindowDays(e.goalMin)} days before.`); break; } }
+      for (const [e, had] of before) if (e.subject === want && store.data.rounds.at(-1)?.subject === want) { const x = store.game.exams.find((y) => y.exam.id === e.id); if (x && x.progress === had && x.daysLeft > examWindowDays(e.goalMin) && f >= 10) { const s = all.find((y) => y.app === e.id); if (s) s.early += f; add("minutes before an exam's window opened", f); once("early study", `Studied ${want} for ${e.title}, ${x.daysLeft} days away. Its head start is full, so more counts from ${examWindowDays(e.goalMin)} days before.`); break; } }
       left -= Math.max(5, f);
       if (run.phase === "idle") { clock.now += 8 * MIN; store.refreshNow(); lookAtHome(); }
     }
