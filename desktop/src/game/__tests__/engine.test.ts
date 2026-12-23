@@ -96,7 +96,7 @@ describe("growing", () => {
     const rs = many(4, { grade: "clean", subject: "Maths" }); // 52.5 each
     const g = run(rs, [grow(BASE - MIN)]);
     expect(g.garden).toHaveLength(1);
-    expect(g.garden[0]).toMatchObject({ species: "daisy", rounds: 4, golden: true, subjects: { Maths: 100 } });
+    expect(g.garden[0]).toMatchObject({ species: "daisy", rounds: 4, golden: false, subjects: { Maths: 100 } });
     expect(g.outcomes.get(rs[3].id)!.blooms!.map((p) => p.id)).toEqual([g.garden[0].id]);
     expect(g.seeds).toHaveLength(3);
     expect(new Set([...g.seeds, "daisy"]).size).toBe(4);
@@ -142,10 +142,33 @@ describe("growing", () => {
     expect(g.outcomes.get(long.id)!.blooms).toHaveLength(g.garden.length);
     expect(new Set(g.garden.map((p) => p.id)).size).toBe(g.garden.length);
   });
-  it("golden from 60% Clean minutes", () => {
-    const mix = (clean: number, good: number) => run([...many(clean, { grade: "clean", focused: 20 }, 10), ...many(good, { focused: 20 }, 10, 1)], [grow(BASE - MIN)]).garden[0].golden;
-    expect(mix(3, 2)).toBe(true); // 60 of 100 minutes
-    expect(mix(2, 4)).toBe(false);
+  it("the first golden plant comes after 5 Clean hours, then one every 20", () => {
+    const g = run(many(150, { grade: "clean" }), [grow(BASE - MIN)]); // 62.5 Clean hours
+    const at = g.garden.filter((p) => p.golden).map((p) => [...g.outcomes.values()].filter((o) => o.round.end <= p.finished).reduce((a, o) => a + o.round.focused, 0) / 60);
+    expect(at).toHaveLength(3);
+    [5, 25, 45].forEach((h, i) => { expect(at[i]).toBeGreaterThanOrEqual(h); expect(at[i]).toBeLessThan(h + 10); }); // the first bloom from then on
+    expect(g.golden).toMatchObject({ first: false, owed: 0, min: 150 * 25 - 300 - 2 * 1200 });
+    expect(g.goldenNeed).toBe(1200);
+  });
+  it("only Clean rounds of 10 minutes or more count towards golden", () => {
+    expect(run(many(150), [grow(BASE - MIN)]).garden.some((p) => p.golden)).toBe(false);
+    expect(run([round(0, 0, { grade: "clean", focused: 9 }), round(0, 1, { grade: "clean" })]).golden.min).toBe(25);
+  });
+  it("Clean hours don't pile up without end while nothing is growing", () => {
+    expect(run(many(200, { grade: "clean" })).golden.min).toBe(2 * T.goldenEveryMin);
+  });
+  it("a golden seed makes its plant golden and leaves your Clean hours alone", () => {
+    const rs = many(100, { grade: "clean" }, 5), buy = (id: string, at: number): Choice => ({ id, at, kind: "buy", item: "seed-golden" });
+    const plain = run(rs, [grow(BASE - MIN)]);
+    const at = plain.garden[plain.garden.length - 1].finished + 1000;
+    const g = run([...rs, ...many(12, { grade: "clean" }, 5, 21)], [grow(BASE - MIN), buy("b", at)]);
+    const more = run([...rs, ...many(12, { grade: "clean" }, 5, 21)], [grow(BASE - MIN)]);
+    expect(g.rejected).toEqual([]);
+    expect(g.nectarShop).toBe(200);
+    const seeded = g.garden[plain.garden.length];
+    expect(seeded.golden).toBe(true);
+    if (more.garden[plain.garden.length].golden) expect(g.golden.min).toBeGreaterThan(more.golden.min);
+    else expect(g.golden.min).toBe(more.golden.min);
   });
   it("plants from regions you haven't opened can't be picked", () => {
     const g = run([round(0, 0)], [grow(BASE - MIN, "orchid")]);
@@ -417,14 +440,15 @@ describe("abilities", () => {
     added("a").forEach((v, i) => expect(v).toBeCloseTo([1.5, 1, 1, 1][i] * x));
     added("b").forEach((v, i) => expect(v).toBeCloseTo([1, 1, 1.5, 1][i] * x));
   });
-  it("Rainbow Week turns a week of blooms golden after a beaten storm", () => {
+  it("Rainbow Bloom turns the next bloom golden after a beaten storm, and only that one", () => {
     const e: Exam = { id: "e", subject: "Maths", kind: "test", title: "", date: BASE + (DAY_AFTER + 5) * DAY, goalMin: 50, created: BASE };
-    const rs = many(20, { subject: "Maths" }, 5, DAY_AFTER), g = learnt("a", [5], rs, [], [e]);
-    expect(g.goldenUntil).toBe(dayKey(BASE + (DAY_AFTER + 7) * DAY));
+    const rs = many(40, { subject: "Maths" }, 5, DAY_AFTER), g = learnt("a", [5], rs, [], [e]);
     const beaten = rs.find((r) => g.outcomes.get(r.id)!.exams.some((h) => h.beaten))!;
-    const later = g.garden.filter((p) => p.finished > beaten.end);
-    expect(later.length).toBeGreaterThan(0);
-    expect(later.every((p) => p.golden)).toBe(true);
+    // the storm's own rainbow can be what makes the plant bloom, in the round that beat it
+    const later = g.garden.filter((p) => p.finished >= beaten.end);
+    expect(later.length).toBeGreaterThan(1);
+    expect(later.map((p) => p.golden)).toEqual(later.map((_, i) => i === 0));
+    expect(g.golden.owed).toBe(0);
   });
 });
 

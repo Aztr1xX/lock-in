@@ -1,5 +1,6 @@
 // The map's trail goes round what stands on the land, and it runs without a break from the cottage to the wild lands.
 import { describe, expect, it } from "vitest";
+import { yardStyle } from "../../../ui/yard";
 import { along, gateAt, NAMES, offTrail, REGION_COUNT, regionArt, SHAPES, stretch, THINGS, TRAIL } from "../mapland";
 import { REGIONS } from "../../../game/content";
 
@@ -46,4 +47,11 @@ it("draws all eight regions and the wild lands", () => {
   expect(REGIONS.length).toBe(REGION_COUNT);
   expect([SHAPES.length, NAMES.length, regionArt().length]).toEqual([9, 9, 9]);
   for (const art of regionArt()) expect(art).not.toMatch(/NaN|undefined/);
+});
+
+it("your cottage and its fence are painted on the map as they are in your garden", () => {
+  const mine = yardStyle({ fence: "cornflower", cottage: "winter", path: "", hedge: "" }), plain = regionArt(), art = regionArt(mine);
+  expect(art[0]).not.toEqual(plain[0]);
+  expect(art[0]).toContain(mine.fence);
+  expect(art.slice(1)).toEqual(plain.slice(1));
 });

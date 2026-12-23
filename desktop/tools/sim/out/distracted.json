@@ -8,15 +8,15 @@
   "ascensions": 0,
   "plants": 94,
   "species": 94,
-  "golden": 0,
-  "looks": 28,
-  "nectar": 1534,
-  "left": 44,
-  "power": 53.5,
-  "pests": 22,
+  "golden": 3,
+  "looks": 29,
+  "nectar": 1521,
+  "left": 21,
+  "power": 60.5,
+  "pests": 21,
   "pestRounds": 4.4,
   "worst": 8,
-  "guardianRounds": 6.6,
+  "guardianRounds": 6.8,
   "longestDays": 6,
   "slowed": "23%",
   "fullFirst20": 4,
@@ -24,14 +24,14 @@
   "bestWeeks": 52,
   "byRule": {
    "none": 0,
-   "shielded": 4,
-   "bark": 4.8,
-   "restless": 4.3
+   "shielded": 4.3,
+   "bark": 4.5,
+   "restless": 4.5
   },
   "loot": {
    "gear": 4,
    "packet": 9,
-   "nectar": 9
+   "nectar": 8
   },
   "opens": {
    "firstPest": 8,
@@ -57,15 +57,15 @@
   "level": 62,
   "region": 13,
   "ascensions": 0,
-  "plants": 81,
-  "species": 81,
-  "golden": 0,
-  "looks": 9,
-  "nectar": 1554,
-  "left": 64,
+  "plants": 82,
+  "species": 82,
+  "golden": 3,
+  "looks": 8,
+  "nectar": 1562,
+  "left": 62,
   "power": 69.6,
   "pests": 23,
-  "pestRounds": 2.9,
+  "pestRounds": 2.8,
   "worst": 6,
   "guardianRounds": 4.4,
   "longestDays": 5,
@@ -75,14 +75,14 @@
   "bestWeeks": 52,
   "byRule": {
    "none": 0,
-   "shielded": 3.1,
+   "shielded": 3,
    "bark": 2.8,
    "restless": 2.7
   },
   "loot": {
-   "gear": 6,
-   "packet": 8,
-   "nectar": 9
+   "gear": 7,
+   "packet": 6,
+   "nectar": 10
   },
   "opens": {
    "firstPest": 8,
@@ -110,10 +110,10 @@
   "ascensions": 0,
   "plants": 91,
   "species": 91,
-  "golden": 6,
-  "looks": 30,
-  "nectar": 1595,
-  "left": 105,
+  "golden": 5,
+  "looks": 28,
+  "nectar": 1611,
+  "left": 111,
   "power": 61.5,
   "pests": 22,
   "pestRounds": 3.5,
@@ -131,9 +131,9 @@
    "restless": 3.9
   },
   "loot": {
-   "gear": 8,
-   "packet": 11,
-   "nectar": 3
+   "gear": 9,
+   "packet": 8,
+   "nectar": 5
   },
   "opens": {
    "firstPest": 8,
@@ -162,29 +162,29 @@
   "plants": 90,
   "species": 90,
   "golden": 0,
-  "looks": 28,
-  "nectar": 1126,
-  "left": 86,
+  "looks": 29,
+  "nectar": 1142,
+  "left": 2,
   "power": 53.5,
   "pests": 22,
-  "pestRounds": 4.3,
+  "pestRounds": 4.2,
   "worst": 8,
-  "guardianRounds": 6.8,
+  "guardianRounds": 6.7,
   "longestDays": 5,
-  "slowed": "23%",
+  "slowed": "22%",
   "fullFirst20": 4,
   "fullPer10": 1.2,
   "bestWeeks": 52,
   "byRule": {
    "none": 0,
-   "shielded": 4.3,
+   "shielded": 4,
    "bark": 4.3,
    "restless": 4.4
   },
   "loot": {
-   "gear": 6,
+   "gear": 4,
    "packet": 10,
-   "nectar": 6
+   "nectar": 8
   },
   "opens": {
    "firstPest": 8,

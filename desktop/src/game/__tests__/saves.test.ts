@@ -13,7 +13,7 @@ import { readSave, checkLedger, SaveError, freshSave } from "../save";
 import { settle, view, recountExam, upgradeLedger, DAY, MIN } from "../engine";
 import { convertV1 } from "../v1/convert";
 import { T } from "../tuning";
-import type { Exam, GameLedger, OldLedger, RoundRecord } from "../types";
+import type { Exam, GameLedger, Growing, Ledger, OldLedger, RoundRecord } from "../types";
 
 process.env.TZ = "UTC"; // study days are local days, and the saves were made in UTC
 const load = (k: string) => JSON.parse(gunzipSync(readFileSync(new URL(`./saves/${k}.json.gz`, import.meta.url))).toString());
@@ -158,6 +158,51 @@ describe("settling", () => {
     const l = recountExam(s.ledger, fixed, rounds.map((r) => ({ ...r, paid: s.paid.get(r.id) })));
     expect(l.exams.e).toEqual({ progress: 59, beatenAt: null, nectar: 0 });
     expect(l.nectar).toBe(s.ledger.nectar);
+  });
+});
+
+describe("golden plants after 0.8.0 changed their rule", () => {
+  const growing = (o: Partial<Growing> = {}): Growing => ({ id: "g1", species: "daisy", started: 1, grown: 170, need: 180, rounds: 4, focusMin: 100, cleanMin: 60, subjects: {}, best: null, ...o });
+  /** A 0.7.0 ledger: today's without the parts rules 3 brought. */
+  const from2 = (o: Partial<GameLedger> = {}) => { const { golden: _, ...l } = structuredClone(opened.get("3-weeks")!.game); return { ...l, garden: l.garden.map((p) => ({ ...p })), rules: 2, pest: null, held: 0, goldenUntil: null, ...o } as Ledger; };
+  const open = (l: Ledger) => readSave(JSON.parse(JSON.stringify({ ...opened.get("3-weeks")!, game: l })), now("3-weeks")).game;
+  const next = (l: GameLedger, o: Partial<RoundRecord> = {}) => { const r = round(now("3-weeks") + MIN, o), s = settle(l, [{ round: r }], []).ledger; return { ledger: s, bloom: s.garden[l.garden.length] }; };
+  it("leaves every golden plant golden", () => {
+    const l = from2();
+    l.garden.forEach((p, i) => (p.golden = i % 2 === 0));
+    expect(open(l).garden).toEqual(JSON.parse(JSON.stringify(l.garden)));
+    expect(open(l)).toMatchObject({ rules: 3, golden: { min: 0, owed: 0, first: false } });
+  });
+  it("lets a plant that was on course finish by the old rule, and only that one", () => {
+    const l = open(from2({ growing: growing() }));
+    expect(l.growing!.onCourse).toBe(true);
+    expect(next(l, { guarded: true }).bloom.golden).toBe(true);
+    expect(next(l, { guarded: true }).ledger.golden.min).toBe(25); // none of the new Clean hours were used
+    expect(next(l, { guarded: true }).ledger.growing!.onCourse).toBeUndefined();
+    expect(next(l).bloom.golden).toBe(false); // 60 of 125 minutes: it fell under 60% after all
+    expect(open(from2({ growing: growing({ cleanMin: 59 }) })).growing!.onCourse).toBeUndefined();
+    expect(open(from2({ growing: growing({ focusMin: 0, cleanMin: 0 }) })).growing!.onCourse).toBeUndefined();
+  });
+  it("goes by the lower share for owners of Gilded, and for the second bed too", () => {
+    expect(open(from2({ growing: growing({ cleanMin: 50 }), legacy: { gilded: 2 } })).growing!.onCourse).toBe(true);
+    expect(open(from2({ bed2: growing() })).bed2!.onCourse).toBe(true);
+  });
+  it("keeps a golden seed that was already used, and a rainbow week that had begun", () => {
+    expect(next(open(from2({ growing: growing({ cleanMin: 0, seedGolden: true }) }))).bloom.golden).toBe(true);
+    expect(next(open(from2({ growing: growing({ cleanMin: 0 }), goldenUntil: "2999-01-01" }))).bloom.golden).toBe(true);
+    expect(next(open(from2({ growing: growing({ cleanMin: 0 }) }))).bloom.golden).toBe(false);
+  });
+  it("keeps the promise for a save from before 0.6.0 as well", () => {
+    for (const k of KEYS) {
+      const p = old(k).game.growing, q = opened.get(k)!.game.growing;
+      if (p && q?.id === p.id) expect(!!q.onCourse).toBe(p.focusMin > 0 && p.cleanMin / p.focusMin >= 0.6 - 0.05 * (old(k).game.legacy.gilded ?? 0) - 1e-9);
+      expect(opened.get(k)!.game.golden.first).toBe(!old(k).game.garden.some((x) => x.golden));
+    }
+  });
+  it("is moved over once, and damage to it is noticed", () => {
+    const l = open(from2());
+    expect(upgradeLedger(l)).toBe(l);
+    for (const golden of [undefined, {}, { min: -5, owed: 0, first: true }, { min: 0, owed: 0, first: 1 }]) expect(() => checkLedger({ ...l, golden })).toThrow(SaveError);
   });
 });
 

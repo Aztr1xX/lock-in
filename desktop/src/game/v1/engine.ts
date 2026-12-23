@@ -2,6 +2,9 @@
 // earlier: what someone earned back then is worked out once, with the rules it was earned under,
 // and written down (see convert.ts). Never change a number or a rule in this folder. New rules go
 // in game/engine.ts and game/tuning.ts.
+// One exception, made for 0.8.0: addDays, weekKey and daysBetween remember their answers, because
+// working out the same dates again was most of the seconds a long save took to convert. They give the
+// same answers as before (__tests__/v1-dates.test.ts), so what a save converts to hasn't changed.
 //
 // The game engine. Everything earned is worked out by replaying the round log and the stored
 // choices in time order (progression doc: "Everything earned is calculated from the session
@@ -28,22 +31,33 @@ export function dayStart(key: string): number {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d, T.dayStartsHour).getTime();
 }
-export function addDays(key: string, n: number): string {
+/** Remembers answers to a date sum. It starts over when full, so it never holds more than a few thousand. */
+function remembered<A extends string | number, R>(sum: (a: string, b: A) => R): (a: string, b: A) => R {
+  const known = new Map<string, R>();
+  return (a, b) => {
+    const k = `${a}|${b}`;
+    let r = known.get(k);
+    if (r === undefined) { if (known.size >= 5000) known.clear(); known.set(k, (r = sum(a, b))); }
+    return r;
+  };
+}
+export const addDays = remembered((key: string, n: number): string => {
   const [y, m, d] = key.split("-").map(Number);
   const t = new Date(y, m - 1, d + n, 12);
   return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-}
+});
 /** Monday of the week a study day is in. */
-export function weekKey(key: string): string {
+const monday = remembered((key: string, _: ""): string => {
   const [y, m, d] = key.split("-").map(Number);
   const dow = (new Date(y, m - 1, d, 12).getDay() + 6) % 7; // Monday = 0
   return addDays(key, -dow);
-}
-export function daysBetween(a: string, b: string): number {
+});
+export const weekKey = (key: string): string => monday(key, "");
+export const daysBetween = remembered((a: string, b: string): number => {
   const [y1, m1, d1] = a.split("-").map(Number);
   const [y2, m2, d2] = b.split("-").map(Number);
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / DAY);
-}
+});
 
 /** How many days before an exam its storm shows and counts rounds (and the plan starts): three
  *  weeks, or up to four for a goal that would need more than an hour a day in three. Worked out

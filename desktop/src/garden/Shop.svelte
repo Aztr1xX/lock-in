@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The Nectar shop: looks for your garden and gardener, and seeds that change the plant you are
-  // growing now. Abilities come first in Hero; this is where Nectar goes once they're owned.
+  // The Nectar shop: looks for your garden, its fence, cottage, path and hedge (YardShop.svelte) and your
+  // gardener, and seeds that change the plant you are growing now. Abilities come first in Hero; this is where Nectar goes once they're owned.
   // Every purchase is a choice the engine checks (enough Nectar, owned once, a plant to seed).
   import { store } from "../game/store.svelte";
   import { SHOP, GIFTS, BASE_SHIRTS, type ShopItem } from "../game/extras";
@@ -9,7 +9,9 @@
   import { T } from "../game/tuning";
   import { ORNAMENTS, thing } from "./decor";
   import { SHIRTS } from "../art/hero";
+  import { abilityWarning, goldenLine } from "../game/view";
   import PlantPic from "./PlantPic.svelte";
+  import YardShop from "./YardShop.svelte";
   import { dialog } from "../ui/dialog";
   import { arrows } from "../ui/arrows";
   import { riseIn } from "../ui/motion";
@@ -17,7 +19,7 @@
   let { onclose }: { onclose: () => void } = $props();
   const g = $derived(store.game);
   const wearing = $derived(store.look.shirt);
-  let tab = $state<"garden" | "gardener" | "seeds">("garden");
+  let tab = $state<"garden" | "yard" | "gardener" | "seeds">("garden");
   let msg = $state("");
   let trait = $state<string>(RARE_TRAITS[0].key);
   let confirming = $state<string | null>(null);
@@ -29,12 +31,13 @@
   const owns = (it: ShopItem) => g.owned.has(it.key);
   const isGift = (it: ShopItem) => GIFTS.some((x) => x.key === it.key);
 
-  function buy(it: ShopItem) {
+  function buy(it: ShopItem): boolean {
     // every purchase asks once, so a stray click never spends Nectar
-    if (confirming !== it.key) { confirming = it.key; msg = ""; return; }
+    if (confirming !== it.key) { confirming = it.key; msg = abilityWarning(g, it.price); return false; }
     confirming = null;
     const why = store.choose("buy", it.key === "seed-rare" ? { item: it.key, trait } : { item: it.key });
-    msg = why ? `That didn't work: ${why}.` : it.kind === "ornament" ? `${it.name} is in your garden now.` : it.kind === "shirt" ? `${it.name} is yours. Wear it whenever you like.` : it.key === "seed-golden" ? "Your plant will come out golden." : "Your plant will come out with that look.";
+    msg = why ? `That didn't work: ${why}.` : it.kind === "ornament" ? `${it.name} is in your garden now.` : it.kind === "shirt" ? `${it.name} is yours. Wear it whenever you like.` : it.kind !== "seed" ? `Your ${it.name.toLowerCase()} ${it.kind} is up. Switch back whenever you like.` : it.key === "seed-golden" ? "Your plant will come out golden." : "Your plant will come out with that look.";
+    return !why;
   }
   function wear(shirt: string) { store.setLook({ shirt }); }
   const swatch = (k: string) => (SHIRTS as Record<string, readonly string[]>)[k] ?? SHIRTS.sage;
@@ -51,13 +54,16 @@
     <button class="x" type="button" aria-label="Close" onclick={onclose}>×</button>
   </header>
   <div class="chips" role="radiogroup" aria-label="Shop section" use:arrows={{ items: "button", pick: true }}>
-    {#each [["garden", "Garden ornaments"], ["gardener", "Shirts"], ["seeds", "Seeds"]] as [k, l]}
+    {#each [["garden", "Ornaments"], ["yard", "Colours"], ["gardener", "Shirts"], ["seeds", "Seeds"]] as [k, l]}
       <button type="button" role="radio" aria-checked={tab === k} class:on={tab === k} onclick={() => { tab = k as typeof tab; msg = ""; confirming = null; }}>{l}</button>
     {/each}
   </div>
 
-  {#if tab === "seeds"}
+  {#if tab === "yard"}
+    <YardShop {nectar} {confirming} onbuy={buy} onlook={() => { confirming = null; msg = ""; }} />
+  {:else if tab === "seeds"}
     <div class="seeds">
+      <p class="note gold"><i aria-hidden="true"></i>{goldenLine(g)}</p>
       {#if g.growing}
         {@const p = g.growing}
         <div class="now">
@@ -113,7 +119,8 @@
       {/if}
     </div>
   {/if}
-  {#if msg}<p class="msg" role="status">{msg}</p>{/if}
+  <!-- always there, so the sheet doesn't move under the pointer when it speaks -->
+  <p class="msg" class:warn={!!confirming} role="status">{msg}</p>
 </div>
 
 <style>
@@ -146,6 +153,8 @@
   .buy.ask { background: #E9C25A; }
   .buy:disabled { opacity: 0.45; cursor: default; }
   .seeds { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .gold { display: flex; align-items: center; gap: 8px; }
+  .gold i { flex: none; width: 9px; height: 9px; border-radius: 3px; rotate: 45deg; background: #E9C25A; }
   .now { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: var(--r-card); background: rgba(241, 231, 210, 0.06); }
   .now div { display: flex; flex-direction: column; }
   .now span, .txt span { font-size: var(--fs-small); color: var(--ink-soft); }
@@ -153,5 +162,6 @@
   .txt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
   .note { margin: 0; font-size: var(--fs-body); color: var(--ink-soft); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .msg { margin: 0; font-size: var(--fs-body); color: #C4E08A; }
+  .msg { flex: none; min-height: 1.4em; margin: -4px 0 -8px; line-height: 1.4; font-size: var(--fs-body); color: #C4E08A; }
+  .msg.warn { color: #F2CF7A; }
 </style>

@@ -252,6 +252,10 @@
         <Recovery />
       {:else if !store.loaded}
         <div class="loading" aria-busy="true"></div>
+        {#if store.updating}
+          <World L={light} width={stageW} height={stageH} plants="none" calm />
+          <p class="updating ui-glass" role="status"><b>Updating your garden</b><span>This happens once and takes a few seconds.</span></p>
+        {/if}
       {:else if !store.data.profile.onboarded}
         <World L={light} width={stageW} height={stageH} place="moment" />
         <div class="screen"><Onboard ontry={() => settled(true)} onskip={() => settled(false)} /></div>
@@ -319,4 +323,6 @@
   .back:hover { background: var(--cta-hi); }
   .back:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   .loading { position: absolute; inset: 0; background: #1e1a14; }
+  .updating { position: absolute; left: 50%; top: 170px; translate: -50% 0; display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 18px 26px; border-radius: var(--r-panel); color: var(--cream); font-family: var(--font-body); font-size: var(--fs-body); text-align: center; }
+  .updating b { font: 600 var(--fs-title) var(--font-display); }
 </style>

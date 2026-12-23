@@ -144,12 +144,24 @@ test("the map is one Tab stop, arrows walk the regions, and it counts them one w
 test("the banner for a new region never covers that region", async ({ page }) => {
   await open(page, student(42));
   await goTo(page, "Map");
-  const banner = page.getByRole("status").filter({ hasText: "The way to" }), here = page.getByRole("button", { name: /, you are here$/ });
+  const banner = page.getByRole("status").filter({ hasText: "The way to" });
   for (const region of [3, 4, 7, 9]) { // the bottom row, the first and last of the top row, and the wild lands above them
-    await page.evaluate((to) => { const store = (window as any).__store; for (let i = 0; i < 400 && store.game.region < to; i++) store.devRounds([{ grade: "clean", minutes: 50 }]); }, region);
-    await expect(banner).toBeVisible();
-    const [b, r] = [(await banner.boundingBox())!, (await here.boundingBox())!];
+    // both are measured in the page as soon as the banner is drawn: it leaves again after a few seconds, which a slow machine can miss
+    const [b, r] = await page.evaluate((to) => new Promise<[DOMRect, DOMRect]>((done, fail) => {
+      const store = (window as any).__store, t = setTimeout(() => fail(new Error(`no banner for region ${to}`)), 8000);
+      const seen = new MutationObserver(() => {
+        const banner = [...document.querySelectorAll("[role=status]")].find((x) => x.textContent!.includes("The way to")), here = document.querySelector('[role=button][aria-label$=", you are here"]');
+        if (!banner || !here) return;
+        for (const a of banner.getAnimations()) a.finish(); // where it comes to rest, not where it slides in from
+        clearTimeout(t); seen.disconnect(); done([banner.getBoundingClientRect().toJSON(), here.getBoundingClientRect().toJSON()]);
+      });
+      seen.observe(document.body, { childList: true, subtree: true });
+      for (let i = 0; i < 400 && store.game.region < to; i++) store.devRounds([{ grade: "clean", minutes: 50 }]);
+    }), region);
+    expect(b.width * r.width).toBeGreaterThan(0);
     expect(b.x < r.x + r.width && r.x < b.x + b.width && b.y < r.y + r.height && r.y < b.y + b.height, `region ${region}`).toBe(false);
+    await app(page, ({ store }) => store.markSeen(`map:${store.game.region}`)); // seen, as it is after a few seconds
+    await expect(banner).toBeHidden(); // so the next one measured is the next region's
   }
 });
 

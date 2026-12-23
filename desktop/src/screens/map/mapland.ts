@@ -6,7 +6,7 @@
 // stands on the land is placed off it, so it goes round the pond and between the trees (mapland.test.ts checks).
 import { rng } from "../../art/flora";
 import { lightAt, mix, type Light } from "../../ui/daylight";
-import { bush, cloud, cottage, grass, hedge, leaves, pathThrough, tree, type Fruit } from "../../ui/scenery";
+import { bush, cloud, cottage, grass, hedge, leaves, pathThrough, tree, DEFAULT_STYLE, type Fruit, type WorldStyle } from "../../ui/scenery";
 
 export type Pt = [number, number];
 export const MAP_W = 860, MAP_H = 660;
@@ -97,7 +97,8 @@ const GROUND = ["#a9c877", "#97bb69", "#9fc27a", "#7c9e58", "#b6bd7e", "#a3a96c"
 
 // ---------- small pieces that only the map needs ----------
 /** Something standing on the land: its foot, how much ground it takes, and the middle and size of what rises above it. */
-export interface Thing { x: number; y: number; r: number; up?: [number, number]; svg: string }
+/** `svg` is how it looks; a function for what is painted like your own garden. */
+export interface Thing { x: number; y: number; r: number; up?: [number, number]; svg: string | ((style: WorldStyle) => string) }
 const water = (d: string, c = "#86b6c6") => `<path d="${d}" fill="${deep(c, 0.3)}" transform="translate(0 -1.600)"></path><path d="${d}" fill="${c}" stroke="${deep(c, 0.42)}" stroke-width="1.100"></path>`;
 const ripples = (at: Pt[], c = "#e2f2f1") => `<path d="${at.map(([x, y]) => `M${x} ${y}q5 -3 10 0t10 0`).join("")}" fill="none" stroke="${c}" stroke-width="1.500" stroke-linecap="round" opacity="0.85"></path>`;
 const pool = (x: number, y: number, w: number, h: number, seed: number) => { const r = rng(seed); return loop(Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * 6.283, k = 0.86 + r() * 0.24; return [x + Math.cos(a) * w * k, y + Math.sin(a) * h * k] as Pt; })); };
@@ -149,11 +150,11 @@ const pad = (x: number, y: number, w: number, turn: number, c = "") => `<g trans
   + (c ? `<g transform="translate(${x - 1} ${y - 2})">${[-60, -28, 0, 28, 60].map((a) => `<path d="M0 0C3 -2 2.500 -7 0 -8C-2.500 -7 -3 -2 0 0Z" transform="rotate(${a})" fill="${c}" stroke="${deep(c, 0.4)}" stroke-width="0.600"></path>`).join("")}</g>` : "");
 
 /** A run of picket fence on the map. */
-const pickets = (x: number, y: number, n: number, slope = 0) => {
+const pickets = (x: number, y: number, n: number, slope = 0, c = "#f6ecd4") => {
   let d = "";
   for (let i = 0; i < n; i++) { const u = x + i * 6, v = y + i * slope; d += `M${n1(u - 1.7)} ${n1(v)}V${n1(v - 9)}L${n1(u)} ${n1(v - 11.5)}L${n1(u + 1.7)} ${n1(v - 9)}V${n1(v)}Z`; }
   const w = (n - 1) * 6;
-  return `<path d="M${x - 3} ${y - 3.5}L${x + w + 3} ${n1(y - 3.5 + w / 6 * slope)}M${x - 3} ${y - 7.5}L${x + w + 3} ${n1(y - 7.5 + w / 6 * slope)}" stroke="#9c8a66" stroke-width="1.700"></path><path d="${d}" fill="#f6ecd4" stroke="#8b7a58" stroke-width="0.700" stroke-linejoin="round"></path>`;
+  return `<path d="M${x - 3} ${y - 3.5}L${x + w + 3} ${n1(y - 3.5 + w / 6 * slope)}M${x - 3} ${y - 7.5}L${x + w + 3} ${n1(y - 7.5 + w / 6 * slope)}" stroke="#9c8a66" stroke-width="1.700"></path><path d="${d}" fill="${c}" stroke="${deep(c, 0.42)}" stroke-width="0.700" stroke-linejoin="round"></path>`;
 };
 
 const glasshouse = (x: number, y: number) => {
@@ -184,14 +185,14 @@ const ladder = (x: number, y: number) => `<path d="M${x} ${y}L${x + 7} ${y - 32}
 const T = (x: number, y: number, k: number, seed: number, l = L, fruit?: Fruit): Thing => ({ x, y, r: 9 * k + 6, up: [55 * k, 27 * k], svg: tree({ x, y, k, seed }, l, fruit) });
 const B = (x: number, y: number, w: number, seed: number, l = L, bloom?: Fruit): Thing => ({ x, y, r: w, svg: bush({ x, y, w, seed }, l, bloom) });
 const P = (x: number, y: number, k: number, seed: number, snow = false): Thing => ({ x, y, r: 10 * k + 4, up: [16 * k, 13 * k], svg: pine(x, y, k, seed, snow) });
-const X = (x: number, y: number, r: number, svg: string): Thing => ({ x, y, r, svg });
+const X = (x: number, y: number, r: number, svg: Thing["svg"]): Thing => ({ x, y, r, svg });
 const PINK: Fruit = { c: "#f0a5b4", n: 9 }, APPLES: Fruit = { c: "#d4523f", n: 8 }, PEARS: Fruit = { c: "#e2c24e", n: 7 }, GORSE: Fruit = { c: "#f0c83c", n: 13 };
 const ROW = (y: number, xs: number[], seed: number) => xs.map((x, i) => T(x, y + ((i * 7 + seed) % 5) - 2, 0.5, seed + i, L, [APPLES, PEARS, PINK][(i + seed) % 3]));
 
 export const THINGS: Thing[][] = [
   // Meadow: your cottage behind its fence, flowers everywhere
-  [X(104, 458, 30, cottage({ x: 104, y: 458, k: 0.6, seed: 2 }, L)), T(56, 446, 0.6, 3), T(192, 446, 0.52, 5, L, PINK), T(60, 552, 0.5, 9), B(158, 448, 11, 4, L, PINK), B(200, 560, 12, 7), B(44, 484, 10, 8, L, { c: "#f7e2a0", n: 7 }),
-    X(140, 530, 12, pickets(136, 530, 10, 0.3)), X(62, 508, 14, pickets(36, 508, 9, -0.3))],
+  [X(104, 458, 30, (s) => cottage({ x: 104, y: 458, k: 0.6, seed: 2 }, L, s)), T(56, 446, 0.6, 3), T(192, 446, 0.52, 5, L, PINK), T(60, 552, 0.5, 9), B(158, 448, 11, 4, L, PINK), B(200, 560, 12, 7), B(44, 484, 10, 8, L, { c: "#f7e2a0", n: 7 }),
+    X(140, 530, 12, (s) => pickets(136, 530, 10, 0.3, s.fence)), X(62, 508, 14, (s) => pickets(36, 508, 9, -0.3, s.fence))],
   // Orchard: rows of fruit trees with the trail between them
   [...ROW(418, [262, 300, 338, 376], 3), ...ROW(458, [280, 318, 352], 11), ...ROW(546, [262, 300, 338, 378], 21), ...ROW(588, [280, 322, 362], 31), X(392, 508, 10, crate(394, 510)), X(312, 528, 10, ladder(310, 534))],
   // Pond: open water, a jetty, a willow and reeds
@@ -262,7 +263,7 @@ function track(i: number): string {
 }
 
 /** The ground of region i and everything on it. */
-function region(i: number): string {
+function region(i: number, style: WorldStyle = DEFAULT_STYLE): string {
   const d = SHAPES[i], c = GROUND[i], id = `ml-c${i}`;
   let land = `<path d="${d}" fill="${c}"></path>`;
   const r = rng(i * 11 + 3), e = EDGES[i], x0 = e[0][0], w = Math.max(...e.map((p) => p[0])) - x0, y0 = Math.min(...e.map((p) => p[1])), h = Math.max(...e.map((p) => p[1])) - y0;
@@ -275,13 +276,14 @@ function region(i: number): string {
     land += `<path d="${top}H790V128Z" fill="${rockC}"></path><path d="M756 150l10 3M752 172l14 4M752 200l12 2M750 226l14 5M750 256l12 2M748 284l14 4M750 310l12 3M764 162l8 10M766 206l8 12M764 262l8 12" stroke="${deep(rockC, 0.38)}" stroke-width="1.300" stroke-linecap="round"></path><path d="${top}" fill="none" stroke="${deep(rockC, 0.5)}" stroke-width="1.800" stroke-linejoin="round"></path>`;
   }
   if (i === 8) land += `<path d="M150 118Q210 66 280 90T420 70T620 84V130H150Z" fill="${deep(c, 0.1)}" opacity="0.6"></path>`;
-  const things = [...THINGS[i]].sort((a, b) => a.y - b.y).map((t) => t.svg).join("");
+  const things = [...THINGS[i]].sort((a, b) => a.y - b.y).map((t) => (typeof t.svg === "string" ? t.svg : t.svg(style))).join("");
   return `<clipPath id="${id}"><path d="${d}"></path></clipPath><g clip-path="url(#${id})">${land}${cover(i)}</g><path d="${d}" fill="none" stroke="${deep(c, 0.5)}" stroke-width="1.300" opacity="0.75"></path>${track(i)}${things}`;
 }
 
 let art: string[] | null = null;
-/** Each region as SVG markup, the wild lands last. The same every time, so it's drawn once, when the map first opens. */
-export const regionArt = () => (art ??= SHAPES.map((_, i) => region(i)));
+/** Each region as SVG markup, the wild lands last. They're the same every time, so they're drawn once, when the
+ *  map first opens: all but the Meadow, where your cottage and its fence are painted as they are in your garden. */
+export const regionArt = (style: WorldStyle = DEFAULT_STYLE) => { art ??= SHAPES.map((_, i) => region(i)); return style === DEFAULT_STYLE ? art : [region(0, style), ...art.slice(1)]; };
 
 // ---------- between the regions ----------
 const COAST: Pt[] = [[800, -20], [790, 60], [806, 116], [786, 160], [776, 210], [784, 262], [774, 312], [786, 352], [800, 392], [790, 450], [802, 510], [792, 566], [808, 612], [800, 690]];
@@ -323,14 +325,17 @@ const picture = (key: string, body: () => string) => {
   return src;
 };
 
+const looks = (s: WorldStyle) => [s.fence, s.wall, s.roof, s.door].join("");
+
 /** The whole painting for someone who has reached region `cur`, as an image address. Lands further on are a pencil
  *  sketch under mist; with `opening`, so is `cur` itself, ready for its colours to come in on top. */
-export function landPicture(cur: number, opening = false): string {
+export function landPicture(cur: number, opening = false, style: WorldStyle = DEFAULT_STYLE): string {
+  const key = `${cur}${opening ? "o" : ""}${looks(style)}`, lands = pictures.has(key) ? [] : regionArt(style);
   const done = opening ? cur - 1 : cur;
-  return picture(`${cur}${opening ? "o" : ""}`, () => `<rect width="${MAP_W}" height="${MAP_H}" fill="#eadcb6" filter="url(#mv-paper)"></rect><g filter="url(#mv-paint)">${WATERS}</g>`
-    + `<g style="filter: grayscale(1) sepia(0.5) brightness(1.12) contrast(0.8)" opacity="0.42">${regionArt().slice(done + 1).join("")}</g><g filter="url(#mv-paint)">${regionArt().slice(0, done + 1).join("")}</g>${BRIDGE}`
+  return picture(key, () => `<rect width="${MAP_W}" height="${MAP_H}" fill="#eadcb6" filter="url(#mv-paper)"></rect><g filter="url(#mv-paint)">${WATERS}</g>`
+    + `<g style="filter: grayscale(1) sepia(0.5) brightness(1.12) contrast(0.8)" opacity="0.42">${lands.slice(done + 1).join("")}</g><g filter="url(#mv-paint)">${lands.slice(0, done + 1).join("")}</g>${BRIDGE}`
     + SHAPES.map((_, i) => (i > cur ? `<g opacity="${i === cur + 1 ? 0.8 : 0.9}">${mist(i, i === cur + 1)}</g>` : "")).join("")
     + `${COMPASS}${FOLDS}<rect width="${MAP_W}" height="${MAP_H}" fill="url(#mv-vig)"></rect>`);
 }
 /** Region `i` alone in its colours, to fade in over the sketch when it opens. */
-export const openedPicture = (i: number) => picture(`+${i}`, () => `<g filter="url(#mv-paint)">${regionArt()[i]}</g>`);
+export const openedPicture = (i: number, style: WorldStyle = DEFAULT_STYLE) => picture(`+${i}${looks(style)}`, () => `<g filter="url(#mv-paint)">${regionArt(style)[i]}</g>`);

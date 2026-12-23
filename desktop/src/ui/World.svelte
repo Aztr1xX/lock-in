@@ -11,11 +11,12 @@
   import { mix } from "./daylight";
   import { plantPicture, PIC_PAD } from "../art/plants";
   import { store } from "../game/store.svelte";
-  import { cloud, DEFAULT_STYLE, frontGrass, GLOW, type WorldStyle } from "./scenery";
+  import { cloud, frontGrass, GLOW, type WorldStyle } from "./scenery";
+  import { yardStyle } from "./yard";
   import { bed, cornerFlowers, emptyBed, gardenLand, meadowLand } from "./land";
   import { HOME_SPOTS, lightMoved, orbAt, plantsInBeds, RIDGE, ROUND_SPOTS, type Place } from "./skyline";
 
-  let { L: now, width, height, calm = false, variant = "full", place = "home", plants = "none", style = DEFAULT_STYLE }: {
+  let { L: now, width, height, calm = false, variant = "full", place = "home", plants = "none", style: given }: {
     L: Light; width: number; height: number;
     /** Nothing moves (behind a full-screen moment, which has motion of its own). */
     calm?: boolean;
@@ -26,11 +27,12 @@
     /** Your own newest plants: "home" fills every bed along the path, "round" only a few, "none" leaves them
      *  out (the Garden tab shows the real thing). */
     plants?: "home" | "round" | "none";
-    /** The colours of the fence, the cottage and the path. */
+    /** The colours of the fence, the cottage and the path, if not the ones you've put up. */
     style?: WorldStyle;
   } = $props();
 
   const id = $props.id();
+  const style = $derived(given ?? yardStyle(store.yard));
   // every world on screen drifts to the same clock, so nothing jumps when one fades into another
   const born = performance.now() / 1000;
   const sky = $derived(variant === "sky");

@@ -26,14 +26,15 @@
   import PlantPic from "./PlantPic.svelte";
   import { plantHeight } from "../art/plants";
   import { LITTLE, thing } from "./decor";
-  import { fill, frontLawn, GATE, HEDGE_GREEN, HEDGE_TILE, hedgeEnd, hedgeTile, hilltopGrass, hilltopTrees, LAWN, DAY, sideGrass, steps as stoneSteps, trail, wall } from "./ground";
-  import { DEFAULT_STYLE, type WorldStyle } from "../ui/scenery";
+  import { fill, frontLawn, GATE, HEDGE_TILE, hedgeEnd, hedgeTile, hilltopGrass, hilltopTrees, LAWN, DAY, sideGrass, steps as stoneSteps, trail, wall } from "./ground";
+  import type { WorldStyle } from "../ui/scenery";
+  import { FIRST_YARD, yardHedge, yardStyle, type HedgeLook } from "../ui/yard";
   import { mix, type Light } from "../ui/daylight";
   import { walk } from "./walk";
   import { arrows } from "../ui/arrows";
 
   let {
-    plants, growing, width: full, height, L, selId, filtering, matches, ornaments, onselect, focus, style = DEFAULT_STYLE, hedge = HEDGE_GREEN,
+    plants, growing, width: full, height, L, selId, filtering, matches, ornaments, onselect, focus, style = yardStyle(FIRST_YARD), hedge = yardHedge(FIRST_YARD),
   }: {
     plants: GardenPlant[]; growing: Growing | null; width: number; height: number; L: Light;
     selId: string | null; filtering: boolean; matches: (p: GardenPlant) => boolean; ornaments: string[];
@@ -41,7 +42,7 @@
     /** scroll a plant into view (it changes each time it's asked) */
     focus: { id: string; n: number } | null;
     /** The colours of the fence and the path, and of the hedge. */
-    style?: WorldStyle; hedge?: string;
+    style?: WorldStyle; hedge?: HedgeLook;
   } = $props();
 
   // ---------- the frame (the same at every size, so only the plants reflow) ----------

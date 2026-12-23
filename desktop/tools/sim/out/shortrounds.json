@@ -8,13 +8,13 @@
   "ascensions": 0,
   "plants": 49,
   "species": 49,
-  "golden": 21,
+  "golden": 4,
   "looks": 12,
-  "nectar": 1114,
-  "left": 74,
-  "power": 30.2,
+  "nectar": 1122,
+  "left": 82,
+  "power": 23.1,
   "pests": 10,
-  "pestRounds": 6.8,
+  "pestRounds": 6.9,
   "worst": 10,
   "guardianRounds": 9.7,
   "longestDays": 3,
@@ -25,13 +25,13 @@
   "byRule": {
    "none": 0,
    "shielded": 6.3,
-   "bark": 6.8,
+   "bark": 7,
    "restless": 7.3
   },
   "loot": {
-   "gear": 6,
+   "gear": 5,
    "packet": 2,
-   "nectar": 2
+   "nectar": 3
   },
   "opens": {
    "firstPest": 8,
@@ -59,13 +59,13 @@
   "ascensions": 0,
   "plants": 40,
   "species": 40,
-  "golden": 19,
-  "looks": 3,
+  "golden": 4,
+  "looks": 2,
   "nectar": 1122,
   "left": 82,
-  "power": 23.1,
+  "power": 30.2,
   "pests": 10,
-  "pestRounds": 5.4,
+  "pestRounds": 5.3,
   "worst": 10,
   "guardianRounds": 8.3,
   "longestDays": 3,
@@ -76,12 +76,12 @@
   "byRule": {
    "none": 0,
    "shielded": 5.3,
-   "bark": 5.5,
+   "bark": 5.3,
    "restless": 5.3
   },
   "loot": {
-   "gear": 4,
-   "packet": 3,
+   "gear": 5,
+   "packet": 2,
    "nectar": 3
   },
   "opens": {
@@ -110,11 +110,11 @@
   "ascensions": 0,
   "plants": 45,
   "species": 45,
-  "golden": 38,
+  "golden": 5,
   "looks": 11,
   "nectar": 1001,
-  "left": 111,
-  "power": 26.1,
+  "left": 61,
+  "power": 23.1,
   "pests": 10,
   "pestRounds": 6.3,
   "worst": 10,
@@ -131,8 +131,8 @@
    "restless": 6.3
   },
   "loot": {
-   "gear": 4,
-   "packet": 3,
+   "gear": 3,
+   "packet": 4,
    "nectar": 3
   },
   "opens": {

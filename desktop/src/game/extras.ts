@@ -4,21 +4,25 @@ import { RARE_TRAITS } from "./content";
 // The Legacy perks were what Ascending gave before 0.6.0: nobody gets new ones, owners keep theirs.
 // Numbers for all three live here and in tuning.
 
-export type ShopKind = "ornament" | "shirt" | "seed";
+export type ShopKind = "ornament" | "shirt" | "seed" | YardPart;
+/** The parts of the world you can repaint. */
+export type YardPart = "fence" | "cottage" | "path" | "hedge";
+export const YARD_PARTS: YardPart[] = ["fence", "cottage", "path", "hedge"];
 export interface ShopItem {
   key: string;
   kind: ShopKind;
   name: string;
   price: number; // Nectar
   about: string;
-  art: string; // decor key for ornaments, shirt key for shirts
+  art: string; // decor key for ornaments, shirt key for shirts, ui/yard.ts key for the parts of the world
   repeat?: boolean; // seeds: bought again and again
 }
 
 // Ornaments stand in the garden where the paths cross and along the front lawn. Shirts join the
-// six you choose from when you make your gardener. Seeds change the plant you are growing now.
+// six you choose from when you make your gardener. Seeds change the plant you are growing now. The fence,
+// cottage, path and hedge come in colours you buy once and switch between as you like.
 export const SHOP: ShopItem[] = [
-  { key: "seed-golden", kind: "seed", name: "Golden seed", price: 50, about: "The plant you're growing now comes out golden.", art: "golden", repeat: true },
+  { key: "seed-golden", kind: "seed", name: "Golden seed", price: 200, about: "The plant you're growing now comes out golden.", art: "golden", repeat: true },
   { key: "seed-rare", kind: "seed", name: "Rare seed", price: 40, about: "Pick a rare look for the plant you're growing now.", art: "rare", repeat: true },
   { key: "orn-gnome", kind: "ornament", name: "Garden gnome", price: 60, about: "Keeps an eye on the beds.", art: "gnome" },
   { key: "orn-skep", kind: "ornament", name: "Straw beehive", price: 80, about: "A woven skep. The bees approve.", art: "skep" },
@@ -32,6 +36,23 @@ export const SHOP: ShopItem[] = [
   { key: "shirt-rose", kind: "shirt", name: "Rose shirt", price: 40, about: "A new shirt for your gardener.", art: "rose" },
   { key: "shirt-navy", kind: "shirt", name: "Navy shirt", price: 60, about: "A new shirt for your gardener.", art: "navy" },
   { key: "shirt-berry", kind: "shirt", name: "Berry shirt", price: 60, about: "A new shirt for your gardener.", art: "berry" },
+  { key: "fence-buttercup", kind: "fence", name: "Buttercup", price: 80, about: "A sunny yellow fence.", art: "buttercup" },
+  { key: "fence-duckegg", kind: "fence", name: "Duck egg", price: 100, about: "A pale blue-green fence.", art: "duckegg" },
+  { key: "fence-oak", kind: "fence", name: "Oak", price: 120, about: "Bare wood, oiled for the winter.", art: "oak" },
+  { key: "fence-rose", kind: "fence", name: "Rose", price: 150, about: "A soft pink fence.", art: "rose" },
+  { key: "fence-cornflower", kind: "fence", name: "Cornflower", price: 180, about: "A bright blue fence.", art: "cornflower" },
+  { key: "cottage-honey", kind: "cottage", name: "Honey", price: 150, about: "Warm yellow walls and a brown roof.", art: "honey" },
+  { key: "cottage-lilac", kind: "cottage", name: "Lilac", price: 180, about: "Lilac walls and a plum roof.", art: "lilac" },
+  { key: "cottage-rose", kind: "cottage", name: "Rose", price: 220, about: "Pink walls and a slate roof.", art: "rose" },
+  { key: "cottage-bluebell", kind: "cottage", name: "Bluebell", price: 260, about: "Blue all over, with a yellow door.", art: "bluebell" },
+  { key: "cottage-winter", kind: "cottage", name: "Winter", price: 320, about: "White walls and a red door.", art: "winter" },
+  { key: "path-gravel", kind: "path", name: "Gravel", price: 90, about: "Pale and crunchy.", art: "gravel" },
+  { key: "path-brick", kind: "path", name: "Brick", price: 120, about: "Old red bricks, laid by hand.", art: "brick" },
+  { key: "path-flagstone", kind: "path", name: "Flagstone", price: 150, about: "Big grey stones, worn smooth.", art: "flagstone" },
+  { key: "path-blossom", kind: "path", name: "Blossom", price: 200, about: "Bare earth under fallen cherry petals.", art: "blossom" },
+  { key: "hedge-yew", kind: "hedge", name: "Yew", price: 100, about: "Dark and very grand.", art: "yew" },
+  { key: "hedge-lime", kind: "hedge", name: "Lime", price: 140, about: "Bright new leaves all year.", art: "lime" },
+  { key: "hedge-copper", kind: "hedge", name: "Copper", price: 180, about: "A copper beech hedge, deep red.", art: "copper" },
 ];
 
 // A gift every 5 levels from 35 on. These are only found this way. After the last one, each
@@ -61,7 +82,7 @@ export const LEGACY: LegacyPerk[] = [
   { key: "scholar", name: "Scholar", rank: (n) => `+${10 * n}% XP` },
   { key: "explorer", name: "Explorer", rank: (n) => `Regions take ${5 * n}% fewer hours` },
   { key: "seedling", name: "Seed saver", rank: (n) => `Each new plant starts ${5 * n}% grown` },
-  { key: "gilded", name: "Gilded", rank: (n) => `Golden at ${60 - 5 * n}% Clean minutes` },
+  { key: "gilded", name: "Gilded", rank: (n) => `Golden plants come ${10 * n}% sooner` },
   { key: "slayer", name: "Giant slayer", rank: (n) => `+${5 * n}% damage to guardians` },
   { key: "early", name: "Early bird", rank: (n) => `+${n} Nectar on your first round each day` },
   { key: "rarity", name: "Collector", rank: (n) => `Rare looks ${n * 2}% more often` },

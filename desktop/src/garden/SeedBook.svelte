@@ -11,7 +11,7 @@
   import { speciesOf } from "../game/engine";
   import { store } from "../game/store.svelte";
   import { T } from "../game/tuning";
-  import { hm } from "../game/view";
+  import { goldenLine, hm } from "../game/view";
   import { dialog } from "../ui/dialog";
   import { arrows } from "../ui/arrows";
   import PlantPic from "./PlantPic.svelte";
@@ -168,7 +168,7 @@
         </div>
         <div class="golden-note">
           <span class="gem" aria-hidden="true"></span>
-          <p><b>Golden</b> isn't luck: a plant turns golden when most of its minutes were Clean. You have {plants.filter((p) => p.golden).length}.</p>
+          <p><b>Golden</b> isn't luck: {store.game.golden.first ? `the first comes after ${store.game.goldenNeed / 60} hours of Clean rounds, then one every ${T.goldenEveryMin / 60}` : `every ${store.game.goldenNeed / 60} hours of Clean rounds turn your next bloom golden`}. You have {plants.filter((p) => p.golden).length}. {goldenLine(store.game)}.</p>
         </div>
       </section>
     {:else if typeof page === "number"}

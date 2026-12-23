@@ -6,13 +6,13 @@
   "level": 55,
   "region": 12,
   "ascensions": 0,
-  "plants": 98,
+  "plants": 96,
   "species": 96,
-  "golden": 45,
-  "looks": 29,
-  "nectar": 2340,
-  "left": 100,
-  "power": 69.8,
+  "golden": 9,
+  "looks": 30,
+  "nectar": 2356,
+  "left": 116,
+  "power": 60.5,
   "pests": 20,
   "pestRounds": 2.3,
   "worst": 4,
@@ -20,7 +20,7 @@
   "longestDays": 7,
   "slowed": "22%",
   "fullFirst20": 8,
-  "fullPer10": 2.6,
+  "fullPer10": 2.4,
   "bestWeeks": 52,
   "byRule": {
    "none": 0,
@@ -29,9 +29,9 @@
    "restless": 2.6
   },
   "loot": {
-   "gear": 11,
-   "packet": 5,
-   "nectar": 4
+   "gear": 8,
+   "packet": 6,
+   "nectar": 6
   },
   "opens": {
    "firstPest": 13,
@@ -57,12 +57,12 @@
   "level": 55,
   "region": 12,
   "ascensions": 0,
-  "plants": 84,
-  "species": 84,
-  "golden": 41,
-  "looks": 12,
-  "nectar": 2358,
-  "left": 118,
+  "plants": 85,
+  "species": 85,
+  "golden": 9,
+  "looks": 11,
+  "nectar": 2350,
+  "left": 110,
   "power": 69.8,
   "pests": 22,
   "pestRounds": 2.1,
@@ -71,7 +71,7 @@
   "longestDays": 7,
   "slowed": "18%",
   "fullFirst20": 8,
-  "fullPer10": 2.2,
+  "fullPer10": 2.3,
   "bestWeeks": 52,
   "byRule": {
    "none": 0,
@@ -80,9 +80,9 @@
    "restless": 2.1
   },
   "loot": {
-   "gear": 5,
-   "packet": 12,
-   "nectar": 5
+   "gear": 8,
+   "packet": 10,
+   "nectar": 4
   },
   "opens": {
    "firstPest": 13,
@@ -110,11 +110,11 @@
   "ascensions": 0,
   "plants": 90,
   "species": 90,
-  "golden": 63,
-  "looks": 25,
-  "nectar": 2118,
-  "left": 128,
-  "power": 60.7,
+  "golden": 11,
+  "looks": 28,
+  "nectar": 2094,
+  "left": 4,
+  "power": 53.5,
   "pests": 21,
   "pestRounds": 2.1,
   "worst": 4,
@@ -132,8 +132,8 @@
   },
   "loot": {
    "gear": 5,
-   "packet": 7,
-   "nectar": 9
+   "packet": 10,
+   "nectar": 6
   },
   "opens": {
    "firstPest": 13,
@@ -162,9 +162,9 @@
   "plants": 87,
   "species": 87,
   "golden": 0,
-  "looks": 24,
-  "nectar": 1090,
-  "left": 50,
+  "looks": 23,
+  "nectar": 1074,
+  "left": 34,
   "power": 46.5,
   "pests": 20,
   "pestRounds": 3,
@@ -183,8 +183,8 @@
   },
   "loot": {
    "gear": 6,
-   "packet": 5,
-   "nectar": 9
+   "packet": 7,
+   "nectar": 7
   },
   "opens": {
    "firstPest": 13,
