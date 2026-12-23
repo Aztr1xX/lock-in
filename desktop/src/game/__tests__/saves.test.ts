@@ -42,7 +42,16 @@ describe.each(KEYS)("a save from 0.4.19: %s", (k) => {
     expect(without(g, [...OLD_ONLY.moved, ...grew])).toEqual(without(before, grew));
     expect(d.game.garden.slice(0, was.game.garden.length)).toEqual(was.game.garden);
     const [weeks, best, longest] = [shown(k).streak[2], shown(k).streak[3], shown(k).streak[1]];
-    expect(view(d.game, d.exams, now(k)).streak).toMatchObject({ weeks, bestWeeks: best, bestDays: longest });
+    const { streak, days } = view(d.game, d.exams, now(k));
+    expect(streak).toMatchObject({ weeks, bestWeeks: best });
+    // Changed on purpose in 0.8.0: 0.4.19 counted its longest daily run through rest days and freezes, so
+    // it could say 40 days to someone who never studied 10 in a row. It's now what it says it is.
+    let row = 0, most = 0, last = 0;
+    for (const day of [...days].filter(([, r]) => r.counts).map(([key]) => Date.parse(key) / DAY).sort((a, b) => a - b)) {
+      row = day === last + 1 ? row + 1 : 1; last = day; most = Math.max(most, row);
+    }
+    expect(streak.bestDays).toBe(most);
+    expect(most).toBeLessThanOrEqual(longest as number);
   });
   it("gets back the Nectar its abilities cost and all a siege held", () => {
     const l = was.game, back = l.nectarSpent + Math.round(l.held.nectar * 1.5);

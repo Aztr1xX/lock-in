@@ -1,10 +1,12 @@
 <script lang="ts">
   // Covers the app while an update installs. The installer itself runs silently, so this is
   // all the person sees before Study Shrub closes and opens again on the new version.
+  import { dialog } from "../ui/dialog";
+
   let { version, error, onclose }: { version: string; error?: string; onclose: () => void } = $props();
 </script>
 
-<div class="veil" role="dialog" aria-modal="true" aria-labelledby="updating-title" aria-live="polite">
+<div class="veil" role="dialog" aria-modal="true" aria-labelledby="updating-title" aria-live="polite" use:dialog={{ onescape: error ? onclose : undefined }}>
   <div class="card">
     <span class="mark">Study Shrub {version}</span>
     {#if error}

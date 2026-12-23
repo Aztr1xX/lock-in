@@ -237,7 +237,7 @@
       {:else if !store.loaded}
         <div class="loading" aria-busy="true"></div>
       {:else if !store.data.profile.onboarded}
-        <World L={light} width={stageW} height={stageH} />
+        <World L={light} width={stageW} height={stageH} place="moment" />
         <div class="screen"><Onboard ontry={() => settled(true)} onskip={() => settled(false)} /></div>
       {:else}
         {#if inRound}
@@ -250,7 +250,8 @@
             {/if}
           </div>
         {:else}
-          <World L={light} width={stageW} height={stageH} />
+          <!-- the Garden tab shows the plants themselves, so the world behind it leaves them out -->
+          <World L={light} width={stageW} height={stageH} plants={screen === "garden" ? "none" : "home"} />
           {#key screen}
           <div class="screen" in:tabIn={{ dir }} out:tabOut={{ dir }}>
           {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={openUpdates} />
@@ -265,7 +266,7 @@
         {/if}
         {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} /></div>{/if}
         {#if store.leftover && !inRound}<Leftover round={store.leftover} onkept={(o) => { if (o?.counted) devOutcome = o; }} ondropped={() => {}} />{/if}
-        {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24"><PlanPage onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
+        {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24; pointer-events: none"><PlanPage onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
         {#if tip}{#key tip.key}<Tip {tip} {scale} {stageW} {stageH} onclose={closeTip} />{/key}{/if}

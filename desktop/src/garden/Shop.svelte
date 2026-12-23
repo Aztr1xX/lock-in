@@ -10,6 +10,8 @@
   import { ORNAMENTS } from "./decor";
   import { SHIRTS } from "../art/hero";
   import PlantPic from "./PlantPic.svelte";
+  import { dialog } from "../ui/dialog";
+  import { arrows } from "../ui/arrows";
   import { riseIn } from "../ui/motion";
 
   let { onclose }: { onclose: () => void } = $props();
@@ -34,13 +36,11 @@
     msg = why ? `That didn't work: ${why}.` : it.kind === "ornament" ? `${it.name} is in your garden now.` : it.kind === "shirt" ? `${it.name} is yours. Wear it whenever you like.` : it.key === "seed-golden" ? "Your plant will come out golden." : "Your plant will come out with that look.";
   }
   function wear(shirt: string) { store.setLook({ shirt }); }
-  function onkey(e: KeyboardEvent) { if (e.key === "Escape") onclose(); }
   const swatch = (k: string) => (SHIRTS as Record<string, readonly string[]>)[k] ?? SHIRTS.sage;
 </script>
 
-<svelte:window onkeydown={onkey} />
 <div class="veil" role="presentation" onclick={onclose}></div>
-<div class="sheet ui-glass" role="dialog" aria-modal="true" aria-labelledby="sh-title" in:riseIn>
+<div class="sheet ui-glass" role="dialog" aria-modal="true" aria-labelledby="sh-title" in:riseIn use:dialog={{ onescape: onclose }}>
   <header>
     <div>
       <h2 id="sh-title">Nectar shop</h2>
@@ -49,7 +49,7 @@
     <span class="purse" aria-label="{nectar} Nectar to spend"><i aria-hidden="true"></i>{nectar}</span>
     <button class="x" type="button" aria-label="Close" onclick={onclose}>×</button>
   </header>
-  <div class="chips" role="radiogroup" aria-label="Shop section">
+  <div class="chips" role="radiogroup" aria-label="Shop section" use:arrows={{ items: "button", pick: true }}>
     {#each [["garden", "Garden ornaments"], ["gardener", "Shirts"], ["seeds", "Seeds"]] as [k, l]}
       <button type="button" role="radio" aria-checked={tab === k} class:on={tab === k} onclick={() => { tab = k as typeof tab; msg = ""; confirming = null; }}>{l}</button>
     {/each}
@@ -70,7 +70,7 @@
         <div class="row">
           <div class="txt"><b>{it.name}</b><span>{it.about}</span>
             {#if it.key === "seed-rare"}
-              <div class="traits" role="radiogroup" aria-label="Rare look">
+              <div class="traits" role="radiogroup" aria-label="Rare look" use:arrows={{ items: "button", pick: true }}>
                 {#each RARE_TRAITS as t}<button type="button" role="radio" aria-checked={trait === t.key} class:on={trait === t.key} onclick={() => { trait = t.key; confirming = null; }}>{t.name}</button>{/each}
               </div>
             {/if}

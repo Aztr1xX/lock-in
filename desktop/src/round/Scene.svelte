@@ -9,6 +9,7 @@
   let { scene, L, width, height }: { scene: SceneKey; L: Light; width: number; height: number } = $props();
 </script>
 
-<World {L} {width} {height} variant={scene === "sky" ? "sky" : undefined} />
+<!-- a few of your own plants stand by the fence in the garden scene; the other scenes keep them out of sight -->
+<World {L} {width} {height} place="round" variant={scene === "sky" ? "sky" : "full"} plants={scene === "garden" ? "round" : "none"} />
 {#if scene === "nook"}<NookScene {L} {width} {height} />
 {:else if scene === "greenhouse"}<GreenhouseScene {L} {width} {height} />{/if}

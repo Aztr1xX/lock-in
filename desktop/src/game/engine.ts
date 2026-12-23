@@ -966,15 +966,16 @@ class Sim {
   }
 
   // ---------- streak ----------
-  /** The weekly streak, and the daily run that is only kept as a record (a rest day a week doesn't
-   *  end it, nor does one spare day for each full week). */
+  /** The weekly streak. `days` is the old daily run, which the day crown still goes by: a rest day a week
+   *  doesn't end it, nor does one spare day for each full week. `bestDays` is the record Stats shows,
+   *  and that is plain: study days in a row, with none missed. */
   streakAsOf(untilDay: string): StreakInfo {
     const days = this.g.days;
     const info: StreakInfo = { weeks: 0, bestWeeks: 0, weekDays: 0, weekMilestones: [], todayCounts: false, days: 0, bestDays: 0 };
     const keys = [...days.keys()].sort();
     if (!keys.length) return info;
     let d = keys[0], week = weekKey(d), weekDays = 0, weeksDone = 0;
-    let rested = false, spare = 0;
+    let rested = false, spare = 0, inRow = 0;
     const reach = (weeks: number) => {
       info.bestWeeks = Math.max(info.bestWeeks, weeks);
       for (const m of T.weekMilestones) if (weeks >= m && !info.weekMilestones.includes(m)) info.weekMilestones.push(m);
@@ -991,13 +992,16 @@ class Sim {
       if (days.get(d)?.counts) {
         weekDays++;
         info.days++;
+        info.bestDays = Math.max(info.bestDays, ++inRow);
         if (d === untilDay) info.todayCounts = true;
-      } else if (d !== untilDay && info.days > 0) { // today isn't over, so it can't end the run yet
-        if (!rested) rested = true;
-        else if (spare > 0) spare--;
-        else info.days = 0;
+      } else {
+        inRow = 0;
+        if (d !== untilDay && info.days > 0) { // today isn't over, so it can't end the run yet
+          if (!rested) rested = true;
+          else if (spare > 0) spare--;
+          else info.days = 0;
+        }
       }
-      info.bestDays = Math.max(info.bestDays, info.days);
       d = addDays(d, 1);
     }
     // this week joins the streak once it has its 2 days; until then it can't break it

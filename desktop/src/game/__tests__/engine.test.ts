@@ -475,9 +475,15 @@ describe("the weekly streak", () => {
     const broken = run([5, 6, 12, 19, 20].map((d) => round(d, 0)));
     expect(broken.streak).toMatchObject({ weeks: 1, bestWeeks: 1 });
   });
-  it("keeps the longest daily run as a record", () => {
-    // Mon, Tue, Thu, then nothing: one rest day a week doesn't end a run
-    expect(run([0, 1, 3].map((d) => round(d, 0)), [], [], BASE + 10 * DAY).streak).toMatchObject({ days: 0, bestDays: 3 });
+  it("keeps the most study days in a row as a record, and a rest day ends a row", () => {
+    // Mon, Tue, Thu, then nothing
+    const days = [0, 1, 3].map((d) => round(d, 0));
+    expect(run(days, [], [], BASE + 10 * DAY).streak).toMatchObject({ days: 0, bestDays: 2 });
+    // the old daily run, which the day crown goes by, still forgives one rest day a week
+    expect(run(days, [], [], BASE + 3 * DAY + 12 * HOUR).streak.days).toBe(3);
+    // today counts as soon as it has a round, and doesn't end the row before that
+    expect(run([0, 1, 2].map((d) => round(d, 0)), [], [], BASE + 2 * DAY + 12 * HOUR).streak.bestDays).toBe(3);
+    expect(run([0, 1].map((d) => round(d, 0)), [], [], BASE + 2 * DAY + HOUR).streak).toMatchObject({ days: 2, bestDays: 2 });
   });
   it("gives the flower crown at 12 weeks, not for a 30 day run", () => {
     const daily = run(many(40, {}, 1)); // 6 weeks

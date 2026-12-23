@@ -2,30 +2,19 @@
   // Shown once, under the X, the first time someone closes the window: the app stays by the clock,
   // a round carries on, and this is how to really quit. Closing it any other way than its buttons
   // leaves the window open, and from then on the X simply hides it.
-  import { onMount } from "svelte";
   import icon from "../assets/icon.png";
   import { run } from "../round/run.svelte";
+  import { dialog } from "./dialog";
 
   let { onhide, onquit, onclose }: { onhide: () => void; onquit: () => void; onclose: () => void } = $props();
   let card: HTMLElement;
-  let hide: HTMLButtonElement;
 
   const now = $derived(run.phase === "focus" ? "round" : run.phase === "break" ? "break" : null);
-
-  onMount(() => {
-    const back = document.activeElement as HTMLElement | null;
-    hide.focus();
-    return () => back?.focus?.();
-  });
-  function key(e: KeyboardEvent) {
-    if (e.key === "Escape") { e.stopPropagation(); onclose(); }
-  }
 </script>
 
 <svelte:window onpointerdown={(e) => { if (!card.contains(e.target as Node)) onclose(); }} />
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div class="card" role="dialog" aria-labelledby="cc-title" aria-describedby="cc-text" tabindex="-1" bind:this={card} onkeydown={key}>
+<div class="card" role="dialog" aria-labelledby="cc-title" aria-describedby="cc-text" tabindex="-1" bind:this={card} use:dialog={{ onescape: onclose }}>
   <h2 id="cc-title">{now ? `Your ${now} keeps going` : "Study Shrub stays open"}</h2>
   <div id="cc-text">
     <p>The X only hides the window. Open it again from this icon by the clock. It may be behind the small arrow.</p>
@@ -35,7 +24,7 @@
     <p>To close it for good, right-click the icon and choose <b>Quit Study Shrub</b>.</p>
   </div>
   <div class="acts">
-    <button type="button" class="go" bind:this={hide} onclick={onhide}>Hide the window</button>
+    <button type="button" class="go" data-autofocus onclick={onhide}>Hide the window</button>
     {#if !now}<button type="button" class="quit" onclick={onquit}>Quit instead</button>{/if}
   </div>
 </div>

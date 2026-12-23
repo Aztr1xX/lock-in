@@ -59,14 +59,10 @@
     return null;
   });
 
-  // the one quiet line above Start
+  // the one quiet line above Start. Pests aren't news here: Shrubert's bubble and the card on the right say it
   const line = $derived.by(() => {
     const hr = new Date(store.now).getHours();
     const greet = { dawn: "Good morning.", day: L.oy < 0.3 && hr >= 12 ? "Good afternoon." : "Good morning.", golden: "Good afternoon.", dusk: "Good evening.", night: hr >= 23 || hr < 4 ? "Late one tonight." : "Good evening." }[L.phase];
-    if (mode === "warn") return `${greet} A pest arrives next round.`;
-    if (mode === "arrive") return `${cap(boss.the)} has moved into your garden.`;
-    if (mode === "siege") return `${cap(boss.the)} is camped in your garden.`;
-    if (mode === "win") return `You beat ${boss.the}!`;
     const today = g.days.get(g.today)?.min ?? 0, left = set.goalMin - today;
     if (today === 0 && awayDays >= 7) return `${greet} Welcome back.`;
     // with an exam plan, the line says what's next
@@ -153,7 +149,8 @@
       {#each skyStorms as st (st.id)}<g class="ex-slot" opacity={st.op}><g transform={st.tf}><g class="st-bob {st.cls}" style="--sb: {st.col}; animation-delay: {st.delay}">{@html st.svg}</g></g></g>{/each}
 
       <g class="sg-peek"></g>
-      <g class="sg-rustle" stroke="#f4ecda" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0"><path d="M136 556 l-8 -6 M134 570 l-10 0 M254 554 l8 -6 M256 568 l10 0"></path></g>
+      <!-- by the fence, just past the gate -->
+      <g transform="translate(702 34)"><g class="sg-rustle" stroke="#f4ecda" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0"><path d="M136 556 l-8 -6 M134 570 l-10 0 M254 554 l8 -6 M256 568 l10 0"></path></g></g>
 
       <!-- the plant you're growing, in its bed beside Shrubert -->
       <g class="sg-plants" style="transform-origin: 370px 700px">

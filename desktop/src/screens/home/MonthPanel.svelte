@@ -22,7 +22,6 @@
   $effect(() => { if (pn && !pn.fixed && pn.today.length && !tried.has(g.today)) { tried.add(g.today); store.fixTodayPlan(); } });
   const plannedOn = $derived(new Map((pn?.plan.days ?? []).map((d) => [d.key, d])));
   const now = $derived(new Date(store.now));
-  const fmt = (m: number) => { m = Math.round(m); return m <= 0 ? "0 min" : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
   const pad = (n: number) => (n < 10 ? "0" : "") + n;
 
   // today
@@ -49,7 +48,7 @@
       const pd = fut ? plannedOn.get(key) : undefined;
       const dots = pd ? [...new Set(pd.blocks.map((b) => b.subject))].slice(0, 3).map((n) => subjectColor(n, set.subjects)) : [];
       out.push({ blank: false, key, d, lv: level(mins), fut, ex: !!ex, dots, off: !!pd?.off,
-        label: new Date(yr, mo, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (mins ? fmt(mins) + " studied" : fut ? "not yet" : "no study") + (ex ? ", " + (ex.title || ex.subject) : "") });
+        label: new Date(yr, mo, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (mins ? hm(mins) + " studied" : fut ? "not yet" : "no study") + (ex ? ", " + (ex.title || ex.subject) : "") });
     }
     return out;
   });
@@ -81,7 +80,7 @@
   const monthName = $derived(first.toLocaleDateString("en-GB", { month: "long", year: "numeric" }));
   const monthTotal = $derived.by(() => {
     let m = 0, days = 0;
-    for (const c of cells) if (!c.blank) { const r = g.days.get(c.key); if (r) { m += r.min; if (r.min >= 25) days++; } }
+    for (const c of cells) if (!c.blank) { const r = g.days.get(c.key); if (r && r.min > 0) { m += r.min; days++; } }
     return { m, days };
   });
 
@@ -106,12 +105,12 @@
 
 <section class="panel mp" aria-label="Your month">
   <header>
-    <svg class="ring" viewBox="0 0 36 36" width="40" height="40" role="img" aria-label="{fmt(today.min)} of a {fmt(goal)} goal today">
+    <svg class="ring" viewBox="0 0 36 36" width="40" height="40" role="img" aria-label="{hm(today.min)} of a {hm(goal)} goal today">
       <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(244,236,218,0.16)" stroke-width="4"></circle>
       <circle cx="18" cy="18" r="15" fill="none" stroke={met ? "#e3b341" : "#9dbb6a"} stroke-width="4" stroke-linecap="round" stroke-dasharray="{ringLen} {C}" transform="rotate(-90 18 18)"></circle>
     </svg>
     <div class="tday">
-      <span class="big">{fmt(today.min)} <span class="of">of {fmt(goal)}</span></span>
+      <span class="big">{hm(today.min)} <span class="of">of {hm(goal)}</span></span>
       <span class="small">{today.rounds === 0 ? "Nothing yet today" : `${today.rounds} ${today.rounds === 1 ? "round" : "rounds"} today`}{met ? ", goal met" : ""}</span>
     </div>
   </header>
@@ -131,7 +130,7 @@
         onclick={() => (picked = picked === c.key ? null : c.key)}>{c.d}{#if c.ex}<i class="ex"></i>{/if}{#if c.dots.length}<span class="pdots" aria-hidden="true">{#each c.dots as col}<i style="background: {col}"></i>{/each}</span>{/if}</button>{/if}
     {/each}
   </div>
-  <p class="mtot">{monthTotal.m ? `${fmt(monthTotal.m)} this month, over ${monthTotal.days} ${monthTotal.days === 1 ? "day" : "days"}` : "Nothing logged this month yet"}</p>
+  <p class="mtot">{monthTotal.m ? `${hm(monthTotal.m)} this month, over ${monthTotal.days} ${monthTotal.days === 1 ? "day" : "days"}` : "Nothing logged this month yet"}</p>
 
   <div class="selday">
     {#if sel === g.today}
@@ -150,7 +149,7 @@
         <span class="lbl">Today's plan</span>
         <span class="note">{set.planOff.includes(g.today) ? "Day off. The plan works around it." : "Nothing planned today. Your exams are on track."}</span>
       {:else}
-        <span class="lbl">Today{selRec ? `, ${fmt(selRec.min)}` : ""}</span>
+        <span class="lbl">Today{selRec ? `, ${hm(selRec.min)}` : ""}</span>
         {#if selParts.length}
           <div class="parts" aria-hidden="true">{#each selParts as p}<span style="width: {p.pct}%; background: {p.c}"></span>{/each}</div>
           <ul class="legend">{#each selParts.slice(0, 3) as p}<li><i style="background: {p.c}"></i>{p.n} <span>{hm(p.m)}</span></li>{/each}</ul>
@@ -173,7 +172,7 @@
         <span class="note">{selPlan?.off ? "Day off. The plan works around it." : pn ? "Nothing planned this day." : "Nothing planned yet."}</span>
       {/if}
     {:else}
-      <span class="lbl">{selTitle}{selRec ? `, ${fmt(selRec.min)}` : ""}</span>
+      <span class="lbl">{selTitle}{selRec ? `, ${hm(selRec.min)}` : ""}</span>
       {#if selParts.length}
         <div class="parts" aria-hidden="true">{#each selParts as p}<span style="width: {p.pct}%; background: {p.c}"></span>{/each}</div>
         <ul class="legend">{#each selParts.slice(0, 3) as p}<li><i style="background: {p.c}"></i>{p.n} <span>{hm(p.m)}</span></li>{/each}</ul>
@@ -188,10 +187,10 @@
     {#each upcoming as x (x.exam.id)}
       {@const ep = pn?.plan.exams.find((p) => p.id === x.exam.id)}
       {@const tight = !!ep && ep.shortMin > 0}
-      <button type="button" class="exam up" onclick={() => onstorm?.(x.exam.id)} aria-label="{x.exam.title || x.exam.subject}, {x.daysLeft === 0 ? 'today' : x.daysLeft === 1 ? 'tomorrow' : `in ${x.daysLeft} days`}, {fmt(x.progress)} of {fmt(x.exam.goalMin)} revised{tight ? ', more than your plan can fit' : ''}. Open its storm">
+      <button type="button" class="exam up" onclick={() => onstorm?.(x.exam.id)} aria-label="{x.exam.title || x.exam.subject}, {x.daysLeft === 0 ? 'today' : x.daysLeft === 1 ? 'tomorrow' : `in ${x.daysLeft} days`}, {hm(x.progress)} of {hm(x.exam.goalMin)} revised{tight ? ', more than your plan can fit' : ''}. Open its storm">
         <i style="background: {subjectColor(x.exam.subject, set.subjects)}"></i>
         <span class="en">{x.exam.title || x.exam.subject}</span>
-        <span class="upbar" class:tight title="{fmt(x.progress)} of {fmt(x.exam.goalMin)} revised"><span style="width: {Math.min(100, (100 * x.progress) / x.exam.goalMin)}%; background: {subjectColor(x.exam.subject, set.subjects)}"></span></span>
+        <span class="upbar" class:tight title="{hm(x.progress)} of {hm(x.exam.goalMin)} revised"><span style="width: {Math.min(100, (100 * x.progress) / x.exam.goalMin)}%; background: {subjectColor(x.exam.subject, set.subjects)}"></span></span>
         <span class="when">{x.daysLeft === 0 ? "Today" : x.daysLeft === 1 ? "Tomorrow" : `${x.daysLeft} days`}</span>
       </button>
     {/each}

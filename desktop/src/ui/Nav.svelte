@@ -42,7 +42,8 @@
   .tab.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
   .dot { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(28, 30, 26, 0.85); }
   .tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .tip { position: absolute; top: calc(100% + 8px); left: 50%; transform: translate(-50%, -4px); padding: 4px 10px; border-radius: var(--r-pill); background: var(--chip); color: var(--chip-ink); font: 600 var(--fs-small) Figtree, "Segoe UI", sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms, transform 160ms var(--ease-out); box-shadow: 0 2px 0 var(--chip-shadow); z-index: 5; }
+  /* hangs off the bar and ends above the panels, which start 14 px below it */
+  .tip { position: absolute; top: calc(100% - 2px); left: 50%; transform: translate(-50%, -4px); padding: 0 10px; border-radius: var(--r-pill); background: var(--chip); color: var(--chip-ink); font: 600 var(--fs-small) Figtree, "Segoe UI", sans-serif; line-height: 19px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms, transform 160ms var(--ease-out); box-shadow: 0 2px 0 var(--chip-shadow); z-index: 5; }
   .tab:hover .tip, .tab:focus-visible .tip { opacity: 1; transform: translate(-50%, 0); transition-delay: 250ms; }
   @media (prefers-reduced-motion: reduce) { .tab, .tip { transition: none; } }
 </style>

@@ -3,8 +3,11 @@
   // for you. The revision goal comes from those, and the plan preview shows straight away what
   // it means for each day (or says honestly that it won't fit).
   import { store } from "../../game/store.svelte";
-  import { subjectColor } from "../../game/view";
+  import { subjectColor, hm, dayKeyOfDate } from "../../game/view";
   import { addDays, daysBetween } from "../../game/engine";
+  import { dialog } from "../../ui/dialog";
+  import Select from "../../ui/Select.svelte";
+  import DateBox from "../../ui/DateBox.svelte";
   import { estimateGoalMin, sizeFromTopics, makePlan, SIZE_TEXT, HARD_TEXT, type Size, type Hard } from "../../game/planner";
 
   let { onclose }: { onclose?: () => void } = $props();
@@ -44,7 +47,6 @@
     return { mine, squeezes: others2 > before, starts: mine.start <= g.today ? "today" : fmtDay(mine.start), others: others.length, extra: p.extraPerDayMin };
   });
   const fmtDay = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); };
-  const hm = (m: number) => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
   const days = $derived(day ? daysBetween(g.today, day) : 0);
 
   function submit(e: SubmitEvent) {
@@ -57,23 +59,20 @@
     store.addExam({ title: n, subject: s, kind: isTest ? "test" : "exam", date: new Date(y, m - 1, d).getTime(), goalMin, size, hard, topics: topics.map((t) => ({ name: t, conf: 0 as const })) });
     onclose?.();
   }
-  function onkey(e: KeyboardEvent) { if (e.key === "Escape") onclose?.(); }
-  const focus = (n: HTMLElement) => { n.focus(); };
+  const taken = $derived(new Map(store.data.exams.map((e) => [dayKeyOfDate(e.date), e.title || e.subject])));
 </script>
 
-<svelte:window onkeydown={onkey} />
-
 <div class="veil" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) onclose?.(); }}>
-  <div class="sheet panel" role="dialog" aria-modal="true" aria-labelledby="ae-h" tabindex="-1"><form class="inner" onsubmit={submit}>
+  <div class="sheet panel" role="dialog" aria-modal="true" aria-labelledby="ae-h" tabindex="-1" use:dialog={{ onescape: () => onclose?.() }}><form class="inner" onsubmit={submit}>
     <h2 id="ae-h">Add an exam or test</h2>
     <div class="row3">
-      <label class="f grow">What is it<input use:focus bind:value={name} maxlength="60" placeholder="Maths paper 1" /></label>
-      <label class="f">Date<input type="date" bind:value={date} min={addDays(g.today, 1)} /></label>
-      <label class="f">Subject
+      <label class="f grow">What is it<input data-autofocus bind:value={name} maxlength="60" placeholder="Maths paper 1" /></label>
+      <div class="f"><label for="ae-date">Date</label><DateBox id="ae-date" value={date} min={addDays(g.today, 1)} today={g.today} marks={taken} onpick={(k) => (date = k)} /></div>
+      <div class="f subj"><label for="ae-subj">Subject</label>
         {#if realSubjects.length}
-          <select bind:value={subj} onchange={() => (touched = true)}>{#each realSubjects as s}<option value={s}>{s}</option>{/each}</select>
-        {:else}<input bind:value={subj} oninput={() => (touched = true)} maxlength="40" placeholder="Maths" />{/if}
-      </label>
+          <Select id="ae-subj" value={subj} options={realSubjects.map((s) => ({ value: s, label: s, color: subjectColor(s, set.subjects) }))} onpick={(s) => { subj = s; touched = true; }} />
+        {:else}<input id="ae-subj" bind:value={subj} oninput={() => (touched = true)} maxlength="40" placeholder="Maths" />{/if}
+      </div>
     </div>
 
     <fieldset>
@@ -126,8 +125,9 @@
   h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
   .row3 { display: flex; gap: 10px; }
   .f { display: flex; flex-direction: column; gap: 5px; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); }
-  .grow { flex: 1; }
-  input, select, textarea { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.3); color: var(--ink-on-panel); font: var(--fs-body) var(--font-body); color-scheme: dark; }
+  .grow { flex: 1; min-width: 0; }
+  .subj { width: 178px; }
+  input, textarea { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.3); color: var(--ink-on-panel); font: var(--fs-body) var(--font-body); color-scheme: dark; }
   textarea { height: auto; padding: 8px 10px; resize: vertical; }
   fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
   legend { padding: 0 0 6px; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); }
@@ -154,5 +154,5 @@
   .acts { display: flex; justify-content: flex-end; gap: 8px; }
   .go { height: 42px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf6ea; font: 700 var(--fs-body) var(--font-body); box-shadow: 0 3px 0 var(--cta-shadow); cursor: pointer; }
   .go:hover { background: var(--cta-hi); }
-  .go:focus-visible, .link:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .go:focus-visible, .link:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>
