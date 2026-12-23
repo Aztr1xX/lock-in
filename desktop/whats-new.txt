@@ -1,11 +1,8 @@
-- The garden world is redrawn: hills, trees, a cottage, and your own plants around you
-- Your gardener, Shrubert, the pests and the plants all have better drawings and moves
-- Starting a round now walks you into the garden, and every round ends with one clear moment, then your break
-- Rounds and the end bell are on time, even when the window is hidden, and your sites open again if you quit in the middle
-- The Garden tab has hedges, stone steps and a front lawn for bigger ornaments. Walk between your plants with the arrow keys
-- Storm jars live in a real garden shed, and the exam storm screen is tidied up
-- The map is a drawn country with a path to follow. The study nook and greenhouse are redrawn, with your own plants in them
+- The garden world is redrawn, and so are your gardener, Shrubert, the pests and the plants. Your own plants grow around you on Home
 - Golden plants are rarer: one for every 20 hours of Clean rounds, and the first after 5. The ones you have stay golden
 - New in the Nectar shop: 17 colours for your fence, cottage, path and hedge. A golden seed now costs 200
-- Pop-ups, lists and dates work fully from the keyboard, and Escape closes the top one
-- Your longest daily run in Stats is now real study days in a row, and growth times are what you'll really need
+- Rounds and the end bell are on time even when the window is hidden, and your sites open again if you quit in the middle
+- A round starts with a walk into the garden and ends with one clear moment, then your break. Set how loud the bells are in Settings
+- The Garden tab has hedges, stone steps and a front lawn for bigger ornaments. Your storm jars live in a real shed
+- The map is a drawn country with a path to follow. The study nook and greenhouse are redrawn, with your own plants in them
+- Pop-ups, lists and dates work fully from the keyboard, and the longest daily run in Stats is now real study days in a row

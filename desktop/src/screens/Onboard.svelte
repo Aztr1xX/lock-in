@@ -12,6 +12,7 @@
   import { TRY_MIN } from "../round/run.svelte";
   import type { Look } from "../game/types";
   import LookPicker from "./LookPicker.svelte";
+  import DateBox from "../ui/DateBox.svelte";
 
   let { ontry, onskip }: { /** Start the first, short round. */ ontry: () => void; /** Go to Home instead. */ onskip: () => void } = $props();
 
@@ -120,7 +121,7 @@
         {#if exam}
           <div class="exam" role="group" aria-label="Your next exam">
             <label>Next exam or test<input use:focus maxlength="60" bind:value={examName} placeholder="Maths paper 1" autocomplete="off" /></label>
-            <label>Date<input type="date" min={tomorrow} bind:value={examDate} /></label>
+            <div class="day"><label for="ob-date">Date</label><DateBox id="ob-date" value={examDate} min={tomorrow} onpick={(k) => { examDate = k; err = ""; }} /></div>
           </div>
           <p class="note">Shrubert turns it into a day by day plan. You can add more on Home.</p>
         {:else}<button type="button" class="ghost-btn self" onclick={() => (exam = true)}>+ Add an exam or test</button>{/if}
@@ -175,6 +176,7 @@
   .pick[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }
   .pick i { width: 9px; height: 9px; border-radius: 50%; }
   .exam { display: grid; grid-template-columns: 1fr 170px; gap: 12px; }
+  .day { display: flex; flex-direction: column; gap: 6px; }
 
   .go { height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 var(--fs-lead) var(--font-body); box-shadow: 0 3px 0 var(--cta-shadow); cursor: pointer; }
   .go:hover { background: var(--cta-hi); }
