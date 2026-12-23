@@ -242,7 +242,9 @@ class Store {
   setRoundSubject(id: string, subject: string): boolean {
     const moved = moveRound(this.data.game, id, subject.trim().slice(0, 40), this.data.exams, this.data.rounds);
     if (!moved) return false;
-    this.last = null;
+    // a flag of the round just done can still be taken back: that round is paid again from before it,
+    // with its new subject, so only an older round has to be moved there too
+    if (this.last && this.last.id !== id) this.last.before = moveRound(this.last.before, id, subject.trim().slice(0, 40), this.data.exams, this.data.rounds)?.ledger ?? this.last.before;
     this.set({ ...this.data, game: moved.ledger, rounds: this.data.rounds.map((r) => (r.id === id ? moved.round : r)) });
     return true;
   }

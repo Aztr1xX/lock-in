@@ -1,6 +1,6 @@
 <script lang="ts">
-  // One exam storm, full screen. Before the exam it is a fight: how much revision is left, the pace, and
-  // the goal. On the day it eases off. Weathered early it rains itself out and leaves a rainbow. Once the
+  // One exam's storm (or a test's or project's), full screen. Before the day it is a fight: how much is
+  // left, the pace, and the goal. On the day it eases off. Weathered early it rains itself out and leaves a rainbow. Once the
   // date has gone it is a jar, and you can say how it went. StormPage.svelte feeds it.
   import WorldBackdrop from "../ui/WorldBackdrop.svelte";
   import { hm } from "../game/view";
@@ -9,7 +9,7 @@
   import { stormCloud } from "../art/skystorm";
   import { arrows } from "../ui/arrows";
   import type { Snippet } from "svelte";
-  import type { StormActions, StormFacts } from "./storm";
+  import { WORDS, goalStep, type StormActions, type StormFacts } from "./storm";
 
   let { x, act, moment = false, foot }: {
     x: StormFacts; act: StormActions;
@@ -17,6 +17,7 @@
     foot?: Snippet; // a bar along the bottom, to change the exam itself
   } = $props();
   const id = $props.id();
+  const w = $derived(WORDS[x.kind]), project = $derived(x.kind === "project");
 
   const HOWS = ["Rough", "Okay", "Went well"] as const;
   const shrub = shrubAwake("sh-idle", { hi: "#c4e08a", body: "#9bc65e", shade: "#739f45" }, `${id}-s`);
@@ -44,7 +45,7 @@
   const week = $derived(x.log.slice(-7).reduce((a, m) => a + m, 0) / 7);
   const onPace = $derived(x.plan ? !x.plan.tight : week >= per);
   const pace = $derived(
-    today ? { chip: "Exam day", main: "Rounds today still count.", sub: `A short warm-up is plenty. You did ${hm(done)}.` }
+    today ? { chip: w.today, main: "Rounds today still count.", sub: project ? `You did ${hm(done)} so far.` : `A short warm-up is plenty. You did ${hm(done)}.` }
       : x.plan ? { chip: onPace ? "On plan" : "Tight", main: x.plan.tight ? `${hm(Math.min(x.plan.short, left))} of it won't fit at your hours` : `${hm(per)} a day reaches your ${hm(x.goalMin)} goal by ${by}`, sub: x.plan.today }
         : { chip: onPace ? "On pace" : "A bit behind", main: `${hm(per)} a day reaches your ${hm(x.goalMin)} goal by ${by}`, sub: `Your last 7 days averaged ${hm(week)} of ${x.subject}.` });
   const tallest = $derived(Math.max(75, ...x.log));
@@ -52,24 +53,23 @@
   // ---------- words ----------
   const when = $derived(x.passed ? "Done" : x.daysLeft === 0 ? "Today" : x.daysLeft === 1 ? "Tomorrow" : `in ${x.daysLeft} days`);
   const line = $derived.by(() => {
-    if (today) return "You have got this. Tell me how it went after!";
+    if (today) return project ? "Nearly there! Tell me how it went once it's in." : "You have got this. Tell me how it went after!";
     if (stage === "won") return "We did it! The rain gave your plant a big push.";
     if (stage === "coming") return left <= x.roundMin ? `One more round of ${x.subject} and it is gone!` : `${per <= x.roundMin ? "A round" : hm(per)} of ${x.subject} a day and it is gone by ${by}.`;
     if (x.how === "Rough") return done > 0 ? `Rough ones happen. You still put in ${hm(done)}, and that counts.` : "Rough ones happen. The next one starts fresh.";
-    return x.how === "Okay" ? "Okay is good! On to the next one." : x.how === "Went well" ? (done > 0 ? "Yes! All that revision paid off." : "Yes! Well done.") : "It is done! However it went, you showed up for it.";
+    return x.how === "Okay" ? "Okay is good! On to the next one." : x.how === "Went well" ? (done > 0 ? `Yes! All that ${project ? "work" : "revision"} paid off.` : "Yes! Well done.") : "It is done! However it went, you showed up for it.";
   });
-  const kept = $derived(done >= x.goalMin ? `The exam is done, and you revised your whole ${hm(x.goalMin)}. That is what the jar holds.`
-    : done > 0 ? `The exam is done. You put in ${hm(done)} of your ${hm(x.goalMin)}, and that is what the jar holds. No penalty for the rest.`
-      : "The exam is done. No rounds went towards this one, so there is no rain in its jar. No penalty for that.");
+  const over = $derived(project ? "The project is handed in" : `The ${w.the} is done`);
+  const kept = $derived(done >= x.goalMin ? `${over}, and you ${project ? "did" : "revised"} your whole ${hm(x.goalMin)}. That is what the jar holds.`
+    : done > 0 ? `${over}. You put in ${hm(done)} of your ${hm(x.goalMin)}, and that is what the jar holds. No penalty for the rest.`
+      : `${over}. No rounds went towards this one, so there is no rain in its jar. No penalty for that.`);
 
   // ---------- what you can change ----------
   let editing = $state(false), picked = $state(false);
   let typed = $state<string | null>(null); // the mark as you type it
   const mark = $derived(typed ?? (x.mark === null ? "" : String(x.mark)));
   const markSaved = $derived(mark !== "" && Number(mark) <= 100);
-  const goalH = $derived(x.goalMin / 60);
-  const goalDown = () => act.setGoal(Math.max(Math.ceil((done + 1) / 60), Math.ceil(goalH) - 1) * 60);
-  const goalUp = () => act.setGoal(Math.min(100, Math.floor(goalH) + 1) * 60);
+  const goalDown = $derived(goalStep(x.goalMin, x.done, -1)), goalUp = $derived(goalStep(x.goalMin, x.done, 1));
   function typeMark(e: Event & { currentTarget: HTMLInputElement }) {
     typed = e.currentTarget.value = e.currentTarget.value.replace(/[^0-9]/g, "").slice(0, 3);
     if (typed === "") act.setMark(null);
@@ -99,17 +99,23 @@
 
   <section class="card" aria-label="{x.name} storm">
     <header>
-      <div class="row"><span class="tag">{x.subject} · {x.kind} · {x.dateText}</span><span class="when" class:now={today}>{when}</span></div>
+      <div class="row"><span class="tag">{x.subject} · {w.tag} {x.dateText}</span><span class="when" class:now={today}>{when}</span></div>
       <div class="row"><h1>{x.name}</h1>{#if stage !== "won"}<button type="button" class="ghost sm" onclick={act.close}>Back to the garden</button>{/if}</div>
     </header>
 
     <div class="health">
-      <div class="row base"><span class="big">{left === 0 ? "Weathered" : x.passed ? "Passed" : `${hm(left)} left`}</span><span class="soft">{hm(done)} of {hm(x.goalMin)} {x.passed ? "revised" : "done"}</span></div>
+      <div class="row base"><span class="big">{left === 0 ? "Weathered" : x.passed ? w.over : `${hm(left)} left`}</span><span class="soft">{hm(done)} of {hm(x.goalMin)} {x.passed ? w.did : "done"}</span></div>
       {#if stage !== "won"}<div class="bar" role="progressbar" aria-label="Storm health left" aria-valuemin="0" aria-valuemax={x.goalMin} aria-valuenow={left}><i style="width: {pct}%"></i></div>{/if}
-      {#if fight}<span class="soft">Below half, the lightning stops. Below a quarter, the rain stops and the sun gets through.</span>{/if}
+      {#if fight}<span class="soft">Below half, the lightning stops. Below a quarter, the rain stops and the sun gets through.</span>
+        {#if x.fullMin}<span class="soft">The full amount would be {hm(x.fullMin)}.</span>{/if}
+      {/if}
     </div>
 
     {#if fight}
+      {#if x.topics}
+        <div class="topics"><b>{x.topics.solid} of {x.topics.all} {x.topics.all === 1 ? "topic" : "topics"} {x.topics.solid === 1 ? "feels" : "feel"} solid</b>
+          {#if x.topics.weak.length}<span class="soft">Shaky or not started: {x.topics.weak.slice(0, 3).join(", ")}{x.topics.weak.length > 3 ? ` and ${x.topics.weak.length - 3} more` : ""}</span>{/if}</div>
+      {/if}
       <div class="box pace">
         <div class="row mid"><span class="chip" class:good={!today && onPace} class:day={today}>{pace.chip}</span><b>{pace.main}</b></div>
         <span class="soft">{pace.sub}</span>
@@ -118,18 +124,19 @@
           {#each x.log as m, i (i)}<div><i style="height: {Math.round((m / tallest) * 44)}px; background: {x.color}"></i><span>{x.logDays[i]}</span></div>{/each}
         </div>
       </div>
-      <span class="soft">Every focused minute of {x.subject} takes 1 off. Grades and gear don't change it.</span>
+      <span class="soft">{x.early === null ? `Every focused minute of ${x.subject} takes 1 off. Grades and gear don't change it.`
+        : done > 0 ? `Head start: ${hm(done)} of the ${hm(x.early)} that can count this early.` : `Get a head start: up to ${hm(x.early)} can count this early.`}</span>
       <div class="do">
         {#if editing && !today}
-          <div class="row mid goal"><b>Revision goal</b>
-            <button type="button" class="ghost step" onclick={goalDown} aria-label="One hour less">−</button>
-            <span class="big" aria-live="polite">{Math.round(goalH * 10) / 10} h</span>
-            <button type="button" class="ghost step" onclick={goalUp} aria-label="One hour more">+</button>
+          <div class="row mid goal"><b>{project ? "Goal" : "Revision goal"}</b>
+            <button type="button" class="ghost step" aria-disabled={goalDown === null} onclick={() => { if (goalDown !== null) act.setGoal(goalDown); }} aria-label="Lower goal">−</button>
+            <span class="big" aria-live="polite">{hm(x.goalMin)}</span>
+            <button type="button" class="ghost step" aria-disabled={goalUp === null} onclick={() => { if (goalUp !== null) act.setGoal(goalUp); }} aria-label="Higher goal">+</button>
           </div>
         {/if}
-        {#if picked}<div class="picked" role="status">{x.subject} is picked for your next round.{today ? " A short one is plenty today." : ""}</div>{/if}
+        {#if picked}<div class="picked" role="status">{x.subject} is picked for your next round.{today && !project ? " A short one is plenty today." : ""}</div>{/if}
         <div class="btns">
-          <button type="button" class="main" onclick={() => { act.pick(x.subject); picked = true; }}>{today ? `Warm up with ${x.subject}` : `Revise ${x.subject} now`}</button>
+          <button type="button" class="main" onclick={() => { act.pick(x.subject); picked = true; }}>{today && !project ? `Warm up with ${x.subject}` : `${w.now} ${x.subject} now`}</button>
           {#if !today}<button type="button" class="ghost" aria-expanded={editing} onclick={() => (editing = !editing)}>{editing ? "Done" : "Change goal"}</button>{/if}
         </div>
       </div>
@@ -139,6 +146,7 @@
         <div><span class="tag early">Weathered{x.daysEarly > 0 ? ` ${x.daysEarly} ${x.daysEarly === 1 ? "day" : "days"} early` : ""}</span>
           <p>Its rain gave the plant you're growing a big push{x.nectar ? `, and it left ${x.nectar} Nectar` : ""}. The storm is in a jar in your shed.</p></div>
       </div>
+      {#if x.fullMin && !moment}<span class="soft">You reached your goal. {hm(x.fullMin - x.goalMin)} more would be the full amount.</span>{/if}
       {#if x.note && !moment}<span class="soft">{x.note.text}</span>{/if}
       <div class="btns"><button type="button" class="main" data-autofocus={moment ? "" : undefined} onclick={act.close}>{moment ? "Continue" : "Close"}</button></div>
     {:else}
@@ -212,6 +220,7 @@
   .days div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .days i { width: 100%; min-height: 2px; border-radius: 4px 4px 2px 2px; }
   .days span { font-size: var(--fs-small); color: var(--ink-soft); }
+  .topics { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
   .do, .how { display: flex; flex-direction: column; gap: 10px; }
   .goal .big { min-width: 56px; text-align: center; }
   .picked { padding: 10px 14px; border-radius: 12px; background: rgba(157, 187, 106, 0.22); font-weight: 600; }
@@ -226,6 +235,7 @@
   .card .ghost:hover, .card .pick:hover { background: rgba(241, 231, 210, 0.14); }
   .card .ghost.sm { flex: none; height: 32px; padding: 0 12px; font-size: var(--fs-small); }
   .card .ghost.step { width: 38px; height: 38px; padding: 0; border-radius: 12px; font-size: var(--fs-lead); }
+  .card .step[aria-disabled="true"] { opacity: 0.4; background: transparent; cursor: default; }
   .card .pick { height: 38px; padding: 0 16px; }
   .card .pick[aria-checked="true"] { background: var(--chip); border-color: transparent; color: var(--chip-ink); }
   input { width: 64px; height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 10px; border: 1.5px solid #8f846e; background: rgba(16, 14, 10, 0.4); color: var(--cream); font: 600 var(--fs-body) var(--font-body); }

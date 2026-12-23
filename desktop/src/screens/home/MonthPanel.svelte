@@ -1,17 +1,14 @@
-<script lang="ts" module>
-  const tried = new Set<string>();
-</script>
-
 <script lang="ts">
   // Home's only panel: today and your weeks in a row, the month (shaded by how long you studied, a
-  // dot on exam days), today's plan or the day you pick, and the next exam.
+  // dot on exam days), today's plan or the day you pick, and what's next on the calendar.
   import { tick } from "svelte";
   import { store } from "../../game/store.svelte";
   import { subjectColor, dayKeyOfDate, hm } from "../../game/view";
   import { dayKey } from "../../game/engine";
   import { T } from "../../game/tuning";
-
+  import { blockText, dayWord, examName, examsByDay, onDay, onHoliday, roundsText, withSubject } from "../plan/words";
   import AddExam from "./AddExam.svelte";
+  import FixSubject from "../plan/FixSubject.svelte";
 
   let { onstorm, onplan }: { onstorm?: (id: string) => void; onplan?: () => void } = $props();
 
@@ -19,10 +16,9 @@
   const set = $derived(store.data.settings);
   // the exam plan: today's blocks, and the subjects planned on each day ahead
   const pn = $derived(store.plan);
-  // fix today's plan the first time it's shown (once a day, so keeping it means what you saw)
-  $effect(() => { if (pn && !pn.fixed && pn.today.length && !tried.has(g.today)) { tried.add(g.today); store.fixTodayPlan(); } });
+  // fix today's plan the first time it's shown, so keeping it means what you saw (one that's done stays as it is)
+  $effect(() => { if (pn && !pn.fixed && pn.today.length && !g.planDays.get(g.today)?.kept) store.fixTodayPlan(); });
   const plannedOn = $derived(new Map((pn?.plan.days ?? []).map((d) => [d.key, d])));
-  const now = $derived(new Date(store.now));
   const pad = (n: number) => (n < 10 ? "0" : "") + n;
 
   // today
@@ -35,29 +31,42 @@
   const sk = $derived(g.streak);
   const need = $derived(Math.max(0, T.weekStreakDays - sk.weekDays));
   const wk = (n: number) => `${n} ${n === 1 ? "week" : "weeks"}`;
-  const streakText = $derived(sk.weeks === 0 ? (need === 0 ? "1 week in a row" : `${need} more ${need === 1 ? "day" : "days"} starts a streak`) : `${wk(sk.weeks)} in a row${need ? `, ${need} more ${need === 1 ? "day" : "days"} to keep it` : ""}`);
+  const streakText = $derived(sk.asleep ? (sk.weeks ? `${wk(sk.weeks)} in a row, asleep while you're away` : "On holiday this week") : sk.weeks === 0 ? (need === 0 ? "1 week in a row" : `${need} more ${need === 1 ? "day" : "days"} starts a streak`) : `${wk(sk.weeks)} in a row${need ? `, ${need} more ${need === 1 ? "day" : "days"} to keep it` : ""}`);
   // a milestone (4, 12, 26, 52 weeks) stands out for the day it's reached
   const milestone = $derived([...sk.weekMilestones].reverse().find((m) => { if (sk.weeks < m) return false; const at = store.data.seen[`weekms:${m}`]; return !at || dayKey(at) === g.today; }) ?? null);
   $effect(() => { if (milestone && !store.data.seen[`weekms:${milestone}`]) store.markSeen(`weekms:${milestone}`); });
 
-  // the month
+  // the month: as far back as the first study day or exam (a year at least), and on to the last exam or a year ahead
   let off = $state(0);
   let picked = $state<string | null>(null);
-  const first = $derived(new Date(now.getFullYear(), now.getMonth() + off, 1));
-  const examByKey = $derived(Object.fromEntries(store.data.exams.map((e) => [dayKeyOfDate(e.date), e])));
+  const monthOf = (k: string) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1;
+  const base = $derived(monthOf(g.today));
+  const first = $derived(new Date(Math.floor((base + off) / 12), (base + off) % 12, 1));
+  const byDay = $derived(examsByDay(store.data.exams));
+  const ends = $derived.by(() => {
+    let lo = g.today, hi = g.today;
+    for (const k of g.days.keys()) if (k < lo) lo = k;
+    for (const k of byDay.keys()) { if (k < lo) lo = k; if (k > hi) hi = k; }
+    return { lo: Math.min(-12, monthOf(lo) - base), hi: Math.max(12, monthOf(hi) - base) };
+  });
+  const turn = (by: number) => (off = Math.min(ends.hi, Math.max(ends.lo, off + by)));
+  /** Puts a day on show, whichever month it's in. */
+  function show(key: string | null) { off = key ? monthOf(key) - base : 0; picked = key; at = null; }
+  async function backToToday() { show(null); await tick(); grid?.querySelector<HTMLElement>('[tabindex="0"]')?.focus(); }
   const level = (m: number) => (m <= 0 ? 0 : m < 25 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4);
   const cells = $derived.by(() => {
     const yr = first.getFullYear(), mo = first.getMonth();
     const lead = (first.getDay() + 6) % 7, n = new Date(yr, mo + 1, 0).getDate();
-    const out: ({ blank: true } | { blank: false; key: string; d: number; lv: number; fut: boolean; ex: boolean; dots: string[]; off: boolean; label: string })[] = [];
+    const out: ({ blank: true } | { blank: false; key: string; d: number; lv: number; fut: boolean; ex: number; dots: string[]; off: boolean; label: string })[] = [];
     for (let i = 0; i < lead; i++) out.push({ blank: true });
     for (let d = 1; d <= n; d++) {
-      const key = `${yr}-${pad(mo + 1)}-${pad(d)}`, rec = g.days.get(key), mins = rec?.min ?? 0, ex = examByKey[key];
+      const key = `${yr}-${pad(mo + 1)}-${pad(d)}`, rec = g.days.get(key), mins = rec?.min ?? 0, ex = byDay.get(key) ?? [];
       const fut = key > g.today;
       const pd = fut ? plannedOn.get(key) : undefined;
       const dots = pd ? [...new Set(pd.blocks.map((b) => b.subject))].slice(0, 3).map((n) => subjectColor(n, set.subjects)) : [];
-      out.push({ blank: false, key, d, lv: level(mins), fut, ex: !!ex, dots, off: !!pd?.off,
-        label: new Date(yr, mo, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + (mins ? hm(mins) + " studied" : fut ? "not yet" : "no study") + (ex ? ", " + (ex.title || ex.subject) : "") });
+      const away = onHoliday(g, key), free = !away && !!pn && key >= g.today && set.planOff.includes(key);
+      out.push({ blank: false, key, d, lv: level(mins), fut, ex: ex.length, dots, off: away || free,
+        label: new Date(yr, mo, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ", " + [mins ? hm(mins) + " studied" : fut ? "not yet" : "no study", away ? "holiday" : free ? "day off" : "", ...ex.map(onDay)].filter(Boolean).join(", ") });
     }
     return out;
   });
@@ -79,8 +88,8 @@
     const to = moves[e.key]?.();
     if (!to) return;
     e.preventDefault();
-    const months = (to.getFullYear() - now.getFullYear()) * 12 + to.getMonth() - now.getMonth();
-    if (Math.abs(months) > 12) return;
+    const months = monthOf(keyOf(to)) - base;
+    if (months < ends.lo || months > ends.hi) return;
     off = months;
     at = keyOf(to);
     await tick();
@@ -96,13 +105,17 @@
     return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
   });
   const selParts = $derived(selRec ? Object.entries(selRec.subjects).sort((a, b) => b[1] - a[1]).map(([n, m]) => ({ n, m, c: subjectColor(n, set.subjects), pct: (100 * m) / Math.max(1, selRec.min) })) : []);
-  const selExam = $derived(examByKey[sel]);
+  const selExams = $derived(byDay.get(sel) ?? []);
   const selPlan = $derived(sel > g.today ? plannedOn.get(sel) ?? null : null);
-  const kindText = (k: string, topics: string[]) => (topics.length ? topics.join(", ") : k === "eve" ? "Quick quiz, then an early night" : k === "mixed" ? "Mixed questions" : k === "fresh" ? "Keep it fresh" : k === "learn" ? "New material" : "Quiz yourself");
+  const selFree = $derived(onHoliday(g, sel) ? "Holiday. The plan leaves this day free." : pn && set.planOff.includes(sel) ? "Day off. The plan works around it." : "");
+  // a day that has rounds can have one moved to the subject it was really for
+  const hasRounds = $derived((picked !== null && sel <= g.today) && store.data.rounds.some((r) => dayKey(r.start) === sel));
+  let fixing = $state(false);
   const pips = (n: number) => Array.from({ length: n }, (_, i) => i);
 
   // coming up
   const nearest = $derived(g.exams[0]);
+  const sameDay = $derived(nearest ? byDay.get(dayKeyOfDate(nearest.exam.date))!.length - 1 : 0);
   const inDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
   let adding = $state(false);
 </script>
@@ -122,83 +135,98 @@
   <div class="mhead">
     <h2>{monthName}</h2>
     <div class="arrows">
-      <button type="button" tabindex="-1" aria-label="Previous month" onclick={() => (off = Math.max(-12, off - 1))}><svg viewBox="0 0 24 24" width="16" height="16"><path d="M15 5l-7 7 7 7"></path></svg></button>
-      <button type="button" tabindex="-1" aria-label="Next month" onclick={() => (off = Math.min(12, off + 1))}><svg viewBox="0 0 24 24" width="16" height="16"><path d="M9 5l7 7-7 7"></path></svg></button>
+      {#if off !== 0}<button type="button" class="mini now" onclick={backToToday}>Today</button>{/if}
+      <button type="button" class="arr" tabindex="-1" aria-label="Previous month" disabled={off <= ends.lo} onclick={() => turn(-1)}><svg viewBox="0 0 24 24" width="16" height="16"><path d="M15 5l-7 7 7 7"></path></svg></button>
+      <button type="button" class="arr" tabindex="-1" aria-label="Next month" disabled={off >= ends.hi} onclick={() => turn(1)}><svg viewBox="0 0 24 24" width="16" height="16"><path d="M9 5l7 7-7 7"></path></svg></button>
     </div>
   </div>
   <div class="grid" bind:this={grid} role="group" aria-label="{monthName}. Arrow keys move between days, Page Up and Page Down change the month">
     {#each ["M", "T", "W", "T", "F", "S", "S"] as l}<span class="wd" aria-hidden="true">{l}</span>{/each}
     {#each cells as c}
       {#if c.blank}<span></span>
-      {:else}<button type="button" class="day lv{c.lv}" class:fut={c.fut} class:today={c.key === g.today} class:sel={c.key === sel && picked} aria-label={c.label} aria-pressed={c.key === sel} tabindex={c.key === stop ? 0 : -1} onkeydown={(e) => walk(e, c.key)} onfocus={() => (at = c.key)}
-        onclick={() => (picked = picked === c.key ? null : c.key)}>{c.d}{#if c.ex}<i class="ex"></i>{/if}{#if c.dots.length}<span class="pdots" aria-hidden="true">{#each c.dots as col}<i style="background: {col}"></i>{/each}</span>{/if}</button>{/if}
+      {:else}<button type="button" class="day lv{c.lv}" class:fut={c.fut} class:off={c.off} class:today={c.key === g.today} class:sel={c.key === sel && picked} aria-label={c.label} aria-pressed={c.key === sel} tabindex={c.key === stop ? 0 : -1} onkeydown={(e) => walk(e, c.key)} onfocus={() => (at = c.key)}
+        onclick={() => (picked = picked === c.key ? null : c.key)}>{c.d}{#if c.ex}<i class="ex" class:more={c.ex > 1}></i>{/if}{#if c.dots.length}<span class="pdots" aria-hidden="true">{#each c.dots as col}<i style="background: {col}"></i>{/each}</span>{/if}</button>{/if}
     {/each}
   </div>
 
   <div class="selday">
     {#if sel === g.today}
+      {#if picked}{@render examList()}{/if}
       {#if pn && pn.today.length}
         <div class="plhead"><span class="lbl">Today's plan</span>{#if pn.kept || (pn.next === null)}<span class="pdone">Done</span>{:else}<span class="pcount">{pn.doneToday} of {pn.roundsToday} rounds</span>{/if}</div>
         <ul class="plan">
           {#each pn.today as b (b.examId + b.kind)}
             <li class:done={b.done >= b.rounds} class:now={pn.next === b}>
               <i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i>
-              <span class="pt"><span class="ps">{#if pn.next === b}<span class="sr">Next: </span>{/if}{b.subject}</span>{#if pn.next === b}<span class="pk">{kindText(b.kind, b.topics)}</span>{/if}</span>
+              <span class="pt"><span class="ps">{#if pn.next === b}<span class="sr">Next: </span>{/if}{b.subject}</span>{#if pn.next === b}<span class="pk">{blockText(b.kind, b.topics, true)}</span>{/if}</span>
               <span class="pips" role="img" aria-label="{b.done} of {b.rounds} rounds done">{#each pips(b.rounds) as i}<i class:on={i < b.done} style="--c: {subjectColor(b.subject, set.subjects)}"></i>{/each}</span>
             </li>
           {/each}
         </ul>
       {:else if pn}
         <span class="lbl">Today's plan</span>
-        <span class="note">{set.planOff.includes(g.today) ? "Day off. The plan works around it." : "Nothing planned today. Your exams are on track."}</span>
+        <span class="note">{selFree || "Nothing planned today. Your exams are on track."}</span>
       {:else}
         <span class="lbl">Today{selRec ? `, ${hm(selRec.min)}` : ""}</span>
-        {#if selParts.length}
-          <div class="parts" aria-hidden="true">{#each selParts as p}<span style="width: {p.pct}%; background: {p.c}"></span>{/each}</div>
-          <ul class="legend">{#each selParts.slice(0, 3) as p}<li><i style="background: {p.c}"></i>{p.n} <span>{hm(p.m)}</span></li>{/each}</ul>
+        {#if selParts.length}{@render subjects()}
         {:else}
           <span class="note">Got exams coming up? Add one below and Study Shrub plans your revision, day by day.</span>
         {/if}
       {/if}
     {:else if sel > g.today}
       <span class="lbl">{selTitle}</span>
-      {#if selExam}
-        <button type="button" class="exam" onclick={() => onstorm?.(selExam.id)}><i style="background: {subjectColor(selExam.subject, set.subjects)}"></i><span class="en">{selExam.title || selExam.subject}</span><span class="when">{selExam.kind === "test" ? "Test day" : "Exam day"}</span></button>
-      {/if}
+      {@render examList()}
       {#if selPlan && selPlan.blocks.length}
         <ul class="plan">
           {#each selPlan.blocks as b (b.examId + b.kind)}
-            <li><i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i><span class="pt"><span class="ps">{b.subject}</span><span class="pk">{kindText(b.kind, b.topics)}</span></span><span class="pr">{b.rounds} {b.rounds === 1 ? "round" : "rounds"}</span></li>
+            <li><i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i><span class="pt"><span class="ps">{b.subject}</span><span class="pk">{blockText(b.kind, b.topics, true)}</span></span><span class="pr">{roundsText(b.rounds)}</span></li>
           {/each}
         </ul>
-      {:else if !selExam}
-        <span class="note">{selPlan?.off ? "Day off. The plan works around it." : pn ? "Nothing planned this day." : "Nothing planned yet."}</span>
+      {:else if selFree || !selExams.length}
+        <span class="note">{selFree || (pn ? "Nothing planned this day." : "Nothing planned yet.")}</span>
       {/if}
     {:else}
       <span class="lbl">{selTitle}{selRec ? `, ${hm(selRec.min)}` : ""}</span>
-      {#if selParts.length}
-        <div class="parts" aria-hidden="true">{#each selParts as p}<span style="width: {p.pct}%; background: {p.c}"></span>{/each}</div>
-        <ul class="legend">{#each selParts.slice(0, 3) as p}<li><i style="background: {p.c}"></i>{p.n} <span>{hm(p.m)}</span></li>{/each}</ul>
+      {@render examList()}
+      {#if selParts.length}{@render subjects()}
       {:else}
-        <span class="note">{selExam ? `${selExam.title || selExam.subject} was on this day.` : "No study this day."}</span>
+        <span class="note">{onHoliday(g, sel) ? "You were on holiday." : "No study this day."}</span>
       {/if}
     {/if}
+    {#if hasRounds}<button type="button" class="mini fix" onclick={() => (fixing = true)}>Fix a subject</button>{/if}
   </div>
+
+  {#snippet examList()}
+    {#each selExams as e (e.id)}
+      <button type="button" class="exam" onclick={() => onstorm?.(e.id)}><i style="background: {subjectColor(e.subject, set.subjects)}"></i><span class="en" title={withSubject(e)}>{withSubject(e)}</span><span class="when">{dayWord(e)}</span></button>
+    {/each}
+  {/snippet}
+  {#snippet subjects()}
+    <div class="parts" aria-hidden="true">{#each selParts as p}<span style="width: {p.pct}%; background: {p.c}"></span>{/each}</div>
+    <ul class="legend">{#each picked ? selParts : selParts.slice(0, 3) as p}<li><i style="background: {p.c}"></i>{p.n} <span>{hm(p.m)}</span></li>{/each}</ul>
+  {/snippet}
 
   <div class="coming">
     {#if nearest}
       {@const x = nearest}
-      <button type="button" class="next" onclick={() => onstorm?.(x.exam.id)} aria-label="{x.exam.title || x.exam.subject}, {inDays(x.daysLeft)}, {hm(x.progress)} of {hm(x.exam.goalMin)} revised. Open its storm">
-        <span class="en">{x.exam.title || x.exam.subject}</span><span class="when">{inDays(x.daysLeft)}</span></button>
+      {@const name = examName(x.exam)}
+      {#if sameDay}
+        <button type="button" class="next" onclick={() => show(dayKeyOfDate(x.exam.date))} aria-label="{name} and {sameDay} more, {inDays(x.daysLeft)}. Show that day">
+          <span class="en">{name}</span><span class="when">and {sameDay} more {inDays(x.daysLeft)}</span></button>
+      {:else}
+        <button type="button" class="next" onclick={() => onstorm?.(x.exam.id)} aria-label="{name}, {inDays(x.daysLeft)}, {hm(x.progress)} of {hm(x.exam.goalMin)} {x.exam.kind === "project" ? "done" : "revised"}. Open its storm">
+          <span class="en">{name}</span><span class="when">{x.exam.kind === "project" ? "due " : ""}{inDays(x.daysLeft)}</span></button>
+      {/if}
     {/if}
     <div class="links">
       {#if pn}<button type="button" class="mini" onclick={() => onplan?.()}>Full plan</button>{/if}
-      <button type="button" class="mini" onclick={() => (adding = true)}>+ Add an exam or test</button>
+      <button type="button" class="mini" onclick={() => (adding = true)}>+ Add an exam or project</button>
     </div>
   </div>
 </section>
 
 {#if adding}<AddExam onclose={() => (adding = false)} />{/if}
+{#if fixing}<FixSubject day={sel} title={selTitle} onclose={() => (fixing = false)} />{/if}
 
 <style>
   .mp { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 14px; }
@@ -208,11 +236,13 @@
   .of { font-weight: 500; color: var(--ink-soft); font-size: var(--fs-body); }
   .small { font-size: var(--fs-small); color: var(--ink-soft); }
   .mhead { display: flex; align-items: center; justify-content: space-between; }
-  h2 { margin: 0; font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
-  .arrows { display: flex; gap: 2px; }
-  .arrows button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); cursor: pointer; }
-  .arrows button:hover { background: var(--hover-on-panel); }
-  .arrows svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  h2 { margin: 0; white-space: nowrap; font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
+  .arrows { display: flex; align-items: center; gap: 2px; }
+  .now { margin-right: 6px; }
+  .arr { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); cursor: pointer; }
+  .arr:disabled { opacity: 0.3; cursor: default; }
+  .arr:hover:not(:disabled) { background: var(--hover-on-panel); }
+  .arr svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
   .wd { text-align: center; font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); padding-bottom: 2px; }
   .day { position: relative; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-on-panel); font: 500 var(--fs-small) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; }
@@ -222,23 +252,26 @@
   .lv3 { background: #7f9f52; color: #14110c; }
   .lv4 { background: #a9c777; color: #14110c; }
   .fut { color: var(--ink-soft); }
+  /* a day off or a holiday, striped as in the plan */
+  .off { background-image: repeating-linear-gradient(135deg, rgba(244, 236, 218, 0.13) 0 4px, transparent 4px 8px); }
   .day.today { font-weight: 800; box-shadow: inset 0 0 0 2px #f4ead6; }
   .sel { box-shadow: inset 0 0 0 2px var(--leaf); }
   .ex { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #f4ecda; }
-  .day:focus-visible, .arrows button:focus-visible, .exam:focus-visible, .next:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  .ex.more { height: 14px; border-radius: 3px; }
+  .day:focus-visible, .arr:focus-visible, .exam:focus-visible, .next:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
   .selday, .coming { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--paper-edge); }
   .lbl { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }
   .parts { display: flex; height: 8px; border-radius: 999px; overflow: hidden; gap: 2px; }
   .parts span { height: 100%; }
   .legend { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-small); }
-  .legend i, .exam i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  .legend i, .exam i { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; }
+  .legend i { margin-right: 6px; }
   .legend span { color: var(--ink-soft); }
   .note { font-size: var(--fs-small); color: var(--ink-soft); }
-  .exam { display: flex; align-items: center; gap: 0; width: 100%; padding: 6px 8px; border: 0; border-radius: 10px; background: rgba(244, 236, 218, 0.07); color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; text-align: left; }
+  .exam { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 10px; background: rgba(244, 236, 218, 0.07); color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; text-align: left; }
   .exam:hover { background: var(--hover-on-panel); }
   .en { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .when { font-size: var(--fs-small); font-weight: 500; color: var(--ink-soft); }
-  .err { font-size: var(--fs-small); color: #f2b8a8; }
   .pdots { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; }
   .pdots i { width: 4px; height: 4px; border-radius: 50%; }
   .plhead { display: flex; justify-content: space-between; align-items: baseline; }
@@ -249,6 +282,7 @@
   .next:hover { background: var(--hover-on-panel); }
   .links { display: flex; gap: 6px 16px; flex-wrap: wrap; }
   .mini { padding: 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
+  .fix { align-self: flex-start; }
   .mini:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .pcount { font-size: var(--fs-small); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .plan { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }

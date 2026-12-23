@@ -37,7 +37,7 @@ test("a month that doesn't fit can be scrolled to its end", async ({ page }) => 
   // how tall the month is depends on the date (up to six weeks, up to three subjects in a day), so make it tall
   await page.addStyleTag({ content: ".left .day { height: 90px !important; }" });
   await showCard(page, "ready");
-  const last = page.getByRole("button", { name: "+ Add an exam or test" });
+  const last = page.getByRole("button", { name: "+ Add an exam or project" });
   await expect(last).not.toBeInViewport({ ratio: 1 }); // or this checks nothing
   const box = (await page.locator(".left .panel").first().boundingBox())!;
   await page.mouse.move(box.x + 100, box.y + 100);

@@ -2,6 +2,7 @@
 // (RoundScreen) and the preview in Settings both fill in a RoundFace, so they can't drift apart.
 import type { Scene, TimerStyle } from "../game/store.svelte";
 import type { State as CamState } from "../lib/live";
+import type { SubjectRow } from "../ui/subjects";
 import type { Flag } from "./run.svelte";
 
 export type SceneKey = Scene;
@@ -77,6 +78,8 @@ export interface RoundFace {
   nextRound: number;
   nextSubject: string;
   nextColor: string;
+  /** What the next round can be instead. */
+  subjects: SubjectRow[];
   result: Result;
   /** The few seconds between a normal round and its break, while they last. */
   ending: Ending | null;

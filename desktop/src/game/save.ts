@@ -74,9 +74,11 @@ export interface SaveData {
 export interface Dev { clock: number; speed: number; before?: GameLedger; since?: ({ round: string } | { choice: Choice })[] }
 
 export const DEFAULT_LOOK: Look = { skin: "warm", hair: "short", hairColor: "brown", shirt: "sage", hat: true };
+/** What a save from before the first run asked, with no list of its own, has been showing. */
+const OLD_SUBJECTS = ["General", "Maths", "Physical Sciences", "Life Sciences", "English"];
 export const DEFAULT_SETTINGS: Settings = {
   roundMin: 25, breakMin: 5, goalMin: 120, scene: "garden", timer: "stem", numbers: true, shrubert: true,
-  subjects: ["General", "Maths", "Physical Sciences", "Life Sciences", "English"], subject: "General",
+  subjects: ["General"], subject: "General", // the first run asks for your own
   blocking: true, camera: true, flipH: false, flipV: false, countUp: false,
   chime: true, volume: 60, alerts: true, longBreak: true,
   planWeek: [null, null, null, null, null, null, null], planOff: [], homePlants: [], camOpen: false, bigText: false, tabNames: false,
@@ -354,7 +356,7 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
       timer: oneOf(st.timer, ["stem", "blocks", "disc", "ring", "sun", "bar", "numbers"] as const, "stem"),
       numbers: bool(st.numbers, true),
       shrubert: bool(st.shrubert, true),
-      subjects: subjects.length ? [...new Set(subjects)] : [...DEFAULT_SETTINGS.subjects],
+      subjects: subjects.length ? [...new Set(subjects)] : [...OLD_SUBJECTS],
       subject: str(st.subject, 40, "General") || "General",
       blocking: bool(st.blocking, true),
       camera: bool(st.camera, true),

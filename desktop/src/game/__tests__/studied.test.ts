@@ -29,3 +29,12 @@ test("weeks start on Monday, and the year ends today", () => {
   expect(y.months.reduce((a, m) => a + m.min, 0)).toBe(215);
   expect(all.find((d) => d?.key === "2026-01-05")!.level).toBe(4);
 });
+
+test("earlier years carry on where the later one stops", () => {
+  const x = g({ "2026-12-21": { Maths: 60 }, "2025-12-22": { Maths: 10 }, "2025-12-21": { Maths: 25 }, "2025-01-01": { Maths: 500 } });
+  const now = year(x), was = year(x, 1), all = was.weeks.flat();
+  expect(now.from).toBe("2025-12-22");
+  expect([all[0]!.key, all.at(-1)!.key]).toEqual([was.from, "2025-12-21"]); // whole, up to the day before
+  expect([now.min, was.min, was.days]).toEqual([70, 525, 2]);
+  expect(year(x, 2).min).toBe(0);
+});

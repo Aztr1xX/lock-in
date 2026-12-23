@@ -13,7 +13,7 @@ const POPUPS: [string, string, RegExp, RegExp][] = [
   ["the seed book", "Garden", /^Seed book/, /^Seed book$/],
   ["the Nectar shop", "Garden", /^Nectar shop/, /Nectar shop/],
   ["Grow something else", "Garden", /^Grow something else$/, /^(Grow something else|Pick)/],
-  ["Add an exam", "Home", /Add an exam or test/, /^Add an exam or test$/],
+  ["Add an exam", "Home", /Add an exam or project/, /^Add an exam, test or project$/],
 ];
 for (const [what, tab, button, name] of POPUPS) {
   test(`${what} holds the keyboard, and gives it back`, async ({ page }) => {
@@ -84,7 +84,7 @@ test("in the seed book, Escape goes back a page first, to the plant you came fro
 
 test("an exam can be added without the mouse, with the app's own list and date box", async ({ page }) => {
   await open(page, student(42));
-  await page.getByRole("button", { name: /Add an exam or test/ }).focus();
+  await page.getByRole("button", { name: /Add an exam or project/ }).focus();
   await press(page, "Enter");
   await page.keyboard.type("Physics test");
   await press(page, "Tab", "Enter");

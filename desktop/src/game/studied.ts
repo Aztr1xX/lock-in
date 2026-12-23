@@ -34,9 +34,10 @@ export function sentence(g: Days): string {
 export interface YearDay { key: string; min: number; /** 0 for none, then 1 to 4 */ level: number }
 export interface Year { weeks: (YearDay | null)[][]; months: { name: string; at: number; min: number }[]; min: number; days: number; from: string }
 
-/** The last 53 weeks, Monday first, ending today. */
-export function year(g: Days): Year {
-  const first = addDays(weekKey(g.today), -52 * 7), weeks: Year["weeks"] = [], months: Year["months"] = [];
+/** The last 53 weeks, Monday first, ending today, or the 53 weeks before those (`back` times over, so every
+ *  day is in exactly one of them). */
+export function year(g: Days, back = 0): Year {
+  const first = addDays(weekKey(g.today), -(52 + 53 * back) * 7), weeks: Year["weeks"] = [], months: Year["months"] = [];
   let min = 0, days = 0;
   for (let w = 0; w < 53; w++) {
     const col: (YearDay | null)[] = [];

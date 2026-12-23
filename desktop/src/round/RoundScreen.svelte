@@ -17,6 +17,7 @@
   import BreakDetails from "./BreakDetails.svelte";
   import { FLAG_COLOR, clock, minutes, type CameraFace, type Ending, type RoundActions, type RoundFace } from "./look";
   import type { Light } from "../ui/daylight";
+  import { subjectRows } from "../ui/subjects";
   import { postureHere } from "../lib/live";
 
   let { fromHome = false, onleave, onnews, L, stageW, stageH }: { /** Started from Home, where Shrubert was standing in the grass. */ fromHome?: boolean; onleave?: () => void; /** A break card wants to show something. */ onnews?: (to: NewsAction) => void; L: Light; stageW: number; stageH: number } = $props();
@@ -120,6 +121,7 @@
     flags: run.flags, startAt: run.startAt, now, focusedSecs: run.focusedSecs, plannedSecs: run.plannedSecs,
   } : null);
 
+  const rows = $derived(subjectRows(g, subjects));
   const R = $derived<RoundFace>({
     phase: run.phase === "idle" ? "after" : run.phase, now,
     timer: st.timer, numbers: st.numbers, shrubert: st.shrubert,
@@ -131,7 +133,7 @@
     camera, cameraFailed: run.camStatus === "problem",
     breakPassed: run.breakSecs - run.breakLeft, extended: run.extended,
     breakLabel: `${run.longBreak ? "Long break" : "Break"} until ${clock(now + run.breakLeft * 1000)}`,
-    nextRound: roundNo + 1, nextSubject: run.nextSubject, nextColor: subjectColor(run.nextSubject, subjects),
+    nextRound: roundNo + 1, nextSubject: run.nextSubject, nextColor: subjectColor(run.nextSubject, subjects), subjects: rows,
     result: { grade: result.grade, color: result.color, parts: result.parts, flagged: run.record ? run.flags.filter((f) => f.counted).length : 0 },
     ending,
     endedLine: run.record

@@ -198,7 +198,7 @@ export const PAIRS: Pair[] = [
 // ---------- subjects ----------
 export const SUBJECT_COLORS: Record<string, string> = {
   General: "#A79C86", Maths: "#7FA9C9", "Physical Sciences": "#D98A5F", "Life Sciences": "#8DAA5B", English: "#C58BB0", Geography: "#9C8BD1",
-  History: "#C9A27E", Physics: "#C58BB0", Chemistry: "#6FB5A8", Biology: "#8DAA5B",
+  History: "#C9A27E", Physics: "#D98A5F", Chemistry: "#6FB5A8", Biology: "#8DAA5B",
 };
 const EXTRA_COLORS = ["#D9C27A", "#6FB5A8", "#C9A27E", "#B58FD1", "#D98AA0", "#8FB8A0"];
 export function subjectColor(name: string, all: string[] = []): string {
@@ -206,7 +206,9 @@ export function subjectColor(name: string, all: string[] = []): string {
   const i = Math.max(0, all.indexOf(name));
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return EXTRA_COLORS[(i || h) % EXTRA_COLORS.length];
+  // not one that a subject on your list already has
+  const used = new Set(all.map((s) => SUBJECT_COLORS[s])), free = EXTRA_COLORS.filter((c) => !used.has(c));
+  return free[(i || h) % free.length];
 }
 
 /** A region's name in a sentence: "the Orchard", but "Wild lands 3". */

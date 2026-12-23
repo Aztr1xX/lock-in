@@ -63,6 +63,9 @@
   --t-tab: 280ms;
 }
 
+/* Settings > Focus screen > Bigger text: the same five sizes, about 15% up */
+:root[data-big-text] { --fs-small: 15px; --fs-body: 17px; --fs-lead: 21px; --fs-title: 25px; --fs-display: 39px; }
+
 /* the vellum panel every tab uses */
 .panel {
   background: var(--grain), var(--paper-panel);

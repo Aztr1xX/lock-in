@@ -597,9 +597,9 @@ class Run {
     const t = this.record?.topic;
     if (!t || this.topicRated) return;
     const subj = this.record!.subject.toLowerCase();
-    // the next exam with that topic, not one from last term that shares it
+    // the next exam with that topic, as the plan takes them, not one from last term that shares it
     const today = store.game.today;
-    const e = store.data.exams.filter((x) => x.subject.toLowerCase() === subj && examDay(x.date) >= today && x.topics?.some((y) => y.name === t)).sort((a, b) => a.date - b.date)[0];
+    const e = store.data.exams.filter((x) => x.subject.toLowerCase() === subj && examDay(x.date) > today && x.topics?.some((y) => y.name === t)).sort((a, b) => a.date - b.date)[0];
     if (e?.topics) store.updateExam(e.id, { topics: e.topics.map((y) => (y.name === t ? { ...y, conf } : y)) });
     this.topicRated = true;
   }

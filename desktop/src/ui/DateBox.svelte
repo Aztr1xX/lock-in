@@ -1,13 +1,13 @@
 <script lang="ts">
   // The app's own date box: a button with the date in words, and a month to pick from. Days before `min`
-  // can't be picked. Arrow keys walk the days, Page Up and Page Down the months, as on Home's calendar.
+  // (or after `max`) can't be picked. Arrow keys walk the days, Page Up and Page Down the months, as on Home's calendar.
   // Name it with a <label for={id}>.
   import { tick } from "svelte";
   import { addDays } from "../game/engine";
   import { dropdown } from "./popover";
 
-  let { id, value, min, today = "", marks, onpick }:
-    { id: string; /** "2026-12-23", or "" for none yet */ value: string; min: string; today?: string; /** Days that already have something on them, and what. */ marks?: Map<string, string>; onpick: (key: string) => void } = $props();
+  let { id, value, min, max, today = "", marks, onpick }:
+    { id: string; /** "2026-12-23", or "" for none yet */ value: string; min: string; /** Three years on if left out: plenty for an exam. */ max?: string; today?: string; /** Days that already have something on them, and what. */ marks?: Map<string, string>; onpick: (key: string) => void } = $props();
   const pad = (n: number) => String(n).padStart(2, "0");
   const keyOf = (y: number, m: number, d: number) => { const t = new Date(y, m, d, 12); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
   const parts = (k: string) => { const [y, m, d] = k.split("-").map(Number); return { y, m: m - 1, d }; };
@@ -25,7 +25,7 @@
     const { y, m } = parts(`${month}-01`), lead = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
     return [...Array.from({ length: lead }, () => null), ...Array.from({ length: n }, (_, i) => keyOf(y, m, i + 1))];
   });
-  const far = $derived(keyOf(parts(min).y + 3, parts(min).m, parts(min).d)); // three years is plenty for an exam
+  const far = $derived(max ?? keyOf(parts(min).y + 3, parts(min).m, parts(min).d));
   const inside = (k: string) => (k < min ? min : k > far ? far : k);
 
   async function toDay() { await tick(); grid?.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true }); }

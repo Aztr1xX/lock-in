@@ -10,6 +10,7 @@
   import CameraCard from "./CameraCard.svelte";
   import HoldToEnd from "./HoldToEnd.svelte";
   import Ending from "./Ending.svelte";
+  import SubjectList from "../ui/SubjectList.svelte";
   import { SCENES, clock, mmss, spoken, type Mood, type RoundActions, type RoundFace, type SceneKey, type Sprout } from "./look";
 
   let { R, A, scene, L, width, height, preview = false, hop = false, sprout = null, ask, news, details }:
@@ -59,20 +60,22 @@
   // when the round starts, ends or turns into a break, the button you were on is gone. The keyboard
   // carries on from the middle of the screen: the next Tab is its first button
   let middle = $state<HTMLElement>(), card = $state<HTMLElement>();
+  const phase = $derived(R.phase); // R is new every second, this only when it changes
   $effect(() => {
-    void R.phase;
+    void phase;
     const to = middle ?? card, at = document.activeElement;
     if (!preview && to && (!at || at === document.body || !at.isConnected || at.closest("[inert]"))) to.focus({ preventScroll: true });
   });
 
   let open = $state(false);
   let opener = $state<HTMLButtonElement>();
-  $effect(() => { if (!onBreak) open = false; });
+  let picking = $state(false); // the list of subjects for the next round
+  $effect(() => { if (!onBreak) open = picking = false; });
   function shut() { open = false; opener?.focus({ preventScroll: true }); }
   const day = $derived(new Date(R.now).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }));
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && e.key === "Escape") { e.preventDefault(); shut(); } }} />
+<svelte:window onkeydown={(e) => { if (open && !picking && !e.defaultPrevented && e.key === "Escape") { e.preventDefault(); shut(); } }} />
 
 {#snippet time()}
   <Timer kind={R.timer} text={mmss(R.secs)} label={said} left={R.left} numbers={R.numbers} {size} align={S.align} {dark} tone={ending ? "warn" : onBreak ? "break" : "focus"} />
@@ -107,7 +110,7 @@
   {#if R.ending}<div class="col"><Ending E={R.ending} inplace={!!spot} {dark} align={S.align} ondone={() => A.endingDone()} /></div>{/if}
 
   {#if focus || onBreak}
-    <main class="col" class:rest={onBreak && !preview} bind:this={middle} tabindex="-1">
+    <main class="col" class:rest={onBreak && !preview} class:over={picking} bind:this={middle} tabindex="-1">
       {#if S.align === "center" || onBreak}{@render tags()}{:else}<p class={S.onSky ? "line rd-ink" : "tag"}><strong>{clock(R.now)}</strong> · {day}</p>{/if}
       {@render time()}
       {#if focus}
@@ -128,7 +131,10 @@
         <div class="row next">
           <button type="button" class="rv-btn glass big main" onclick={() => A.startNext()}>Start round {R.nextRound}</button>
           {#if ending && !R.extended}<button type="button" class="rv-btn glass big" onclick={() => A.extend()}>2 more minutes</button>{/if}
-          <button type="button" class="rv-btn glass big" onclick={() => A.pickSubject(R.nextSubject)} aria-label="Next subject: {R.nextSubject}. Click to change"><i style="background: {R.nextColor}"></i>Next: {R.nextSubject}</button>
+          <span class="up">
+            <button type="button" class="rv-btn glass big" onclick={() => (picking = !picking)} aria-label="Next subject: {R.nextSubject}. Click to change" aria-haspopup="dialog" aria-expanded={picking}><i style="background: {R.nextColor}"></i><span class="nx">Next: {R.nextSubject}</span></button>
+            {#if picking}<SubjectList rows={R.subjects} value={R.nextSubject} label="Next subject" onpick={(name) => { A.pickSubject(name); picking = false; }} onclose={() => (picking = false)} />{/if}
+          </span>
           <button type="button" class="rv-btn glass big" onclick={() => A.leave()}>Finish</button>
         </div>
       {/if}
@@ -171,6 +177,7 @@
   @keyframes rv-in { from { opacity: 0; transform: translateY(8px); } }
 
   .col { position: absolute; z-index: 1; top: 100px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
+  .col.over { z-index: 4; } /* the list of subjects lies over the cards beside it */
   main:focus, .ended:focus { outline: none; }
   main > :global(*) { pointer-events: auto; }
   .rest { animation: rv-fade 320ms ease-out; }
@@ -206,6 +213,9 @@
   .part { color: var(--ink-soft); }
   .dot { position: absolute; left: 0; width: 13px; text-align: center; }
   .next { margin-top: 4px; }
+  .up { position: relative; min-width: 0; }
+  .up > .rv-btn { max-width: 100%; }
+  .nx { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
 
   /* the camera: each scene keeps it clear of its own timer */
   .dock { position: absolute; z-index: 2; inset: 96px 28px 24px; pointer-events: none; display: flex; flex-direction: column; gap: 12px; }

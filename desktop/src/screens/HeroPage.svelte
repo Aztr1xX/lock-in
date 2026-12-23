@@ -18,7 +18,7 @@
   }
 </script>
 
-<div class="page">
+<div class="page" class:names={store.data.settings.tabNames}>
   <header>
     <div class="panel lv"><b>{g.level}</b><span>Level {g.level} gardener
       <span class="bar" role="progressbar" aria-label="XP to the next level" aria-valuemin="0" aria-valuemax={g.xpCost} aria-valuenow={Math.floor(g.xp)}><span style="width: {(100 * g.xp) / Math.max(1, g.xpCost)}%"></span></span></span>
@@ -32,7 +32,8 @@
 </div>
 
 <style>
-  .page { position: absolute; inset: 0; overflow-y: auto; padding: 24px 32px 14px; color: var(--ink-on-panel); font-family: var(--font-body); }
+  .names { --under: 88px; } /* the tab bar is taller with its names */
+  .page { position: absolute; inset: 0; overflow-y: auto; padding: var(--under, 24px) 32px 14px; color: var(--ink-on-panel); font-family: var(--font-body); }
   header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding-right: 116px; }
   header .panel { height: 50px; border-radius: var(--r-pill); display: flex; align-items: center; }
   .lv { gap: 12px; padding: 0 18px 0 6px; font-size: var(--fs-body); font-weight: 600; margin-right: auto; }

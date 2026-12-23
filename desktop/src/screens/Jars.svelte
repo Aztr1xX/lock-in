@@ -4,7 +4,7 @@
     id: string; name: string; subject: string; kind: string; color: string; svg: string;
     /** its date, short and in full */
     day: string; dateLong: string;
-    /** minutes revised, the goal, and on how many days */
+    /** minutes done, the goal, and on how many days */
     done: number; goal: number; days: number;
     result: string; how: string; mark: number | null;
   }
@@ -15,7 +15,7 @@
   // front of a wall that stays put, with the garden outside the window in the light of the hour. Before
   // the first exam there are clean jars waiting, so the shed never looks empty.
   import { onMount } from "svelte";
-  import { EMPTY_JAR } from "../art/jars";
+  import { EMPTY_JAR, jarLabel } from "../art/jars";
   import { BOARDS, CRATE, FLOOR, lantern, POTS, SACK, shedWindow, shelf, TOOLS, TWINE } from "../art/shed";
   import { shrubert } from "../art/shrubert";
   import { store } from "../game/store.svelte";
@@ -70,7 +70,7 @@
   <header>
     <button type="button" class="ghost-btn" bind:this={back} onclick={onback}>← Back to your stats</button>
     <h1>Your storm jars</h1>
-    <p>Every exam storm ends up here. The fuller the jar, the more of your goal you revised. A rainbow means you weathered it.{#if jars.length > across}{" "}{jars.length} jars so far, newest first.{/if}</p>
+    <p>Every exam storm ends up here. The fuller the jar, the more of your goal you did. A rainbow means you weathered it.{#if jars.length > across}{" "}{jars.length} jars so far, newest first.{/if}</p>
   </header>
 
   <div class="shelves" style="width: {W + 14}px" use:arrows={{ items: ".jar" }}>
@@ -80,9 +80,9 @@
         {#each Array.from({ length: across }, (_, c) => r * across + c) as i (i)}
           {@const j = jars[i]}
           {#if j}
-            <button type="button" class="jar" aria-pressed={jar?.id === j.id} onclick={() => (picked = j.id)} aria-label="{j.name}, {j.dateLong}" title={j.name}>
+            <button type="button" class="jar" aria-pressed={jar?.id === j.id} onclick={() => (picked = j.id)} aria-label="{j.name}, {j.dateLong}, {jarLabel(j.done, j.goal, j.mark)}" title={j.name}>
               <svg aria-hidden="true" viewBox="0 0 120 160" width="99" height="132">{@html j.svg}</svg>
-              <span class="tag"><b>{j.name}</b><span>{j.day} · {Math.round((100 * j.done) / j.goal)}%</span></span>
+              <span class="tag"><b>{j.name}</b><span>{j.day}</span><span>{jarLabel(j.done, j.goal, j.mark)}</span></span>
             </button>
           {:else}
             {@const s = spare(i)}
@@ -93,7 +93,7 @@
           {/if}
         {/each}
         {#if !jars.length && r === 1}
-          <p class="note" style="left: {(W / across) * 2 + 14}px"><b>These jars are waiting.</b> {next ? `${next} comes first: when the day has passed, its storm is bottled here.` : "When an exam or test on your calendar has passed, its storm is bottled here."}</p>
+          <p class="note" style="left: {(W / across) * 2 + 14}px"><b>These jars are waiting.</b> {next ? `${next} comes first: when the day has passed, its storm is bottled here.` : "When an exam, test or project on your calendar is over, its storm is bottled here."}</p>
         {/if}
       </div>
     {/each}
@@ -105,7 +105,7 @@
       <p class="what"><i style="background: {jar.color}"></i>{jar.subject}, {jar.kind.toLowerCase()}</p>
       <h2>{jar.name}</h2>
       <p class="soft">{jar.dateLong}</p>
-      <div class="did"><b>{hm(jar.done)} of {hm(jar.goal)}</b><span class="soft">{jar.days} {jar.days === 1 ? "day" : "days"} of revision</span>
+      <div class="did"><b>{hm(jar.done)} of {hm(jar.goal)}</b><span class="soft">{jar.days} {jar.days === 1 ? "day" : "days"} of study</span>
         <span class="bar"><span style="width: {Math.min(100, (100 * jar.done) / jar.goal)}%; background: {jar.color}"></span></span></div>
       <dl>
         <div><dt>Storm</dt><dd>{jar.result}</dd></div>
@@ -152,7 +152,7 @@
   .spare { height: 134px; justify-content: flex-end; }
   .spare svg, .jar svg { flex: none; overflow: visible; }
   .rest { opacity: 0.8; }
-  .jar { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; border-radius: 14px; height: 224px; }
+  .jar { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; border-radius: 14px; height: 236px; }
   .jar svg { transition: transform 160ms var(--ease-out); transform-origin: 50% 100%; }
   .jar:hover svg { transform: translateY(-4px) rotate(-1.5deg); }
   .jar:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; }
