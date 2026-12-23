@@ -9,6 +9,8 @@ import { topicFor } from "../game/planView";
 import type { Deduction, RoundOutcome, RoundRecord } from "../game/types";
 import { blockHolds, guardBlock, guardStatus, guardUnblock } from "./guard";
 import { announce } from "../lib/alerts";
+import { startBeat, stopBeat } from "../lib/beat";
+import { lane } from "../lib/lane";
 import {
   DEFAULT_CHECK, listCameras, liveOwner, onLive, pauseRound, preferred, savedSpeed, setPreview, startLive, stopLive,
   type RoundState, type RoundSummary, type State as CamState, type Update,
@@ -32,7 +34,8 @@ export interface Flag { kind: Deduction["kind"]; at: number; secs: number; what:
 const SITE_GAP = 5 * 60; // one deduction per site every 5 minutes
 const APP_GAP = 5 * 60;
 const UNDOS_PER_DAY = 3;
-const SLEEP_SECS = 90; // no tick for this long means the PC slept (a hidden window still ticks once a minute)
+const SLEEP_SECS = 90; // no tick for this long means the PC slept (hidden, the page's own timer can drop to once a minute)
+const POLL_MS = 3000; // how often the Guard is asked how blocking is going
 const CAM_LAG_SECS = 5; // the camera's clock is moved on by at most this between its updates
 const GUARD_MISSES = 3; // checks in a row without blocking before it counts as stopped
 const NOTE_SECS = 60; // how often the running round is noted in the save, in case the app closes
@@ -91,7 +94,14 @@ class Run {
   nextSubject = $state("General");
 
   private ticker = 0;
-  private guardTimer = 0;
+  /** Which round this is. Turning blocking or the camera on takes a while, and the round can be over
+   *  (and the next one going) by the time it's done, so everything that waits checks with isLive(). */
+  private round = 0;
+  private blockAsked = false; // blocking was asked for, whether or not it has answered yet
+  private camAsked = false;
+  private camLane = lane(); // camera starts, pauses and stops, in the order they were asked for
+  private polling = false;
+  private polledWall = 0; // performance.now() of the last check on the Guard
   private lastWall = 0; // performance.now() of the last tick
   private camRound: RoundState | null = null;
   private camGot = 0;
@@ -127,6 +137,9 @@ class Run {
     return Math.max(0, s);
   }
 
+  /** Is this round still going? */
+  private isLive(round: number) { return this.round === round && this.phase === "focus" && !this.finishing; }
+
   // ---------- focus ----------
   async start(subject?: string) { await this.begin(subject, false); }
   /** The very first round: short, and just the timer. The camera and blocking wait until you've been told
@@ -134,6 +147,8 @@ class Run {
   async tryOne() { await this.begin(undefined, true); }
   private async begin(subject: string | undefined, short: boolean) {
     if (this.phase === "focus" || store.leftover) return;
+    const round = ++this.round;
+    store.refreshNow();
     const breakEnd = this.breakStart + this.breakSecs * 1000;
     this.onTime = this.phase === "break" && store.now <= breakEnd + T.onTimeSecs * 1000;
     this.stopBreak();
@@ -171,54 +186,72 @@ class Run {
     this.lastWall = performance.now();
     clearInterval(this.ticker);
     this.ticker = window.setInterval(() => this.tick(), 250);
+    startBeat(() => this.tick());
     if (st.subject !== this.subject) store.setSettings({ subject: this.subject });
 
-    // blocking: a few minutes over the round, so pauses don't open the sites early
     this.blockOn = false;
+    this.blockAsked = false;
     this.blockedSecs = 0;
     this.polledAt = 0;
+    this.guardMisses = 0;
     this.blockProblem = "";
-    if (st.blocking && inTauri && !short) {
-      const err = await guardBlock(this.planned + 15);
-      this.blockOn = !err;
-      this.guardMisses = 0;
-      this.blockProblem = err ?? "";
-      if (err) this.showToast("site", `Sites aren't blocked this round. ${err}`);
-      clearInterval(this.guardTimer);
-      if (this.blockOn) this.guardTimer = window.setInterval(() => this.pollGuard(), 3000);
-    }
-
-    // camera
     this.camOn = false;
+    this.camAsked = false;
     this.camStatus = "off";
     this.camProblem = "";
-    if (st.camera && inTauri && !short) {
-      await this.startCamera();
-      if ((this.camStatus as string) === "problem") this.showToast("app", "The camera couldn't start, so this round just uses the timer.");
-    }
+    if (!inTauri || short) return;
+    // side by side, so a slow blocker doesn't hold up the camera's clock
+    await Promise.all([st.blocking && this.startBlocking(round), st.camera && this.startCamera(round)]);
   }
 
-  private async startCamera() {
+  /** Blocks a few minutes over the round, so pauses don't open the sites early. If the round ends
+   *  first, finish() has already asked for it to be switched off again, right after this. */
+  private async startBlocking(round: number) {
+    this.blockAsked = true;
+    const err = await guardBlock(this.planned + 15, () => this.isLive(round));
+    if (!this.isLive(round)) return;
+    this.blockOn = !err;
+    this.blockProblem = err ?? "";
+    this.polledWall = performance.now();
+    this.polledAt = this.focusedSecs;
+    if (err) this.showToast("site", `Sites aren't blocked this round. ${err}`);
+  }
+
+  private async startCamera(round: number) {
     try {
       const cams = await listCameras();
+      if (!this.isLive(round)) return;
       const cam = preferred(cams, savedCamera());
-      if (!cam) { this.camStatus = "problem"; this.camProblem = "No camera found."; return; }
+      if (!cam) throw "No camera found.";
       this.camOn = true;
+      this.camAsked = true;
       this.camStatus = "starting";
       this.camStartAt = performance.now();
-      this.unlisten?.();
-      this.unlisten = await onLive((u) => this.onCam(u));
-      await startLive({ camera: cam, check: DEFAULT_CHECK, gpu: true, phone: true, posture: true, roundMinutes: this.planned, timelapse: false, checkRate: savedSpeed() }, "round");
-      if (this.viewOn) setPreview(true);
+      await this.camLane(async () => {
+        if (!this.isLive(round)) return;
+        // only listens once the last round's camera has stopped, so that one's goodbye isn't taken for ours
+        const off = await onLive((u) => { if (this.round === round) this.onCam(u); });
+        if (!this.isLive(round)) { off(); return; }
+        this.unlisten?.();
+        this.unlisten = off;
+        await startLive({ camera: cam, check: DEFAULT_CHECK, gpu: true, phone: true, posture: true, roundMinutes: this.planned, timelapse: false, checkRate: savedSpeed() }, "round");
+        if (this.paused) await pauseRound(true).catch(() => {});
+        if (this.viewOn) setPreview(true);
+      });
     } catch (e) {
+      if (!this.isLive(round)) return;
       this.camOn = false;
       this.camStatus = "problem";
       this.camProblem = String(e);
+      this.showToast("app", "The camera couldn't start, so this round just uses the timer.");
     }
   }
+  /** Lets the camera go, after any start that is still on its way. */
+  private stopCamera() { return this.camLane(() => stopLive()).catch(() => {}); }
 
   private onCam(u: Update) {
-    if (liveOwner() !== "round" || this.phase !== "focus") return;
+    // a camera that was given up on (camOn is off) has no more say in the round
+    if (liveOwner() !== "round" || this.phase !== "focus" || !this.camOn) return;
     switch (u.type) {
       case "started": this.camStatus = "on"; break;
       case "round":
@@ -245,8 +278,16 @@ class Run {
           if (e.kind === "back") this.addFlag("away", store.now - e.away_secs * 1000, e.away_secs, "Away from the desk (the clock waited)", false);
         }
         break;
-      case "round_done": this.camSummary = u.summary; if (this.speed === 1) this.finish("done"); break;
-      case "problem": if (u.fatal) { this.camStatus = "problem"; this.camProblem = u.message; this.camOn = false; } break;
+      // "stopped" is the camera closing early, not the round being over
+      case "round_done": this.camSummary = u.summary; if (this.speed === 1 && u.summary.ended === "finished") this.finish("done"); break;
+      case "problem":
+        if (!u.fatal) break;
+        this.showToast("app", this.camRound ? "The camera stopped working, so the rest of this round just uses the timer." : "The camera couldn't start, so this round just uses the timer.");
+        this.camStatus = "problem";
+        this.camProblem = u.message;
+        this.camOn = false;
+        this.away = false;
+        break;
       case "stopped": if (this.phase === "focus" && this.camStatus !== "problem") { this.camOn = false; this.camStatus = "off"; } break;
     }
   }
@@ -265,10 +306,18 @@ class Run {
   /** Blocking counts for the round when it held for most of the time you focused. */
   private get guarded() { return this.blockOn && this.focusedSecs > 0 && this.blockedSecs >= T.guardedShare * this.focusedSecs; }
 
+  /** Asks the Guard how it's going. One question at a time: a slow answer never piles up more. */
   private async pollGuard() {
-    if (this.phase !== "focus") return;
+    if (this.polling) return;
+    this.polling = true;
+    this.polledWall = performance.now();
+    try { await this.lookAtGuard(); } finally { this.polling = false; }
+  }
+  private async lookAtGuard() {
+    const round = this.round;
     const s = await guardStatus();
-    if (this.phase !== "focus") return;
+    // finish() takes a last look, so this one still counts while the round is ending
+    if (this.round !== round || this.phase !== "focus") return;
     const holds = !!s && blockHolds(s);
     if (holds && s.hosts?.length) this.blockedSecs += this.focusedSecs - this.polledAt;
     this.polledAt = this.focusedSecs;
@@ -311,8 +360,9 @@ class Run {
     if (this.guardMisses < GUARD_MISSES) return;
     // try again at once, then about once a minute
     if ((this.guardMisses - GUARD_MISSES) % 20 !== 0) return;
-    const err = await guardBlock(Math.ceil(this.remainSecs / 60) + 15);
-    if (this.phase !== "focus" || this.finishing) { if (!err) guardUnblock(); return; }
+    const round = this.round;
+    const err = await guardBlock(Math.ceil(this.remainSecs / 60) + 15, () => this.isLive(round));
+    if (!this.isLive(round)) return;
     if (!err) {
       this.guardMisses = 0;
       this.graceUntil = Math.floor(Date.now() / 1000) + GRACE_SECS;
@@ -338,7 +388,8 @@ class Run {
         this.camOn = false;
         this.camStatus = "problem";
         this.camProblem = "The camera took too long to start.";
-        stopLive().catch(() => {});
+        this.away = false;
+        void this.stopCamera();
         this.showToast("app", "The camera couldn't start, so this round just uses the timer.");
       }
       if (this.camOn && this.camRound) {
@@ -356,13 +407,17 @@ class Run {
         this.showToast("app", `This round stops at ${Math.round(T.maxRoundMin / 60)} hours, in ${T.countUpWarnMin} minutes. Start another after the break to keep going.`);
       }
       if (this.focusedSecs >= this.plannedSecs - 1e-3) this.finish("done");
-      else if (this.focusedSecs - this.noted >= NOTE_SECS) this.note();
+      else {
+        if (this.focusedSecs - this.noted >= NOTE_SECS) this.note();
+        if (this.blockOn && t - this.polledWall >= POLL_MS) void this.pollGuard();
+      }
     } else if (this.phase === "break" || this.phase === "after") {
       if (this.phase === "break") {
         const was = this.breakLeft;
         this.breakLeft = Math.max(0, this.breakLeft - dt * this.speed);
         if (was > 0 && this.breakLeft === 0 && !this.breakAnnounced) {
           this.breakAnnounced = true;
+          stopBeat();
           void announce("break", `Ready for round ${(store.game.days.get(store.game.today)?.rounds ?? 0) + 1}? ${this.nextSubject} is up next.`);
         }
       }
@@ -377,6 +432,15 @@ class Run {
     store.noteRunning(this.recordTo(end, "early", this.camOn && this.camStatus === "on" && !this.camRound?.camera_blind, this.guarded));
   }
 
+  /** The app is closing: notes the round, saves, and opens the sites again, as ending it would. */
+  async quit() {
+    this.note();
+    this.round++; // nothing still on its way may switch blocking back on
+    this.blockOn = false;
+    await store.flush();
+    if (this.blockAsked) await guardUnblock();
+  }
+
   /** The round as it is saved, ending at `end`. */
   private recordTo(end: number, ended: "done" | "early", camera: boolean, guarded: boolean): Omit<RoundRecord, "id"> {
     const focused = Math.min(this.planned, this.focusedSecs / 60);
@@ -389,14 +453,14 @@ class Run {
   }
 
   async togglePause() {
-    if (this.phase !== "focus") return;
-    this.paused = !this.paused;
-    if (this.camOn) await pauseRound(this.paused).catch(() => {});
+    if (this.phase !== "focus" || this.finishing) return;
+    const round = this.round, on = (this.paused = !this.paused);
+    if (this.camOn) await this.camLane(() => pauseRound(on)).catch(() => {});
     // a long pause could outlast the block, so blocking is renewed for the rest of the round
-    if (!this.paused && this.blockOn && inTauri) {
+    if (!on && this.isLive(round) && !this.paused && this.blockOn && inTauri) {
       this.graceUntil = Math.floor(Date.now() / 1000) + GRACE_SECS;
-      const err = await guardBlock(Math.ceil(this.remainSecs / 60) + 15);
-      if (err) this.showToast("site", `Sites couldn't be blocked again. ${err}`);
+      const err = await guardBlock(Math.ceil(this.remainSecs / 60) + 15, () => this.isLive(round));
+      if (err && this.isLive(round)) this.showToast("site", `Sites couldn't be blocked again. ${err}`);
     }
   }
   setPip(on: boolean) {
@@ -424,18 +488,21 @@ class Run {
   async finish(how: "done" | "early") {
     if (this.phase !== "focus" || this.finishing) return;
     this.finishing = true;
-    clearInterval(this.guardTimer);
     this.toast = null;
-    if (this.camOn) {
-      await stopLive().catch(() => {});
-      setPreview(false);
+    // whatever was asked for is let go, even if it hasn't answered yet. A camera that was counting
+    // sends its summary as it stops, so that is worth waiting for; one still starting isn't.
+    if (this.camAsked) {
+      const stopped = this.stopCamera();
+      if (this.camOn && this.camRound) await stopped;
     }
     this.unlisten?.();
     this.unlisten = null;
     this.camOn = false;
-    if (this.blockOn) await this.pollGuard();
+    if (this.blockOn) await this.lookAtGuard();
     const wasGuarded = this.guarded;
-    if (this.blockOn) { guardUnblock(); this.blockOn = false; }
+    if (this.blockAsked) void guardUnblock();
+    this.blockOn = false;
+    store.refreshNow(); // its clock can be a minute behind in a hidden window
 
     const focused = Math.min(this.planned, this.focusedSecs / 60);
     // with no set length, finishing whenever you like is the normal end of the round
@@ -465,6 +532,7 @@ class Run {
     this.paused = false;
     if (how === "early") {
       this.phase = "ended";
+      stopBeat();
       return;
     }
     this.phase = "after";
@@ -496,6 +564,7 @@ class Run {
 
   // ---------- break ----------
   startBreak() {
+    store.refreshNow();
     const st = store.data.settings;
     const cu = T.countUpBreak;
     // after every 4th counted round of the day, a longer rest (if it's on in Settings)
@@ -527,6 +596,9 @@ class Run {
     this.extended = true;
     this.breakSecs += 120;
     this.breakLeft += 120;
+    // the two minutes get a bell of their own if the first had already rung
+    this.breakAnnounced = false;
+    startBeat(() => this.tick());
   }
   cycleSubject() {
     const list = store.data.settings.subjects.length ? store.data.settings.subjects : ["General"];
@@ -540,6 +612,7 @@ class Run {
   leave() {
     if (this.phase === "focus") return;
     clearInterval(this.ticker);
+    stopBeat();
     this.phase = "idle";
   }
 }
