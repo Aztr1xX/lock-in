@@ -1,0 +1,175 @@
+/* How the gardener and Shrubert look and move, everywhere they appear. One copy for the whole app
+   (main.ts loads it), so a new joint or pose is changed here once. A screen's own CSS only holds what
+   that screen adds; its rules sit under the screen's class, so they win over these.
+
+   Every moving part is drawn in place, so transforms use the drawing's own coordinates (view-box). */
+
+/* ---------- the gardener: faces (hx-) ---------- */
+.hero-art *, .h-body, .h-body *, .h-shadow { transform-box: view-box; }
+.h-face .hx { opacity: 0; }
+svg .h-body .h-face .h-eyez { transform-box: fill-box; transform-origin: center; }
+svg .h-body .h-face .h-look { transform-box: fill-box; }
+.hx-alert .h-bup, .hx-alert .h-flat { opacity: 1; }
+.hx-alert .h-smile { opacity: 0; }
+.hx-alert .h-look { transform: translateX(-2.5px); }
+.hx-surprised .h-bup, .hx-surprised .h-mo { opacity: 1; }
+.hx-surprised .h-bup { transform: translateY(-3px); }
+.hx-surprised .h-smile { opacity: 0; }
+.hx-surprised .h-eyez { transform: scale(1.18); }
+.hx-determined .h-bdet, .hx-determined .h-grit { opacity: 1; }
+.hx-determined .h-smile { opacity: 0; }
+.hx-determined .h-eyez { transform: scaleY(0.8); }
+.hx-worried .h-bwor, .hx-worried .h-wob, .hx-worried .h-sweat { opacity: 1; }
+.hx-worried .h-smile { opacity: 0; }
+.hx-happy .h-eyes, .hx-happy .h-smile { opacity: 0; }
+.hx-happy .h-squint, .hx-happy .h-grin { opacity: 1; }
+
+/* ---------- the gardener: moves (hi-) ---------- */
+.hi-idle .h-body { transform-origin: 74px 197px; animation: hi-breathe 3.6s ease-in-out infinite; }
+.hi-idle .h-head { transform-origin: 80px 124px; animation: hi-look 8s ease-in-out infinite; }
+.hi-idle .h-look { animation: hi-eyes 8s ease-in-out infinite; }
+.hi-idle .h-eyez { animation: hi-blink 4.3s linear infinite; }
+.hi-idle .h-arm { animation: hi-sway 3.6s ease-in-out infinite; }
+.hi-cheer .h-body { transform-origin: 74px 197px; animation: hi-hop 2.4s ease-in-out infinite; }
+.hi-cheer .h-shadow { transform-origin: 74px 197px; animation: hi-shadow 2.4s ease-in-out infinite; }
+.hi-cheer .h-arm { animation: hi-wave 0.6s ease-in-out infinite alternate; }
+.hi-cheer .h-head { transform-origin: 80px 124px; animation: hi-tilt 1.2s ease-in-out infinite alternate; }
+.hi-pop { animation: hi-pop 0.5s cubic-bezier(.3,1.6,.5,1) both; }
+/* the glint on rare tools */
+svg path.t-glint.t-glint { transform-box: fill-box; transform-origin: center; animation: t-glint 2.4s ease-in-out infinite; }
+
+@keyframes hi-breathe { 0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,0.984)} }
+@keyframes hi-look { 0%,12%,82%,100%{transform:rotate(0)}22%,38%{transform:rotate(3deg)}54%,70%{transform:rotate(-2.5deg)} }
+@keyframes hi-eyes { 0%,12%,82%,100%{transform:translateX(0)}22%,38%{transform:translateX(2.2px)}54%,70%{transform:translateX(-2.2px)} }
+@keyframes hi-blink { 0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(0.1)} }
+@keyframes hi-sway { 0%,100%{transform:rotate(0)}50%{transform:rotate(-6deg)} }
+@keyframes hi-hop { 0%,52%,100%{transform:translateY(0) scale(1,1)}60%{transform:translateY(0) scale(1.05,0.93)}71%{transform:translateY(-13px) scale(0.98,1.03)}82%{transform:translateY(0) scale(1.05,0.94)}90%{transform:translateY(0) scale(1,1)} }
+@keyframes hi-shadow { 0%,60%,82%,100%{transform:scale(1)}71%{transform:scale(0.72)} }
+@keyframes hi-wave { from{transform:rotate(-104deg)}to{transform:rotate(-136deg)} }
+@keyframes hi-tilt { from{transform:rotate(-3deg)}to{transform:rotate(3deg)} }
+@keyframes hi-pop { from{transform:translateY(8px) scale(0.94)}to{transform:none} }
+@keyframes t-glint { 0%,100%{opacity:0.15;transform:scale(0.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)} }
+
+/* ---------- Shrubert: his parts ---------- */
+.shr * { transform-box: view-box; }
+.shr .p-fig { transform-origin: 70px 160px; }
+.shr .p-body { transform-origin: 70px 118px; }
+.shr .p-shadow { transform-origin: 70px 163px; }
+.shr .p-blink, .shr .p-eyesz { transform-origin: 70px 78px; }
+.shr .p-larm, .shr .p-rarm, .shr .p-page { transform-origin: 0 0; }
+.shr .p-sprout { transform-origin: 70px 32px; }
+.shr .p-tail { transform-origin: 64px 16px; }
+/* extra eyes, brows and mouths wait here until a mood shows them */
+.shr .p-ec, .shr .p-eh, .shr .p-mo, .shr .p-my, .shr .p-mf, .shr .p-bd, .shr .p-br, .shr .p-lines, .shr .p-cf, .shr .p-wb, .shr .p-sweat { opacity: 0; }
+
+/* ---------- Shrubert: moods (sh-) ---------- */
+.sh-idle .p-body { animation: sh-breathe 3.4s ease-in-out infinite; }
+.sh-idle .p-sprout { animation: sh-sway 3.8s ease-in-out infinite; }
+.sh-idle .p-larm, .sh-idle .p-rarm { animation: sh-armsway 3.4s ease-in-out infinite; }
+.sh-idle .p-blink { animation: sh-blink 4.6s linear infinite; }
+/* says hello with one leaf (with sh-idle) */
+.sh-wave .p-rarm { animation: sh-wavehi 0.5s ease-in-out infinite alternate; }
+
+/* reads his book */
+.sh-focus .p-larm, .sh-focus .p-rarm, .sh-focus .p-ms { opacity: 0; }
+.sh-focus .p-mf { opacity: 1; }
+.sh-focus .p-look { transform: translateY(3px); }
+.sh-focus .p-body { animation: sh-breathe 4.4s ease-in-out infinite; }
+.sh-focus .p-sprout { animation: sh-sway 6s ease-in-out infinite; }
+.sh-focus .p-blink { animation: sh-blink 5.2s linear infinite; }
+.sh-focus .p-page { animation: sh-turn 8.8s ease-in-out infinite; }
+
+/* taps the glass when your phone comes out */
+.sh-nudge .p-body { animation: sh-lean 4s ease-in-out infinite; }
+.sh-nudge .p-rarm { animation: sh-tap 4s ease-in-out infinite; }
+.sh-nudge .p-br, .sh-nudge .p-my { animation: sh-nudgeon 4s step-end infinite; }
+.sh-nudge .p-ms { animation: sh-nudgeoff 4s step-end infinite; }
+.sh-nudge .p-eyesz { animation: sh-wide 4s ease-out infinite; }
+.sh-nudge .p-lines { animation: sh-lines 4s ease-out infinite; }
+
+.sh-cheer .p-fig { animation: sh-hop2 3.6s ease-in-out infinite; }
+.sh-cheer .p-body { animation: sh-squash2 3.6s ease-in-out infinite; }
+.sh-cheer .p-shadow { animation: sh-hop2sh 3.6s ease-in-out infinite; }
+.sh-cheer .p-larm, .sh-cheer .p-rarm { animation: sh-armsup 3.6s ease-in-out infinite; }
+.sh-cheer .p-eh, .sh-cheer .p-mo { animation: sh-cheeron 3.6s step-end infinite; }
+.sh-cheer .p-blink, .sh-cheer .p-ms { animation: sh-cheeroff 3.6s step-end infinite; }
+.sh-cheer .p-sprout { animation: sh-sprbounce2 3.6s ease-out infinite; }
+.sh-cheer .p-cf { animation: sh-confetti 3.6s ease-out infinite; }
+.sh-cheer .p-cf1 { animation-delay: 0.04s; }
+.sh-cheer .p-cf2 { animation-delay: 0.08s; }
+.sh-cheer .p-cf3 { animation-delay: 0.03s; }
+.sh-cheer .p-cf4 { animation-delay: 0.06s; }
+
+/* stretches and yawns */
+.sh-break .p-body { animation: sh-stretch 6s ease-in-out infinite; }
+.sh-break .p-larm, .sh-break .p-rarm { animation: sh-reach 6s ease-in-out infinite; }
+.sh-break .p-ec, .sh-break .p-my { animation: sh-yawnon 6s step-end infinite; }
+.sh-break .p-blink, .sh-break .p-ms { animation: sh-yawnoff 6s step-end infinite; }
+.sh-break .p-my, .sh-sleep .p-my { transform-origin: 70px 93px; }
+.sh-break .p-sprout { animation: sh-sway 6s ease-in-out infinite; }
+
+.sh-sleep .p-blink, .sh-sleep .p-ms { opacity: 0; }
+.sh-sleep .p-ec { opacity: 1; }
+.sh-sleep .p-my { opacity: 1; transform: scale(0.7); }
+.sh-sleep .p-body { animation: sh-snore 5s ease-in-out infinite; }
+.sh-sleep .p-larm, .sh-sleep .p-rarm { transform: rotate(-38deg); }
+.sh-sleep .p-tail { animation: sh-tail 5s ease-in-out infinite; }
+.sh-sleep .p-z1, .sh-sleep .p-z2, .sh-sleep .p-z3 { opacity: 0; animation: sh-z 5s ease-out infinite; }
+.sh-sleep .p-z2 { animation-delay: 1.66s; }
+.sh-sleep .p-z3 { animation-delay: 3.33s; }
+
+/* a pest is here */
+.sh-worry .p-body { animation: sh-breathe 2.2s ease-in-out infinite; }
+.sh-worry .p-sprout { transform: rotate(16deg); }
+.sh-worry .p-larm, .sh-worry .p-rarm { animation: sh-armsway 2.2s ease-in-out infinite; }
+.sh-worry .p-blink { animation: sh-blink 3.6s linear infinite; }
+.sh-worry .p-ms { opacity: 0; }
+.sh-worry .p-mf, .sh-worry .p-wb, .sh-worry .p-sweat { opacity: 1; }
+.sh-worry .p-look { transform: translateX(4px); }
+.sh-worry .p-sweat { animation: sh-sweat 2.6s ease-in infinite; }
+
+/* something is rustling */
+.sh-alert .p-body { animation: sh-breathe 3s ease-in-out infinite; }
+.sh-alert .p-sprout { animation: sh-sway 1.4s ease-in-out infinite; }
+.sh-alert .p-blink { animation: sh-blink 4s linear infinite; }
+.sh-alert .p-br { opacity: 1; }
+.sh-alert .p-look { transform: translateX(-4px); }
+.sh-alert .p-rarm { animation: sh-armsway 3s ease-in-out infinite; }
+
+/* a happy picture of him that keeps still, for ability cards */
+.sh-pic .p-blink, .sh-pic .p-ms { opacity: 0; }
+.sh-pic .p-eh, .sh-pic .p-mo { opacity: 1; }
+.sh-pic .p-larm, .sh-pic .p-rarm { transform: rotate(14deg); }
+
+@keyframes sh-breathe { 0%,100%{transform:scale(1,1)}50%{transform:scale(0.992,1.028)} }
+@keyframes sh-sway { 0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)} }
+@keyframes sh-armsway { 0%,100%{transform:rotate(0deg)}50%{transform:rotate(5deg)} }
+@keyframes sh-blink { 0%,90%,96%,100%{transform:scaleY(1)}93%{transform:scaleY(0.1)} }
+@keyframes sh-hop2 { 0%,6%{transform:translateY(0)}20%{transform:translateY(-24px)}32%{transform:translateY(0)}44%{transform:translateY(-14px)}54%,100%{transform:translateY(0)} }
+@keyframes sh-squash2 { 0%{transform:scale(1,1)}6%{transform:scale(1.06,0.9)}13%{transform:scale(0.96,1.07)}28%{transform:scale(1,1)}33%{transform:scale(1.05,0.93)}39%{transform:scale(0.98,1.04)}50%{transform:scale(1,1)}55%{transform:scale(1.03,0.96)}60%,100%{transform:scale(1,1)} }
+@keyframes sh-hop2sh { 0%,6%{transform:scale(1)}20%{transform:scale(0.7)}32%{transform:scale(1)}44%{transform:scale(0.82)}54%,100%{transform:scale(1)} }
+@keyframes sh-armsup { 0%,4%{transform:rotate(0)}12%{transform:rotate(24deg)}24%{transform:rotate(14deg)}36%{transform:rotate(24deg)}48%{transform:rotate(14deg)}62%,100%{transform:rotate(0)} }
+@keyframes sh-cheeron { 0%{opacity:0}6%{opacity:1}68%{opacity:0} }
+@keyframes sh-cheeroff { 0%{opacity:1}6%{opacity:0}68%{opacity:1} }
+@keyframes sh-confetti { 0%,10%{opacity:0;transform:translate(0,0) rotate(0)}14%{opacity:1}30%{opacity:1;transform:translate(var(--dx),var(--dy)) rotate(160deg)}48%{opacity:0;transform:translate(calc(var(--dx) * 1.3),calc(var(--dy) + 40px)) rotate(300deg)}100%{opacity:0} }
+@keyframes sh-sprbounce2 { 0%,20%{transform:rotate(0)}26%{transform:rotate(10deg)}34%{transform:rotate(-8deg)}44%{transform:rotate(6deg)}54%{transform:rotate(-4deg)}62%,100%{transform:rotate(0)} }
+@keyframes sh-snore { 0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.04)} }
+@keyframes sh-tail { 0%,100%{transform:rotate(0)}50%{transform:rotate(7deg)} }
+@keyframes sh-z { 0%{opacity:0;transform:translate(0,0)}15%{opacity:0.9}70%{opacity:0.7}100%{opacity:0;transform:translate(18px,-40px)} }
+@keyframes sh-turn { 0%,70%{transform:scaleX(1)}80%{transform:scaleX(-1)}80.01%,100%{transform:scaleX(1)} }
+@keyframes sh-lean { 0%,4%{transform:rotate(0)}12%,56%{transform:rotate(-6deg)}66%,100%{transform:rotate(0)} }
+@keyframes sh-tap { 0%,8%{transform:rotate(0)}14%{transform:rotate(26deg)}20%{transform:rotate(8deg)}26%{transform:rotate(26deg)}32%{transform:rotate(8deg)}38%{transform:rotate(26deg)}54%,100%{transform:rotate(0)} }
+@keyframes sh-nudgeon { 0%{opacity:0}8%{opacity:1}60%{opacity:0} }
+@keyframes sh-nudgeoff { 0%{opacity:1}8%{opacity:0}60%{opacity:1} }
+@keyframes sh-wide { 0%,6%{transform:scale(1)}10%,56%{transform:scale(1.12)}62%,100%{transform:scale(1)} }
+@keyframes sh-lines { 0%,10%{opacity:0;transform:translate(-4px,4px)}16%{opacity:1;transform:translate(0,0)}50%{opacity:1}58%,100%{opacity:0} }
+@keyframes sh-stretch { 0%,6%{transform:scale(1,1) rotate(0)}22%{transform:scale(0.97,1.08) rotate(-2deg)}32%{transform:scale(0.97,1.08) rotate(2deg)}42%{transform:scale(0.98,1.06) rotate(0)}50%{transform:scale(1.03,0.96)}56%{transform:scale(1,1)}100%{transform:scale(1,1)} }
+@keyframes sh-reach { 0%,6%{transform:rotate(0)}22%,40%{transform:rotate(26deg)}52%{transform:rotate(-12deg)}60%,100%{transform:rotate(0)} }
+@keyframes sh-yawnon { 0%{opacity:0}12%{opacity:1}48%{opacity:0} }
+@keyframes sh-yawnoff { 0%{opacity:1}12%{opacity:0}48%{opacity:1} }
+@keyframes sh-wavehi { from{transform:rotate(-6deg)}to{transform:rotate(30deg)} }
+@keyframes sh-sweat { 0%,30%{transform:translateY(0);opacity:0}40%{opacity:1}90%{transform:translateY(9px);opacity:1}100%{transform:translateY(10px);opacity:0} }
+
+@media (prefers-reduced-motion: reduce) {
+  .hi-cheer *, .hi-idle *, .hi-pop, .shr *, svg path.t-glint.t-glint { animation: none !important; }
+}

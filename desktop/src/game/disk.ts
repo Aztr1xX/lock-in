@@ -3,6 +3,7 @@
 // the same rules (an old save is never written over, and the last good one is kept).
 
 import { invoke } from "@tauri-apps/api/core";
+import { lane } from "../lib/lane";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -30,9 +31,12 @@ export interface Disk {
   importBackup(password: string): Promise<string | null>;
 }
 
+// Writing happens off the app's main thread, where two writes could overtake each other, so each
+// waits for the one before it: the newest save is always the one left on disk.
+const inOrder = lane();
 const app: Disk = {
   read: () => invoke("save_read"),
-  write: (data) => invoke("save_write", { data }),
+  write: (data) => inOrder(() => invoke("save_write", { data })),
   copies: () => invoke("save_copies"),
   copy: (id) => invoke("save_copy", { id }),
   keep: () => invoke("save_keep"),

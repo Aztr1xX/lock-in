@@ -1,7 +1,7 @@
 <script lang="ts">
   // Shrubert on the round screen (140 x 170, drawn inside an <svg>). One drawing for every mood:
   // reading while you focus, idle when paused, a tap on the shoulder when your phone comes out,
-  // a cheer and then a stretch when the break starts. The moods move in shrub.css.
+  // a cheer and then a stretch when the break starts. The moods are in art/characters.css.
   import "./shrub.css";
   import type { Light } from "../ui/daylight";
   import type { Mood } from "./look";
