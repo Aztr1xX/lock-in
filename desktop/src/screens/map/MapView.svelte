@@ -142,9 +142,10 @@
       <!-- the guardian at the gate, while it is there -->
       {#if fighting}
         {@const [gx, gy] = gateAt(cur)}
-        {@const left = gx > 640}
-        <g aria-hidden="true" transform="translate({gx + (left ? -34 : 30)} {gy - 40})">
-          <path d="M-26 -26H26V22H{left ? 22 : -8}L{left ? 24 : -24} 34L{left ? 6 : -20} 22H-26Z" fill="#f6ecd0" stroke="#4e3a22" stroke-width="1.400" stroke-linejoin="round"></path>
+        {@const left = gx > 640 || gx < here.at[0] - 10} <!-- on the far side of the gate from you -->
+        <!-- the wild lands' trail ends at the top of the paper, so its bubble stands beside the end, not above it -->
+        <g aria-hidden="true" transform="translate({gx + (wild ? 46 : left ? -34 : 30)} {wild ? Math.max(44, gy) : gy - 40})">
+          <path d={wild ? "M-26 -26H26V22H-26V4L-38 -8L-26 -10Z" : `M-26 -26H26V22H${left ? 22 : -8}L${left ? 24 : -24} 34L${left ? 6 : -20} 22H-26Z`} fill="#f6ecd0" stroke="#4e3a22" stroke-width="1.400" stroke-linejoin="round"></path>
           <svg x="-24" y="-24" width="48" height="44" viewBox={GUARDIAN_HEAD_BOX[R[cur].guardianKey]}>{@html guardianSvg(R[cur].guardianKey, "mapg")}</svg>
         </g>
       {/if}
