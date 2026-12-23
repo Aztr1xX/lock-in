@@ -90,7 +90,7 @@ for (const [width, height] of [[1280, 800], [1920, 1080]]) {
     const clear = async () => {
       await expect(page.locator(".home .bubble")).toBeVisible();
       for (let i = 0; i < 6; i++) { // while the scene plays
-        const [b, hero, left] = [await box(page, ".home .bubble"), await box(page, ".home .sg-hero"), await box(page, ".home .left > *")];
+        const [b, hero, left] = [await box(page, ".home .bubble"), await box(page, ".home .sg-hero"), await box(page, ".home .left .panel")];
         expect(b.right).toBeLessThan(hero.left);
         expect(b.left).toBeGreaterThan(left.right);
         await page.waitForTimeout(300);
