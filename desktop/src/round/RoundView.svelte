@@ -110,7 +110,7 @@
       {:else}
         <!-- a break is three things: the clock, one line about the round, and what's next -->
         <div class="card result">
-          <div class="line1"><p><i class="leaf" style="background: {R.result.color}"></i><span><strong>{R.result.grade}</strong>{#each R.result.parts as part}<span class="part">{" · "}<span>{part}</span></span>{/each}</span></p>
+          <div class="line1"><p><i class="leaf" style="background: {R.result.color}"></i><span class="said"><span><strong>{R.result.grade}</strong>{#each R.result.parts as part}<span class="part"><span class="dot">·</span> {part}</span>{/each}</span></span></p>
             <button type="button" class="rv-btn" bind:this={opener} aria-expanded={open} aria-controls="round-details" onclick={() => (open ? shut() : (open = true))}>{R.result.flagged ? `Details, ${R.result.flagged} flagged` : "Details"}</button></div>
           {@render ask?.()}
         </div>
@@ -190,8 +190,13 @@
   .line1 { display: flex; align-items: center; gap: 14px; }
   .line1 p { margin: 0; display: flex; align-items: center; gap: 10px; line-height: 1.4; }
   .line1 strong { font-weight: 700; }
+  /* the dots hang in the space before each part, which is cut off at the start of a line: when the line
+     wraps, no dot is left over at either end */
+  .said { min-width: 0; overflow: hidden; }
+  .said > span { display: flex; flex-wrap: wrap; margin-left: -13px; }
+  .said strong, .part { position: relative; padding-left: 13px; }
   .part { color: var(--ink-soft); }
-  .part span { display: inline-block; }
+  .dot { position: absolute; left: 0; width: 13px; text-align: center; }
   .next { margin-top: 4px; }
 
   /* the plant and the camera: each scene keeps them clear of its own timer */
@@ -205,6 +210,8 @@
   .sc-greenhouse .cam, .sc-greenhouse .cam-off { margin-top: auto; }
   .sc-sky .dock { align-items: flex-end; flex-direction: column-reverse; justify-content: flex-end; }
   .sc-sky .cam { flex-direction: column-reverse; }
+  /* here the camera shares its column with the plant: the pest makes room while you look at what it sees */
+  :is(.sc-greenhouse, .sc-sky) .dock:has(:global(.info)) :global(.pest) { display: none; }
   .sc-nook .dock { justify-content: flex-end; }
   .sc-nook .cam { flex-direction: row; align-items: flex-end; }
 

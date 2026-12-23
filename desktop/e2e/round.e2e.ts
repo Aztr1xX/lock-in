@@ -128,3 +128,22 @@ test("the strike moves until it leaves, about 3 seconds in", async ({ page }) =>
   expect(Date.now() - from).toBeLessThan(4200);
   expect(await phase(page)).toBe("break");
 });
+
+for (const scene of ["greenhouse", "sky"]) {
+  test(`${scene}: with a pest, what the camera sees still has room beside your plant`, async ({ page }) => {
+    await open(page, student(20, { settings: { scene } }));
+    await page.evaluate(() => (window as any).__dev.showMoment("arrival"));
+    await expect.poll(() => app(page, ({ store }) => !!store.game.pest)).toBe(true);
+    await startRound(page);
+    await app(page, ({ run }) => { run.camOn = true; run.camStatus = "on"; });
+    await expect(page.locator(".pest")).toBeVisible();
+    await page.getByRole("switch", { name: "What it sees" }).click();
+    await expect(page.locator(".pest")).toBeHidden();
+    const panel = page.locator(".dock .info");
+    expect(await panel.evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThan(2);
+    const [a, b] = [await box(page, ".dock .info"), await box(page, ".dock .grow")];
+    expect(a.top >= b.bottom || b.top >= a.bottom).toBe(true);
+    await page.getByRole("switch", { name: "What it sees" }).click();
+    await expect(page.locator(".pest")).toBeVisible();
+  });
+}
