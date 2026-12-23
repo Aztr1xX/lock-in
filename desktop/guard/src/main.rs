@@ -299,6 +299,16 @@ fn load() -> Saved {
 /// ticker never do it at the same time.
 static CHANGING: Mutex<()> = Mutex::new(());
 
+/// Changes the hosts file and what the Guard says about it in one go. The app asks for the status
+/// every few seconds, and an answer from between the two would say the block isn't holding when it
+/// is. `change` runs only if the file was written, and must not lock the state itself. Anything slow
+/// belongs after this, not in it, because a status request waits for it.
+fn with_hosts<T>(write: impl FnOnce() -> Result<(), String>, change: impl FnOnce(&mut State) -> T) -> Result<T, String> {
+    let mut st = state().lock().unwrap();
+    write()?;
+    Ok(change(&mut st))
+}
+
 /// Normal mode cuts open connections again at these times (in seconds) after a site is shut. A
 /// browser remembers where a site lives for up to a minute, so it can reconnect after the first cut.
 /// Only the shut sites' own addresses are cut then, so studying on other sites isn't disturbed.
@@ -329,7 +339,20 @@ fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved
     let old = std::mem::take(&mut state().lock().unwrap().saved.touched);
     browsers::clear(&old);
     let youtube_open = !mode::strong() && has_youtube(&list) && addon::covered().is_ok();
-    hosts::write_block(&hosts_names(&list, youtube_open))?;
+    let names = hosts_names(&list, youtube_open);
+    let until = now() + (minutes * 60.0).round() as u64;
+    with_hosts(
+        || hosts::write_block(&names),
+        |st| {
+            // Sites the last block already shut can't be looked up, so what it knew is kept.
+            if st.saved.until > now() {
+                shut_at.append(&mut st.shut_at);
+            }
+            st.shut_at = shut_at;
+            st.youtube_open = youtube_open;
+            st.saved = Saved { hosts: list.clone(), until, apps: closable_names(close), ..Saved::default() };
+        },
+    )?;
     hosts::flush_dns();
     let (touched, mut layers) = browsers::apply(mode::strong());
     if mode::strong() {
@@ -343,15 +366,9 @@ fn start_block(names: &[String], minutes: f64, close: &[String]) -> Result<Saved
         browsers::cut_open(None);
     }
     let mut st = state().lock().unwrap();
-    // Sites the last block already shut can't be looked up, so what it knew is kept.
-    if st.saved.until > now() {
-        shut_at.append(&mut st.shut_at);
-    }
-    st.shut_at = shut_at;
-    let close = closable_names(close);
-    st.youtube_open = youtube_open;
     st.cuts = cuts_from_now();
-    st.saved = Saved { hosts: list, until: now() + (minutes * 60.0).round() as u64, touched, layers, apps: close };
+    st.saved.touched = touched;
+    st.saved.layers = layers;
     save(&st.saved);
     log(&format!("block {} names for {minutes} min, {}, layers: hosts {}", st.saved.hosts.len(), mode::current().name(), st.saved.layers.join(" ")));
     Ok(st.saved.clone())
@@ -406,13 +423,12 @@ fn keep_normal_block() {
         // Look up what is about to be shut while it can still be found.
         let shutting = |s: &&String| if changed { !open || !ytproxy::is_youtube(s) } else { !open && ytproxy::is_youtube(s) };
         let found = browsers::addresses(&sites.iter().filter(shutting).cloned().collect::<Vec<_>>(), LOOKUP);
-        if let Err(e) = hosts::write_block(&names) {
+        if let Err(e) = with_hosts(|| hosts::write_block(&names), |st| st.youtube_open = open) {
             log(&format!("could not put the block back: {e}"));
             return;
         }
         hosts::flush_dns();
         let mut st = state().lock().unwrap();
-        st.youtube_open = open;
         if changed {
             log("the hosts file was changed by something else; put the block back");
         } else {
@@ -443,23 +459,27 @@ fn keep_normal_block() {
 fn stop_block(why: &str) {
     let _changing = CHANGING.lock().unwrap();
     divert::stop();
-    if let Err(e) = hosts::clear_block() {
-        log(&format!("could not clean hosts file: {e}"));
-    }
-    hosts::flush_dns();
-    let touched = std::mem::take(&mut state().lock().unwrap().saved.touched);
-    browsers::clear(&touched);
-    {
-        let mut st = state().lock().unwrap();
-        if st.saved.until != 0 {
-            log(&format!("unblock ({why})"));
+    let clear = || {
+        // If the file can't be cleaned the round is still over, so this never stops the rest.
+        if let Err(e) = hosts::clear_block() {
+            log(&format!("could not clean hosts file: {e}"));
         }
-        st.saved = Saved::default();
+        Ok(())
+    };
+    let old = with_hosts(clear, |st| {
         st.youtube_open = false;
         st.cuts.clear();
         st.shut_at.clear();
-        save(&st.saved);
+        std::mem::take(&mut st.saved)
+    })
+    .unwrap_or_default();
+    hosts::flush_dns();
+    browsers::clear(&old.touched);
+    if old.until != 0 {
+        log(&format!("unblock ({why})"));
     }
+    // Saved only now: after a crash before this, the next start still knows what to take away.
+    save(&Saved::default());
     // Last, because certutil takes a moment: sites are already back by now.
     if mode::strong() {
         page::end();
@@ -1116,5 +1136,87 @@ mod tests {
         let many: Vec<String> = (0..MAX_SITES + 1).map(|i| format!("site{i}.com")).collect();
         assert!(start_block(&many, 25.0, &[]).is_err());
         assert!(start_block(&["example.com".into()], f64::NAN, &[]).is_err());
+    }
+
+    /// Runs `work` while another thread keeps asking for the status, like the app does. Returns how
+    /// often a running block was said not to hold, out of how many answers.
+    fn wrong_answers(work: impl FnOnce()) -> (usize, usize) {
+        let done = AtomicBool::new(false);
+        thread::scope(|s| {
+            let asking = s.spawn(|| {
+                let (mut wrong, mut asked) = (0, 0);
+                while !done.load(Ordering::Relaxed) {
+                    let r = handle(Req::Status);
+                    asked += 1;
+                    if r["blocking"] == true && r["holding"] == false {
+                        wrong += 1;
+                    }
+                    thread::yield_now();
+                }
+                (wrong, asked)
+            });
+            work();
+            done.store(true, Ordering::Relaxed);
+            asking.join().unwrap()
+        })
+    }
+
+    fn pretend_files() -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("lockin-status-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("hosts"), "10.0.0.1 nas.local\n").unwrap();
+        std::env::set_var("LOCKIN_HOSTS", dir.join("hosts"));
+        std::env::set_var("LOCKIN_GUARD_DIR", &dir);
+        dir
+    }
+
+    #[test]
+    fn opening_youtube_never_looks_like_a_broken_block() {
+        let _one = hosts::tests::PRETEND.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = pretend_files();
+        let sites: Vec<String> = vec!["youtube.com".into(), "example.com".into()];
+        let (wrong, asked) = wrong_answers(|| {
+            for _ in 0..100 {
+                // YouTube is shut, and then the add-on turns up.
+                with_hosts(
+                    || hosts::write_block(&hosts_names(&sites, false)),
+                    |st| {
+                        st.youtube_open = false;
+                        st.saved = Saved { hosts: sites.clone(), until: now() + 600, ..Saved::default() };
+                    },
+                )
+                .unwrap();
+                assert!(addon::report("status-test", "Chrome", true, &[]));
+                keep_normal_block();
+                assert!(state().lock().unwrap().youtube_open);
+            }
+        });
+        *state().lock().unwrap() = State::default();
+        let _ = std::fs::remove_dir_all(dir);
+        assert!(asked > 0);
+        assert_eq!(wrong, 0, "of {asked} answers");
+    }
+
+    /// Not on Windows, where this would switch the real firewall rule and browser settings.
+    #[cfg(not(windows))]
+    #[test]
+    fn starting_replacing_and_stopping_never_look_like_a_broken_block() {
+        let _one = hosts::tests::PRETEND.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = pretend_files();
+        let (wrong, asked) = wrong_answers(|| {
+            for _ in 0..10 {
+                start_block(&["one.invalid".into()], 10.0, &["Discord.exe".into()]).unwrap();
+                let s = start_block(&["two.invalid".into()], 10.0, &[]).unwrap();
+                assert!(s.hosts.contains(&"two.invalid".to_string()) && s.apps.is_empty() && s.until > now());
+                stop_block("test");
+                assert_eq!(state().lock().unwrap().saved.until, 0);
+                assert_eq!(load().until, 0);
+                assert_eq!(std::fs::read_to_string(dir.join("hosts")).unwrap(), "10.0.0.1 nas.local\n");
+            }
+        });
+        *state().lock().unwrap() = State::default();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(asked > 0);
+        assert_eq!(wrong, 0, "of {asked} answers");
     }
 }
