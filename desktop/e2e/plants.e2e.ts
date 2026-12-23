@@ -8,7 +8,7 @@ const on = (page: Page) => page.evaluate(() => {
 });
 test("the plants are one Tab stop, and arrow keys walk the hill", async ({ page }) => {
   await open(page, student(300));
-  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Garden/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Garden\b/ }).click();
   await expect(page.locator(".tile").first()).toBeVisible();
   const count = await app(page, ({ store }) => store.game.garden.length as number);
   expect(count).toBeGreaterThan(60);
@@ -46,7 +46,7 @@ test("the plants are one Tab stop, and arrow keys walk the hill", async ({ page 
 for (const [w, h] of [[1280, 800], [1280, 900]]) test(`a young garden opens at its newest plants, ${w}x${h}`, async ({ page }) => {
   await page.setViewportSize({ width: w, height: h });
   await open(page, student(45));
-  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Garden/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Garden\b/ }).click();
   const place = () => page.locator("#garden-scroll").evaluate((e) => ({ hidden: e.scrollHeight - e.clientHeight, below: e.scrollHeight - e.clientHeight - e.scrollTop }));
   await expect.poll(async () => (await place()).below).toBeLessThan(3);
   expect((await place()).hidden).toBeGreaterThan(20); // or there was nothing to scroll
@@ -56,7 +56,7 @@ for (const [w, h] of [[1280, 800], [1280, 900]]) test(`a young garden opens at i
 test("the garden's lists pick out plants, and what you own stands on the lawn", async ({ page }) => {
   await open(page, student(300));
   await app(page, ({ store }) => { store.choose("buy", { item: "orn-gnome" }); store.choose("buy", { item: "orn-skep" }); });
-  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Garden/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: /^Garden\b/ }).click();
   const owned = await app(page, ({ store }) => [...store.game.owned].filter((k: any) => k.startsWith("orn-")).length);
   expect(owned).toBeGreaterThan(1);
   await expect(page.locator("svg.orn")).toHaveCount(owned);

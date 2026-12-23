@@ -124,7 +124,7 @@
       <div class="plot" bind:clientWidth={CW} bind:clientHeight={CH}>
         <svg viewBox="0 0 {CW} {CH}" width={CW} height={CH} role="img" aria-label="Bar chart of focused minutes per day">
           {#each ticks as t}<line x1={PADL} x2={CW} y1={yOf(t)} y2={yOf(t)} stroke="rgba(241,231,210,0.1)" /><text x={PADL - 6} y={yOf(t) + 4} text-anchor="end" class="ax">{t / 60} h</text>{/each}
-          <line x1={PADL} x2={CW} y1={yOf(st.goalMin)} y2={yOf(st.goalMin)} stroke="#E3B341" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.8" />
+          <line x1={PADL} x2={CW} y1={yOf(st.goalMin)} y2={yOf(st.goalMin)} stroke="#f4ecda" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.8" />
           <line x1={PADL} x2={CW} y1={CH - PADB} y2={CH - PADB} stroke="rgba(241,231,210,0.3)" />
           {#each bars as b, i}
             {@const x = PADL + slot * i + (slot - bw) / 2}

@@ -45,8 +45,8 @@
   const onPace = $derived(x.plan ? !x.plan.tight : week >= per);
   const pace = $derived(
     today ? { chip: "Exam day", main: "Rounds today still count.", sub: `A short warm-up is plenty. You did ${hm(done)}.` }
-      : x.plan ? { chip: onPace ? "On plan" : "Tight", main: x.plan.tight ? `${hm(Math.min(x.plan.short, left))} of it won't fit at your hours` : `${hm(per)} a day breaks it by ${by}`, sub: x.plan.today }
-        : { chip: onPace ? "On pace" : "A bit behind", main: `${hm(per)} a day breaks it by ${by}`, sub: `Your last 7 days averaged ${hm(week)} of ${x.subject}.` });
+      : x.plan ? { chip: onPace ? "On plan" : "Tight", main: x.plan.tight ? `${hm(Math.min(x.plan.short, left))} of it won't fit at your hours` : `${hm(per)} a day reaches your ${hm(x.goalMin)} goal by ${by}`, sub: x.plan.today }
+        : { chip: onPace ? "On pace" : "A bit behind", main: `${hm(per)} a day reaches your ${hm(x.goalMin)} goal by ${by}`, sub: `Your last 7 days averaged ${hm(week)} of ${x.subject}.` });
   const tallest = $derived(Math.max(75, ...x.log));
 
   // ---------- words ----------

@@ -36,7 +36,7 @@
   .tight { gap: 6px; }
   .sw { width: 36px; height: 36px; padding: 0; border: 2px solid #2a2418; border-radius: 999px; cursor: pointer; transition: transform var(--t-quick); }
   .sw:hover { transform: scale(1.1); }
-  .sw[aria-pressed="true"] { box-shadow: 0 0 0 3px #2b2620, 0 0 0 6px #e9c25a; }
+  .sw[aria-pressed="true"] { box-shadow: 0 0 0 3px #2b2620, 0 0 0 6px var(--leaf); }
   .chip { height: 36px; padding: 0 14px; border: 1px solid rgba(241, 231, 210, 0.26); border-radius: 999px; background: transparent; color: var(--ink-on-panel); font-weight: 600; cursor: pointer; transition: background-color var(--t-quick); }
   .chip:hover { background: var(--hover-on-panel); }
   .chip[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }

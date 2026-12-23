@@ -96,7 +96,7 @@
     <div class="sheet">
       <div class="head">{@render tabs()}
         <h1>{section === "rounds" ? "Rounds" : section === "blocking" ? "Blocking" : section === "updates" ? "Updates" : section === "backup" ? "Backup" : "Camera"}</h1>
-        <span class="sub">{section === "rounds" ? "How long you focus, rest and aim for each day, and what you study." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : section === "backup" ? "So a lost or broken PC never costs you your garden." : section === "updates" ? "Which version you're on, and anything newer." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
+        <span class="sub">{section === "rounds" ? "Your focus time, breaks and subjects." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : section === "backup" ? "So a lost or broken PC never costs you your garden." : section === "updates" ? "Which version you're on, and anything newer." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
       </div>
 
       <div class="body {section}">
@@ -104,15 +104,15 @@
       {:else if section === "rounds"}
         <div class="stack">
         <section class="card">
-          <div class="line"><span><b>Round length</b><small>How long each focus round runs.</small></span>
+          <div class="line"><span><b>Round length</b></span>
             <span class="stepper"><button type="button" aria-label="5 minutes less" onclick={() => step("roundMin", -5, T.minRoundMin, T.maxSetRoundMin)}>−</button><output aria-live="polite">{st.roundMin} min</output><button type="button" aria-label="5 minutes more" onclick={() => step("roundMin", 5, T.minRoundMin, T.maxSetRoundMin)}>+</button></span></div>
-          <div class="line"><span><b>Break length</b><small>Sites open and the camera rests.</small></span>
+          <div class="line"><span><b>Break length</b></span>
             <span class="stepper"><button type="button" aria-label="1 minute less" onclick={() => step("breakMin", -1, 1, 30)}>−</button><output aria-live="polite">{st.breakMin} min</output><button type="button" aria-label="1 minute more" onclick={() => step("breakMin", 1, 1, 30)}>+</button></span></div>
-          <div class="line"><span><b>Daily goal</b><small>The ring on Home fills up to this. XP is doubled until 2 h each day.</small></span>
+          <div class="line"><span><b>Daily goal</b><small>XP is doubled for the first 2 h each day.</small></span>
             <span class="stepper"><button type="button" aria-label="15 minutes less" onclick={() => step("goalMin", -15, 15, 720)}>−</button><output aria-live="polite">{hm(st.goalMin)}</output><button type="button" aria-label="15 minutes more" onclick={() => step("goalMin", 15, 15, 720)}>+</button></span></div>
         </section>
         <section class="card">
-          <b>When a round or break ends</b><small>So you notice even when you're working on paper or another screen.</small>
+          <b>When a round or break ends</b>
           <button type="button" class="sw" role="switch" aria-checked={st.chime} onclick={() => { store.setSettings({ chime: !st.chime }); if (store.data.settings.chime) preview("round"); }}>
             <span>Play soft sounds</span><span class="knob" class:on={st.chime}><span></span></span></button>
           {#if st.chime}
@@ -136,7 +136,7 @@
           <div class="dayline" aria-hidden="true">{#each day.parts as p}<span class:rest={p.rest} style="flex-grow: {p.min}"></span>{/each}</div>
         </section>
         <section class="card">
-          <b>Subjects</b><small>Pick one before a round on Home. Exams and the Stats page use them.</small>
+          <b>Subjects</b>
           <ul class="chips">
             {#each st.subjects as n (n)}<li><i style="background: {subjectColor(n, st.subjects)}"></i>{n}{#if n !== "General"}<button type="button" aria-label="Remove {n}" onclick={() => removeSubject(n)}>×</button>{/if}</li>{/each}
           </ul>
@@ -174,7 +174,7 @@
           {:else}<p class="msg">{inTauri ? "No camera found. Plug one in and come back to this page." : "Cameras show up in the installed app."}</p>{/if}
         </section>
         <section class="card">
-          <b>Picture</b><small>For a camera that shows you mirrored or upside down. The detector and the preview both use the flipped picture.</small>
+          <b>Picture</b><small>If you look mirrored or upside down.</small>
           <button type="button" class="sw" role="switch" aria-checked={st.flipH} onclick={() => setFlip(!st.flipH, st.flipV)}>
             <span>Flip left to right</span><span class="knob" class:on={st.flipH}><span></span></span></button>
           <button type="button" class="sw" role="switch" aria-checked={st.flipV} onclick={() => setFlip(st.flipH, !st.flipV)}>
@@ -283,7 +283,7 @@
   .knob.on span { transform: translateX(16px); }
   .cams { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
   .cams button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.16); background: rgba(12,10,8,0.26); color: #F1E7D2; font: var(--fs-body) Figtree, sans-serif; text-align: left; cursor: pointer; }
-  .cams button.on { border-color: #E3B341; box-shadow: 0 0 0 2px #E3B341; }
+  .cams button.on { border-color: var(--leaf); box-shadow: 0 0 0 2px var(--leaf); }
   .tabs button { position: relative; }
   .tdot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #E3B341; vertical-align: 1px; }
   .upd { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }

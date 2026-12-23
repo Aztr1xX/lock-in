@@ -80,6 +80,7 @@
       <span class="tag"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 6 H11 V10 A3.5 3.5 0 0 1 7.5 13.5 H6 A3.5 3.5 0 0 1 2.5 10 Z M11 7 H12.2 A1.6 1.6 0 0 1 12.2 10.2 H11 M5.5 1.8 C5 3 6 3.4 5.5 4.6 M8.5 1.8 C8 3 9 3.4 8.5 4.6" /></svg>{over ? "Break's over" : R.breakLabel}</span>
     {:else}
       <span class="tag"><i style="background: {R.subjectColor}"></i>{R.subject}</span>
+      {#if S.align === "center"}<span class="tag at"><strong>{clock(R.now)}</strong>{day}</span>{/if}
       {#if held}<span class="tag note">{held === "away" ? "Away: clock stopped" : "Paused"}</span>{/if}
       {#if ending}<span class="tag warn">Last minute</span>{/if}
     {/if}
@@ -93,7 +94,6 @@
     {#if R.shrubert}<g class="spot" class:hop={hop && S.meadow} style="transform: translate({S.shrub.x}px, {S.shrub.y}px) scale({S.shrub.s})"><g class={R.ending ? "lively" : "rshr"}>{#key mood}<Shrub {mood} {L} />{/key}</g></g>{/if}
   </svg>
 
-  {#if focus && S.align === "center"}<p class="now rd-ink"><strong>{clock(R.now)}</strong><span>{day}</span></p>{/if}
 
   {#if R.ending}<div class="col"><Ending E={R.ending} {dark} align={S.align} ondone={() => A.endingDone()} /></div>{/if}
 
@@ -161,9 +161,6 @@
   .rv :global(.rv-in) { animation: rv-in 260ms ease-out; }
   @keyframes rv-in { from { opacity: 0; transform: translateY(8px); } }
 
-  .now { position: absolute; top: 24px; left: 32px; margin: 0; display: flex; flex-direction: column; font-size: var(--fs-small); font-weight: 600; }
-  .now strong { font: 600 var(--fs-title) / 1.2 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
-
   .col { position: absolute; z-index: 1; top: 100px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
   main:focus, .ended:focus { outline: none; }
   main > :global(*) { pointer-events: auto; }
@@ -180,6 +177,8 @@
   .line strong, p.tag strong { font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
   p.tag { margin: 0; gap: 6px; }
   .tag { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: var(--r-pill); background: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--paper-edge); font-weight: 600; }
+  .tag.at { gap: 8px; font-weight: 500; color: var(--ink-soft); font-variant-numeric: lining-nums tabular-nums; }
+  .tag.at strong { font-weight: 700; color: var(--ink-on-panel); }
   .tag.note { background: var(--chip); color: var(--chip-ink); }
   .tag.warn { background: var(--chip); color: var(--chip-ink); }
   i { flex: none; width: 10px; height: 10px; border-radius: 50%; }

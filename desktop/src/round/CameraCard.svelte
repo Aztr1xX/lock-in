@@ -63,8 +63,9 @@
     <button type="button" class="rv-btn" disabled={!s?.posture} title={s?.posture ? "Take how you sit now as sitting well" : "Posture is checked once the camera can see you"} onclick={() => A.resetPosture()}>{cam.postureDone ? "Posture reset" : "Reset posture"}</button>
   </div>
   {/if}
+  <span class="sr" role="status">{trouble ? line : ""}</span>
   <button type="button" class="fold" aria-expanded={open} onclick={() => store.setSettings({ camOpen: !open })}>
-    <i style="background: {trouble ? '#D98A5F' : cam.status === 'on' ? OK : '#E3B341'}"></i><span role="status">{line}</span>
+    <i style="background: {trouble ? '#D98A5F' : cam.status === 'on' ? OK : '#E3B341'}"></i><span>{line}</span>
     <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 {open ? 4 : 8}L6 {open ? 8 : 4}L9.5 {open ? 4 : 8}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
   </button>
 </section>
@@ -72,6 +73,7 @@
 <style>
   .card { flex: none; width: 300px; padding: 12px; border-radius: 20px; display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-small); }
   .folded { width: auto; align-self: flex-end; padding: 0; border-radius: var(--r-pill); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .fold { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border: 0; border-radius: var(--r-pill); background: none; color: inherit; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .folded .fold { padding: 9px 14px; }
   .fold > svg { width: 12px; margin-left: auto; }

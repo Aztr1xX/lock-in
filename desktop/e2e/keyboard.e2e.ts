@@ -4,7 +4,7 @@
 import type { Page } from "@playwright/test";
 import { app, expect, open, student, test } from "./app";
 
-const goTo = (page: Page, tab: string) => page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${tab}`) }).click();
+const goTo = (page: Page, tab: string) => page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${tab}\\b`) }).click();
 const inside = (page: Page) => page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'));
 const focused = (page: Page) => page.evaluate(() => { const el = document.activeElement as HTMLElement; return el.getAttribute("aria-label") || el.id || el.textContent!.trim(); });
 const press = async (page: Page, ...keys: string[]) => { for (const k of keys) await page.keyboard.press(k); };
@@ -127,9 +127,9 @@ test("a set of tabs is one Tab stop, and arrows go through it", async ({ page })
 
 test("a tab's name never covers the page under it", async ({ page }) => {
   await open(page, student(42));
-  for (const [tab, panel] of [["Garden", "aside.side"], ["Hero", ".panel"], ["Settings", ".frame"]]) {
+  for (const [tab, panel] of [["Garden", "aside.side"], ["Gardener", ".panel"], ["Settings", ".frame"]]) {
     await goTo(page, tab);
-    const tip = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${tab}`) }).locator(".tip");
+    const tip = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${tab}\\b`) }).locator(".tip");
     await expect(tip).toHaveCSS("opacity", "1");
     await page.waitForTimeout(400); // the page has slid in
     const tops = await page.locator(panel).evaluateAll((all) => all.map((x) => x.getBoundingClientRect().top).filter((y) => y > 60));

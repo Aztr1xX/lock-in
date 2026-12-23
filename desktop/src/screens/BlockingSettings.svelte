@@ -190,7 +190,7 @@
   .plain li::marker { color: var(--leaf); }
   .acts:not(:empty) { display: flex; gap: 8px; margin-top: 8px; }
   .lists :global(h3) { margin: 0; font-size: var(--fs-body); }
-  .lists :global(button) { color: #E3B341; background: transparent; border: 0; cursor: pointer; font: inherit; }
+  .lists :global(button) { color: #c4e08a; background: transparent; border: 0; cursor: pointer; font: inherit; }
   .lists :global(input[type="text"]), .lists :global(input:not([type])) { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: rgba(12,10,8,0.26); color: #F1E7D2; }
   button:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .knob, .knob span { transition: none; } }

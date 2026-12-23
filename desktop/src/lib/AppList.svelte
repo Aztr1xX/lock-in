@@ -83,7 +83,7 @@
 {/if}
 
 <form class="row" onsubmit={add}>
-  <input bind:value={adding} list="installed-apps" placeholder="Add another app, like Spotify or game.exe" aria-label="Add another app" />
+  <input bind:value={adding} list="installed-apps" placeholder="Like Spotify or game.exe" aria-label="Add another app" />
   <datalist id="installed-apps">
     {#each others as a (a.name)}<option value={a.name}></option>{/each}
   </datalist>

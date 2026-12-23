@@ -36,7 +36,7 @@ test("each tab gives a new gardener one tip, once", async ({ page }) => {
   await page.getByRole("button", { name: "Hi, Shrubert" }).click();
   await page.getByRole("button", { name: "That's me" }).click();
   await page.getByRole("button", { name: "Look around first" }).click();
-  const tip = page.getByRole("region", { name: "A tip from Shrubert" }), tab = (n: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${n}`) }).click();
+  const tip = page.getByRole("region", { name: "A tip from Shrubert" }), tab = (n: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${n}\\b`) }).click();
   await expect(tip).toContainText("This starts a round");
   await tab("Garden");
   await expect(tip).toContainText("Your garden");
@@ -99,13 +99,13 @@ const oddText = (page: Page) => page.evaluate(([fonts, sizes]) => {
 
 test("every tab opens, in the app's own fonts and five text sizes", async ({ page }) => {
   await open(page, student(42, { exams: true }));
-  for (const [tab, text] of [["Garden", "Your garden"], ["Hero", "Tools"], ["Map", "Your map"], ["Stats", "Your stats"], ["Settings", "Settings"], ["Home", "Coming up"]]) {
-    await page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${tab}`) }).click();
+  for (const [tab, text] of [["Garden", "Your garden"], ["Gardener", "Tools"], ["Map", "Your map"], ["Stats", "Your stats"], ["Settings", "Settings"], ["Home", "+ Add an exam or test"]]) {
+    await page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${tab}\\b`) }).click();
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
     await page.waitForTimeout(350); // the old tab has slid out
     expect(await oddText(page), tab).toEqual([]);
     await expect(page.getByRole("region", { name: "A tip from Shrubert" }), "nobody is told what they know").toHaveCount(0);
-    if (tab === "Hero") {
+    if (tab === "Gardener") {
       await page.getByRole("button", { name: "Change looks" }).click();
       expect(await oddText(page), "looks").toEqual([]);
       await page.getByRole("tab", { name: /^Abilities/ }).click();
@@ -118,10 +118,10 @@ test("every tab opens, in the app's own fonts and five text sizes", async ({ pag
   }
 });
 
-test("looks can be changed in Hero, and Stats says the week and shows a year", async ({ page }) => {
+test("looks can be changed in Gardener, and Stats says the week and shows a year", async ({ page }) => {
   await open(page, student(42));
-  const tab = (n: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${n}`) }).click();
-  await tab("Hero");
+  const tab = (n: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${n}\\b`) }).click();
+  await tab("Gardener");
   await page.getByRole("button", { name: "Change looks" }).click();
   await page.getByRole("button", { name: "Bob", exact: true }).click();
   await page.getByLabel("Name").fill("Alex");

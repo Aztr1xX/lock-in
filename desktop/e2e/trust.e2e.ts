@@ -69,14 +69,14 @@ for (const [w, h] of [[720, 560], [1180, 800], [1280, 800], [1366, 768], [1440, 
   test(`Home fits at ${w} x ${h}`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     await open(page, student(42, { exams: true }));
-    await expect(page.getByText("Coming up", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "+ Add an exam or test" })).toBeVisible();
     await page.waitForTimeout(600);
     const m = await page.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-      const [l, r, set] = [box(".cols .left"), box(".cols .right"), box(".sb .setup")];
-      return { left: l.left, right: innerWidth - r.right, clearL: set.left - l.right, clearR: r.left - set.right, cut: [...document.querySelectorAll(".sb .setup .opt")].some((e) => e.scrollWidth > e.clientWidth + 1) };
+      const [l, set] = [box(".home .left"), box(".sb .setup")];
+      return { left: l.left, clearL: set.left - l.right, clearR: innerWidth - set.right, cut: [...document.querySelectorAll(".sb .setup .opt")].some((e) => e.scrollWidth > e.clientWidth + 1) };
     });
-    expect(Math.abs(m.left - m.right)).toBeLessThan(2);
+    expect(m.left).toBeGreaterThan(4);
     expect(m.clearL).toBeGreaterThan(4);
     expect(m.clearR).toBeGreaterThan(4);
     expect(m.cut).toBe(false);

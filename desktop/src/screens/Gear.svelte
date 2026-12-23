@@ -118,7 +118,7 @@
   .panel { padding: 20px 22px; }
   .me { flex: none; width: 500px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .body { position: relative; width: 100%; height: 400px; }
-  .you { position: absolute; left: 50%; top: 14px; width: 290px; height: 330px; margin-left: -150px; }
+  .you { position: absolute; left: 50%; top: 34px; width: 260px; height: 296px; margin-left: -146px; }
   button { font: inherit; color: inherit; text-align: left; cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .slot { position: absolute; width: 116px; display: flex; flex-direction: column; align-items: center; padding: 6px 4px 8px; border: 2px solid transparent; border-radius: 16px; background: transparent; text-align: center; font-size: var(--fs-small); line-height: 1.25; }

@@ -6,6 +6,7 @@
   import { store, type Scene as SceneKey, type TimerStyle } from "../game/store.svelte";
   import { subjectColor } from "../game/content";
   import Scene from "../round/Scene.svelte";
+  import { growStage } from "../game/engine";
   import RoundView from "../round/RoundView.svelte";
   import { SCENES, TIMERS, clock, type RoundActions, type RoundFace } from "../round/look";
 
@@ -41,6 +42,8 @@
     nextRound: 2, nextSubject: st.subject, nextColor: subjectColor(st.subject, st.subjects),
     result: { grade: "Clean round", color: "#9DBB6A", parts: ["+100 XP"], flagged: 0 }, ending: null,
   });
+  const gw = $derived(store.game.growing);
+  const sprout = $derived(gw ? { species: gw.species, stage: Math.max(1, growStage(gw.grown, gw.need)) } : null);
   // the preview can't be pressed
   const nothing = () => {};
   const A: RoundActions = { togglePause: nothing, endEarly: nothing, dismissToast: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, cycleSubject: nothing, leave: nothing, endingDone: nothing };
@@ -70,7 +73,7 @@
     {#each scenes as k (k)}
       <button type="button" class="opt scene" aria-pressed={st.scene === k} onclick={() => store.setSettings({ scene: k })}>
         <span class="thumb" aria-hidden="true"><span><Scene scene={k} {L} width={1280} height={800} /></span></span>
-        <span class="name">{SCENES[k].name}{#if st.scene === k}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#E3B341" /><path d="M4.5 8.2 L7 10.6 L11.5 5.6" fill="none" stroke="#2A2620" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{/if}</span>
+        <span class="name">{SCENES[k].name}{#if st.scene === k}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="#9DBB6A" /><path d="M4.5 8.2 L7 10.6 L11.5 5.6" fill="none" stroke="#2A2620" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>{/if}</span>
       </button>
     {/each}
   </div>
@@ -91,7 +94,7 @@
     </div>
     <button type="button" class="play" onclick={play}>{playing ? "Stop" : "Play at 60x"}</button>
   </div>
-  <div class="stage" bind:clientWidth={wide}><div style="transform: scale({wide / 1280})"><RoundView {R} {A} scene={st.scene} {L} width={1280} height={800} preview /></div></div>
+  <div class="stage" bind:clientWidth={wide}><div style="transform: scale({wide / 1280})"><RoundView {R} {A} {sprout} scene={st.scene} {L} width={1280} height={800} preview /></div></div>
   <p class="note">{TIMERS[st.timer].note}</p>
 </section>
 
@@ -107,7 +110,7 @@
 
   .opt { border: 1px solid var(--paper-edge); border-radius: 14px; background: rgba(12, 10, 8, 0.2); text-align: left; }
   .opt:hover { background-color: rgba(12, 10, 8, 0.32); }
-  .opt[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--gold); }
+  .opt[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--leaf); }
   .scenes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .scene { padding: 6px; }
   .thumb { position: relative; display: block; height: 72px; border-radius: 9px; overflow: hidden; }

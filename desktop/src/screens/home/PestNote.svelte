@@ -27,7 +27,7 @@
 <svelte:window onkeydown={(e) => { if (open && e.key === "Escape") open = false; }} />
 
 {#if won}
-  <div class="note" role="status"><b>{boss.name} is gone</b><span>+{won.nectar} Nectar{won.loot ? ` and a ${won.loot.toLowerCase()}` : ""}</span></div>
+  <div class="note" role="status"><b>{boss.name} is gone</b><span>+{won.nectar} Nectar{won.loot ? ` and ${/^[aeiou]/i.test(won.loot) ? "an" : "a"} ${won.loot.toLowerCase()}` : ""}</span></div>
 {:else}
   <div class="wrap" class:late use:outside>
     {#if open}
