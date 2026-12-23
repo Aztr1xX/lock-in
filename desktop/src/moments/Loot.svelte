@@ -19,7 +19,7 @@
   let said = $state("");
   const done = $derived(said || (I.on ? (I.held ? "Already in your hand: it beats your old one." : "You're wearing it already: it beats your old one.") : ""));
   function equip() { said = onequip() || "Equipped. Your gardener uses it next round."; }
-  function keep() { said = "Kept. Swap it in any time from Hero, Gear."; }
+  function keep() { said = "Kept. Swap it in any time from Gardener."; }
   /** Each step's main button has the keyboard as soon as it's there. */
   const main = (n: HTMLElement) => { n.focus({ preventScroll: true }); };
   const shrub = shrubAwake("sh-cheer", { hi: "#c4e08a", body: "#9bc65e", shade: "#739f45" }, "lts");

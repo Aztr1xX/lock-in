@@ -3,7 +3,6 @@
 // painted again only when the light changes.
 import { mix, type Light } from "./daylight";
 import { bush, cottage, fence, grass, hedge, inLight, pathArt, pathThrough, poplar, tree, wildflower, type WorldStyle } from "./scenery";
-import type { Spot } from "./skyline";
 
 const FAR = "M0 452 C90 424 170 414 250 428 C330 442 380 404 470 402 C560 400 600 430 690 424 C790 417 840 386 940 389 C1040 392 1090 424 1180 416 C1230 412 1260 404 1280 402 L1280 800 L0 800 Z";
 const FAR2 = "M0 494 C120 466 210 480 320 472 C450 462 520 440 640 448 C760 456 830 478 950 470 C1060 463 1150 446 1280 454 L1280 800 L0 800 Z";
@@ -44,15 +43,14 @@ const CORNERS: [number, number, number, number][] = [[26, 796, 1.7, 0], [54, 800
 const drift = (x: number, y: number, k: number, seed: number, L: Light) =>
   [[-13, 2], [0, -3], [12, 3], [4, 8]].map(([dx, dy], i) => wildflower(x + dx * k * 1.3, y + dy * k, k * (0.85 + ((seed + i) % 3) * 0.12), WILD[(seed + (i % 2)) % 4], L, seed * 9 + i)).join("");
 
-/** A bed with nothing in it yet is a patch of wild flowers, so a new garden is never bare. */
-export const emptyBed = (s: Spot, seed: number, L: Light) => drift(s.x, s.y, s.k * 0.95, seed, L);
-
-/** The earth a plant stands in, with grass over its rim. Drawn around (0, 0) for a plant h tall. */
-export function bed(h: number, L: Light): string {
-  const c = inLight("#6f4f36", L), w = h * 0.27, y = h * 0.062, n = (v: number) => v.toFixed(1);
-  return `<path d="M${n(-w)} 0Q${n(-w * 0.9)} ${n(-y * 1.1)} ${n(-w * 0.3)} ${n(-y)}T${n(w * 0.5)} ${n(-y * 0.8)}Q${n(w * 1.1)} ${n(-y * 0.3)} ${n(w)} ${n(y * 0.5)}Q${n(w * 0.6)} ${n(y * 1.4)} 0 ${n(y * 1.1)}T${n(-w)} 0Z" fill="${c}" stroke="${mix(c, "#141c1c", 0.42)}" stroke-width="1"></path>`
-    + `<path d="M${n(-w * 0.55)} ${n(-y * 0.2)}q${n(w * 0.2)} ${n(-y * 0.6)} ${n(w * 0.4)} 0M${n(w * 0.15)} ${n(y * 0.35)}q${n(w * 0.2)} ${n(-y * 0.6)} ${n(w * 0.4)} 0" stroke="${mix(c, "#fff3cc", 0.2)}" stroke-width="1.300" fill="none" stroke-linecap="round"></path>`
-    + `<path d="M${n(-w * 1.05)} ${n(y * 0.9)}q${n(w * 0.02)} -5 ${n(w * 0.14)} -7q0 4 ${n(w * 0.08)} 7ZM${n(-w * 0.85)} ${n(y * 1.3)}q${n(w * 0.08)} -4 ${n(w * 0.2)} -5q${n(-w * 0.06)} 3 ${n(-w * 0.04)} 5ZM${n(w * 0.78)} ${n(y * 1.2)}q${n(w * 0.02)} -5 ${n(w * 0.2)} -7q${n(-w * 0.06)} 4 0 7Z" fill="${mix(L.tuft, L.near, 0.25)}"></path>`;
+/** The stone step your potted plants stand on, in the grass beside the path. */
+export function stoneStep(L: Light): string {
+  const c = (hex: string) => mix(inLight(hex, L), L.near, L.stars * 0.3), line = c("#7d735d");
+  return `<ellipse cx="1080" cy="645" rx="122" ry="8" fill="#0c1410" opacity="0.2"></ellipse>`
+    + `<path d="M972 624L986 616H1174L1188 624Z" fill="${c("#cdc2a8")}" stroke="${line}" stroke-width="1.300" stroke-linejoin="round"></path>`
+    + `<path d="M972 624H1188V640Q1080 646 972 640Z" fill="${c("#b9ad93")}" stroke="${line}" stroke-width="1.300" stroke-linejoin="round"></path>`
+    + `<path d="M1042 625V642M1116 625V642" stroke="${c("#998d74")}" stroke-width="1.600"></path>`
+    + `<path d="M968 643q3 -9 5 -12q1 6 3 11zM1182 643q3 -10 6 -13q0 7 2 13zM1024 645q2 -6 4 -8q1 5 2 8zM1134 645q2 -7 4 -9q1 5 2 9z" fill="${L.tuft}"></path>`;
 }
 
 /** The garden: hills and fields, the cottage behind its fence, the lawn and the path. `id` keeps clip ids apart. */

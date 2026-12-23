@@ -63,13 +63,13 @@
   h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
   header p { margin: 4px 0 0; font-size: var(--fs-body); color: var(--ink-soft); }
   header .golden { display: flex; align-items: center; gap: 8px; font-size: var(--fs-small); }
-  .golden i { flex: none; width: 9px; height: 9px; border-radius: 3px; rotate: 45deg; background: #E9C25A; }
+  .golden i { flex: none; width: 9px; height: 9px; border-radius: 3px; rotate: 45deg; background: #E9C25A; color: var(--ink); }
   .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
   .x:hover { background: rgba(241, 231, 210, 0.12); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
   .chips button:hover { background: rgba(241, 231, 210, 0.12); }
-  .chips button.on { background: var(--cream); color: var(--ink); border-color: var(--cream); }
+  .chips button.on { background: var(--chip); color: var(--chip-ink); border-color: transparent; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; overflow-y: auto; padding: 2px 4px 4px 2px; margin-right: -8px; }
   .card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px 12px; border-radius: var(--r-card); border: 1px solid var(--glass-line); background: rgba(241, 231, 210, 0.06); color: var(--cream); font: inherit; cursor: pointer; transition: background-color var(--t-quick), transform var(--t-quick) var(--ease-spring); }
   .card:not(:disabled):hover { background: rgba(241, 231, 210, 0.14); transform: translateY(-2px); }

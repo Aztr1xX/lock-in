@@ -105,7 +105,7 @@
       svg: gearSvg(b.slot, b.art, it.rarity, look, "lti"),
       compareText: eq ? `Compared with your ${itemName(eq).toLowerCase()}` : "",
       rows, on, dupe, dupeText: `You already have one at least this good, so this is a spare.`,
-      note: outcome.win?.boss.kind === "tutorial" ? "You beat your first pest. Hero has opened in the bar at the top: gear and abilities live there."
+      note: outcome.win?.boss.kind === "tutorial" ? "You beat your first pest. Gardener has opened in the bar at the top. Your gear and abilities live there."
         : outcome.win?.boss.kind === "guardian" ? "" : `Three finds in a row below Rare, and the next one is Rare or better.`,
     };
   });

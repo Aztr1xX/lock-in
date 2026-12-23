@@ -22,7 +22,7 @@
       <span class="lbl">Growing now</span>
       <span class="nm">{speciesOf(growing.species).name}</span>
       <span class="bar" aria-hidden="true"><span style="width: {pct}%"></span></span>
-      <span class="sub">{pest ? `Half speed${held >= 1 ? `, ${upTo(held)} waiting` : ` until ${pest.the} is gone`}` : compact ? `About ${upTo(left)} to go` : `About ${upTo(left)} of focus to go`}</span>
+      <span class="sub">{pest ? `Growing slowly${held >= 1 ? `, ${upTo(held)} waiting` : ` until ${pest.the} is gone`}` : compact ? `About ${upTo(left)} to go` : `About ${upTo(left)} of focus to go`}</span>
     </span>
   </button>
 {:else}
@@ -42,7 +42,7 @@
   .gc:not(:disabled):hover { background: rgba(241, 231, 210, 0.12); }
   .gc:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   /* a little window on the plant, with the light of the hour in it, so it stands out from the dark card */
-  .pic { flex: none; display: grid; place-items: center; width: 100px; height: 100px; border-radius: 16px; overflow: hidden; background: linear-gradient(color-mix(in srgb, var(--sky0, #a8c8d8) 22%, #f6eed6), color-mix(in srgb, var(--world-ground, #76a05a) 24%, #efe6c4)); box-shadow: inset 0 0 0 1.5px rgba(30, 26, 20, 0.28); }
+  .pic { flex: none; display: grid; place-items: center; width: 100px; height: 100px; border-radius: 16px; overflow: hidden; background: var(--window); box-shadow: inset 0 0 0 1.5px rgba(30, 26, 20, 0.28); }
   .compact .pic { width: 62px; height: 62px; border-radius: 12px; }
   .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .lbl { font-size: var(--fs-small); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
@@ -50,6 +50,5 @@
   .sub { text-wrap: balance; font-size: var(--fs-small); color: var(--ink-soft); }
   .bar { height: 7px; border-radius: 999px; background: rgba(20, 17, 12, 0.5); overflow: hidden; }
   .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--leaf); transition: width 600ms var(--ease-out); }
-  .empty .nm { color: var(--gold); }
   @media (prefers-reduced-motion: reduce) { .bar > span { transition: none; } }
 </style>

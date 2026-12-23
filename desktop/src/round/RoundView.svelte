@@ -181,7 +181,7 @@
   p.tag { margin: 0; gap: 6px; }
   .tag { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: var(--r-pill); background: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--paper-edge); font-weight: 600; }
   .tag.note { background: var(--chip); color: var(--chip-ink); }
-  .tag.warn { background: var(--gold); color: var(--chip-ink); }
+  .tag.warn { background: var(--chip); color: var(--chip-ink); }
   i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
   i.leaf { width: 12px; height: 12px; border-radius: 0 60% 60% 60%; transform: rotate(45deg); }
   .toast { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 8px 8px 18px; border-radius: 24px; }

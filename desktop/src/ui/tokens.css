@@ -13,16 +13,26 @@
   --focus: #e3b341;
 
   /* paper: the shared material. Panels are vellum (frosted paper tinted by the time of day;
-     Shell sets the live values), buttons and the open tab are cream card chips. */
+     Shell sets the live values), buttons and whatever is picked are quiet green
+     chips. Light areas stay small everywhere: a line, a knob, an icon, never a panel or a card.
+     One job per colour: green goes and grows, gold is golden plants and Nectar, red is pests and trouble. */
   --paper-panel: rgba(28, 30, 26, 0.84);
   --paper-edge: rgba(241, 231, 210, 0.2);
   --paper-lift: 0 1px 0 rgba(255, 248, 230, 0.06) inset, 0 12px 28px -16px rgba(0, 0, 0, 0.55);
   --ink-on-panel: #f4ecda;
   --ink-soft: #ddd5c2; /* labels and notes on a panel: always 4.5 to 1 or better */
   --hover-on-panel: rgba(244, 236, 218, 0.13);
-  --chip: #f4ead6;
-  --chip-ink: #1e1a14;
-  --chip-shadow: rgba(30, 24, 16, 0.28);
+  --chip: #506b3e;
+  --chip-ink: #fbf4e4;
+  --chip-shadow: rgba(20, 26, 14, 0.35);
+  --picked: rgba(244, 236, 218, 0.16); /* a card you've chosen, with a --leaf ring */
+  --slip-deep: #46543f; /* a card with a plant on it: light enough for the plant's dark outline */
+  --slip: #9fab8a; /* the same, on a page of them */
+  --window: linear-gradient(color-mix(in srgb, var(--sky0, #84b2c8) 45%, #8c9c90), color-mix(in srgb, var(--world-ground, #76a05a) 50%, #8b9674)); /* the little view a plant stands in */
+  --pop: #26231c; /* lists and date boxes that open over a panel */
+  --bubble: #2c362e; /* what Shrubert says */
+  --bubble-edge: rgba(241, 231, 210, 0.34);
+  --warn-ink: #f2b090; /* words about something that needs fixing */
   --cta: #4a7436;
   --cta-hi: #5a8743;
   --cta-shadow: #2f4a22;
@@ -63,7 +73,7 @@
   box-shadow: var(--paper-lift);
   color: var(--ink-on-panel);
 }
-/* a cream card button, and the main green one */
+/* a button that does something, and a plain one */
 .chip-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--chip); color: var(--chip-ink); font: 600 var(--fs-body) var(--font-body); cursor: pointer; box-shadow: 0 2px 0 var(--chip-shadow); transition: transform var(--t-quick), filter var(--t-quick); }
 .chip-btn:hover { filter: brightness(1.04); }
 .chip-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--chip-shadow); }

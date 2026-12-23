@@ -33,7 +33,7 @@
     : inTauri ? "Updates switch on when the app opens" : "Updates come with the installed app");
   const updSub = $derived(
     upd.kind === "error" ? "No connection to the update server. Study Shrub tries again by itself in a couple of minutes."
-    : upd.kind === "ready" ? "Restarting takes a few seconds. Your garden, hero and rounds stay as they are."
+    : upd.kind === "ready" ? "Restarting takes a few seconds. Your garden, gardener and rounds stay as they are."
     : upd.kind === "downloading" ? "It downloads in the background. Keep studying; you can install it when it's done."
     : inTauri ? `Study Shrub looks by itself when it opens and every 15 minutes${updater.checkedAt ? `. Last checked ${ago(updater.checkedAt, now)}.` : "."}` : "");
 

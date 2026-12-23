@@ -1,5 +1,5 @@
 // Where things stand in the garden world. Everything here is plain numbers, so it can be tested:
-// the sun and moon's way across the sky, the beds your own plants stand in, and which plant goes where.
+// the sun and moon's way across the sky, the pots your own plants stand in, and which plant goes where.
 
 /** What the sky has to make room for: Home's Start block, a round's timer, or a full-screen moment. */
 export type Place = "home" | "round" | "moment";
@@ -24,28 +24,19 @@ export function orbAt(k: number, place: Place, sky: boolean, width: number, heig
   return { x: cx + x, y: ridge - (ridge - top) * n ** 0.15 };
 }
 
-/** A bed for one of your plants in the 1280 x 800 painting: its soil line and how big the plant is drawn. */
-export interface Spot { x: number; y: number; k: number }
-
-/** Home's beds, filled in this order. Nothing stands where the gardener, Shrubert, the plant you're growing
- *  or a pest does, and the beds under the calendar come last because a full month can cover them. */
-export const HOME_SPOTS: Spot[] = [
-  { x: 936, y: 637, k: 0.68 }, { x: 1000, y: 634, k: 0.66 }, { x: 1064, y: 631, k: 0.68 }, { x: 1026, y: 735, k: 0.84 },
-  { x: 1108, y: 730, k: 0.82 }, { x: 1127, y: 627, k: 0.66 }, { x: 466, y: 640, k: 0.58 }, { x: 1190, y: 622, k: 0.66 },
-  { x: 1188, y: 724, k: 0.8 }, { x: 236, y: 728, k: 0.76 }, { x: 156, y: 736, k: 0.8 }, { x: 86, y: 727, k: 0.76 },
-];
-/** A round's beds: a few along the fence, between Shrubert and the corner the camera card opens in. */
-export const ROUND_SPOTS: Spot[] = [
-  { x: 556, y: 639, k: 0.6 }, { x: 628, y: 637, k: 0.58 }, { x: 698, y: 638, k: 0.62 }, { x: 764, y: 637, k: 0.58 }, { x: 486, y: 638, k: 0.6 },
+/** The pots on the stone step beside Home's path: where each stands in the 1280 x 800 garden, clear of the pest. */
+export const HOME_POTS = [
+  { x: 1014, y: 628, w: 50, h: 92, colour: "#b9694a" }, { x: 1078, y: 628, w: 46, h: 88, colour: "#a85c40" }, { x: 1142, y: 628, w: 50, h: 92, colour: "#b9694a" },
 ];
 
-/** Your newest plants, one to a bed. Each keeps its bed until every bed is full; then a new plant takes the
- *  oldest one's place, so one bloom changes one bed and the rest of the garden stays as you know it. */
-export function plantsInBeds<P extends { finished: number }>(garden: readonly P[], spots: readonly Spot[]): { spot: Spot; plant: P | null }[] {
-  const inOrder = [...garden].sort((a, b) => a.finished - b.finished), n = spots.length;
-  const beds: (P | null)[] = spots.map(() => null);
-  for (let i = Math.max(0, inOrder.length - n); i < inOrder.length; i++) beds[i % n] = inOrder[i];
-  return spots.map((spot, i) => ({ spot, plant: beds[i] }));
+/** The plants in those pots: the ones you picked in the Garden, in the order you picked them, and your newest
+ *  in the rest. A new plant takes the oldest one's pot, so one bloom changes one pot. */
+export function plantsOnHome<P extends { id: string; finished: number }>(garden: readonly P[], picked: readonly string[], pots = HOME_POTS.length): (P | null)[] {
+  const mine = picked.flatMap((id) => garden.find((p) => p.id === id) ?? []).slice(0, pots);
+  const rest = garden.filter((p) => !mine.includes(p)).sort((a, b) => a.finished - b.finished), n = pots - mine.length;
+  const out: (P | null)[] = Array(n).fill(null);
+  for (let i = Math.max(0, rest.length - n); i < rest.length; i++) out[i % n] = rest[i];
+  return [...mine, ...out];
 }
 
 /** Whether the light has changed enough to paint the land again. The hour shifts every colour by a hair every

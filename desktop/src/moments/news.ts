@@ -22,8 +22,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const TABS: Record<Tab, [string, string]> = {
   stats: ["Stats has opened", "Your time by day and by subject. It's in the bar at the top."],
   shop: ["The Nectar shop has opened", "Find it in your garden: seeds, shirts and ornaments."],
-  hero: ["Hero has opened", "Your gardener's gear and abilities live there."],
-  map: ["The map has opened", "It shows the path you're on and where the guardian stands."],
+  hero: ["Gardener has opened", "Your gardener's gear and abilities live there."],
+  map: ["The map has opened", "It shows the path you're on and where the boss waits."],
 };
 
 export function news(o: RoundOutcome, g: Game): NewsCard[] {

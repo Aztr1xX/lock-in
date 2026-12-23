@@ -66,9 +66,9 @@
     return {
       // one way of counting: the eight regions on the map by number, and after them each wild land by its name
       tag: k < REGION_COUNT ? `Region ${k + 1} of ${REGION_COUNT}` : "Past the mountains", name: r.name,
-      status: reveal && isCur ? `${cap(r.land)} ${/^the /.test(r.land) ? "is" : "are"} open! ${hm(r.min)} of focus takes you to the guardian.`
+      status: reveal && isCur ? `${cap(r.land)} ${/^the /.test(r.land) ? "is" : "are"} open! ${hm(r.min)} of focus takes you to its boss.`
         : isCur ? `You are here, ${hm(M.explored)} into a path of ${hm(r.min)}. ${M.next}`
-        : done ? "Explored, and its guardian is beaten."
+        : done ? "Explored, and its boss is beaten."
         : `Opens when you beat ${the(R[k - 1].guardian)}. Its path is ${hm(r.min)} of focus.`,
       bar: isCur || done, pct: isCur ? Math.min(100, Math.round((100 * M.explored) / r.min)) : 100,
       plants: r.plants, grown, tally: locked ? `${r.plants.length} new plants` : grown === r.plants.length ? `All ${grown} plants grown` : `${grown} of ${r.plants.length} plants grown`,
@@ -92,7 +92,7 @@
   <div class="sheet-wrap" use:arrows={{ items: ".pick" }}>
     <!-- bare paper, there at once; the painting on it is a picture the browser draws in the background -->
     <svg class="sheet" viewBox="0 0 {MAP_W} {MAP_H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="filter: {dim}">
-      <path d={SHEET} fill="#1a140c" opacity="0.28" transform="translate(4 8)"></path><path d={SHEET} fill="#e2d2a8"></path>
+      <path d={SHEET} fill="#1a140c" opacity="0.28" transform="translate(4 8)"></path><path d={SHEET} fill="#c4b48b"></path>
     </svg>
     <img class="sheet land" src={landPicture(cur, reveal, style)} alt="" decoding="async" draggable="false" style="filter: {dim}" />
     {#if reveal}<img class="sheet land colour" src={openedPicture(cur, style)} alt="" decoding="async" draggable="false" />{/if}
@@ -198,7 +198,7 @@
     <div class="part guard">
       <div class="g-pic" aria-hidden="true">{#if V.gSvg}<svg viewBox={V.gBox} width="54" height="46">{@html V.gSvg}</svg>{:else}<span>?</span>{/if}</div>
       <div class="g-txt">
-        <span class="eyebrow gold">Guardian</span>
+        <span class="eyebrow gold">Boss</span>
         <b>{V.gName}</b>
         <small>{V.gLine}</small>
         {#if V.gMech}<small class="mech">{V.gMech}</small>{/if}
@@ -254,8 +254,8 @@
   .tally { margin: 0; display: flex; justify-content: space-between; gap: 10px; font-size: var(--fs-small); line-height: 1.4; }
   .tally span { color: var(--ink-soft); }
   .plants { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
-  .plants li { height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: #efe4c8; transition: background-color var(--t-quick); }
-  .plants li.hot { background: #fbf4e2; }
+  .plants li { height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 10px; background: var(--slip); transition: background-color var(--t-quick); }
+  .plants li.hot { background: #b7c3a2; }
   .plants li.un { background: rgba(241, 231, 210, 0.14); }
   .plants li.un.hot { background: rgba(241, 231, 210, 0.26); }
   .plants li.un :global(img) { filter: brightness(0) invert(0.88) sepia(0.3); opacity: 0.4; }

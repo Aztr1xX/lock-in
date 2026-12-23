@@ -141,9 +141,9 @@ export interface ItemBase {
 }
 export const BASES: Record<string, ItemBase> = {
   trowel: { key: "trowel", slot: "tool", name: "trowel", art: "trowel", how: "Your starter tool", fromRegion: 0 },
-  shears: { key: "shears", slot: "tool", name: "shears", art: "shears", how: "Dropped by guardians", fromRegion: 0 },
-  hoe: { key: "hoe", slot: "tool", name: "hoe", art: "hoe", how: "Dropped by guardians from the Orchard onwards", fromRegion: 1 },
-  can: { key: "can", slot: "tool", name: "watering can", art: "can", how: "Dropped by guardians from the Orchard onwards", fromRegion: 1 },
+  shears: { key: "shears", slot: "tool", name: "shears", art: "shears", how: "Dropped by bosses", fromRegion: 0 },
+  hoe: { key: "hoe", slot: "tool", name: "hoe", art: "hoe", how: "Dropped by bosses from the Orchard onwards", fromRegion: 1 },
+  can: { key: "can", slot: "tool", name: "watering can", art: "can", how: "Dropped by bosses from the Orchard onwards", fromRegion: 1 },
   apron: { key: "apron", slot: "outfit", name: "work apron", art: "apron", how: "Your starter outfit", fromRegion: 0 },
   bee: { key: "bee", slot: "outfit", name: "beekeeper suit", art: "bee", how: "Dropped by pests", fromRegion: 0 },
   cloak: { key: "cloak", slot: "outfit", name: "rain cloak", art: "cloak", how: "Dropped by pests from the Pond onwards", fromRegion: 2 },
@@ -192,7 +192,7 @@ export const PAIRS: Pair[] = [
     b: { key: "mixedBorder", name: "Mixed Border", rule: "The first round of your second subject each day grows half as much again." } },
   { ask: "Your big finish",
     a: { key: "rainbowWeek", name: "Rainbow Bloom", rule: "Beat an exam storm and your next bloom turns golden." },
-    b: { key: "oldRivals", name: "Old Rivals", rule: "Guardians you've beaten turn up and take a fifth off each new pest." } },
+    b: { key: "oldRivals", name: "Old Rivals", rule: "Bosses you've beaten turn up and take a fifth off each new pest." } },
 ];
 
 // ---------- subjects ----------

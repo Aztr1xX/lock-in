@@ -109,7 +109,7 @@
       {#if !locked && sel.id !== eq.id}<button type="button" class="go" onclick={equip}>Equip</button>{/if}
       {#if msg}<span class="msg" role="status">{msg}</span>{/if}
     </div>
-    <p>Gear only comes from pests. Small ones drop a piece about one time in three, guardians always drop a tool. Later regions drop stronger ones.</p>
+    <p>Gear only comes from pests. Small ones drop a piece about one time in three, bosses always drop a tool. Later regions drop stronger ones.</p>
   </section>
   {/if}
 </div>

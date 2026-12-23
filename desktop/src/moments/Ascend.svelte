@@ -58,7 +58,7 @@
         {/if}
       {/each}
     </div>
-  {:else if ready}<p class="note">Pick an ability in Hero first. That's what you keep both sides of.</p>{/if}
+  {:else if ready}<p class="note">Pick an ability first, in Gardener. That's what you keep both sides of.</p>{/if}
   {#if legacy.length && !ready}
     <h3 class="sub">Your Legacy perks</h3>
     <div class="grid">{#each legacy as p (p.key)}<div class="perk"><b>{p.name}</b><span>{p.rank(g.legacy[p.key] ?? 0)}</span></div>{/each}</div>
@@ -99,8 +99,8 @@
   .note { flex: 1; margin: 0; font-size: var(--fs-small); color: var(--ink-soft); }
   .ghost, .go { height: 40px; padding: 0 18px; border-radius: 999px; font: 700 var(--fs-body) var(--font-body); cursor: pointer; }
   .ghost { border: 1px solid var(--glass-line); background: transparent; color: var(--cream); }
-  .go { border: 0; background: var(--cream); color: var(--ink); }
-  .go.ask { background: #E9C25A; }
+  .go { border: 0; background: var(--chip); color: var(--chip-ink); }
+  .go.ask { background: #E9C25A; color: var(--ink); }
   .go:disabled { opacity: 0.45; cursor: default; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

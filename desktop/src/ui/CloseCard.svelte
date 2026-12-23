@@ -30,21 +30,21 @@
 </div>
 
 <style>
-  .card { position: absolute; top: calc(100% + 14px); right: -10px; width: 348px; box-sizing: border-box; padding: 16px 20px 18px; border: 2px solid #2a2418; border-radius: 20px; background: #f6eedc; color: #2a2418; font: var(--fs-body)/1.45 var(--font-body); text-align: left; cursor: default; animation: in 220ms var(--ease-out) both; }
+  .card { position: absolute; top: calc(100% + 14px); right: -10px; width: 348px; box-sizing: border-box; padding: 16px 20px 18px; border: 1px solid var(--bubble-edge); border-radius: 20px; background: var(--bubble); color: var(--ink-on-panel); font: var(--fs-body)/1.45 var(--font-body); text-align: left; cursor: default; animation: in 220ms var(--ease-out) both; }
   /* points at the X */
-  .card::before { content: ""; position: absolute; top: -11px; right: 21px; width: 18px; height: 18px; background: inherit; border: solid #2a2418; border-width: 2px 0 0 2px; transform: rotate(45deg); }
+  .card::before { content: ""; position: absolute; top: -10px; right: 21px; width: 18px; height: 18px; background: inherit; border: solid var(--bubble-edge); border-width: 1px 0 0 1px; transform: rotate(45deg); }
   @keyframes in { from { opacity: 0; translate: 0 -6px; } }
   h2 { margin: 0 0 6px; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
   p { margin: 0; }
-  .tray { display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: 40px; margin: 10px 0; padding: 0 14px; border-radius: 10px; background: #2a2418; color: #f1e7d2; font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
+  .tray { display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: 40px; margin: 10px 0; padding: 0 14px; border-radius: 10px; background: rgba(12, 10, 8, 0.45); color: inherit; font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
   .tray svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .tray img { width: 22px; height: 22px; }
   .acts { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
   button { height: 40px; padding: 0 20px; border: 0; border-radius: var(--r-pill); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   .go { background: var(--cta); color: #fbf4e4; }
   .go:hover { background: var(--cta-hi); }
-  .quit { padding: 0 14px; background: transparent; color: #2a2418; }
-  .quit:hover { background: rgba(42, 36, 24, 0.1); }
+  .quit { padding: 0 14px; background: transparent; color: inherit; }
+  .quit:hover { background: var(--hover-on-panel); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 </style>
