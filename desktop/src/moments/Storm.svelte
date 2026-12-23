@@ -84,7 +84,9 @@
   <div class="gloom" style="opacity: {gloom}"></div>
   {#if stage === "won"}
     <svg class="full bow" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice">
-      {#each BOW as [c, rx, ry] (c)}<path d="M{430 - rx} 560A{rx} {ry} 0 0 1 {430 + rx} 560" stroke={c} stroke-width="14.5" fill="none"></path>{/each}
+      <!-- the feet melt into the hills instead of stopping -->
+      <defs><linearGradient id="{id}-feet" gradientUnits="userSpaceOnUse" x1="0" y1="400" x2="0" y2="560"><stop offset="0" stop-color="#fff"></stop><stop offset="1" stop-color="#fff" stop-opacity="0"></stop></linearGradient><mask id="{id}-bow" maskUnits="userSpaceOnUse" x="0" y="0" width="1280" height="800"><path d="M0 0H1280V560H0Z" fill="url(#{id}-feet)"></path></mask></defs>
+      <g mask="url(#{id}-bow)">{#each BOW as [c, rx, ry] (c)}<path d="M{430 - rx} 560A{rx} {ry} 0 0 1 {430 + rx} 560" stroke={c} stroke-width="14.5" fill="none"></path>{/each}</g>
     </svg>
   {/if}
   <svg class="cloud" aria-hidden="true" viewBox="0 0 300 260" width="520" height="451"><g class="drift"><g class="st-bob st-blink {mood}" style="--sb: {x.color}">{@html cloud}</g></g></svg>
@@ -103,7 +105,7 @@
 
     <div class="health">
       <div class="row base"><span class="big">{left === 0 ? "Weathered" : x.passed ? "Passed" : `${hm(left)} left`}</span><span class="soft">{hm(done)} of {hm(x.goalMin)} {x.passed ? "revised" : "done"}</span></div>
-      <div class="bar" role="progressbar" aria-label="Storm health left" aria-valuemin="0" aria-valuemax={x.goalMin} aria-valuenow={left}><i style="width: {pct}%"></i></div>
+      {#if stage !== "won"}<div class="bar" role="progressbar" aria-label="Storm health left" aria-valuemin="0" aria-valuemax={x.goalMin} aria-valuenow={left}><i style="width: {pct}%"></i></div>{/if}
       {#if fight}<span class="soft">Below half, the lightning stops. Below a quarter, the rain stops and the sun gets through.</span>{/if}
     </div>
 

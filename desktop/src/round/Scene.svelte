@@ -9,6 +9,6 @@
   let { scene, L, width, height, sprout = null }: { scene: SceneKey; L: Light; width: number; height: number; /** What you're growing, for a pot indoors. */ sprout?: Sprout | null } = $props();
 </script>
 
-<World {L} {width} {height} place="round" variant={scene === "sky" ? "sky" : "full"} />
+<World {L} {width} {height} place={scene === "nook" ? "nook" : "round"} variant={scene === "sky" ? "sky" : "full"} />
 {#if scene === "nook"}<NookScene {L} {width} {height} {sprout} />
 {:else if scene === "greenhouse"}<GreenhouseScene {L} {width} {height} {sprout} />{/if}

@@ -2,7 +2,7 @@
 // the sun and moon's way across the sky, the pots your own plants stand in, and which plant goes where.
 
 /** What the sky has to make room for: Home's Start block, a round's timer, or a full-screen moment. */
-export type Place = "home" | "round" | "moment";
+export type Place = "home" | "round" | "moment" | "nook";
 
 /** The hills' highest line in the 1280 x 800 painting. */
 export const RIDGE = 412;
@@ -11,6 +11,11 @@ export const RIDGE = 412;
  *  down on the right, so it's never behind the greeting or the timer. `k` is how far along it is, 0 to 1. */
 export function orbAt(k: number, place: Place, sky: boolean, width: number, height: number): { x: number; y: number } {
   const s = Math.max(width / 1280, height / 800);
+  // the study nook sees it through its window (NookScene.svelte): inside the panes, under the valance
+  if (place === "nook") {
+    const c = Math.cos(Math.PI * k), n = Math.sin(Math.PI * k);
+    return { x: width / 2 + (-250 - 150 * Math.sign(c) * Math.abs(c) ** 0.2) * s, y: height - 800 * s + (440 - 270 * n ** 0.15) * s };
+  }
   const ridge = height - 800 * s + (sky ? 660 : RIDGE + 14) * s, top = 46;
   // the Quiet sky scene has its timer on the left, so the sun keeps between it and the card on the right
   // Home: the gap between the calendar and the greeting. A round: between the cards and the timer.

@@ -19,5 +19,10 @@ export const onLeaves = (look: string, species?: string) => !!species && !!ON_LE
 // Double, ruffled and curled are about the shape of the petals, so a new plant only gets one of them
 // when it has petals to show it. A plant already grown with such a look keeps it.
 const NOTHING_TO_DOUBLE = list("grass lupin rush foxglove hazel honeysuckle marram redhotpoker pitcher myrtle snowdrop birch crocus aloe protea mint sweetpea balm magnolia iris bluebell seaholly royalfern aconite pine fuchsia harebell tulip lavender gorse seadaisy cattail aster lotus fern bleedingheart samphire cyclamen heather gentian birdofparadise");
+// These change the whole plant's colour or size, and on a few plants that is hard to tell from the plain one.
+const HARD_TO_TELL: Record<string, Set<string>> = {
+  silver: list("thrift pitcher edelweiss forgetmenot woodanemone seadaisy aster heather crocus hellebore lavender violet sundew"),
+  night: list("rush birch cattail"), tiny: list("fern"),
+};
 export const canWear = (look: string, species: string) =>
-  look === "double" ? !NOTHING_TO_DOUBLE.has(species) : look === "ruffled" || look === "curled" ? !onLeaves(look, species) : true;
+  look === "double" ? !NOTHING_TO_DOUBLE.has(species) : look === "ruffled" || look === "curled" ? !onLeaves(look, species) : !HARD_TO_TELL[look]?.has(species);

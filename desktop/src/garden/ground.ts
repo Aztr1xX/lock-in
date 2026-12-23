@@ -129,5 +129,3 @@ export function frontLawn(w: number, h: number, stairX: number, leaf: HedgeLook,
 /** The top: trees behind the back hedge, and grass up to the first bed. `y` is the hedge's middle. */
 export const hilltopTrees = (w: number, y: number) => ([[0.09, 0.8, 3, 0], [0.2, 0.6, 8, 0], [0.47, 0.66, 14, 0], [0.74, 0.72, 21, 1], [0.86, 0.82, 11, 0]] as const).map(([x, k, seed, fruit]) => tree({ x: w * x, y: y + 2, k, seed }, DAY, fruit ? { c: "#e58a80", n: 9 } : undefined)).join("");
 export const hilltopGrass = (w: number, h: number, from: number) => grass(50, w - 50, () => from, h - 4, Math.round((w * (h - from)) / 5200), 37, LAWN);
-/** Grass on the strip beside a terrace, and over the edge of the bank behind its bed. */
-export const sideGrass = (k: number, x0: number, x1: number, y0: number, h: number) => grass(x0, x1, () => y0 - 6, y0 + h, Math.max(2, Math.round(h / 30)), k * 3 + 1, LAWN);

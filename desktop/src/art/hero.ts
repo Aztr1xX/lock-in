@@ -69,7 +69,8 @@ export function strikeHeroSvg(look: Look, gear: HeroGear, fid = uniqueId("sk")):
   const tool = toolSvg(gear.tool, gear.toolRarity, gear.toolRegion);
   const held = gear.tool === "can" ? `<g class="t-wrist sk-anim">${glow}${tool}</g>` : glow + tool;
   let s = heroSideSvg(look, gear, fid, { armClass: "h-arm sk-anim" });
-  s = s.replace(tool, held);
+  // a long handle is held near its end, so it doesn't stick out in front while the arm is up
+  s = s.replace(tool, gear.tool === "hoe" ? held.replace("M-3.2 -28 C-3.2 -31.5 3.2 -31.5 3.2 -28", "M-3.2 0 C-3.2 -3.5 3.2 -3.5 3.2 0").replace("M-1.2 -26 L", "M-1.2 2 L").replace("M1.2 0 q-1 4 0.6 7", "") : held);
   return s.replace(/class="([^"]*)"/g, (m, c: string) => (c.split(" ").some((k) => STRIKE_PARTS.includes(k)) ? `class="${c} sk-anim"` : m));
 }
 

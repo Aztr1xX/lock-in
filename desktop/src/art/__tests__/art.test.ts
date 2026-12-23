@@ -12,7 +12,7 @@ const draw = (f: (typeof FLORA)[number], cw: (typeof FLORA)[number]["colours"][n
 describe("the drawings", () => {
   it("every plant has plenty of rare looks it can show, and draws all of them", () => {
     for (const f of FLORA) {
-      expect(looksFor(f.key).length, f.key).toBeGreaterThanOrEqual(9);
+      expect(looksFor(f.key).length, f.key).toBeGreaterThanOrEqual(8);
       for (const t of RARE_TRAITS) expect(draw(f, f.colours[0], 4, t.key), `${f.key} ${t.key}`).not.toMatch(broken);
     }
     // a look worn on the leaves changes the drawing, and only shows once the plant has bloomed

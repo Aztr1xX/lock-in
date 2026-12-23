@@ -74,7 +74,9 @@
   const asleep = $derived(night && mode === "calm");
   const shrubMode = $derived(mode === "warn" ? "sh-alert" : mode === "win" ? "sh-cheer" : mode === "siege" || mode === "arrive" ? "sh-worry" : "sh-idle");
   const shrubC = $derived({ hi: mix("#c4e08a", L.sky0, L.phase === "dusk" ? 0.18 : 0), body: mix("#9bc65e", L.sky0, L.phase === "dusk" ? 0.18 : 0), shade: mix("#739f45", L.sky0, L.phase === "dusk" ? 0.18 : 0) });
-  const shrub = $derived(asleep ? shrubAsleep() : shrubAwake(shrubMode, shrubC));
+  // after dark his pot takes the night like the pots around it
+  const nightPot = (s: string) => { const i = s.indexOf('class="p-pot"'); return i < 0 || L.phase !== "night" ? s : s.slice(0, i) + s.slice(i).replace(/<path d="[^"]*" fill="#[0-9A-F]{6}"|<rect [^>]*fill="#[0-9A-F]{6}"|stroke="#EDAE82"/g, (m) => m.replace(/#[0-9A-F]{6}/, (c) => mix(c, "#2f2a38", 0.3))); };
+  const shrub = $derived(nightPot(asleep ? shrubAsleep() : shrubAwake(shrubMode, shrubC)));
   const heroFace = $derived({ calm: night ? "hx-calm hi-idle hi-night" : "hx-calm hi-idle", warn: "hx-alert", arrive: "hx-arr", siege: "hx-determined hi-ready", win: "hx-win" }[mode]);
   const hero = $derived(heroSvg(store.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
   // pressing Start sends the gardener off along the path, so the garden is quiet when the round begins.

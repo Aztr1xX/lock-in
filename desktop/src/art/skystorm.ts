@@ -4,7 +4,7 @@
 import "./skystorm.css";
 
 export const stormCloud = (id: string) => `<g class="st">
-<g class="st-sun"><g stroke="#2A2418" stroke-width="2.4" stroke-linecap="round"><path d="M238 26 v-12 M268 38 l9 -8 M280 68 h12 M208 38 l-9 -8"></path></g><circle cx="238" cy="68" r="32" fill="#EBC45E" stroke="#2A2418" stroke-width="2.6"></circle></g>
+<g class="st-sun"><g stroke="#2A2418" stroke-width="2.4" stroke-linecap="round"><path d="M238 26 v-12 M268 38 l9 -8 M280 68 h12"></path></g><circle cx="238" cy="68" r="32" fill="#EBC45E" stroke="#2A2418" stroke-width="2.6"></circle></g>
 <g class="st-rain" stroke="#7F97AE" stroke-width="3.4" stroke-linecap="round" fill="none">
 <path d="M78 180 L62 250"></path><path d="M104 180 L88 250"></path><path d="M130 180 L114 250"></path><path d="M156 180 L140 250"></path><path d="M182 180 L166 250"></path><path d="M208 180 L192 250"></path><path d="M234 180 L218 250"></path>
 </g>

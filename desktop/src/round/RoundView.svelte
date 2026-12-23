@@ -29,6 +29,9 @@
   const S = $derived(SCENES[scene]);
   // the same pot it has on Home
   const pot = $derived(S.pot && sprout ? potted({ ...S.pot, w: 58, h: 118, colour: "#b05f42" }, sprout, (c) => mix(c, L.near, L.stars * 0.35), plantLight(L), sprout.stage) : "");
+  /** Where your plant stands in this scene, for the end of a round. */
+  const spot = $derived(sprout ? S.pot ?? S.inRoom : undefined);
+  const TWINKLES = [[-50, -66, 1], [40, -88, 1.2], [58, -30, 0.8], [-60, -22, 0.7]];
   const focus = $derived(R.phase === "focus");
   const onBreak = $derived(R.phase === "break");
   const held = $derived(R.away ? "away" : R.paused ? "paused" : "");
@@ -90,12 +93,18 @@
 <div class="rv sc-{scene} {S.align}" style="--wall: {wall}px; --side: {side}px" inert={preview}>
   <Scene {scene} {L} {width} {height} {sprout} />
   <svg class="scene" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice">
-    {#if R.ending && S.pot && pot}<g class="cele" style="transform-origin: {S.pot.x}px {S.pot.y}px"><circle class="shineup" cx={S.pot.x} cy={S.pot.y - 48} r="84" fill="url(#cele-g)" /><g class="potgrow" style="transform-origin: {S.pot.x}px {S.pot.y}px">{@html pot}</g>{#each [[-50, -66, 1], [40, -88, 1.2], [58, -30, 0.8], [-60, -22, 0.7]] as [x, y, k], i}<path class="twink" style="animation-delay: {1500 + i * 130}ms; transform-origin: {S.pot.x + x}px {S.pot.y + y}px" transform="translate({S.pot.x + x} {S.pot.y + y}) scale({k})" d="M0 -11 Q1.800 -1.800 11 0 Q1.800 1.800 0 11 Q-1.800 1.800 -11 0 Q-1.800 -1.800 0 -11 Z" fill="#F2D27A" stroke="#2A2418" stroke-width="1.800" stroke-linejoin="round" />{/each}</g><defs><radialGradient id="cele-g"><stop offset="0" stop-color="#F6E3A0" stop-opacity="0.75" /><stop offset="1" stop-color="#F6E3A0" stop-opacity="0" /></radialGradient></defs>{:else}{@html pot}{/if}
+    {#if R.ending && spot}
+      <!-- the round's growth lands on the plant itself: it hops and catches the light -->
+      <defs><radialGradient id="cele-g"><stop offset="0" stop-color="#F6E3A0" stop-opacity="0.75" /><stop offset="1" stop-color="#F6E3A0" stop-opacity="0" /></radialGradient></defs>
+      <circle class="shineup" cx={spot.x} cy={spot.y - 48} r="84" fill="url(#cele-g)" />
+      <g class="potgrow" style="transform-origin: {spot.x}px {spot.y}px">{@html pot}</g>
+      {#each TWINKLES as [x, y, k], i}<path class="twink" style="animation-delay: {1500 + i * 130}ms" transform="translate({spot.x + x} {spot.y + y}) scale({k})" d="M0 -11 Q1.800 -1.800 11 0 Q1.800 1.800 0 11 Q-1.800 1.800 -11 0 Q-1.800 -1.800 0 -11 Z" fill="#F2D27A" stroke="#2A2418" stroke-width="1.800" stroke-linejoin="round" />{/each}
+    {:else}{@html pot}{/if}
     {#if R.shrubert}<g class="spot" class:hop={hop && S.meadow} style="transform: translate({S.shrub.x}px, {S.shrub.y}px) scale({S.shrub.s})"><g class={R.ending ? "lively" : "rshr"}>{#key mood}<Shrub {mood} {L} />{/key}</g></g>{/if}
   </svg>
 
 
-  {#if R.ending}<div class="col"><Ending E={R.ending} inplace={!!pot} {dark} align={S.align} ondone={() => A.endingDone()} /></div>{/if}
+  {#if R.ending}<div class="col"><Ending E={R.ending} inplace={!!spot} {dark} align={S.align} ondone={() => A.endingDone()} /></div>{/if}
 
   {#if focus || onBreak}
     <main class="col" class:rest={onBreak && !preview} bind:this={middle} tabindex="-1">
