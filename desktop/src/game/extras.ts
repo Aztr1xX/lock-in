@@ -49,10 +49,10 @@ export const SHOP: ShopItem[] = [
   { key: "path-gravel", kind: "path", name: "Gravel", price: 90, about: "Pale and crunchy.", art: "gravel" },
   { key: "path-brick", kind: "path", name: "Brick", price: 120, about: "Old red bricks, laid by hand.", art: "brick" },
   { key: "path-flagstone", kind: "path", name: "Flagstone", price: 150, about: "Big grey stones, worn smooth.", art: "flagstone" },
-  { key: "path-blossom", kind: "path", name: "Blossom", price: 200, about: "Pink, as if the cherry just dropped its petals.", art: "blossom" },
+  { key: "path-blossom", kind: "path", name: "Blossom", price: 200, about: "Bare earth under fallen cherry petals.", art: "blossom" },
   { key: "hedge-yew", kind: "hedge", name: "Yew", price: 100, about: "Dark and very grand.", art: "yew" },
   { key: "hedge-lime", kind: "hedge", name: "Lime", price: 140, about: "Bright new leaves all year.", art: "lime" },
-  { key: "hedge-copper", kind: "hedge", name: "Copper beech", price: 180, about: "Deep red leaves.", art: "copper" },
+  { key: "hedge-copper", kind: "hedge", name: "Copper", price: 180, about: "A copper beech hedge, deep red.", art: "copper" },
 ];
 
 // A gift every 5 levels from 35 on. These are only found this way. After the last one, each

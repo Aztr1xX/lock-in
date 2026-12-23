@@ -1,5 +1,6 @@
 // Small helpers the screens share: names, colours, the gardener's gear, Shrubert's pest tips.
-import { PEST_RULES, isPestRule, region as regionAt, subjectColor, RARE_TRAITS } from "./content";
+import { T } from "./tuning";
+import { PAIRS, PEST_RULES, isPestRule, region as regionAt, subjectColor, RARE_TRAITS } from "./content";
 import { dayKey, addDays, itemName, speciesOf, HOUR, type Game } from "./engine";
 import type { Boss, GardenPlant } from "./types";
 import type { HeroGear } from "../art/hero";
@@ -31,6 +32,14 @@ export function goldenLine(g: Pick<Game, "golden" | "goldenNeed" | "goldenUntil"
   if (g.golden.owed > 0 || g.golden.min >= g.goldenNeed || (g.goldenUntil && g.today <= g.goldenUntil)) return "Your next bloom will be golden";
   if (p?.onCourse) return `Your ${speciesOf(p.species).name.toLowerCase()} is on its way to golden`;
   return `Next golden plant: ${Math.floor(g.golden.min / 60)} of ${Math.round(g.goldenNeed / 6) / 10} Clean hours`;
+}
+/** A word of warning before buying something: what's left, when that isn't enough for the next ability.
+ *  Only once that ability is near (a few levels off), so an early shirt isn't spoiled by one far away. */
+export function abilityWarning(g: Pick<Game, "nectar" | "level" | "picks" | "kept">, price: number): string {
+  const pair = PAIRS.findIndex((_, i) => !g.picks[i] && !g.kept.includes(i));
+  if (pair < 0 || T.abilityLevel[pair] > g.level + 5) return "";
+  const cost = T.abilityNectar[pair], left = Math.floor(g.nectar - price + 1e-9);
+  return left >= cost ? "" : `Your next ability costs ${cost} Nectar${g.level < T.abilityLevel[pair] ? ` at level ${T.abilityLevel[pair]}` : ""}. This would leave you with ${left}.`;
 }
 export const dayKeyOfDate = (ms: number) => dayKey(ms + 12 * HOUR);
 

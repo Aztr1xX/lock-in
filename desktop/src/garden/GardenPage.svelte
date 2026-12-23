@@ -18,6 +18,7 @@
   import { FLORA } from "../art/floraData";
   import Terraces from "./Terraces.svelte";
   import type { Light } from "../ui/daylight";
+  import { yardHedge, yardStyle } from "../ui/yard";
   import { riseIn } from "../ui/motion";
 
   let { stageW, stageH, L }: { stageW: number; stageH: number; L: Light } = $props();
@@ -81,7 +82,7 @@
 
 <div class="garden">
   <section class="bed" style="left: {PAD}px; top: {TOP}px; width: {plotW}px; height: {plotH}px" aria-label="Your plants" in:riseIn={{ i: 1 }}>
-    <Terraces plants={g.garden} growing={g.growing} width={plotW} height={plotH} {L} {selId} {filtering} {matches} ornaments={owned} {focus}
+    <Terraces plants={g.garden} growing={g.growing} width={plotW} height={plotH} {L} {selId} {filtering} {matches} ornaments={owned} {focus} style={yardStyle(store.yard)} hedge={yardHedge(store.yard)}
       onselect={(id) => (selId = selId === id ? null : id)} />
     {#if g.garden.length === 0 && !picking}
       <div class="empty panel">

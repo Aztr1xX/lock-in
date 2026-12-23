@@ -8,11 +8,11 @@ import { SHOP, YARD_PARTS, type YardPart } from "../game/extras";
 /** The key of what's up for each part. "" is the one the garden starts with. */
 export type Yard = Record<YardPart, string>;
 export const FIRST_YARD: Yard = { fence: "", cottage: "", path: "", hedge: "" };
-export const FIRST_NAMES: Record<YardPart, string> = { fence: "Cream", cottage: "Terracotta", path: "Earth", hedge: "Garden green" };
+export const FIRST_NAMES: Record<YardPart, string> = { fence: "Cream", cottage: "Terracotta", path: "Earth", hedge: "Green" };
 
 /** A hedge's leaves, and the same leaves where the sun is on them. */
 export interface HedgeLook { green: string; sun?: string }
-type Looks = { fence: Pick<WorldStyle, "fence">; cottage: Pick<WorldStyle, "wall" | "roof" | "door">; path: Pick<WorldStyle, "path" | "stones">; hedge: HedgeLook };
+type Looks = { fence: Pick<WorldStyle, "fence">; cottage: Pick<WorldStyle, "wall" | "roof" | "door">; path: Pick<WorldStyle, "path" | "stones" | "petals">; hedge: HedgeLook };
 
 export const YARD: { [P in YardPart]: Record<string, Looks[P]> } = {
   fence: {
@@ -26,7 +26,7 @@ export const YARD: { [P in YardPart]: Record<string, Looks[P]> } = {
     winter: { wall: "#faf6ee", roof: "#46525e", door: "#c8433a" },
   },
   path: {
-    gravel: { path: "#ddd8cb" }, brick: { path: "#c0745a", stones: "brick" }, flagstone: { path: "#a3a39f", stones: "flag" }, blossom: { path: "#e3b6b6" },
+    gravel: { path: "#ddd8cb" }, brick: { path: "#c0745a", stones: "brick" }, flagstone: { path: "#a3a39f", stones: "flag" }, blossom: { path: null, petals: "#f0a3b8" },
   },
   hedge: {
     yew: { green: "#35664a", sun: "#6f9c70" }, lime: { green: "#8fae42", sun: "#c6d774" }, copper: { green: "#8a464a", sun: "#c47a68" },

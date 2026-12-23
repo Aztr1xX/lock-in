@@ -30,7 +30,7 @@ describe("the colours for the fence, cottage, path and hedge", () => {
     expect(readSave(s).profile.yard).toEqual(FIRST_YARD);
   });
   it("draws laid paths without a broken number, the same way every time", () => {
-    for (const path of ["brick", "flagstone"]) for (const hour of [10, 19, 23]) {
+    for (const path of ["brick", "flagstone", "blossom"]) for (const hour of [10, 19, 23]) {
       const L = lightAt(0, hour), land = gardenLand(L, yardStyle({ ...FIRST_YARD, path }), "t");
       expect(land).not.toMatch(/NaN|undefined|Infinity/);
       expect(gardenLand(L, yardStyle({ ...FIRST_YARD, path }), "t")).toBe(land);

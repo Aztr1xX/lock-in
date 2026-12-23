@@ -18,11 +18,13 @@
   import { EMPTY_JAR } from "../art/jars";
   import { BOARDS, CRATE, FLOOR, lantern, POTS, SACK, shedWindow, shelf, TOOLS, TWINE } from "../art/shed";
   import { shrubert } from "../art/shrubert";
+  import { store } from "../game/store.svelte";
   import { hm } from "../game/view";
   import { arrows } from "../ui/arrows";
   import { lightAt } from "../ui/daylight";
   import { riseIn } from "../ui/motion";
   import { stage } from "../ui/stage.svelte";
+  import { yardStyle } from "../ui/yard";
 
   let { jars, next, onback, onopen }: {
     jars: Jar[];
@@ -59,7 +61,7 @@
   <div class="floor" aria-hidden="true"></div>
   <div class="sun" aria-hidden="true" style="opacity: {Math.max(0, 1 - L.lamp * 1.6) * 0.85}; --ray: {L.halo}"></div>
   <div class="dark" aria-hidden="true"></div>
-  <svg class="pic window" viewBox="-2 0 248 204" width="248" height="204" aria-hidden="true">{@html own(shedWindow(L, uid), "wi")}</svg>
+  <svg class="pic window" viewBox="-2 0 248 204" width="248" height="204" aria-hidden="true">{@html own(shedWindow(L, uid, yardStyle(store.yard)), "wi")}</svg>
   <svg class="pic lantern" viewBox="-20 -4 40 68" width="50" height="85" aria-hidden="true">{@html own(lantern(L.lamp > 0.2), "la")}</svg>
   <svg class="pic sack" viewBox="-50 -84 100 92" width="112" height="103" aria-hidden="true">{@html own(SACK, "sa")}</svg>
   <svg class="pic crate" viewBox="-74 -52 148 58" width="150" height="59" aria-hidden="true">{@html own(CRATE, "cr")}</svg>
