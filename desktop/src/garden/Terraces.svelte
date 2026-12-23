@@ -26,7 +26,7 @@
   import PlantPic from "./PlantPic.svelte";
   import { plantHeight } from "../art/plants";
   import { LITTLE, thing } from "./decor";
-  import { fill, frontLawn, GATE, HEDGE_TILE, hedgeEnd, hedgeTile, hilltopGrass, hilltopTrees, LAWN, DAY, sideGrass, steps as stoneSteps, trail, wall } from "./ground";
+  import { fill, frontLawn, GATE, HEDGE_TILE, hedgeEnd, hedgeTile, hilltopGrass, hilltopTrees, LAWN, DAY, steps as stoneSteps, trail, wall } from "./ground";
   import type { WorldStyle } from "../ui/scenery";
   import { FIRST_YARD, yardHedge, yardStyle, type HedgeLook } from "../ui/yard";
   import { mix, type Light } from "../ui/daylight";
@@ -70,6 +70,7 @@
   const dated = $derived(months > 2 && FRONTH + 170 + HEAD + Math.ceil(slots / ACROSS[0]) * pitchFor(inner(full) / ACROSS[0]) > height);
   const width = $derived(dated ? full - RAIL - RAIL_GAP : full);
   const innerW = $derived(inner(width));
+  const x1 = $derived(width - HEDGE + 14); // the beds run on under the right-hand hedge, so they have no cut edge
   const spot = $derived(innerW / n);
   const S = $derived(sizeFor(spot));                // a plant's box
   const P = $derived(pitchFor(spot));               // one terrace, front to back
@@ -217,9 +218,9 @@
   // the mossy bank at the back of a terrace: a soft scalloped edge
   function bank(k: number, y0: number) {
     const h = Math.max(8, P * 0.27), w = Math.max(16, Math.min(30, spot * 0.22));
-    let d = `M${x0 - 4} ${y0} H${x0 + innerW + END * 0.5 - 4} V${y0 + h}`;
+    let d = `M${x0 - 4} ${y0} H${x1} V${y0 + h}`;
     let j = 0;
-    for (let x = x0 + innerW + END * 0.5 - 4; x > x0 - 4; x -= w, j++) {
+    for (let x = x1; x > x0 - 4; x -= w, j++) {
       const r = hash(`bk${k}:${j}`);
       d += ` q${-w / 2} ${(3 + r * 6) * Math.min(1.4, P / 100)} ${-w} ${(r - 0.5) * 3}`;
     }
@@ -416,7 +417,7 @@
         <svg class="seg" style="top: {y0}px" width={width} height={P} viewBox="0 {y0} {width} {P}" aria-hidden="true">
           <g filter="url(#tr-paint)">
             <!-- the bed's soil, with a mossy bank along the foot of the wall behind it -->
-            <rect x={x0 - 4} y={y0} width={innerW + END * 0.5} height={P - WALL} fill={SOIL}></rect>
+            <rect x={x0 - 4} y={y0} width={x1 - x0 + 4} height={P - WALL} fill={SOIL}></rect>
             <path d={bank(t.k, y0)} fill={mix(LAWN, DAY.tree, 0.45)} transform="translate(0 3)" opacity="0.8"></path>
             <path d={bank(t.k, y0)} fill={mix(LAWN, DAY.tree, 0.12)}></path>
             <g fill={SOIL_HI} opacity="0.55">
@@ -424,9 +425,8 @@
                 <ellipse cx={x0 + ((i * 0.618 + t.k * 0.13) % 1) * innerW} cy={y0 + P * 0.16 + ((i * 0.382 + t.k * 0.29) % 1) * (P - WALL - P * 0.2)} rx="2.2" ry="1.3"></ellipse>
               {/each}
             </g>
-            <g transform="translate(0 {y0 + P - WALL})">{@html wall(t.k, x0 - 6, x0 + innerW + END * 0.5 - 4, WALL)}</g>
-            <rect x={x0 - 6} y={y0 + P - 2} width={innerW + END * 0.5 + 2} height="3" fill="#1a140c" opacity="0.22"></rect>
-            {@html sideGrass(t.k, x0 + innerW + END * 0.5 + 2, width - HEDGE, y0, P)}
+            <g transform="translate(0 {y0 + P - WALL})">{@html wall(t.k, x0 - 6, x1, WALL)}</g>
+            <rect x={x0 - 6} y={y0 + P - 2} width={x1 - x0 + 6} height="3" fill="#1a140c" opacity="0.22"></rect>
             {@html stoneSteps(t.k, HEDGE - 6, y0, STAIR + 4, P)}
           </g>
           <!-- low ground cover between the plants, so the bed reads as planted, not bare earth -->
@@ -447,7 +447,7 @@
             </g>
           {/each}
           {#if endDecor(t.k)}
-            <g transform="translate({width - HEDGE - END / 2 + 2} {y0 + GROUND + 4}) scale({Math.min(0.85, P / 125)})">{@html endDecor(t.k)}</g>
+            <g transform="translate({width - HEDGE - END / 2 - 12} {y0 + GROUND + 4}) scale({Math.min(0.85, P / 125)})">{@html endDecor(t.k)}</g>
           {/if}
         </svg>
 
@@ -505,7 +505,7 @@
         {#each GATE as g}
           {@const lx = HEDGE + STAIR / 2 + g}
           {@const ly = yF + FRONTH - 6}
-          <svg class="deco" style="left: {lx - 40}px; top: {ly - 130}px; z-index: 1" width="80" height="134" viewBox="-40 -130 80 134" aria-hidden="true">
+          <svg class="deco" style="left: {lx - 40}px; top: {ly - 130}px; z-index: 1; filter: none" width="80" height="134" viewBox="-40 -130 80 134" aria-hidden="true">
             <circle cy="-62" r="42" fill="url(#tr-glow)" opacity={L.lamp}></circle>
             {@html LAMP}
           </svg>
@@ -564,7 +564,7 @@
   @keyframes settle { from { opacity: 0.35; transform: scale(0.985); } }
   .lawn { position: absolute; left: 0; right: 0; border-radius: 26px 26px 0 0; filter: var(--dim); }
   .seg, .deco { position: absolute; left: 0; overflow: visible; pointer-events: none; filter: var(--dim); }
-  .deco { left: auto; filter: var(--pdim); } /* what you bought stays as bright after dark as your plants */
+  .deco { left: auto; filter: var(--dim); } /* what you bought stays as bright after dark as your plants */
   .tile { position: absolute; display: block; padding: 0; border: 0; border-radius: 14px; background: transparent; color: inherit; cursor: pointer; transition: opacity 240ms var(--ease-out); }
   .tile :global(.pp) { position: absolute; left: 0; top: 0; transform-origin: 50% 90%; filter: var(--pdim); }
   .mound { position: absolute; overflow: visible; pointer-events: none; filter: var(--dim); }

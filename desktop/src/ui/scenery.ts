@@ -307,7 +307,7 @@ export function pathArt(paths: Path[], seed: number, L: Light, style: WorldStyle
   }
   const stone = mix(c, inLight("#c9bfa8", L), 0.6);
   return foot + `<path d="${d}" fill="${c}"></path>`
-    + `<path d="${worn}" fill="none" stroke="${lit(c, 0.35)}" stroke-width="3.500" stroke-linecap="round" opacity="0.45"></path>`
+    + `<path d="${worn}" fill="none" stroke="${lit(c, 0.35)}" stroke-width="3.500" stroke-linecap="round" opacity="${f1(0.45 * (1 - Math.min(1, L.stars)))}"></path>`
     + `<path d="${flat}" fill="${deep(c, 0.3)}" transform="translate(0.800 1.800)" opacity="0.7"></path><path d="${flat}" fill="${stone}" stroke="${deep(stone, 0.28)}" stroke-width="0.700"></path>`
     + (style.petals ? paths.map((p) => fallen(p.line, inLight(style.petals!, L), r, paths.filter((o) => o !== p).map((o) => o.line))).join("") : "");
 }

@@ -24,6 +24,17 @@ svg .h-body .h-face .h-look { transform-box: fill-box; }
 .hx-happy .h-eyes, .hx-happy .h-smile { opacity: 0; }
 .hx-happy .h-squint, .hx-happy .h-grin { opacity: 1; }
 
+/* ---------- the gardener: turning the head ----------
+   --turn goes from -1 (left) through 0 (facing you) to 1 (right). The body never turns; the face, hair,
+   ears and hat slide by different amounts, which is what makes a round head look as if it turns. */
+@property --turn { syntax: "<number>"; inherits: true; initial-value: 0; }
+.hd-face { transform: translateX(calc(var(--turn) * 9.5px)) scaleX(calc(1 - 0.05 * max(var(--turn), -1 * var(--turn)))); transform-origin: 72px 90px; }
+.hd-hair { transform: translateX(calc(var(--turn) * 2.6px)); }
+.hd-back { transform: translateX(calc(var(--turn) * -3px)); }
+.hd-ears { transform: translateX(calc(var(--turn) * -4.5px)); }
+.hd-hat { transform: translateX(calc(var(--turn) * 2.2px)) rotate(calc(var(--turn) * 1.6deg)); transform-origin: 72px 55px; }
+.hx-arr .h-body, .hx-win .h-body, .sg-warn .h-body, .step .h-body { --turn: 1; }
+
 /* ---------- the gardener: moves (hi-) ---------- */
 .hi-idle .h-body { transform-origin: 74px 197px; animation: hi-breathe 3.6s ease-in-out infinite; }
 .hi-idle .h-head { transform-origin: 80px 124px; animation: hi-look 8s ease-in-out infinite; }

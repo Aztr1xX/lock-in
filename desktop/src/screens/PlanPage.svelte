@@ -91,7 +91,7 @@
 
 <!-- a page of its own, but the tabs above it still work, so Tab goes on to them -->
 <div class="page" role="dialog" aria-labelledby="pp-h" use:dialog={{ onescape: () => onclose?.(), also: "nav.nav" }}>
-  <header class="top">
+  <header class="panel top">
     <div>
       <h1 id="pp-h">Your exam plan</h1>
       {#if lastExam}<p class="sub">{rows.length} {rows.length === 1 ? "exam" : "exams"} · last one {parse(addDays(lastExam.p.finish, 2)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>{/if}
@@ -207,11 +207,10 @@
 </div>
 
 <style>
-  .page { pointer-events: auto; position: absolute; inset: 78px 0 0 0; overflow-y: auto; padding: 14px 48px 32px; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; gap: 14px; color: var(--ink-on-panel); background: rgba(22, 24, 18, 0.3); backdrop-filter: blur(16px) saturate(1.1); -webkit-backdrop-filter: blur(16px) saturate(1.1); }
-  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; color: #1e1a14; }
-  h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; color: var(--ink-on-panel); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
-  .sub { margin: 2px 0 0; font-size: var(--fs-body); color: var(--ink-on-panel); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4); }
-  .top .ghost-btn { background: var(--paper-panel); }
+  .page { pointer-events: auto; position: absolute; inset: 78px 0 0 0; overflow-y: auto; padding: 2px 28px 24px; display: flex; flex-direction: column; gap: 14px; color: var(--ink-on-panel); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; }
+  .sub { margin: 2px 0 0; font-size: var(--fs-body); color: var(--ink-soft); }
   h2 { margin: 0; font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
   .panel { padding: 16px 18px; }
   .empty p { margin: 0; }

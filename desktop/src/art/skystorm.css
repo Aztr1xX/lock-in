@@ -2,7 +2,7 @@
 .hp-full{--s1:#6E7684;--s2:#4C525E;--s3:#8D96A4}
 .hp-mid{--s1:#8F97A1;--s2:#6E757F;--s3:#B3BAC2}
 .hp-low{--s1:#C3C9CE;--s2:#A3AAB1;--s3:#E6E9EB}
-.hp-done{--s1:#F3F2EC;--s2:#DADDDC;--s3:#FFFFFF}
+.hp-done{--s1:#EDE6D8;--s2:#D3CDBF;--s3:#F8F3E8}
 .st-sun,.st-face,.st-bolt{display:none}
 .hp-low .st-sun,.hp-done .st-sun{display:inline}
 .hp-full .st-bolt{display:inline}

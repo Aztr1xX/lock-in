@@ -3,7 +3,7 @@
 // Guardians sit in a 200 x 260 box with feet at y 252. Their parts carry the classes the gate's
 // idle animation uses: th-body, th-armL, th-armR, th-head, th-tuft, th-eyes.
 import { raiderSvg, uniqueId, type RaiderArt } from "./hero";
-import { NEW_GUARDIANS, NEW_RAIDERS } from "./pests";
+import { NEW_GUARDIANS, NEW_RAIDERS, REDRAWN, PIGEON } from "./pests";
 
 const CLIP = "<clipPath id=\"FIDX-bc\"><path d=\"M80 112 C76 150 76 210 82 246 L118 246 C124 210 124 150 120 112 Z\"></path></clipPath>";
 const GUARDIANS: Record<string, string> = {
@@ -24,14 +24,14 @@ export type GuardianKey = "thistle" | "moth" | "blanketweed" | "briar" | "gale" 
 
 /** The inside of a guardian's svg (defs included), viewBox 0 0 200 260. */
 export function guardianSvg(key: string, fid = uniqueId("gd")): string {
-  const body = GUARDIANS[key] ?? GUARDIANS.thistle;
+  const body = REDRAWN[key] ?? GUARDIANS[key] ?? REDRAWN.thistle;
   return ("<defs>" + CLIP + "</defs>" + body).replaceAll("FIDX", fid);
 }
 
 /** A guardian's head and shoulders, for map gates and chips: use this viewBox with guardianSvg. */
 export const GUARDIAN_HEAD_BOX: Record<string, string> = {
-  thistle: "40 30 120 100", moth: "30 18 140 116", blanketweed: "34 40 134 134", briar: "30 14 140 136",
-  gale: "14 104 172 110", mist: "44 12 116 140", frost: "40 14 120 120", mould: "24 14 152 170",
+  thistle: "34 62 132 132", moth: "34 44 132 124", blanketweed: "34 40 134 134", briar: "34 88 132 126",
+  gale: "16 58 168 132", mist: "44 12 116 140", frost: "32 66 136 136", mould: "28 42 144 144",
 };
 
 /** Raider families with no drawing of their own borrow a look. */
@@ -40,6 +40,7 @@ const FAMILY_ART: Record<string, string> = { rot: "slug", swarms: "aphids", bram
 /** Any raider (in the 180 x 112 box, base at y 106, facing left): its own art, else its family's. */
 export function foeSvg(key: string, family: string, fid = uniqueId("r")): string {
   const k = ["slug", "aphids", "bindweed", "pigeon", "frost"].includes(key) ? key : FAMILY_ART[family] ?? "slug";
+  if (k === "pigeon") return PIGEON.replaceAll("FIDX", fid);
   if (k in EXTRA_RAIDERS) return EXTRA_RAIDERS[k].replaceAll("FIDX", fid);
   return raiderSvg(k as RaiderArt, fid);
 }

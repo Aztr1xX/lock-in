@@ -8,7 +8,7 @@ import type { HeroGear } from "../art/hero";
 export function gearOf(g: Game): HeroGear {
   const it = (id: string) => g.items.find((i) => i.id === id)!;
   const tool = it(g.equipped.tool), outfit = it(g.equipped.outfit), charm = it(g.equipped.charm), hat = it(g.equipped.hat);
-  return { tool: tool.base as HeroGear["tool"], toolRarity: tool.rarity, outfit: outfit.base as HeroGear["outfit"], charm: charm.base as HeroGear["charm"], hat: hat.base as HeroGear["hat"] };
+  return { tool: tool.base as HeroGear["tool"], toolRarity: tool.rarity, toolRegion: tool.region, outfit: outfit.base as HeroGear["outfit"], charm: charm.base as HeroGear["charm"], hat: hat.base as HeroGear["hat"] };
 }
 
 /** Time in words, "2 h 5 min". Every screen uses this one, so it reads the same everywhere. */

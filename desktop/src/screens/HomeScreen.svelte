@@ -7,7 +7,7 @@
   import "./HomeSiege.css";
   import "./home/heroIdle.css";
   import { store } from "../game/store.svelte";
-  import { heroSvg, heroSideSvg } from "../art/hero";
+  import { heroSvg } from "../art/hero";
   import { foeSvg, guardianSvg } from "../art/guardians";
   import { stormCloud, RAINBOW } from "../art/skystorm";
   import { dayKey, daysBetween, speciesOf, growStage } from "../game/engine";
@@ -74,9 +74,11 @@
   const asleep = $derived(night && mode === "calm");
   const shrubMode = $derived(mode === "warn" ? "sh-alert" : mode === "win" ? "sh-cheer" : mode === "siege" || mode === "arrive" ? "sh-worry" : "sh-idle");
   const shrubC = $derived({ hi: mix("#c4e08a", L.sky0, L.phase === "dusk" ? 0.18 : 0), body: mix("#9bc65e", L.sky0, L.phase === "dusk" ? 0.18 : 0), shade: mix("#739f45", L.sky0, L.phase === "dusk" ? 0.18 : 0) });
-  const shrub = $derived(asleep ? shrubAsleep() : shrubAwake(shrubMode, shrubC));
-  const heroFace = $derived({ calm: night ? "hx-calm hi-idle hi-night" : "hx-calm hi-idle", warn: "hx-alert", arrive: "hx-arr", siege: "hx-determined", win: "hx-win" }[mode]);
-  const hero = $derived((g.pest || g.pestDue || siegeAnim ? heroSideSvg : heroSvg)(store.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
+  // after dark his pot takes the night like the pots around it
+  const nightPot = (s: string) => { const i = s.indexOf('class="p-pot"'); return i < 0 || L.phase !== "night" ? s : s.slice(0, i) + s.slice(i).replace(/<path d="[^"]*" fill="#[0-9A-F]{6}"|<rect [^>]*fill="#[0-9A-F]{6}"|stroke="#EDAE82"/g, (m) => m.replace(/#[0-9A-F]{6}/, (c) => mix(c, "#2f2a38", 0.3))); };
+  const shrub = $derived(nightPot(asleep ? shrubAsleep() : shrubAwake(shrubMode, shrubC)));
+  const heroFace = $derived({ calm: night ? "hx-calm hi-idle hi-night" : "hx-calm hi-idle", warn: "hx-alert", arrive: "hx-arr", siege: "hx-determined hi-ready", win: "hx-win" }[mode]);
+  const hero = $derived(heroSvg(store.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
   // pressing Start sends the gardener off along the path, so the garden is quiet when the round begins.
   // Cancel brings them back. With a pest here or on its way they stay to face it
   const BACK_MS = 900;
@@ -94,7 +96,7 @@
     oncancel?.();
   }
   $effect(() => () => clearTimeout(walkT));
-  const walker = $derived(walk ? heroSideSvg(store.look, V.gearOf(g), "homewalk", { armClass: "h-arm" }) : "");
+  const walker = $derived(walk ? heroSvg(store.look, V.gearOf(g), "homewalk", { armClass: "h-arm" }) : "");
   // how far they'd got when Cancel was pressed, so they turn round right there
   let gone = $state({ x: 0, y: 0, s: 1 });
 
@@ -156,8 +158,8 @@
         {:else}<g class={heroFace}>{@html hero}</g>{/if}</g></g>
 
       <g class="sg-raider"><g class="sg-ghost"><g transform="translate(800 596) scale(0.86)">{@html raider}</g></g></g>
-      <g transform="translate(34 0)"><g class="sg-poof" fill="#efe5cf" stroke="#2a2418" stroke-width="1.6">
-        <circle cx="820" cy="668" r="22"></circle><circle cx="850" cy="652" r="26"></circle><circle cx="880" cy="670" r="20"></circle><circle cx="846" cy="684" r="22"></circle>
+      <g transform="translate(34 0)"><g class="sg-poof"><g fill="#2a2418" stroke="#2a2418" stroke-width="4.4"><circle cx="812" cy="672" r="20"></circle><circle cx="828" cy="646" r="23"></circle><circle cx="858" cy="636" r="27"></circle><circle cx="886" cy="654" r="22"></circle><circle cx="894" cy="676" r="18"></circle><circle cx="852" cy="674" r="28"></circle></g><g fill="#efe5cf"><circle cx="812" cy="672" r="20"></circle><circle cx="828" cy="646" r="23"></circle><circle cx="858" cy="636" r="27"></circle><circle cx="886" cy="654" r="22"></circle><circle cx="894" cy="676" r="18"></circle><circle cx="852" cy="674" r="28"></circle></g>
+        <g fill="none" stroke="#c9b993" stroke-width="3" stroke-linecap="round"><path d="M808 684 q14 10 28 0"></path><path d="M872 684 q12 6 24 -6"></path><path d="M846 658 q12 -12 22 2"></path></g>
       </g></g>
       <g class="sg-loot"><g transform="translate(880 692)">
         <ellipse cx="0" cy="2" rx="30" ry="5" fill="#14110c" opacity="0.28"></ellipse>
@@ -205,11 +207,18 @@
   .walk.off { animation: walk-off 2700ms cubic-bezier(0.35, 0, 0.75, 0.9) forwards; }
   .walk.back { animation: walk-back 900ms ease-out both; }
   .walk.back .turn { transform-origin: 72px 197px; transform: scaleX(-1); }
-  .step { transform-origin: 72px 197px; animation: step 360ms ease-in-out infinite; }
-  .walk.back .step { animation-duration: 260ms; }
+  .step { transform-origin: 72px 197px; animation: step 560ms ease-in-out infinite; }
+  .step :global(.h-legA), .step :global(.h-legB) { transform-origin: 72px 158px; animation: leg 560ms cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  .step :global(.h-legB) { animation-delay: -280ms; }
+  .step :global(.h-larm) { transform-origin: 57px 131px; animation: arm 560ms ease-in-out infinite; }
+  .step :global(.h-arm) { transform-origin: 0 0; animation: carry 280ms ease-in-out infinite alternate; }
+  @keyframes leg { 0%, 100% { transform: translate(5px, 0) rotate(-13deg); } 50% { transform: translate(-5px, 0) rotate(13deg); } 75% { transform: translate(0, -7px) rotate(4deg); } }
+  @keyframes arm { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(20deg); } }
+  @keyframes carry { from { transform: rotate(-7deg); } to { transform: rotate(-13deg); } }
+  .walk.back .step, .walk.back .step :global(*) { animation-duration: 420ms; }
   @keyframes walk-off { to { transform: translate(574px, -44px) scale(0.92); } }
   @keyframes walk-back { from { transform: translate(var(--x), var(--y)) scale(var(--s)); } }
-  @keyframes step { 0%, 100% { transform: rotate(-1.6deg); } 25%, 75% { transform: translateY(-3.5px); } 50% { transform: rotate(1.8deg); } }
+  @keyframes step { 0%, 50%, 100% { transform: rotate(1.5deg); } 25%, 75% { transform: translateY(-4px) rotate(1.5deg); } }
   .bubble { position: absolute; z-index: 1; width: max-content; box-sizing: border-box; padding: 9px 14px; border: 1px solid var(--bubble-edge); border-radius: 14px; background: var(--bubble); color: var(--ink-soft); font-size: var(--fs-body); line-height: 1.35; text-wrap: balance; pointer-events: none; }
   .bubble strong { display: block; font-weight: 600; color: var(--ink-on-panel); }
   .bubble::after { content: ""; position: absolute; right: 34px; bottom: -8px; width: 14px; height: 14px; border: solid var(--bubble-edge); border-width: 0 1px 1px 0; background: inherit; transform: rotate(45deg) skew(8deg, 8deg); }

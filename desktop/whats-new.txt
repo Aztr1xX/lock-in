@@ -1,8 +1,8 @@
-- Home is calmer: one panel, everything said once, and three of your plants in pots by the path
-- Choose which plants stand on Home: click one in the Garden and turn on "Always show on Home"
-- Rounds show the timer, your subject, the clock and two buttons. The camera is one small line until you open it
-- Softer daytime colours, and the bright cream buttons, bubbles and pop-ups are now dark or muted
-- Pests and gear are explained with words and bars instead of damage numbers. Your progress stays the same
-- Plainer words: the Hero tab is now Gardener, and guardians are called bosses
-- Home's update note is one line, and you can always close it
-- Fixed: storm eyes slipping when they blink, cut-off names, and slow drawing in big gardens
+- Your gardener faces you now, glances around, and turns to face pests. New walk, and every tool swing is smoother
+- Six bosses are redrawn with more character, along with the wood pigeon and the greenfly
+- When a round ends, your own plant hops and sparkles right where it stands
+- Ten plants are redrawn, like the cherry, magnolia, sweet pea and gorse, and you can see every rare look a new plant gets
+- Tools look like what they're made of: oak, slate, reed, river stone, glass and more
+- The exam plan, the garden beds and the storm screens are tidier, and the study nook's window shows the moon
+- Softer nights: pots, ornaments and paths dim with the sky
+- One steady ink line and one style across the whole app. Your progress stays the same

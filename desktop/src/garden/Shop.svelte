@@ -12,6 +12,7 @@
   import { abilityWarning, goldenLine } from "../game/view";
   import PlantPic from "./PlantPic.svelte";
   import YardShop from "./YardShop.svelte";
+  import { looksFor } from "../game/engine";
   import { dialog } from "../ui/dialog";
   import { arrows } from "../ui/arrows";
   import { riseIn } from "../ui/motion";
@@ -78,7 +79,7 @@
           <div class="txt"><b>{it.name}</b><span>{it.about}</span>
             {#if it.key === "seed-rare"}
               <div class="traits" role="radiogroup" aria-label="Rare look" use:arrows={{ items: "button", pick: true }}>
-                {#each RARE_TRAITS as t}<button type="button" role="radio" aria-checked={trait === t.key} class:on={trait === t.key} onclick={() => { trait = t.key; confirming = null; }}>{t.name}</button>{/each}
+                {#each g.growing ? looksFor(g.growing.species) : RARE_TRAITS as t}<button type="button" role="radio" aria-checked={trait === t.key} class:on={trait === t.key} onclick={() => { trait = t.key; confirming = null; }}>{t.name}</button>{/each}
               </div>
             {/if}
           </div>

@@ -6,6 +6,8 @@
 // upper left and in shade on the lower right; flat leaves with a midrib; big heads and full clumps
 // so a plant still reads as a spot of colour when it is small on screen. Soil sits at (0, 0).
 
+import { onLeaves } from "./looks";
+
 export type Head =
   | "daisy" | "cosmos" | "zinnia" | "sunflower" | "anemone" | "poppy" | "camellia" | "rose" | "peony"
   | "pompom" | "star" | "pansy" | "blossom" | "ball" | "umbel" | "mophead" | "thistle" | "seaholly"
@@ -17,6 +19,7 @@ export type Leaf = "lance" | "strap" | "round" | "heart" | "lobed" | "needle" | 
 export type PetalShape = "round" | "oval" | "point" | "strap" | "notch" | "tooth" | "frill";
 
 export interface Recipe {
+  key?: string; // the species' key
   head: Head;
   habit: Habit;
   leaf: Leaf;
@@ -513,7 +516,12 @@ const HEADS: Record<Head, HeadFn> = {
     return g;
   },
   // florets for spikes
-  pea: (c, s) => `<g transform="translate(0 ${f1(s * 0.35)})"><path d="${petalPath(s * 1.2, s * 0.78, "frill")}" fill="${c.pet("m")}" ${c.stroke(0.7)}></path></g><path d="M${f1(-s * 0.45)} ${f1(s * 0.15)} Q0 ${f1(s * 0.75)} ${f1(s * 0.45)} ${f1(s * 0.15)} Q0 ${f1(s * 0.35)} ${f1(-s * 0.45)} ${f1(s * 0.15)}Z" fill="${c.pet("l", { p: c.cw.t ?? shade(c.cw.p, 0.35) })}" ${c.ln(0.6)}></path>`,
+  // a sweet pea from the front: a wide notched sail at the back, two wings folded forward, a small pale keel
+  pea: (c, s) => {
+    const wing = (x: number) => `<path d="M0 ${f1(s * 0.72)} C${P([x * s * 0.95, s * 0.6, x * s * 0.8, -s * 0.22, x * s * 0.26, -s * 0.16])} Q${P([0, -s * 0.05, 0, s * 0.72])}Z" fill="${c.pet(x < 0 ? "l" : "m", { p: c.cw.t ?? shade(c.cw.p, 0.35), t: shade(c.cw.t ?? c.cw.p, 0.2), e: c.cw.p })}" ${c.stroke(0.7)}></path>`;
+    const veins = s > 5 ? `<path d="M${P([-s * 0.3, -s * 0.2])} Q${P([-s * 0.5, -s * 0.5, -s * 0.62, -s * 0.62])} M${P([s * 0.3, -s * 0.2])} Q${P([s * 0.5, -s * 0.5, s * 0.62, -s * 0.62])}" stroke="${c.cw.e ?? shade(c.cw.p, -0.25)}" stroke-width="0.6" fill="none" opacity="0.55" stroke-linecap="round"></path>` : "";
+    return `<path d="M0 ${f1(s * 0.6)} C${P([s * 0.7, s * 0.55, s * 1.35, -s * 0.05, s * 0.98, -s * 0.72])} C${P([s * 0.78, -s * 1.08, s * 0.2, -s * 1.05, 0, -s * 0.74])} C${P([-s * 0.2, -s * 1.05, -s * 0.78, -s * 1.08, -s * 0.98, -s * 0.72])} C${P([-s * 1.35, -s * 0.05, -s * 0.7, s * 0.55, 0, s * 0.6])}Z" fill="${c.pet("m")}" ${c.stroke(0.85)}></path>${veins}${petalExtras(c, s * 0.8, s * 0.7)}${wing(1)}${wing(-1)}<path d="M${f1(-s * 0.15)} ${f1(s * 0.32)} Q0 ${f1(s * 0.12)} ${f1(s * 0.15)} ${f1(s * 0.32)} L0 ${f1(s * 0.72)}Z" fill="${shade(c.cw.t ?? c.cw.p, 0.45)}" ${c.stroke(0.5)}></path>`;
+  },
   tube: (c, s) => `<path d="M${f1(-s * 0.3)} ${f1(-s * 0.6)} C${P([-s * 0.4, 0, -s * 0.8, s * 0.6, -s * 0.85, s * 0.85])} Q0 ${f1(s * 1.0)} ${f1(s * 0.85)} ${f1(s * 0.85)} C${P([s * 0.8, s * 0.6, s * 0.4, 0, s * 0.3, -s * 0.6])}Z" fill="${c.pet("m", c.cw, true)}" ${c.stroke(0.75)}></path><ellipse cy="${f1(s * 0.82)}" rx="${f1(s * 0.6)}" ry="${f1(s * 0.2)}" fill="${c.cw.t ?? shade(c.cw.p, 0.4)}"></ellipse><g fill="${c.cw.e ?? shade(c.cw.p, -0.5)}"><circle cx="${f1(-s * 0.2)}" cy="${f1(s * 0.78)}" r="0.55"></circle><circle cx="${f1(s * 0.15)}" cy="${f1(s * 0.84)}" r="0.55"></circle><circle cx="0" cy="${f1(s * 0.74)}" r="0.5"></circle></g>`,
   tiny: (c, s, r) => {
     if (r?.habit !== "herb") return `<ellipse rx="${f1(s * 0.55)}" ry="${f1(s * 0.75)}" fill="${c.pet("m")}" ${c.stroke(0.6)}></ellipse>`;
@@ -642,7 +650,7 @@ function drawHead(c: Ctx, r: Recipe, sp: Spot, stage: number, face = true): stri
 // ---------- plants with a drawing of their own ----------
 // These grow in ways the shared habits can't show, so each has its own function. They take the same
 // stages, colours and traits as every other plant.
-export type Own = "hazel" | "birch" | "fern" | "royalfern" | "myrtle" | "mugo" | "balm" | "samphire" | "mint" | "kingcup" | "aconite" | "primrose";
+export type Own = "hazel" | "birch" | "fern" | "royalfern" | "myrtle" | "mugo" | "balm" | "samphire" | "mint" | "kingcup" | "aconite" | "primrose" | "orchard" | "magnolia" | "gorse" | "sweetpea" | "asphodel" | "pitcher";
 
 const growOf = (stage: number) => (stage === 2 ? 0.62 : stage === 3 ? 0.85 : 1);
 const rad = (a: number) => (a * Math.PI) / 180;
@@ -938,6 +946,125 @@ const OWN: Record<Own, (c: Ctx, r: Recipe, stage: number) => string> = {
     if (stage >= 3) for (const [x, y, k] of [[0, 0.86, 0.96], [-0.27, 0.7, 0.94], [0.27, 0.72, 0.94], [-0.36, 0.42, 0.9], [0.37, 0.43, 0.9], [0, 0.48, 1.02]]) out.push(stem(c, x * 5, -2, x * h, -y * h, 0, 1.3, "#A9BC78"), drawHead(c, r, { x: x * h, y: -y * h, a: x * 40, s: (r.s ?? 7) * k }, stage));
     return out.join("");
   },
+  // a fruit tree: a short trunk that forks in plain sight, and a crown of separate leafy boughs with sky
+  // between them, each bough carrying its own bunch of blossom or fruit
+  orchard: (c, r, stage) => {
+    const h = r.h * growOf(stage), g = c.green, bark = r.bark ?? "#7A5236", out: string[] = [], wide = r.form === "wide", up = r.form === "upright";
+    // [across, up, size], the back ones first
+    const boughs = wide ? [[-0.12, 0.84, 0.15], [0.13, 0.86, 0.15], [-0.33, 0.66, 0.15], [0.33, 0.68, 0.15], [0, 0.68, 0.16], [-0.19, 0.55, 0.12], [0.2, 0.55, 0.12]]
+      : up ? [[0, 0.9, 0.13], [-0.15, 0.78, 0.135], [0.16, 0.76, 0.135], [-0.24, 0.57, 0.135], [0.25, 0.56, 0.135], [0.01, 0.64, 0.145], [0, 0.45, 0.1]]
+      : [[-0.11, 0.86, 0.145], [0.14, 0.84, 0.145], [-0.29, 0.69, 0.15], [0.3, 0.66, 0.15], [0.01, 0.68, 0.155], [-0.22, 0.5, 0.125], [0.23, 0.48, 0.125]];
+    const fy = -h * 0.27, tw = h * 0.042;
+    for (const [x, y] of boughs) out.push(`<path d="M0 ${f1(fy)} Q${P([x * h * 0.35, fy - (y * h + fy) * 0.62, x * h * 0.9, -y * h])}" stroke="${INK}" stroke-width="${f1(tw * 0.8 + 1.8)}" fill="none" stroke-linecap="round"></path>`);
+    const trunk = `M${f1(-tw * 1.7)} 0 C${P([-tw * 0.9, -h * 0.05, -tw * 0.95, fy * 0.7, -tw * 0.85, fy - 1.5])} L${f1(tw * 0.85)} ${f1(fy - 1.5)} C${P([tw * 0.95, fy * 0.7, tw * 0.9, -h * 0.05, tw * 1.7, 0])}Z`;
+    out.push(`<path d="${trunk}" fill="${bark}" ${c.ln(1.1)} stroke-linejoin="round"></path>`);
+    for (const [x, y] of boughs) out.push(`<path d="M0 ${f1(fy + 1)} Q${P([x * h * 0.35, fy - (y * h + fy) * 0.62, x * h * 0.9, -y * h])}" stroke="${x > 0.1 ? shade(bark, -0.16) : bark}" stroke-width="${f1(tw * 0.8)}" fill="none" stroke-linecap="round"></path>`);
+    out.push(`<path d="M${f1(tw * 0.35)} ${f1(-h * 0.03)} Q${P([tw * 0.2, fy * 0.5, tw * 0.45, fy * 0.95])}" stroke="${shade(bark, -0.32)}" stroke-width="1.2" fill="none" opacity="0.7" stroke-linecap="round"></path>`);
+    const fruit = r.head === "fruit", s = r.s ?? 5.5, late: string[] = [];
+    boughs.forEach(([x, y, k], i) => {
+      const q = k * h, X = x * h, Y = -y * h;
+      out.push(puff(c, X, Y, q, x * 200, 9, r.leaf === "round" ? 0.42 : 0.33, g, r.leaf === "round" ? 0.95 : 0.8));
+      if (stage < 3) return;
+      const spots = fruit ? [[-0.42, 0.5], [0.4, 0.62]] : wide ? [[-0.5, -0.12], [0.1, -0.55], [0.55, 0.02], [0, 0.32]] : [[-0.45, 0.02], [0.2, -0.45], [0.42, 0.3]];
+      spots.forEach(([dx, dy], j) => {
+        if (fruit && (i + j) % 7 === 6) return;
+        const sp: Spot = { x: X + dx * q + (c.r() - 0.5) * 1.6, y: Y + dy * q + (c.r() - 0.5) * 1.6, a: fruit ? (c.r() - 0.5) * 16 : dx * 50, s: s * (0.86 + c.r() * 0.24) };
+        const svg = drawHead(c, r, sp, stage, !fruit);
+        if (fruit) late.push(svg); else out.push(svg);
+      });
+    });
+    out.push(...late);
+    if (stage >= 4 && !fruit) for (const [x, y, a] of [[-0.3, 0.3, 20], [-0.12, 0.16, -30], [0.2, 0.34, 60], [0.33, 0.14, 10], [0.13, 0.05, -15]]) out.push(`<path transform="translate(${f1(x * h)} ${f1(-y * h)}) rotate(${a})" d="M-1.900 0 Q0 -1.700 1.900 0 Q0 1.500 -1.900 0Z" fill="${c.cw.p}" ${c.stroke(0.45)}></path>`);
+    return out.join("");
+  },
+  // big upright cups on dark branches, before the leaves: one at every tip and a few along the way
+  magnolia: (c, r, stage) => {
+    const h = r.h * growOf(stage), bark = "#6B4E3E", out: string[] = [], s = r.s ?? 11;
+    const tips = [[-0.4, 0.62, 0.86], [-0.27, 0.8, 0.95], [-0.08, 0.93, 1], [0.13, 0.87, 0.98], [0.29, 0.76, 0.94], [0.41, 0.56, 0.86], [-0.17, 0.6, 0.86], [0.13, 0.62, 0.9], [-0.02, 0.73, 0.88]];
+    const fx = (x: number) => (x < -0.05 ? -0.05 : x > 0.05 ? 0.05 : 0) * h, fy = -h * 0.3;
+    const path = (x: number, y: number) => `M${P([0, -h * 0.2])} Q${P([fx(x) * 0.6, fy, fx(x) + x * h * 0.25, fy - h * 0.09])} Q${P([x * h * 0.85, -y * h * 0.72, x * h, -y * h + s * 0.35])}`;
+    const w = (i: number) => (i < 6 ? 1.9 : 1.4);
+    tips.forEach(([x, y], i) => out.push(`<path d="${path(x, y)}" stroke="${INK}" stroke-width="${f1(w(i) + 1.7)}" fill="none" stroke-linecap="round"></path>`));
+    out.push(`<path d="M-5.500 0 C${P([-3, -h * 0.04, -3.1, -h * 0.16, -2.6, -h * 0.29])} L2.6 ${f1(-h * 0.29)} C${P([3.1, -h * 0.16, 3, -h * 0.04, 5.5, 0])}Z" fill="${bark}" ${c.ln(1.1)}></path>`);
+    tips.forEach(([x, y], i) => out.push(`<path d="${path(x, y)}" stroke="${x > 0.1 ? shade(bark, -0.14) : bark}" stroke-width="${f1(w(i))}" fill="none" stroke-linecap="round"></path>`));
+    out.push(`<path d="M1.200 -3 Q${P([0.8, -h * 0.14, 1.3, -h * 0.26])}" stroke="${shade(bark, -0.35)}" stroke-width="1.1" fill="none" opacity="0.7" stroke-linecap="round"></path>`);
+    // a few young leaves
+    let lit = "";
+    for (const [x, y, a] of [[-0.31, 0.58, -70], [-0.33, 0.6, 20], [-0.1, 0.55, 40], [-0.07, 0.5, -40], [0.2, 0.52, -35], [0.32, 0.56, 75], [0.3, 0.6, 10], [0.04, 0.6, 35], [-0.2, 0.7, 60], [0.22, 0.7, -50], [-0.1, 0.76, -50], [0.09, 0.76, 50]]) lit += leafAt(x * h, -y * h, a, h * 0.1, h * 0.033, 0.8);
+    out.push(sprayOf(c, "", lit, shade(c.green, 0.06)));
+    if (stage >= 3) [...tips].map((t, i) => ({ t, i })).sort((a, b) => a.t[1] < b.t[1] ? 1 : -1).forEach(({ t: [x, y, k] }) => out.push(drawHead(c, r, { x: x * h, y: -y * h - s * 0.12, a: x * 34, s: s * k * 1.12 * (0.95 + c.r() * 0.1) }, stage, false)));
+    return out.join("");
+  },
+  // spiny upright shoots, packed with small yellow pea flowers towards the tips
+  gorse: (c, r, stage) => {
+    const h = r.h * growOf(stage), g = c.green, out: string[] = [];
+    const shoots = [[-34, 0.72, -0.12], [34, 0.72, 0.12], [-17, 0.9, -0.07], [18, 0.92, 0.07], [0, 0.98, 0], [-50, 0.52, -0.16], [50, 0.52, 0.16], [-25, 0.58, -0.05], [26, 0.6, 0.05], [2, 0.66, 0]];
+    shoots.forEach(([a0, l, x0], n) => {
+      const a = rad(a0), len = l * h, X = x0 * h, dark: string[] = [], lit: string[] = [], m = Math.max(7, Math.round(len / 5.6));
+      for (let i = 1; i <= m; i++) {
+        const t = i / m, x = X + Math.sin(a) * len * t, y = -Math.cos(a) * len * t, q = h * (0.17 - t * 0.075);
+        for (const side of [-1, 1]) { const q2 = leafAt(x, y, a0 + side * (58 - t * 18) + (c.r() - 0.5) * 14, q * 1.05, q * 0.2, 0.45); (side * (a0 > 25 ? 1 : -1) > 0 || a0 < -25 ? lit : dark).push(q2); }
+      }
+      lit.push(leafAt(X + Math.sin(a) * len * 0.94, -Math.cos(a) * len * 0.94, a0, h * 0.11, h * 0.014, 0.5));
+      c.reach(X + Math.sin(a) * len, h * 0.08);
+      out.push(stem(c, X * 0.4, 0, X + Math.sin(a) * len, -Math.cos(a) * len, 0, 1.6, "#6E7A44"), sprayOf(c, dark.join(""), lit.join(""), n < 7 ? g : shade(g, 0.1)));
+      if (stage >= 3) for (const [t, side] of [[0.46, 1], [0.6, -1], [0.74, 1], [0.88, -1], [1, 0]]) {
+        if (n < 5 && t < 0.55) continue;
+        out.push(drawHead(c, r, { x: X + Math.sin(a) * len * t + side * 2.4 * Math.cos(a), y: -Math.cos(a) * len * t + side * 2.4 * Math.sin(a), a: a0 * 0.5 + side * 22, s: (r.s ?? 4.2) * (1.08 - t * 0.2) }, stage));
+      }
+    });
+    return out.join("");
+  },
+  // a vine up a cane, with curling tendrils and long stalks that hold the flowers well clear of it
+  sweetpea: (c, r, stage) => {
+    const h = r.h * growOf(stage), g = c.green, out: string[] = [], s = r.s ?? 7.2;
+    out.push(`<path d="M1 1 L0 ${f1(-h * 1.02)}" stroke="${INK}" stroke-width="3.600" stroke-linecap="round"></path><path d="M1 1 L0 ${f1(-h * 1.02)}" stroke="#C09A66" stroke-width="2.200" stroke-linecap="round"></path>`);
+    let d = `M-3 0`; for (let i = 1; i <= 6; i++) d += ` Q${P([i % 2 ? 7.5 : -7.5, -h * (i - 0.5) / 6.4, 0, -h * i / 6.4])}`;
+    out.push(`<path d="${d}" stroke="${INK}" stroke-width="3.200" fill="none" stroke-linecap="round"></path><path d="${d}" stroke="${shade(STEM, 0.1)}" stroke-width="1.900" fill="none" stroke-linecap="round"></path>`);
+    for (const [y, side, k] of [[0.1, -1, 1.15], [0.17, 1, 1.15], [0.33, -1, 1], [0.44, 1, 0.95], [0.6, -1, 0.8], [0.74, 1, 0.65]]) {
+      const X = side * 3, Y = -y * h, q = h * 0.17 * k;
+      const lf = leafAt(X, Y, side * 58, q, q * 0.3, 0.8), lf2 = leafAt(X, Y, side * 98, q * 0.86, q * 0.27, 0.8);
+      out.push(sprayOf(c, side > 0 ? lf2 : "", side > 0 ? lf : lf + lf2, g)); c.reach(X, q);
+      out.push(`<path d="M${P([X + side * q * 0.7, Y - q * 0.5])} q${P([side * 4, -3, side * 5.5, -0.5])} q${P([side * 0.6, 2.6, -side * 1.6, 2.2])} q${P([-side * 1.6, -0.6, -side * 0.6, -1.9])}" stroke="${shade(STEM, -0.12)}" stroke-width="0.900" fill="none" stroke-linecap="round"></path>`);
+    }
+    if (stage >= 3) for (const [y0, x, y, k] of [[0.36, -0.27, 0.5, 1], [0.44, 0.28, 0.55, 1], [0.55, -0.25, 0.74, 0.98], [0.62, 0.26, 0.79, 0.98], [0.8, -0.13, 0.95, 0.92], [0.84, 0.14, 1.0, 0.92]]) {
+      out.push(stem(c, 0, -y0 * h, x * h, -y * h, 0, 1.2, shade(STEM, 0.08)));
+      out.push(drawHead(c, r, { x: x * h + Math.sign(x) * s * 0.1, y: -y * h + s * 0.95, a: x * 40, s: s * k * 0.86 }, stage), drawHead(c, r, { x: x * h, y: -y * h - s * 0.35, a: x * 30, s: s * k }, stage));
+    }
+    return out.join("");
+  },
+  // slim spires with room between the stars, buds still closed at the top
+  asphodel: (c, r, stage) => {
+    const h = r.h * growOf(stage), out: string[] = [], s = r.s ?? 5.2;
+    for (const [a, l] of [[-34, 0.52], [34, 0.5], [-20, 0.62], [21, 0.6], [-7, 0.5], [9, 0.54], [-50, 0.38], [50, 0.36]]) out.push(leaf(c, a * 0.09, 0, a, h * l, 3.2, "strap"));
+    for (const [x, y, k] of [[-0.36, 0.76, 0.94], [0.36, 0.8, 0.95], [0, 1, 1]]) {
+      const X = x * h, Y = -y * h, at = (t: number) => [X * (0.25 + 0.75 * t) + 0, Y * t];
+      out.push(stem(c, X * 0.2, 0, X, Y, X * 0.12, 1.7, c.look.budGreen ? STEM : mix(STEM, c.cw.c ?? c.cw.e ?? "#B8601A", stage >= 4 ? 0.4 : 0)));
+      if (stage < 3) continue;
+      for (const t of [1.0, 0.94, 0.88]) { const [bx, by] = at(t); out.push(`<ellipse cx="${f1(bx + (t === 0.94 ? 1.8 : t === 0.88 ? -2 : 0))}" cy="${f1(by)}" rx="1.700" ry="2.600" fill="${stage >= 4 ? c.pet("m") : c.leafFill("l", shade(c.green, 0.25))}" ${stage >= 4 ? c.stroke(0.7) : c.ln(0.7)}></ellipse>`); }
+      for (const [t, side] of [[0.8, 1], [0.7, -1], [0.57, 1], [0.44, -1]]) { const [bx, by] = at(t), q = s * k * (1.22 - t * 0.42); c.reach(bx + side * q * 0.75, q); out.push(drawHead(c, r, { x: bx + side * q * 0.75, y: by, a: side * 16, s: q }, stage)); }
+    }
+    return out.join("");
+  },
+  // tall trumpets, narrow at the foot, with a rolled lip and a lid held up like a little roof
+  pitcher: (c, r, stage) => {
+    const h = r.h * growOf(stage), out: string[] = [];
+    for (const [a, l] of [[-52, 0.4], [52, 0.4], [-30, 0.5], [32, 0.48]]) out.push(leaf(c, a * 0.05, 0, a, h * l, 3.6, "strap"));
+    const trumpet = (x: number, l: number, lean: number, k: number) => {
+      const L = -l * h, w = h * 0.115 * k, b = h * 0.03, open = stage >= 4, col = c.look.budGreen && stage < 4 ? c.green : c.cw.p, tip = c.look.budGreen && stage < 4 ? shade(c.green, 0.25) : c.cw.t ?? shade(c.cw.p, 0.3), foot = c.look.budGreen && stage < 4 ? shade(c.green, -0.12) : c.cw.e ?? "#7FA052";
+      const id = `pt${hashStr(col + tip + foot).toString(36)}`;
+      c.defs.set(id, `<linearGradient id="${id}" x1="0.5" y1="1" x2="0.5" y2="0"><stop offset="0.05" stop-color="${foot}"></stop><stop offset="0.5" stop-color="${mix(foot, tip, 0.65)}"></stop><stop offset="0.8" stop-color="${tip}"></stop><stop offset="1" stop-color="${mix(tip, col, 0.55)}"></stop></linearGradient>`);
+      const body = `M${f1(-b)} 0 C${P([-b * 1.2, L * 0.4, -w * 0.72, L * 0.6, -w, L])} L${f1(w)} ${f1(L)} C${P([w * 0.72, L * 0.6, b * 1.2, L * 0.4, b, 0])}Z`;
+      c.reach(x + Math.sin(rad(lean)) * l * h, w * 1.3);
+      const veins = [-0.62, -0.22, 0.22, 0.62].map((v) => `M${P([v * w, L * 0.97])} Q${P([v * w * 0.8, L * 0.7, v * b * 1.6, L * 0.38])} `).join("") + `M${P([-w * 0.62, L * 0.82])} L${P([-w * 0.2, L * 0.76])} M${P([w * 0.2, L * 0.86])} L${P([w * 0.6, L * 0.8])} M${P([-w * 0.18, L * 0.66])} L${P([w * 0.18, L * 0.7])}`;
+      const lid = open ? `<path d="M${f1(-w * 0.35)} ${f1(L - w * 0.12)} C${P([-w * 1.55, L - w * 0.35, -w * 1.5, L - w * 1.35, 0, L - w * 1.6])} C${P([w * 1.5, L - w * 1.35, w * 1.55, L - w * 0.35, w * 0.35, L - w * 0.12])}Z" fill="${mix(tip, col, 0.35)}" ${c.stroke(1.05)}></path><path d="M0 ${f1(L - w * 0.25)} V${f1(L - w * 1.32)} M${f1(-w * 0.18)} ${f1(L - w * 0.45)} Q${P([-w * 0.6, L - w * 0.8, -w * 0.62, L - w * 1.05])} M${f1(w * 0.18)} ${f1(L - w * 0.45)} Q${P([w * 0.6, L - w * 0.8, w * 0.62, L - w * 1.05])}" stroke="${shade(col, -0.12)}" stroke-width="0.900" fill="none" stroke-linecap="round" opacity="0.85"></path>`
+        : `<path d="M${f1(-w)} ${f1(L)} Q0 ${f1(L - w * 1.5)} ${f1(w)} ${f1(L)}Z" fill="${c.leafFill("l")}" ${c.ln(0.9)}></path>`;
+      const lip = open ? `<ellipse cy="${f1(L)}" rx="${f1(w * 1.06)}" ry="${f1(w * 0.38)}" fill="${tip}" ${c.stroke(1)}></ellipse><ellipse cy="${f1(L + w * 0.03)}" rx="${f1(w * 0.76)}" ry="${f1(w * 0.23)}" fill="${shade(col, -0.55)}"></ellipse>` : "";
+      return `<g transform="translate(${f1(x)} 0) rotate(${lean})">${open ? lid : ""}<path d="${body}" fill="url(#${id})" ${open ? c.stroke(1.1) : c.ln(1)} stroke-linejoin="round"></path>${stage >= 3 ? `<path d="${veins}" stroke="${shade(col, -0.1)}" stroke-width="0.900" fill="none" opacity="0.75" stroke-linecap="round"></path>` : ""}<path d="M${P([w * 0.86, L * 0.94])} Q${P([w * 0.58, L * 0.6, b * 0.9, L * 0.3])}" stroke="${shade(foot, -0.35)}" stroke-width="1.700" fill="none" opacity="0.4" stroke-linecap="round"></path><path d="M${P([-w * 0.74, L * 0.92])} Q${P([-w * 0.5, L * 0.68, -b * 1.1, L * 0.45])}" stroke="#FFF8EC" stroke-width="1.100" fill="none" opacity="0.55" stroke-linecap="round"></path>${open ? lip : lid}</g>`;
+    };
+    out.push(trumpet(-h * 0.1, 0.56, -15, 0.88), trumpet(h * 0.12, 0.62, 13, 0.92), trumpet(0, 0.76, -1, 1.05), trumpet(-h * 0.19, 0.34, -26, 0.76), trumpet(h * 0.2, 0.36, 25, 0.78));
+    return out.join("");
+  },
 };
 
 function habitSvg(c: Ctx, r: Recipe, stage: number): string {
@@ -1056,24 +1183,6 @@ function habitSvg(c: Ctx, r: Recipe, stage: number): string {
       // overlap the flowers behind them instead of flowers sitting on top of a green ball.
       const tree = r.habit === "tree";
       const h = H * grow;
-      if (tree && r.head === "magnolia") {
-        // a magnolia flowers on bare branches: a forked trunk with a cup at every twig tip
-        const top = -h * 0.42, bark = r.bark ?? "#6B4E36";
-        out.push(`<path d="M-3 0 C-2.6 ${f1(top * 0.5)} -1.5 ${f1(top * 0.9)} -0.8 ${f1(top)} L0.8 ${f1(top)} C1.5 ${f1(top * 0.9)} 2.6 ${f1(top * 0.5)} 3 0Z" fill="${bark}" ${c.ln(1)}></path>`);
-        const tips: number[][] = [];
-        const limb = (x0: number, y0: number, ang: number, len: number, depth: number) => {
-          const a = (ang * Math.PI) / 180, x1 = x0 + Math.sin(a) * len, y1 = y0 - Math.cos(a) * len;
-          out.push(stem(c, x0, y0, x1, y1, (R() - 0.5) * 4, Math.max(0.9, 2.4 - depth * 0.7), bark));
-          if (depth >= 2) { tips.push([x1, y1, ang]); return; }
-          limb(x1, y1, ang - 22 - R() * 8, len * 0.74, depth + 1);
-          limb(x1, y1, ang + 22 + R() * 8, len * 0.74, depth + 1);
-        };
-        limb(0, top, -32, h * 0.24, 0);
-        limb(0, top, 28, h * 0.26, 0);
-        tips.sort((a, b) => a[1] - b[1]);
-        if (stage >= 3) for (const [x, y, ang] of tips) out.push(drawHead(c, r, { x, y: y - s * 0.2, a: ang * 0.35, s: s * (0.85 + R() * 0.25) }, stage === 3 ? 3 : 4, false));
-        break;
-      }
       const form = r.form ?? "dome";
       const ry = tree ? h * 0.3 : h * 0.42;
       const rx = ry * (tree ? (form === "wide" ? 1.1 : form === "upright" ? 0.72 : 0.9) : form === "wide" ? 1.0 : form === "upright" ? 0.66 : 0.8);
@@ -1206,7 +1315,9 @@ function habitSvg(c: Ctx, r: Recipe, stage: number): string {
         for (let i = 0; i < nh; i++) {
           const side = i % 2 ? -1 : 1, tx = side * (4 + i * 3), ty = -H * (0.9 - i * 0.12);
           out.push(stem(c, side * 2, -rr * 0.5, tx, ty, side * 4, 1.4, "#8A9A5A"));
-          for (const [dx, dy, k] of [[-0.7, 0.5, 0.85], [0.75, 0.6, 0.85], [0, -0.2, 1]]) heads.push({ x: tx + dx * s, y: ty + dy * s, a: side * 15 + dx * 20, s: s * k });
+          // an aloe's flowers hang all the way down the top of the stalk
+          if (r.head === "tube") for (const [t, sd, k] of [[0.52, -1, 1], [0.58, 1, 1], [0.7, -1, 0.95], [0.76, 1, 0.92], [0.88, -1, 0.82], [0.93, 1, 0.78], [1.03, 0, 0.7]]) heads.push({ x: side * 2 + (tx - side * 2) * t + sd * s * 0.75, y: -rr * 0.5 + (ty + rr * 0.5) * t + s * 0.4, a: -sd * 32, s: s * k });
+          else for (const [dx, dy, k] of [[-0.7, 0.5, 0.85], [0.75, 0.6, 0.85], [0, -0.2, 1]]) heads.push({ x: tx + dx * s, y: ty + dy * s, a: side * 15 + dx * 20, s: s * k });
         }
       }
       break;
@@ -1305,7 +1416,7 @@ function habitSvg(c: Ctx, r: Recipe, stage: number): string {
       break;
     }
   }
-  if (stage >= 3) for (const sp of heads) out.push(drawHead(c, r, sp, stage === 3 && r.habit !== "rosette" ? 3 : 4));
+  if (stage >= 3) for (const sp of heads) out.push(drawHead(c, r, sp, stage === 3 ? 3 : 4));
   return out.join("");
 }
 
@@ -1329,7 +1440,7 @@ export function floraSvg(look: Look, fid: string): string {
   else if (st === 1) body = stem(c, 0, 0, 0, -11, 0, 1.8) + leaf(c, 0, -10, -55, 8, 3.6, "lance") + leaf(c, 0, -11, 55, 8, 3.6, "lance");
   else body = habitSvg(c, r, st);
   // keep clear of the neighbours: a plant never reaches further sideways than its share of a terrace
-  const limit = 0.36 * Math.max(56, r.h + 22);
+  const limit = 0.36 * Math.max(56, r.h + 22) * (t === "giant" ? 1.15 : 1);
   // a young plant shrinks by the same amount as it will when grown, so it grows into its spot
   let ext = c.ext;
   if (st === 2 || st === 3) { const full = new Ctx({ ...look, stage: 4 }, cw, green); habitSvg(full, r, 4); ext = Math.max(ext, full.ext); }
@@ -1342,10 +1453,37 @@ export function floraSvg(look: Look, fid: string): string {
   const glints = look.golden && bloom ? `<g class="pl-glint" fill="#F6E7A0" stroke="#C08A2E" stroke-width="0.6">${sparkle(-18, Math.round(top * 0.7), 4)}${sparkle(17, Math.round(top * 0.45), 3.2)}${sparkle(6, Math.round(top * 1.0), 2.6)}</g>` : "";
   const stars = t === "night" && bloom ? `<g fill="#F2D98A"><circle cx="-14" cy="${f1(top * 0.95)}" r="1.2"></circle><circle cx="12" cy="${f1(top * 1.05)}" r="1"></circle><circle cx="16" cy="${f1(top * 0.75)}" r="1.1"></circle></g>` : "";
   const defs = c.defs.size ? `<defs>${[...c.defs.values()].join("")}</defs>` : "";
-  return `${defs}<g transform="scale(${scale})" data-fit="${fit.toFixed(2)}">${halo}<g filter="url(#${fid})">${body}</g>${stars}${glints}</g>`;
+  const worn = t && bloom && onLeaves(t, r.key) ? wornLook(t, r, body, `${fid}-${hashStr(`${r.key}${look.seed}${cw.key}${t}`).toString(36)}`) : { under: "", over: "", body };
+  return `${defs}<g transform="scale(${scale})" data-fit="${fit.toFixed(2)}">${halo}${worn.under}<g filter="url(#${fid})">${worn.body}${worn.over}</g>${stars}${glints}</g>`;
+}
+
+/** A rare look on the leaves, for plants whose petals are too small (or missing) to show it: see
+ *  looks.ts for which. Patterns are laid over the plant using the plant itself as the stencil. */
+function wornLook(t: string, r: Recipe, body: string, id: string): { under: string; over: string; body: string } {
+  const H = r.h * 1.5 + 20, box = `x="${f1(-H)}" y="${f1(-H)}" width="${f1(H * 2)}" height="${f1(H + 12)}"`;
+  const lay = (defs: string, fills: string[], blend = "normal") => ({ under: "", body, over: `${defs}<mask id="${id}m" maskUnits="userSpaceOnUse" ${box} style="mask-type: alpha">${body}</mask><g mask="url(#${id}m)" style="mix-blend-mode: ${blend}">${fills.map((f) => `<rect ${box} ${f}></rect>`).join("")}</g>` });
+  const fall = (stops: string) => `<linearGradient id="${id}g" x1="0" y1="${f1(-r.h)}" x2="0" y2="0" gradientUnits="userSpaceOnUse">${stops}</linearGradient>`;
+  switch (t) {
+    case "speckled":
+      return lay(`<pattern id="${id}" width="7" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(18)"><circle cx="1.6" cy="1.8" r="1.15" fill="#FBF3E2"></circle><circle cx="5.2" cy="5.6" r="0.85" fill="#FBF3E2"></circle></pattern>`, [`fill="url(#${id})"`]);
+    case "striped":
+      return lay(`<pattern id="${id}" width="5.4" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><path d="M2.700 -0.200 Q4.700 2.500 2.700 5 Q0.700 7.500 2.700 10.200" stroke="#F1EBC4" stroke-width="1.250" fill="none"></path></pattern>`, [`fill="url(#${id})" opacity="0.8"`]);
+    case "twotone":
+      return lay(fall('<stop offset="0.1" stop-color="#FFD873"></stop><stop offset="0.5" stop-color="#D9788E" stop-opacity="0.85"></stop><stop offset="0.95" stop-color="#5A2A4A"></stop>'), [`fill="url(#${id}g)"`], "color");
+    case "frost":
+      return lay(`<pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M1 3 H4 M2.500 1.500 V4.500" stroke="#F4FBFF" stroke-width="0.900" stroke-linecap="round"></path></pattern>` + fall('<stop offset="0" stop-color="#DDEFFA" stop-opacity="0.75"></stop><stop offset="0.8" stop-color="#BFDDF0" stop-opacity="0.15"></stop>'), [`fill="url(#${id}g)"`, `fill="url(#${id})"`]);
+    case "glow":
+      return { body, over: "", under: `<radialGradient id="${id}"><stop offset="0" stop-color="#FFF3B0" stop-opacity="0.75"></stop><stop offset="1" stop-color="#FFF3B0" stop-opacity="0"></stop></radialGradient><ellipse cx="0" cy="${f1(-r.h * 0.5)}" rx="${f1(r.h * 0.62)}" ry="${f1(r.h * 0.7)}" fill="url(#${id})"></ellipse>` };
+    case "ruffled":
+      // crimped edges
+      return { over: "", under: "", body: `<filter id="${id}" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.13" numOctaves="1" seed="8"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="8" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter><g filter="url(#${id})">${body}</g>` };
+    case "curled":
+      return { over: "", under: "", body: `<filter id="${id}" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.042" numOctaves="1" seed="5"></feTurbulence><feDisplacementMap in="SourceGraphic" scale="17" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter><g filter="url(#${id})">${body}</g>` };
+  }
+  return { under: "", over: "", body };
 }
 
 /** The paint filter: a hand-drawn wobble plus a little paper grain. */
 export function paintFilter(id: string): string {
-  return `<filter id="${id}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"></feDisplacementMap><feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed="4" result="g"></feTurbulence><feColorMatrix in="g" type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.14  0 0 0 0 0.08  0.55 0 0 0 -0.27" result="gm"></feColorMatrix><feComposite in="gm" in2="d" operator="in" result="gi"></feComposite><feMerge><feMergeNode in="d"></feMergeNode><feMergeNode in="gi"></feMergeNode></feMerge></filter>`;
+  return `<filter id="${id}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="11" result="n"></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="0.9" result="d"></feDisplacementMap><feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed="4" result="g"></feTurbulence><feColorMatrix in="g" type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.14  0 0 0 0 0.08  0.55 0 0 0 -0.27" result="gm"></feColorMatrix><feComposite in="gm" in2="d" operator="in" result="gi"></feComposite><feMerge><feMergeNode in="d"></feMergeNode><feMergeNode in="gi"></feMergeNode></feMerge></filter>`;
 }

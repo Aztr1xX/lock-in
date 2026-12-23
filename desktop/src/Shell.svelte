@@ -275,7 +275,7 @@
           <!-- the Garden tab shows the plants themselves, so the world behind it leaves them out -->
           <World L={light} width={stageW} height={stageH} plants={screen === "garden" ? "none" : "home"} />
           {#key screen}
-          <div class="screen" in:tabIn={{ dir }} out:tabOut={{ dir }}>
+          <div class="screen tab" class:under={planOpen} in:tabIn={{ dir }} out:tabOut={{ dir }}>
           {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={openUpdates} />
           {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
@@ -304,6 +304,9 @@
 {#if DEV_TOOLS && store.loaded}<DevPanel />{/if}
 
 <style>
+  /* the exam plan stands on the garden itself, so Home steps back while it is open */
+  .tab { transition: opacity 180ms; }
+  .tab.under { opacity: 0; }
   .viewport { position: fixed; inset: 0; overflow: hidden; background: #1e1a14; }
   .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
   .screen { position: absolute; inset: 0; overflow: hidden; }

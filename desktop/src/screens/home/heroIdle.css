@@ -9,6 +9,9 @@
 .sg-calm .hi-idle .h-body { transform-origin: 72px 197px; animation: hh-breathe 3.6s ease-in-out infinite; }
 .sg-calm .hi-idle .h-shadow { transform-origin: 72px 197px; animation: hh-shadow 9.4s ease-in-out infinite; }
 .sg-calm .hi-idle .h-head { transform-origin: 74px 124px; animation: hh-look 11.3s ease-in-out infinite; }
+.sg-calm .hi-idle .h-body { animation: hh-breathe 3.6s ease-in-out infinite, hh-turn 11.3s ease-in-out infinite; }
+.sg-calm .hi-idle.hi-night .h-body { animation: hh-breathe 4.8s ease-in-out infinite; }
+@keyframes hh-turn { 0%, 13% { --turn: 0; } 19.5%, 33% { --turn: -0.85; } 40%, 56% { --turn: 0; } 62%, 71% { --turn: 0.6; } 79%, 100% { --turn: 0; } }
 .sg-calm .hi-idle .h-look { animation: hh-eyes 11.3s ease-in-out infinite; }
 .sg-calm .hi-idle .h-eyez { animation: hh-blink 10.6s linear infinite; }
 .sg-calm .hi-idle .h-arm { animation: hh-tool 13.7s ease-in-out infinite; }
@@ -62,7 +65,6 @@
 }
 
 /* night: slower breathing, sleepy blinks and a yawn now and then */
-.sg-calm .hi-idle.hi-night .h-body { animation-duration: 4.8s; }
 .sg-calm .hi-idle.hi-night .h-head { animation: hh-yawn-head 17.9s ease-in-out infinite; }
 .sg-calm .hi-idle.hi-night .h-look { animation: none; }
 .sg-calm .hi-idle.hi-night .h-eyez { animation: hh-yawn-eyes 17.9s ease-in-out infinite; }
@@ -87,6 +89,25 @@
   64%, 80% { opacity: 0; }
 }
 
+/* a pest is here: ready for it. Mostly watching you, with a look over at the pest now and then. */
+.sg-siege .hi-ready { transform-origin: 72px 197px; animation: hr-shift 5.2s ease-in-out infinite; }
+.sg-siege .hi-ready .h-body { transform-origin: 72px 197px; --turn: 1; animation: hr-breathe 2.6s ease-in-out infinite, hr-turn 9.6s infinite; }
+.sg-siege .hi-ready .h-eyez { animation: hr-blink 9.6s linear infinite; }
+.sg-siege .hi-ready .h-look { animation: hr-eyes 9.6s infinite; }
+.sg-siege .hi-ready .h-larm { transform-origin: 57px 131px; animation: hr-larm 2.6s ease-in-out infinite; }
+.sg-siege .hi-ready .h-arm { animation: hr-arm 2.6s ease-in-out infinite; }
+.sg-siege .hi-ready .h-hand { animation: hr-hand 9.6s ease-in-out infinite; }
+@keyframes hr-shift { 0%, 100% { transform: rotate(0.4deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes hr-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.014, 0.98); } }
+@keyframes hr-turn { 0%, 9% { --turn: 0; animation-timing-function: cubic-bezier(.45,0,.2,1); } 13.5%, 40% { --turn: 1; animation-timing-function: cubic-bezier(.45,0,.2,1); } 45%, 68% { --turn: 0; animation-timing-function: cubic-bezier(.45,0,.2,1); } 72%, 88% { --turn: 0.9; animation-timing-function: cubic-bezier(.45,0,.2,1); } 93%, 100% { --turn: 0; } }
+/* the eyes get there first, and settle back once the head has caught up */
+@keyframes hr-eyes { 0%, 7.5% { transform: translateX(0); } 9.5%, 11% { transform: translateX(3px); } 15%, 38.5% { transform: translateX(1px); } 40.5%, 42% { transform: translateX(-2.6px); } 46%, 66.5% { transform: translateX(0); } 68.5%, 70% { transform: translateX(3px); } 74%, 87% { transform: translateX(1px); } 89%, 90.5% { transform: translateX(-2.4px); } 94%, 100% { transform: translateX(0); } }
+@keyframes hr-blink { 0%, 9.4%, 12.6%, 41%, 44%, 57%, 60%, 88.6%, 91.6%, 100% { transform: scaleY(0.86); } 11%, 42.5%, 58.5%, 90% { transform: scaleY(0.1); } }
+@keyframes hr-larm { 0%, 100% { transform: rotate(6deg); } 50% { transform: rotate(9deg); } }
+@keyframes hr-arm { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(-20deg); } }
+@keyframes hr-hand { 0%, 20%, 40%, 100% { transform: rotate(30deg); } 26% { transform: rotate(16deg); } 30% { transform: rotate(34deg); } 34% { transform: rotate(22deg); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .sg-siege .hi-ready, .sg-siege .hi-ready * { animation: none !important; }
   .sg-calm .hi-idle, .sg-calm .hi-idle * { animation: none !important; }
 }

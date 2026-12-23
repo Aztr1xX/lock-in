@@ -2,6 +2,7 @@
 // on them. The same pen as the gardener (ink.ts): ink outlines, light from the top left. The wall and the
 // floor are scenery, so they only have soft lines. Drawn for a shed in daylight; Jars.svelte lays the
 // dark and the lantern's glow over it.
+import { HATS } from "./gardener";
 import { rng } from "./flora";
 import { bumps, CREAM, fillP, INK, line, lit, shape } from "./ink";
 import { leaf, pot } from "../garden/decor";
@@ -64,8 +65,8 @@ export const TOOLS = lit("rail", "M4 14Q4 10 8 10H292Q296 10 296 14V24Q296 28 29
   + shape("M102 32H122V38H116V44H108V38H102Z", "#c9744a", 2) + shape("M108.500 42H115.500V126H108.500Z", HANDLE, 2) + line("M96 172V138Q96 130 112 130T128 138V172M107 132V172M117 132V172", 6.6) + line("M96 172V138Q96 130 112 130T128 138V172M107 132V172M117 132V172", 3, "#b9c4c6")
   // garden twine, and a coil of hose
   + line("M182 34C160 44 158 92 182 98C206 92 204 44 182 34ZM182 42C168 52 167 84 182 90C197 84 196 52 182 42Z", 8.4) + line("M182 34C160 44 158 92 182 98C206 92 204 44 182 34ZM182 42C168 52 167 84 182 90C197 84 196 52 182 42Z", 4.6, "#7ba34f") + line("M176 95C172 108 180 112 176 124", 8) + line("M176 95C172 108 180 112 176 124", 4.4, "#7ba34f") + shape("M171 122H181V132H171Z", "#e3b341", 1.8)
-  // a straw hat
-  + lit("hat", "M216 82C216 74 230 70 236 68C236 46 244 40 252 40C260 40 268 46 268 68C274 70 288 74 288 82C288 92 270 96 252 96C234 96 216 92 216 82Z", "#e6c67c", "#c09a4e", { dx: -4, dy: -3 }) + line("M236 67Q252 75 268 67", 7) + line("M236.500 66.500Q252 74 267.500 66.500", 3.8, "#c9483f") + line("M224 82Q252 94 280 82M242 50Q252 46 262 50M240 58Q252 54 264 58", 1.3, "#a37f38");
+  // the gardener's spare hat, the same one they wear
+  + `<g transform="translate(207 28) scale(0.63)">${HATS.straw.replaceAll("FIDX", "shed")}</g>`;
 
 /** A shelf board with its brackets; `w` across, its top at y = 0. */
 export function shelf(w: number): string {
