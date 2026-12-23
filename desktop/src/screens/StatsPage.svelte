@@ -2,6 +2,7 @@
   // Stats: your week in one sentence, then the days (the last two weeks, or a year), the subjects, and
   // your exams with the jars they end up in. Subject colours are only ever
   // shown next to the subject's name, so nothing depends on telling two colours apart.
+  import { tick } from "svelte";
   import { store } from "../game/store.svelte";
   import { subjectColor } from "../game/content";
   import { addDays, weekKey, daysBetween, dayKey } from "../game/engine";
@@ -10,7 +11,7 @@
   import { sentence, week, year } from "../game/studied";
   import { jarSvg } from "../art/jars";
   import { arrows } from "../ui/arrows";
-  import Jars from "./Jars.svelte";
+  import Jars, { type Jar } from "./Jars.svelte";
 
   let { onstorm }: { onstorm?: (id: string) => void } = $props();
   const g = $derived(store.game);
@@ -78,36 +79,28 @@
     pct: Math.min(100, (100 * x.progress) / x.exam.goalMin), text: `${hm(x.progress)} of ${hm(x.exam.goalMin)}`,
     when: x.daysLeft === 0 ? "today" : x.daysLeft === 1 ? "tomorrow" : `in ${x.daysLeft} days`,
   })));
-  const J = $derived.by(() => {
-    const groups = new Map<string, any[]>();
-    for (const x of g.jars) {
-      const e = x.exam, d = new Date(e.date);
-      const label = d.toLocaleDateString("en-GB", { month: "long", year: "numeric" }).toUpperCase();
-      const color = subjectColor(e.subject, st.subjects);
-      const done = Math.min(e.goalMin, x.progress) + Math.max(0, x.progress - e.goalMin);
-      let days = 0;
-      for (let k = dayKey(e.created); k <= dayKey(e.date); k = addDays(k, 1)) { if ((g.days.get(k)?.subjects[e.subject] ?? 0) > 0) days++; if (days > 400) break; }
-      const early = x.beatenAt ? Math.max(0, daysBetween(dayKey(x.beatenAt), dayKey(e.date + T.dayStartsHour * 3600e3))) : 0;
-      const jar = {
-        id: e.id, name: e.title || `${e.subject} ${e.kind}`, subject: e.subject, kind: e.kind === "test" ? "Test" : "Exam", color,
-        svg: jarSvg(x.progress / e.goalMin, color, x.beaten, "jr" + e.id.replace(/[^A-Za-z0-9]/g, "").slice(0, 12)),
-        sub: `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${hm(done)} of ${hm(e.goalMin)}`,
-        aria: `${e.title || e.subject}, ${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}`,
-        dateLong: d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
-        done, goal: e.goalMin, days,
-        result: x.beaten ? (early > 0 ? `Weathered ${early} ${early === 1 ? "day" : "days"} early` : "Weathered") : "Passed before it broke",
-        how: e.how ?? "", mark: e.mark ?? null,
-      };
-      if (!groups.has(label)) groups.set(label, []);
-      groups.get(label)!.push(jar);
-    }
-    return { shelves: [...groups.entries()].map(([label, jars]) => ({ label, jars: jars.slice(0, 6) })) };
-  });
+  const jars = $derived<Jar[]>(g.jars.map((x) => {
+    const e = x.exam, d = new Date(e.date), color = subjectColor(e.subject, st.subjects);
+    let days = 0;
+    for (let k = dayKey(e.created); k <= dayKey(e.date); k = addDays(k, 1)) { if ((g.days.get(k)?.subjects[e.subject] ?? 0) > 0) days++; if (days > 400) break; }
+    const early = x.beatenAt ? Math.max(0, daysBetween(dayKey(x.beatenAt), dayKey(e.date + T.dayStartsHour * 3600e3))) : 0;
+    const date = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...o });
+    return {
+      id: e.id, name: e.title || `${e.subject} ${e.kind}`, subject: e.subject, kind: e.kind === "test" ? "Test" : "Exam", color,
+      svg: jarSvg(x.progress / e.goalMin, color, x.beaten, "jr" + e.id.replace(/[^A-Za-z0-9]/g, "").slice(0, 12)),
+      day: date(d.getFullYear() === new Date(store.now).getFullYear() ? {} : { year: "numeric" }), dateLong: date({ weekday: "short", year: "numeric" }),
+      done: x.progress, goal: e.goalMin, days,
+      result: x.beaten ? (early > 0 ? `Weathered ${early} ${early === 1 ? "day" : "days"} early` : "Weathered") : "Passed before it broke",
+      how: e.how ?? "", mark: e.mark ?? null,
+    };
+  }));
+  let shedDoor = $state<HTMLButtonElement>();
+  async function leaveShed() { view = "stats"; await tick(); shedDoor?.focus(); }
   const preview = $derived(g.jars.slice(0, 3).map((x) => jarSvg(x.progress / x.exam.goalMin, subjectColor(x.exam.subject, st.subjects), x.beaten, "pv" + x.exam.id.replace(/[^A-Za-z0-9]/g, "").slice(0, 12))));
 </script>
 
 {#if view === "jars"}
-  <div class="scroll"><Jars {J} onback={() => (view = "stats")} onopen={(id: string) => onstorm?.(id)} /></div>
+  <Jars {jars} next={exams[0]?.name ?? null} onback={leaveShed} onopen={(id) => onstorm?.(id)} />
 {:else}
 <div class="scroll"><div class="page">
   <section class="card lead">
@@ -195,7 +188,7 @@
           {#if !preview.length}<svg viewBox="0 0 120 160" width="36" height="48" style="overflow: visible">{@html jarSvg(0, "#A79C86", false, "pvempty")}</svg>{/if}
         </div>
         <span class="jt"><b>Storm jars</b><span class="s">{g.jars.length ? `${g.jars.length} on the shelf` : "Past exams are kept here"}</span></span>
-        <button type="button" class="ghost-btn" onclick={() => (view = "jars")}>Open the shed</button>
+        <button type="button" class="ghost-btn" bind:this={shedDoor} onclick={() => (view = "jars")}>Open the shed</button>
       </div>
     </section>
   </div>
@@ -205,8 +198,6 @@
 <style>
   /* sits on the shared sky (the app's Backdrop), with glass cards like the Garden */
   .scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; }
-  .scroll > :global(.dc-root) { flex: 1 0 auto; display: flex; flex-direction: column; }
-  .scroll > :global(.dc-root > div:first-child) { flex: 1 0 auto; }
   .page { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 88px 28px 28px; color: var(--ink-on-panel); font-family: var(--font-body); min-height: 100%; box-sizing: border-box; }
   .card { background: var(--grain), var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--paper-edge); border-radius: var(--r-panel); box-shadow: var(--paper-lift); padding: 16px 22px; box-sizing: border-box; }
   h1 { margin: 0 0 4px; font: 700 var(--fs-small) var(--font-body); color: #f2d98a; }

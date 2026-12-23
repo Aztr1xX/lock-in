@@ -7,7 +7,7 @@
   import { RARE_TRAITS } from "../game/content";
   import { speciesOf } from "../game/engine";
   import { T } from "../game/tuning";
-  import { ORNAMENTS } from "./decor";
+  import { ORNAMENTS, thing } from "./decor";
   import { SHIRTS } from "../art/hero";
   import PlantPic from "./PlantPic.svelte";
   import { dialog } from "../ui/dialog";
@@ -22,6 +22,7 @@
   let trait = $state<string>(RARE_TRAITS[0].key);
   let confirming = $state<string | null>(null);
 
+  const PICS = Object.fromEntries(ORNAMENTS.map((key) => [key, thing(key)]));
   const nectar = $derived(Math.floor(g.nectar + 1e-9));
   const kindOf = (k: ShopItem["kind"]) => [...SHOP.filter((x) => x.kind === k), ...GIFTS.filter((x) => x.kind === k)];
   const giftLevel = (key: string) => T.giftFrom + GIFTS.findIndex((x) => x.key === key) * T.giftEvery;
@@ -86,7 +87,7 @@
         {@const gift = isGift(it)}
         <div class="card" class:own class:locked={gift && !own}>
           <span class="pic" aria-hidden="true">
-            {#if it.kind === "ornament"}<svg viewBox="-50 -96 100 108" width="84" height="90">{@html ORNAMENTS[it.art]}</svg>
+            {#if it.kind === "ornament"}<svg viewBox="-50 -96 100 108" width="84" height="90">{@html PICS[it.art]}</svg>
             {:else}<svg viewBox="-30 -30 60 60" width="64" height="64"><path d="M-22 -14 l12 -10 q10 6 20 0 l12 10 l-7 9 l-6 -4 v29 h-18 v-29 l-6 4 z" fill={swatch(it.art)[0]} stroke="#1E1A14" stroke-width="2" stroke-linejoin="round"></path><path d="M-10 -24 q10 8 20 0" stroke={swatch(it.art)[1]} stroke-width="3" fill="none"></path></svg>{/if}
           </span>
           <span class="nm">{it.name}</span>
