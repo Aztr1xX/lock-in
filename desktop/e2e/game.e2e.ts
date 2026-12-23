@@ -144,11 +144,18 @@ test("the map is one Tab stop, arrows walk the regions, and it counts them one w
 test("the banner for a new region never covers that region", async ({ page }) => {
   await open(page, student(42));
   await goTo(page, "Map");
-  const banner = page.getByRole("status").filter({ hasText: "The way to" }), here = page.getByRole("button", { name: /, you are here$/ });
   for (const region of [3, 4, 7, 9]) { // the bottom row, the first and last of the top row, and the wild lands above them
-    await page.evaluate((to) => { const store = (window as any).__store; for (let i = 0; i < 400 && store.game.region < to; i++) store.devRounds([{ grade: "clean", minutes: 50 }]); }, region);
-    await expect(banner).toBeVisible();
-    const [b, r] = [(await banner.boundingBox())!, (await here.boundingBox())!];
+    // both are measured in the page the moment the banner is up: it leaves again after a few seconds, which a slow machine can miss
+    const [b, r] = await page.evaluate((to) => new Promise<[DOMRect, DOMRect]>((done, fail) => {
+      const store = (window as any).__store, t = setTimeout(() => fail(new Error(`no banner for region ${to}`)), 8000);
+      const look = () => {
+        const banner = [...document.querySelectorAll("[role=status]")].find((x) => x.textContent!.includes("The way to")), here = document.querySelector('[role=button][aria-label$=", you are here"]');
+        if (!banner || !here || store.game.region < to || !banner.getBoundingClientRect().width) return requestAnimationFrame(look);
+        clearTimeout(t); done([banner.getBoundingClientRect().toJSON(), here.getBoundingClientRect().toJSON()]);
+      };
+      for (let i = 0; i < 400 && store.game.region < to; i++) store.devRounds([{ grade: "clean", minutes: 50 }]);
+      requestAnimationFrame(() => requestAnimationFrame(look)); // once the map has drawn the new region
+    }), region);
     expect(b.x < r.x + r.width && r.x < b.x + b.width && b.y < r.y + r.height && r.y < b.y + b.height, `region ${region}`).toBe(false);
   }
 });
