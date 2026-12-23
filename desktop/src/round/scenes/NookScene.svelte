@@ -12,6 +12,9 @@
   const ox = $derived((width - 1280 * s) / 2), oy = $derived(height - 800 * s);
   // in a very wide window the room is drawn larger and the ledge comes up behind the buttons: leave it empty there
   const roomy = $derived(s < 1.2);
+  // the camera card stands in the bottom right corner (328 px of it), so the ledge holds only what fits before it
+  const free = $derived(640 + (width / 2 - 328) / s);
+  const books = $derived(roomy && free >= 890), framed = $derived(roomy && (free < 890 || free >= 950));
   const dark = $derived(darkness(L));
   const NIGHT = "#2a2431";
   const tone = $derived(indoors(dark, NIGHT));
@@ -96,9 +99,9 @@
       <!-- your plants on the sill, and one on the ledge -->
       {@html pot(1)}{@html pot(0)}
       <!-- the ledge under the clock: a pressed flower in a frame, a few books -->
-      {#if roomy}
-      {@html booksUp(818, 565, [[13, 50, "#5f7fa8"], [16, 58, "#b65a4a"], [11, 46, "#d8b36a"], [15, 54, "#5f8470"], [13, 49, "#8a6a94", -7]], tone)}
-      <g transform="translate(932 565) rotate(-2)">
+      {#if books}{@html booksUp(818, 565, [[13, 50, "#5f7fa8"], [16, 58, "#b65a4a"], [11, 46, "#d8b36a"], [15, 54, "#5f8470"], [13, 49, "#8a6a94", -7]], tone)}{/if}
+      {#if framed}
+      <g transform="translate({books ? 902 : 818} 565) rotate(-2)">
         <path d="M0 0V-58H46V0Z" fill={tone("#a9794e")} stroke={edge(tone("#a9794e"))} stroke-width="1.300"></path><path d="M5 -5V-53H41V-5Z" fill={paper} stroke={edge(tone("#a9794e"))} stroke-width="0.900"></path>
         <path d="M23 -11Q22 -26 24 -36M23 -18q-7 -1 -9 -8q8 0 9 8M23 -23q7 -1 9 -8q-8 0 -9 8" fill={tone("#8aa868")} stroke={tone("#567044")} stroke-width="1.200"></path>
         <g fill={tone("#d98a9c")} stroke={edge(tone("#d98a9c"))} stroke-width="0.700">{#each [0, 72, 144, 216, 288] as a}<path d="M0 0C4 -3 4 -9 0 -10C-4 -9 -4 -3 0 0Z" transform="translate(24 -39) rotate({a})"></path>{/each}</g><path d="M22 -39a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" fill={brass}></path>

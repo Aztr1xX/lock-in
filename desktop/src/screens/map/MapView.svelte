@@ -156,8 +156,9 @@
       </g>
     </svg>
 
+    <!-- on the half of the map away from the new region, so it never covers what it announces -->
     {#if reveal}
-      <div class="opened panel" role="status">
+      <div class="opened panel" class:low={cur >= REGION_COUNT / 2} role="status">
         <span class="eyebrow">{(R[cur - 1]?.guardian ?? "") + " beaten"}</span>
         <b>The way to {R[cur].land} is open</b>
         <span>{M.dropLine || "The mist is lifting."}</span>
@@ -232,6 +233,7 @@
   .me.hop { animation: hop 0.5s 2.6s ease-out 2; }
   @keyframes hop { 50% { translate: 0 -8px; } }
   .opened { position: absolute; left: 50%; top: 16px; translate: -50% 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 18px; border-radius: 16px; text-align: center; animation: drop 3.4s ease forwards; }
+  .opened.low { top: auto; bottom: 16px; }
   .opened b { font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
   .opened span:last-child { font-size: var(--fs-small); color: var(--ink-soft); }
   @keyframes drop { 0% { opacity: 0; translate: -50% -8px; } 10%, 85% { opacity: 1; translate: -50% 0; } 100% { opacity: 0; } }

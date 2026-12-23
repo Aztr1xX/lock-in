@@ -141,6 +141,18 @@ test("the map is one Tab stop, arrows walk the regions, and it counts them one w
   await expect(regions.filter({ hasText: "Mountain Greenhouse" })).toHaveCount(1);
 });
 
+test("the banner for a new region never covers that region", async ({ page }) => {
+  await open(page, student(42));
+  await goTo(page, "Map");
+  const banner = page.getByRole("status").filter({ hasText: "The way to" }), here = page.getByRole("button", { name: /, you are here$/ });
+  for (const region of [3, 4, 7, 9]) { // the bottom row, the first and last of the top row, and the wild lands above them
+    await page.evaluate((to) => { const store = (window as any).__store; for (let i = 0; i < 400 && store.game.region < to; i++) store.devRounds([{ grade: "clean", minutes: 50 }]); }, region);
+    await expect(banner).toBeVisible();
+    const [b, r] = [(await banner.boundingBox())!, (await here.boundingBox())!];
+    expect(b.x < r.x + r.width && r.x < b.x + b.width && b.y < r.y + r.height && r.y < b.y + b.height, `region ${region}`).toBe(false);
+  }
+});
+
 test("Ascending asks twice, starts the level again and keeps both sides of a choice", async ({ page }) => {
   await open(page, student(42));
   await app(page, ({ store }) => {

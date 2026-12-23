@@ -39,7 +39,7 @@
   const BASKETS: [number, number, number][] = [[58, 262, 3], [990, 268, 5], [1222, 246, 8]];
 
   // the bench: your newest plants, to the right of Shrubert and left of the middle
-  const POTS: Pot[] = [{ x: 1016, y: 648, w: 48, h: 100, colour: "#c97a52" }, { x: 420, y: 648, w: 46, h: 92, colour: "#7f9bb0" }, { x: 1100, y: 648, w: 44, h: 88, colour: "#d8b36a" }, { x: 498, y: 648, w: 42, h: 80, colour: "#c97a52" }, { x: 1186, y: 648, w: 48, h: 98, colour: "#8aa27c" }];
+  const POTS: Pot[] = [{ x: 1016, y: 648, w: 48, h: 100, colour: "#c97a52" }, { x: 448, y: 648, w: 46, h: 92, colour: "#7f9bb0" }, { x: 1100, y: 648, w: 44, h: 88, colour: "#d8b36a" }, { x: 526, y: 648, w: 42, h: 80, colour: "#c97a52" }, { x: 1186, y: 648, w: 48, h: 98, colour: "#8aa27c" }];
   const garden = $derived(store.loaded && !store.broken ? store.game.garden : []);
   const own = $derived(pottedPlants(garden, POTS.length));
   const planted = $derived(POTS.map((p, i) => potted(p, own[i], tone, plantLight(L))).join(""));
@@ -86,7 +86,7 @@
 
       <!-- a low shelf with pots, a sack of compost and a crate -->
       <path d="M-600 768H1880V782H-600Z" fill={wood} stroke={edge(wood)} stroke-width="1.300"></path><path d="M-600 771H1880" stroke={lit(wood, 0.3)} stroke-width="1.600" opacity="0.7"></path><path d="M-600 783H1880V830H-600Z" fill="#120c0a" opacity="0.34"></path>
-      {#each [[404, 768, 48], [404, 754, 46], [404, 740, 44], [458, 768, 40], [1090, 768, 46], [1090, 754, 44], [1142, 768, 38]] as [x, y, w]}<path d={bare(x, y, w)} fill={deep(clay, 0.1)} stroke={edge(clay)} stroke-width="1.200"></path><path d="M{x - w * 0.36} {y - w * 0.66}H{x - w * 0.1}" stroke={lit(clay, 0.4)} stroke-width="2" stroke-linecap="round" opacity="0.7"></path>{/each}
+      {#each [[448, 768, 48], [448, 754, 46], [448, 740, 44], [502, 768, 40], [1090, 768, 46], [1090, 754, 44], [1142, 768, 38]] as [x, y, w]}<path d={bare(x, y, w)} fill={deep(clay, 0.1)} stroke={edge(clay)} stroke-width="1.200"></path><path d="M{x - w * 0.36} {y - w * 0.66}H{x - w * 0.1}" stroke={lit(clay, 0.4)} stroke-width="2" stroke-linecap="round" opacity="0.7"></path>{/each}
       {#each [tone("#c4ae82")] as c}
         <g transform="translate(720 768)"><path d="M-40 0Q-50 -30 -34 -52Q-22 -48 -12 -54Q2 -48 14 -54Q26 -48 34 -52Q50 -28 40 0Q0 4 -40 0Z" fill={c} stroke={edge(c)} stroke-width="1.400"></path><path d="M18 -52Q30 -48 34 -52Q50 -28 40 0Q28 2 18 2Q34 -24 18 -52Z" fill={deep(c, 0.16)}></path><path d="M-34 -52Q-22 -40 -12 -54Q2 -40 14 -54Q26 -40 34 -52Q30 -60 14 -60Q0 -64 -14 -60Q-30 -60 -34 -52Z" fill={tone("#5a4230")} stroke={edge(c)} stroke-width="1.200"></path><path d="M0 -12Q0 -24 -1 -30M0 -18q-9 -1 -10 -9q9 0 10 9M0 -22q8 -1 9 -9q-9 0 -9 9" fill={tone("#7c9a62")} stroke={tone("#4d6340")} stroke-width="1.200"></path></g>
       {/each}
