@@ -1,0 +1,12 @@
+import "./stage";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { PEOPLE } from "./people";
+import { play } from "./play";
+const [out, key, follows, seed] = process.argv.slice(2);
+const p = PEOPLE.find((x) => x.key === key)!;
+mkdirSync(`${out}/saves`, { recursive: true });
+const tag = `${key}${follows ? `-f${follows}` : ""}${seed ? `-s${seed}` : ""}`;
+const { save, ...rep } = await play(p, { ...(follows ? { follows: +follows } : {}), seed, save: follows || seed ? undefined : (d, t) => writeFileSync(`${out}/saves/${key}-d${d}.json`, t) });
+writeFileSync(`${out}/${tag}.json`, JSON.stringify(rep));
+if (!follows && !seed) writeFileSync(`${out}/saves/${key}-end.json`, save);
+console.log(tag, JSON.stringify(rep.end), "bugs:", rep.bugs.map((b) => `${b.what} x${b.n}`).join("; ") || "none", "view", rep.viewMs, rep.viewWorst);
