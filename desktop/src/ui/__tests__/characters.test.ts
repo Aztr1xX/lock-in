@@ -3,9 +3,8 @@ import { readdirSync, readFileSync } from "node:fs";
 
 // The gardener and Shrubert move the same way on every screen, from art/characters.css. Screens used
 // to carry their own copies, and a pose changed in one place looked wrong in the others.
-const src = new URL("../../", import.meta.url);
-const files = (readdirSync(src, { recursive: true }) as string[]).map((f) => f.replaceAll("\\", "/")).filter((f) => /\.(css|svelte)$/.test(f));
-const read = (f: string) => readFileSync(new URL(f, src), "utf8");
+const files = readdirSync("src", { recursive: true }).map((f) => f.replace(/\\/g, "/")).filter((f) => /\.(css|svelte)$/.test(f));
+const read = (f: string) => readFileSync(`src/${f}`, "utf8");
 
 test("only characters.css has the characters' own moves", () => {
   const copies = files.filter((f) => f !== "art/characters.css" && /@keyframes (sh|rsh|hi)-|@keyframes t-glint/.test(read(f)));
