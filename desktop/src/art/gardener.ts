@@ -11,29 +11,13 @@
 // What moves (characters.css, Strike.css, heroIdle.css): h-body, h-head, h-look, h-eyez, h-arm (the
 // tool arm, turning at the shoulder), h-larm (the other arm), h-hand (the tool, turning in the hand,
 // only when facing you), t-bl1 and t-bl2 (the halves of the shears).
-const INK = "#2A2418";
+import { INK, CREAM, fillP, line, shape, lit, bumps } from "./ink";
+
 const SKIN = "#E00001", SKIN2 = "#E00002", BLUSH = "#E00003", HAIR = "#E00004", HAIR2 = "#E00005";
-const CREAM = "#FBF3E2";
 
 type Pose = "front" | "side";
 export type Outfit = "apron" | "bee" | "cloak";
 export type Rarity = "common" | "uncommon" | "rare" | "heirloom";
-
-const fillP = (d: string, fill: string, more = "") => `<path d="${d}" fill="${fill}"${more && " " + more}></path>`;
-const line = (d: string, w = 2.2, col = INK, more = "") => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${more && " " + more}></path>`;
-const shape = (d: string, fill: string, w = 2.2) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"></path>`;
-/** A shape lit from the top left: the shade colour, the main colour pushed up and left inside it, any
- *  detail that has to stay inside the edge, then the ink. */
-function lit(id: string, d: string, main: string, shade: string, o: { dx?: number; dy?: number; w?: number; inside?: string } = {}): string {
-  const { dx = -4, dy = -3, w = 2.3, inside = "" } = o;
-  return `<clipPath id="FIDX-${id}"><path d="${d}"></path></clipPath>${fillP(d, shade)}<g clip-path="url(#FIDX-${id})">${fillP(d, main, `transform="translate(${dx} ${dy})"`)}${inside}</g>${line(d, w)}`;
-}
-/** Bumps along a list of points, going clockwise round the shape. */
-const bumps = (pts: [number, number][], puff = 0.56) => pts.map(([x, y], i) => {
-  if (!i) return `M${x} ${y}`;
-  const [px, py] = pts[i - 1], r = (Math.hypot(x - px, y - py) * puff).toFixed(1);
-  return `A${r} ${r} 0 0 1 ${x} ${y}`;
-}).join(" ") + " Z";
 
 // ---------- head: drawn at full size, then set on the shoulders a little smaller ----------
 const HEAD_AT = "translate(72 125) scale(0.86) translate(-72 -124)";
