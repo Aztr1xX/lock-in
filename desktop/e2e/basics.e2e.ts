@@ -17,14 +17,13 @@ test("the first run keeps your look, your subject and your exam", async ({ page 
   await page.getByRole("button", { name: "Curls", exact: true }).click();
   await page.getByRole("button", { name: "That's me" }).click();
   await page.getByRole("button", { name: /Add an exam/ }).click();
-  await page.getByLabel("Next exam or test").fill("History test");
+  await page.getByRole("textbox", { name: "Next exam, test or project" }).fill("History test");
   await page.getByRole("button", { name: "Look around first" }).click();
   await expect(page.getByRole("alert")).toContainText("a name and a date"); // half an exam isn't thrown away
   await page.getByLabel("Date", { exact: true }).click(); // opens on tomorrow
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Something else" }).click();
-  await page.getByLabel("Your subject").fill("History");
+  await page.getByRole("button", { name: "History", exact: true }).click();
   await page.getByRole("button", { name: "Look around first" }).click();
   await expect(page.getByRole("button", { name: /^Start focusing/ })).toBeVisible();
   expect(await app(page, ({ store }) => { const d = store.data; return [d.profile.name, d.profile.look.hair, d.settings.subject, d.settings.subjects.includes("History"), d.exams.map((e: any) => [e.title, e.subject, e.kind, Math.round((e.date - new Date(store.now).setHours(0, 0, 0, 0)) / 86_400_000)])]; }))
@@ -98,8 +97,9 @@ const oddText = (page: Page) => page.evaluate(([fonts, sizes]) => {
 }, [FONTS, SIZES]);
 
 test("every tab opens, in the app's own fonts and five text sizes", async ({ page }) => {
-  await open(page, student(42, { exams: true }));
-  for (const [tab, text] of [["Garden", "Your garden"], ["Gardener", "Tools"], ["Map", "Your map"], ["Stats", "Your stats"], ["Settings", "Settings"], ["Home", "+ Add an exam or test"]]) {
+  // the shop is no news to this one, so there's no tip about it
+  await open(page, student(42, { exams: true, seen: { "tip:nectar": 1 } }));
+  for (const [tab, text] of [["Garden", "Your garden"], ["Gardener", "Tools"], ["Map", "Your map"], ["Stats", "Your stats"], ["Settings", "Settings"], ["Home", "+ Add an exam or project"]]) {
     await page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${tab}\\b`) }).click();
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
     await page.waitForTimeout(350); // the old tab has slid out

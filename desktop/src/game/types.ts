@@ -54,9 +54,11 @@ export type Choice =
   | { id: string; at: number; kind: "devExplore"; minutes: number } // Dev: walk further along the path
   | { id: string; at: number; kind: "devRaider" } // Dev: a pest arrives next round
   // today's exam plan, fixed when the day's first plan is shown: what keeping it means
-  | { id: string; at: number; kind: "planDay"; day: string; blocks: PlanDayBlock[] };
+  | { id: string; at: number; kind: "planDay"; day: string; blocks: PlanDayBlock[] }
+  | { id: string; at: number; kind: "holiday"; from: string; to: string } // days away, marked ahead of time
+  | { id: string; at: number; kind: "holidayEnd"; from: string }; // back early, or not going after all
 
-export interface PlanDayBlock { examId: string; subject: string; min: number; rounds: number; kind: "learn" | "review" | "mixed" | "eve" | "fresh"; topics: string[] }
+export interface PlanDayBlock { examId: string; subject: string; min: number; rounds: number; kind: "learn" | "review" | "mixed" | "eve" | "fresh" | "work"; topics: string[] }
 
 export interface DayRec {
   min: number;
@@ -113,6 +115,7 @@ export interface NewParts {
   opened: Tab[]; // tabs that have opened
   dayCrown: boolean; // was partway to the 30 day flower crown before 0.6.0
   moved: { nectar: number; abilities: number } | null; // what 0.6.0 gave back, to tell them once
+  away?: { from: string; to: string }[]; // holidays (since 0.11.0; none in older saves)
 }
 
 /** The saved game: everything you have earned and chosen so far, as plain data. The engine's Game
@@ -131,7 +134,7 @@ export type Tab = "stats" | "shop" | "hero" | "map";
 export interface Exam {
   id: string;
   subject: string;
-  kind: "test" | "exam";
+  kind: "test" | "exam" | "project"; // a project is an essay or assignment with a due date
   title: string; // "Maths paper 1"
   date: number; // ms, the exam day (local midnight)
   goalMin: number;
@@ -140,9 +143,13 @@ export interface Exam {
   how?: "Rough" | "Okay" | "Went well"; // asked after the exam
   mark?: number; // 0 to 100, optional
   /** For the planner: how much is on it, how hard it is for you, and the topics (optional). */
-  size?: "small" | "medium" | "large" | "huge";
+  size?: "quiz" | "small" | "medium" | "large" | "huge";
   hard?: "easy" | "okay" | "hard";
   topics?: { name: string; conf: 0 | 1 | 2 | 3 }[];
+  /** The full amount for its size, when the goal was set lower to fit your time. */
+  fullMin?: number;
+  /** Shared by the copies of a test that repeats every week. */
+  series?: string;
 }
 
 export interface Look {
@@ -303,6 +310,7 @@ export interface StreakInfo {
   weekDays: number; // study days so far this week
   weekMilestones: number[];
   todayCounts: boolean;
+  asleep?: boolean; // a holiday week: it neither grows nor ends
   days: number; // the old daily run, forgiving rest days (only the day crown still uses it)
   bestDays: number; // the most study days in a row, none missed
 }

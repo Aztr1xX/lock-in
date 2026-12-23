@@ -63,7 +63,8 @@
     const today = g.days.get(g.today)?.min ?? 0, left = set.goalMin - today;
     if (today === 0 && awayDays >= 7) return `${greet} Welcome back.`;
     if (store.plan && store.plan.today.length && !store.plan.next) return "Today's plan is done. Anything more is extra.";
-    return today === 0 ? `${greet} Ready when you are.` : left > 0 ? `${greet} Ready for another?` : `${greet} Goal met. Anything more is extra.`;
+    const toDo = store.plan?.next ? store.plan.roundsToday - store.plan.doneToday : 0;
+    return today === 0 ? `${greet} Ready when you are.` : left > 0 ? `${greet} Ready for another?` : `${greet} Goal met. ${toDo ? `${toDo} ${toDo === 1 ? "round" : "rounds"} left in today's plan.` : "Anything more is extra."}`;
   });
 
   // what the round will hit, said on the Start button for screen readers

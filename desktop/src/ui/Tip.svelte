@@ -15,6 +15,10 @@
       default: return null;
     }
   }
+  /** One more, for anyone, tour or not: Nectar has piled up in the Garden and the shop has never sold you a thing. */
+  export const nectarTip = (tab: Tab, g: { nectar: number; nectarShop: number; opened: Set<string> }): TipText | null =>
+    tab === "garden" && g.nectar > 100 && !g.nectarShop && g.opened.has("shop")
+      ? { key: "tip:nectar", target: ".head-btns .shop-btn:last-child", title: "You have Nectar to spend", text: "The shop has seeds and looks." } : null;
 </script>
 
 <script lang="ts">
@@ -36,6 +40,8 @@
     const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect(), pad = 8;
     box = r.width ? { x: (r.left - s.left) / scale - pad, y: (r.top - s.top) / scale - pad, w: r.width / scale + pad * 2, h: r.height / scale + pad * 2 } : null;
   }
+  /** Doing what it points at closes it too, so it never lies over what that opens. */
+  function pressed(e: MouseEvent) { if (root?.parentElement?.querySelector(tip.target)?.contains(e.target as Node)) onclose(); }
   onMount(() => { measure(); const t = setInterval(measure, 150); return () => clearInterval(t); });
 
   // under the target when there's room; beside a tall one; inside one that fills the screen
@@ -49,6 +55,7 @@
   });
 </script>
 
+<svelte:window onclick={pressed} />
 <div class="tip-layer" bind:this={root} use:dialog={{ onescape: onclose, beside: true, back: () => root?.parentElement?.querySelector<HTMLElement>(tip.target) }}>
   {#if box && place}
     <div class="ring" style="left: {box.x}px; top: {box.y}px; width: {box.w}px; height: {box.h}px" aria-hidden="true"></div>

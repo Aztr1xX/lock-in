@@ -84,7 +84,7 @@
   $effect(() => { void shown; named = null; });
 
   const nameOf = (i: number) => R[i].name;
-  const ribbon = (i: number) => Math.max(76, nameOf(i).length * 7.8 + 24);
+  const ribbon = (i: number) => Math.max(76, nameOf(i).length * (store.data.settings.bigText ? 9 : 7.8) + 24);
   const dim = $derived(L.phase === "night" ? "brightness(0.78) sepia(0.15)" : L.phase === "dusk" ? "brightness(0.9) sepia(0.08)" : "none");
 </script>
 

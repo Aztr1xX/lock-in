@@ -27,7 +27,7 @@
   import Recovery from "./screens/Recovery.svelte";
   import Leftover from "./round/Leftover.svelte";
   import Onboard from "./screens/Onboard.svelte";
-  import Tip, { tipFor } from "./ui/Tip.svelte";
+  import Tip, { nectarTip, tipFor } from "./ui/Tip.svelte";
   import RoundScreen from "./round/RoundScreen.svelte";
   import { run, savedCamera, saveCamera } from "./round/run.svelte";
   import AfterRound from "./moments/AfterRound.svelte";
@@ -55,7 +55,7 @@
     if (a === "plan") planOpen = true;
   }
   let stormId = $state<string | null>(null);
-  let planOpen = $state(false);
+  let planOpen = $state<boolean | "holidays">(false);
   // the first time you open the app after an exam, Shrubert asks how it went (within a week of it)
   $effect(() => {
     if (!store.loaded || inRound || screen !== "home" || stormId) return;
@@ -70,6 +70,9 @@
     const st = store.data.settings;
     invoke("camera_set_flip", { horizontal: st.flipH, vertical: st.flipV }).catch(() => {});
   });
+
+  // Bigger text: tokens.css has the sizes
+  $effect(() => { document.documentElement.toggleAttribute("data-big-text", store.data.settings.bigText); });
 
   // ---------- scaling ----------
   // Every screen is laid out at 800 px tall and at least 1180 px wide, then scaled to the window.
@@ -147,10 +150,12 @@
   const dragBand = () => 96 * scale;
   // Shrubert's tips: the first time a tab opens, one bubble says what it's for. Only for gardeners who
   // started with them (or asked for them again in Settings), so nobody is told what they know.
+  // The one about unspent Nectar is for anyone who has never been in the shop.
   const tip = $derived.by(() => {
-    if (!store.loaded || !store.data.seen.tips || inRound || screen === "lab" || homeAnim || stormId || planOpen || devOutcome || store.leftover) return null;
-    const t = tipFor(screen, store.data.rounds.length, store.game.garden.length);
-    return t && !store.data.seen[t.key] ? t : null;
+    if (!store.loaded || !store.data.profile.onboarded || inRound || screen === "lab" || homeAnim || stormId || planOpen || devOutcome || store.leftover) return null;
+    const seen = store.data.seen, tour = seen.tips ? tipFor(screen, store.data.rounds.length, store.game.garden.length) : null;
+    const t = tour && !seen[tour.key] ? tour : nectarTip(screen, store.game);
+    return t && !seen[t.key] ? t : null;
   });
   const closeTip = () => { if (tip) store.markSeen(tip.key); };
   /** A new gardener's first round should grow something you can see, so a daisy goes in straight
@@ -275,13 +280,13 @@
           <!-- the Garden tab shows the plants themselves, so the world behind it leaves them out -->
           <World L={light} width={stageW} height={stageH} plants={screen === "garden" ? "none" : "home"} />
           {#key screen}
-          <div class="screen tab" class:under={planOpen} in:tabIn={{ dir }} out:tabOut={{ dir }}>
+          <div class="screen tab" class:under={!!planOpen} in:tabIn={{ dir }} out:tabOut={{ dir }}>
           {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={openUpdates} />
           {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage L={light} preview={devReveal} onpreviewdone={() => (devReveal = false)} />
           {:else if screen === "settings"}<SettingsPage L={light} {cameras} {camId} {guard} section={settingsSection} onpickcam={pickCamera} onguardchanged={loadDevices} ontips={() => { store.startTips(); go("home"); }} />
-          {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} />
+          {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} onaway={() => (planOpen = "holidays")} />
           {/if}
           </div>
           {/key}
@@ -289,7 +294,7 @@
         {/if}
         {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} /></div>{/if}
         {#if store.leftover && !inRound}<Leftover round={store.leftover} onkept={(o) => { if (o?.counted) devOutcome = o; }} ondropped={() => {}} />{/if}
-        {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24; pointer-events: none"><PlanPage onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
+        {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24; pointer-events: none"><PlanPage back={screen === "stats" ? "Stats" : "Home"} holidays={planOpen === "holidays"} onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if !inRound}<div class="nav-slot" out:hold><Nav current={screen as Tab} onnav={go} /></div>{/if}
         {#if tip}{#key tip.key}<Tip {tip} {scale} {stageW} {stageH} onclose={closeTip} />{/key}{/if}

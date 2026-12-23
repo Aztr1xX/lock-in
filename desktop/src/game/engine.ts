@@ -50,7 +50,11 @@ export function daysBetween(a: string, b: string): number {
   return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / DAY);
 }
 
-/** How many days before an exam its storm shows and counts rounds (and the plan starts): three
+/** The day an exam is on. It's saved as local midnight, so this looks at its midday: a flight of up to
+ *  half the world, either way, never moves an exam to the day before or after. */
+export const examDay = (date: number): string => { const d = new Date(date + 12 * HOUR); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+/** How many days before an exam its storm shows and counts every round (and the plan starts): three
  *  weeks, or up to four for a goal that would need more than an hour a day in three. Worked out
  *  from the goal alone, so changing your settings never changes what past rounds counted for. */
 export function examWindowDays(goalMin: number): number {
@@ -206,6 +210,7 @@ export interface Game {
   opened: Set<Tab>; // tabs that have opened
   dayCrown: boolean;
   moved: { nectar: number; abilities: number } | null; // what 0.6.0 gave back
+  away: { from: string; to: string }[]; // holidays, marked ahead of time (first and last study day)
 }
 
 export interface ReplayInput {
@@ -242,7 +247,7 @@ function newGame(created: number): Game {
     days: new Map(), planDays: new Map(), subjects: {}, lastStudied: {}, outcomes: new Map(), bossesBeaten: [], rejected: [], kindsFinished: new Set(),
     cleanRounds: 0, goodRounds: 0, nectarCarry: 0, wanderedOff: null, longRounds: 0, lastStoneDay: null,
     owned: new Set(), nectarShop: 0, gifts: [], maxLevel: 1, ascensions: 0, legacy: {}, peakLevel: 0, ascendReady: false,
-    opened: new Set(), dayCrown: false, moved: null,
+    opened: new Set(), dayCrown: false, moved: null, away: [],
   };
   return g;
 }
@@ -308,19 +313,81 @@ export function receipt(o: Omit<RoundOutcome, "round">): Paid {
 export function recountExam(ledger: GameLedger, exam: Exam, rounds: RoundRecord[]): GameLedger {
   const was = ledger.exams[exam.id];
   if (was?.beatenAt) return ledger;
-  let min = 0;
+  let min = 0, early = 0;
   for (const r of rounds) {
     const fm = wholeMin(r.focused);
     if (fm < T.minRoundMin || !countsFor(exam, r)) continue;
-    min += Math.max(0, fm - Object.entries(r.paid?.exams ?? {}).reduce((a, [id, m]) => a + (id === exam.id ? 0 : m), 0));
+    const free = Math.max(0, fm - Object.entries(r.paid?.exams ?? {}).reduce((a, [id, m]) => a + (id === exam.id ? 0 : m), 0));
+    if (inWindow(exam, r)) min += free; else early += free;
   }
+  min += Math.min(early, headStart(exam));
   return { ...ledger, exams: { ...ledger.exams, [exam.id]: { progress: Math.min(min, exam.goalMin - 1), beatenAt: null, nectar: 0 } } };
 }
 
-/** Does a round count towards this exam: its subject, after it was added, and inside its weeks. */
+/** Does a round count towards this exam: its subject, after it was added, and up to the day itself. */
 function countsFor(e: Exam, r: RoundRecord): boolean {
   const subj = (r.subject || "").toLowerCase();
-  return !!subj && subj !== "general" && e.subject.toLowerCase() === subj && e.created <= r.end && r.start < e.date + DAY && r.start >= e.date - examWindowDays(e.goalMin) * DAY;
+  return !!subj && subj !== "general" && e.subject.toLowerCase() === subj && e.created <= r.end && dayKey(r.start) <= examDay(e.date);
+}
+/** Is this round in the exam's last weeks, when every minute counts? */
+const inWindow = (e: Exam, r: RoundRecord): boolean => dayKey(r.start) >= addDays(examDay(e.date), -examWindowDays(e.goalMin));
+/** What study before those weeks can fill: half the goal. Starting early helps, and there is still
+ *  something to revise when the exam comes close. */
+export const headStart = (e: Pick<Exam, "goalMin">): number => Math.floor(e.goalMin * T.examHeadStart);
+
+/** Puts a past round under another subject: the day, the totals and the exams still open follow it.
+ *  What the round paid stays as it was, exams already weathered keep their minutes, and a goal is
+ *  only ever reached by a new round. `rounds` is the whole history, with the round as it was. */
+export function moveRound(ledger: GameLedger, id: string, subject: string, exams: Exam[], rounds: RoundRecord[]): { ledger: GameLedger; round: RoundRecord } | null {
+  const r = rounds.find((x) => x.id === id);
+  const from = r?.subject || "General";
+  if (!r || !subject || from === subject) return null;
+  const l = structuredClone(ledger), fm = wholeMin(r.focused), day = dayKey(r.start);
+  const shift = (rec: Record<string, number> | undefined) => {
+    if (!rec) return;
+    const m = Math.min(fm, rec[from] ?? 0);
+    if (m <= 0) return;
+    rec[from] -= m;
+    if (rec[from] < 1e-6) delete rec[from];
+    rec[subject] = (rec[subject] ?? 0) + m;
+  };
+  shift(l.days[day]?.subjects);
+  shift(l.subjects);
+  const { topic: _, ...rest } = r; // a topic belongs to its subject
+  const round: RoundRecord = { ...rest, subject };
+  for (const s of [from, subject]) {
+    const at = rounds.reduce((m, x) => ((x.id === id ? subject : x.subject || "General") === s ? Math.max(m, x.end) : m), 0);
+    if (at) l.lastStudied[s] = at; else delete l.lastStudied[s];
+  }
+  if (r.paid) {
+    // minutes go back from the exams still open, and on to the new subject's
+    const hits: Record<string, number> = {};
+    let left = fm;
+    for (const [k, m] of Object.entries(r.paid.exams ?? {})) {
+      const p = l.exams[k];
+      if (p && !p.beatenAt && exams.some((e) => e.id === k)) p.progress = Math.max(0, p.progress - m);
+      else { hits[k] = m; left -= m; }
+    }
+    if (fm >= T.minRoundMin) for (const e of openFor(exams, round)) {
+      const p = (l.exams[e.id] ??= { progress: 0, beatenAt: null, nectar: 0 });
+      if (p.beatenAt) continue;
+      const take = Math.max(0, Math.min(left, (inWindow(e, round) ? e.goalMin - 1 : headStart(e)) - p.progress));
+      if (take <= 0) continue;
+      p.progress += take; left -= take; hits[e.id] = take;
+    }
+    const { exams: _e, ...paid } = r.paid;
+    round.paid = { ...paid, ...(Object.keys(hits).length ? { exams: hits } : {}) };
+    l.recent = l.recent.map((o) => (o.round.id !== id ? o : { ...o, round: { ...round, paid: undefined }, exams: Object.entries(hits).flatMap(([k, minutes]) => {
+      const e = exams.find((x) => x.id === k), had = o.exams.find((h) => h.exam.id === k), now = l.exams[k]?.progress ?? 0;
+      return had && hits[k] === had.minutes ? [had] : e ? [{ exam: e, minutes, before: now - minutes, after: now, beaten: false, nectar: 0, grew: 0 }] : [];
+    }) }));
+  }
+  return { ledger: l, round };
+}
+
+/** The exams a round can count for: those in their last weeks first, then the nearest. */
+function openFor(exams: Exam[], r: RoundRecord): Exam[] {
+  return exams.filter((e) => countsFor(e, r)).sort((a, b) => Number(inWindow(b, r)) - Number(inWindow(a, r)) || a.date - b.date);
 }
 
 // ---------- the ledger: a game as plain data ----------
@@ -345,7 +412,7 @@ function freeze(sim: Sim): GameLedger {
     days: Object.fromEntries(g.days), planDays: Object.fromEntries(g.planDays), subjects: g.subjects, lastStudied: g.lastStudied, lastDay: sim.lastDay,
     cleanRounds: g.cleanRounds, goodRounds: g.goodRounds, longRounds: g.longRounds, lastStoneDay: g.lastStoneDay,
     ascensions: g.ascensions, legacy: g.legacy, opened: [...g.opened], dayCrown: g.dayCrown, moved: g.moved,
-    exams: Object.fromEntries(sim.examProg), recent,
+    exams: Object.fromEntries(sim.examProg), recent, away: g.away,
   } satisfies GameLedger);
 }
 
@@ -451,7 +518,8 @@ class Sim {
   examNear(at: number): Exam | null {
     const today = dayKey(at);
     for (const e of this.exams) {
-      const d = daysBetween(today, dayKey(e.date + T.dayStartsHour * HOUR));
+      if (e.goalMin < T.quietGoalMin) continue; // a weekly quiz doesn't stop the path
+      const d = daysBetween(today, examDay(e.date));
       if (d >= 0 && d <= T.quietDaysBeforeExam) return e;
     }
     return null;
@@ -974,16 +1042,15 @@ class Sim {
 
   // ---------- exams ----------
   examHits(r: RoundRecord, fm: number): ExamHit[] {
-    const list = this.exams
-      .filter((e) => countsFor(e, r))
-      .sort((a, b) => a.date - b.date);
+    const list = openFor(this.exams, r);
     let left = fm;
     const hits: ExamHit[] = [];
     for (const e of list) {
       const p = this.prog(e.id);
       if (left <= 0) break;
-      if (p.progress >= e.goalMin) continue;
-      const take = Math.min(left, e.goalMin - p.progress);
+      const room = (inWindow(e, r) ? e.goalMin : headStart(e)) - p.progress;
+      if (p.beatenAt !== null || room <= 0) continue;
+      const take = Math.min(left, room);
       const before = p.progress;
       p.progress += take;
       left -= take;
@@ -994,9 +1061,11 @@ class Sim {
         nectar = Math.round(T.examNectarPerHour * e.goalMin / 60);
         p.nectar = nectar;
         this.g.nectar += nectar;
-        if (this.has("rainbowWeek")) this.g.golden.owed++;
+        // a short quiz gives a share of the rainbow, so a pile of them can't grow a garden by itself
+        const share = Math.min(1, e.goalMin / T.stormFullMin);
+        if (this.has("rainbowWeek") && share === 1) this.g.golden.owed++;
         // the rainbow: your plant grows a quarter of its grow time
-        grew = this.g.growing ? this.g.growing.need * T.stormGrowShare : T.stormBankMin;
+        grew = (this.g.growing ? this.g.growing.need * T.stormGrowShare : T.stormBankMin) * share;
         this.grow(grew, r.end);
       }
       hits.push({ exam: e, minutes: take, before, after: p.progress, beaten, nectar, grew });
@@ -1009,11 +1078,12 @@ class Sim {
    *  doesn't end it, nor does one spare day for each full week. `bestDays` is the record Stats shows,
    *  and that is plain: study days in a row, with none missed. */
   streakAsOf(untilDay: string): StreakInfo {
-    const days = this.g.days;
+    const days = this.g.days, away = this.g.away;
     const info: StreakInfo = { weeks: 0, bestWeeks: 0, weekDays: 0, weekMilestones: [], todayCounts: false, days: 0, bestDays: 0 };
+    const isAway = (k: string) => away.some((h) => k >= h.from && k <= h.to);
     const keys = [...days.keys()].sort();
     if (!keys.length) return info;
-    let d = keys[0], week = weekKey(d), weekDays = 0, weeksDone = 0;
+    let d = keys[0], week = weekKey(d), weekDays = 0, weeksDone = 0, awayDays = 0;
     let rested = false, spare = 0, inRow = 0;
     const reach = (weeks: number) => {
       info.bestWeeks = Math.max(info.bestWeeks, weeks);
@@ -1022,12 +1092,15 @@ class Sim {
     while (daysBetween(d, untilDay) >= 0) {
       const wk = weekKey(d);
       if (wk !== week) {
-        // a finished week with 2+ study days keeps the streak going, any other ends it
-        weeksDone = weekDays >= T.weekStreakDays ? weeksDone + 1 : 0;
+        // a finished week with 2+ study days keeps the streak going, any other ends it, unless you were
+        // on holiday for most of it: then the streak sleeps
+        if (weekDays >= T.weekStreakDays) weeksDone++;
+        else if (awayDays < T.holidayWeekDays) weeksDone = 0;
         reach(weeksDone);
         if (weekDays >= T.fullWeekDays) spare = Math.min(T.maxFreezes, spare + 1);
-        week = wk; weekDays = 0; rested = false;
+        week = wk; weekDays = 0; awayDays = 0; rested = false;
       }
+      if (isAway(d)) awayDays++;
       if (days.get(d)?.counts) {
         weekDays++;
         info.days++;
@@ -1035,7 +1108,7 @@ class Sim {
         if (d === untilDay) info.todayCounts = true;
       } else {
         inRow = 0;
-        if (d !== untilDay && info.days > 0) { // today isn't over, so it can't end the run yet
+        if (d !== untilDay && info.days > 0 && !isAway(d)) { // today isn't over, so it can't end the run yet
           if (!rested) rested = true;
           else if (spare > 0) spare--;
           else info.days = 0;
@@ -1045,6 +1118,9 @@ class Sim {
     }
     // this week joins the streak once it has its 2 days; until then it can't break it
     info.weekDays = weekDays;
+    let ahead = awayDays; // the whole of this week, also the days still to come
+    for (let k = addDays(untilDay, 1); weekKey(k) === week; k = addDays(k, 1)) if (isAway(k)) ahead++;
+    if (weekDays < T.weekStreakDays && ahead >= T.holidayWeekDays) info.asleep = true;
     info.weeks = weeksDone + (weekDays >= T.weekStreakDays ? 1 : 0);
     reach(info.weeks);
     return info;
@@ -1164,6 +1240,27 @@ class Sim {
         g.nectarSpent = 0;
         return;
       }
+      case "holiday": {
+        // only ahead of time: a holiday is planned, it never mends a week already missed
+        const tomorrow = addDays(this.day, 1), days = daysBetween(c.from, c.to) + 1;
+        if (c.from < tomorrow) return this.reject(c, "a holiday can start tomorrow at the earliest");
+        if (days < 1 || c.from > addDays(this.day, 366)) return this.reject(c, "pick the first and the last day");
+        if (g.away.some((h) => c.from <= h.to && c.to >= h.from)) return this.reject(c, "you already have a holiday then");
+        for (const end of [c.to, ...g.away.map((h) => h.to)]) { // in any 12 months
+          const start = addDays(end, -364);
+          const n = [...g.away, c].reduce((a, h) => a + Math.max(0, daysBetween(h.from < start ? start : h.from, h.to > end ? end : h.to) + 1), 0);
+          if (n > T.holidayDaysAYear) return this.reject(c, `holidays can be ${T.holidayDaysAYear / 7} weeks in a year at most`);
+        }
+        g.away = [...g.away, { from: c.from, to: c.to }].sort((a, b) => (a.from < b.from ? -1 : 1));
+        return;
+      }
+      case "holidayEnd": {
+        const h = g.away.find((x) => x.from === c.from);
+        if (!h || h.to < this.day) return this.reject(c, "that holiday is over");
+        // one that has begun ends yesterday, so the days that were away stay away
+        g.away = h.from >= this.day ? g.away.filter((x) => x !== h) : g.away.map((x) => (x === h ? { ...h, to: addDays(this.day, -1) } : x));
+        return;
+      }
       case "devExplore": {
         if (!g.pest && g.tutorialDone) g.explored += c.minutes;
         const small = this.stops().slice(0, -1);
@@ -1176,11 +1273,12 @@ class Sim {
       }
       case "planDay": {
         if (dayKey(c.at) !== c.day) return this.reject(c, "a plan is only for its own day");
-        if (g.planDays.has(c.day)) return this.reject(c, "today's plan is already set");
+        // adding or moving an exam, or a change of hours, can change today's plan until it's done
+        if (g.planDays.get(c.day)?.kept) return this.reject(c, "today's plan is already done");
         // every block has to belong to an exam you're revising for that day
         const ok = c.blocks.every((b) => this.exams.some((e) => {
-          const examDay = dayKey(e.date + T.dayStartsHour * HOUR);
-          return e.subject.toLowerCase() === b.subject.toLowerCase() && e.created <= c.at && examDay >= c.day && c.day >= addDays(examDay, -examWindowDays(e.goalMin));
+          const on = examDay(e.date);
+          return e.subject.toLowerCase() === b.subject.toLowerCase() && e.created <= c.at && on >= c.day && c.day >= addDays(on, -examWindowDays(e.goalMin));
         }));
         if (!ok) return this.reject(c, "that plan doesn't match your exams");
         // rounds already done today count (the plan is fixed from the start of the day), but a plan
@@ -1223,7 +1321,7 @@ class Sim {
     g.pestDue = due && !g.pestWaits;
     const all: ExamState[] = this.exams.map((e) => {
       const p = this.prog(e.id);
-      const daysLeft = daysBetween(g.today, dayKey(e.date + T.dayStartsHour * HOUR));
+      const daysLeft = daysBetween(g.today, examDay(e.date));
       return {
         exam: e, progress: p.progress, beaten: p.beatenAt !== null, beatenAt: p.beatenAt, nectar: p.nectar, passed: daysLeft < 0, daysLeft,
         size: e.goalMin < T.stormSizes.shower ? "shower" : e.goalMin <= T.stormSizes.storm ? "storm" : "big",

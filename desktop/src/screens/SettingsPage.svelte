@@ -13,6 +13,7 @@
   import { updater, checkNow, installUpdate, ago, THIS_VERSION_NOTES } from "../lib/updater.svelte";
   import { hm } from "../game/view";
   import { arrows } from "../ui/arrows";
+  import { FULL_TEXT, cleanSubject, subjectsFull } from "../ui/subjects";
   import { onMount, tick } from "svelte";
 
   type Section = "focus" | "rounds" | "blocking" | "camera" | "backup" | "updates";
@@ -64,16 +65,22 @@
   let subjectMsg = $state("");
   function addSubject(e: Event) {
     e.preventDefault();
-    const n = newSubject.replace(/[^\p{L}\p{N} &'().,+-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 40);
+    const n = cleanSubject(newSubject);
     if (!n) { subjectMsg = "Type a subject name first."; return; }
     if (st.subjects.some((s) => s.toLowerCase() === n.toLowerCase())) { subjectMsg = `${n} is already on your list.`; return; }
-    if (st.subjects.length >= 16) { subjectMsg = "That's the most subjects the list holds. Remove one first."; return; }
-    store.setSettings({ subjects: [...st.subjects, n] });
+    if (!store.addSubject(n)) return; // full: the card says so
     newSubject = ""; subjectMsg = "";
   }
-  function removeSubject(n: string) {
+  let chips = $state<HTMLElement>();
+  async function removeSubject(n: string) {
     if (n === "General") return;
+    const at = [...chips!.querySelectorAll("button")].findIndex((b) => b === document.activeElement);
     store.setSettings({ subjects: st.subjects.filter((s) => s !== n), subject: st.subject === n ? "General" : st.subject });
+    subjectMsg = "";
+    await tick();
+    // the keyboard carries on from the next one
+    const left = chips?.querySelectorAll("button");
+    if (at >= 0) (left?.[Math.min(at, left.length - 1)] ?? chips?.parentElement?.querySelector("input"))?.focus();
   }
 
   // ---------- camera ----------
@@ -137,11 +144,11 @@
         </section>
         <section class="card">
           <b>Subjects</b>
-          <ul class="chips">
-            {#each st.subjects as n (n)}<li><i style="background: {subjectColor(n, st.subjects)}"></i>{n}{#if n !== "General"}<button type="button" aria-label="Remove {n}" onclick={() => removeSubject(n)}>×</button>{/if}</li>{/each}
-          </ul>
           <form class="add" onsubmit={addSubject}><input bind:value={newSubject} maxlength="40" placeholder="Add a subject" aria-label="New subject" /><button type="submit">Add</button></form>
-          {#if subjectMsg}<p class="msg" role="status">{subjectMsg}</p>{/if}
+          <p class="msg" role="status">{subjectsFull(st.subjects.length) ? FULL_TEXT.replace(" in Settings", "") : subjectMsg}</p>
+          <ul class="chips" bind:this={chips}>
+            {#each st.subjects as n (n)}<li><i style="background: {subjectColor(n, st.subjects)}"></i><span>{n}</span>{#if n !== "General"}<button type="button" aria-label="Remove {n}" onclick={() => removeSubject(n)}>×</button>{/if}</li>{/each}
+          </ul>
         </section>
         <section class="card">
           <div class="line"><span><b>Shrubert's tips</b><small>One short tip the first time you open each tab.</small></span>
@@ -258,14 +265,16 @@
   .stepper button { width: 34px; height: 34px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-lead) Figtree, sans-serif; cursor: pointer; }
   .stepper output { min-width: 86px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
   .chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips li { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: 999px; background: rgba(12,10,8,0.26); border: 1px solid rgba(241,231,210,0.12); font-size: var(--fs-body); }
+  .chips li { max-width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: 999px; background: rgba(12,10,8,0.26); border: 1px solid rgba(241,231,210,0.12); font-size: var(--fs-body); }
   .chips li:not(:has(button)) { padding-right: 12px; }
-  .chips i { width: 9px; height: 9px; border-radius: 50%; }
-  .chips button { width: 24px; height: 24px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-soft); font-size: var(--fs-body); cursor: pointer; }
+  .chips span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chips i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+  .chips button { flex: none; width: 24px; height: 24px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-soft); font-size: var(--fs-body); cursor: pointer; }
   .chips button:hover { background: rgba(241,231,210,0.12); color: #F1E7D2; }
   .add { display: flex; gap: 8px; margin-top: 6px; }
   .add input { flex: 1; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: rgba(12,10,8,0.26); color: #F1E7D2; font: var(--fs-body) Figtree, sans-serif; }
   .add button, .btn { height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; }
+  .msg:empty { display: none; }
   .msg { margin: 4px 0 0; font-size: var(--fs-small); color: #E9DCBC; }
   .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .vol { display: flex; align-items: center; gap: 14px; min-height: 36px; }
@@ -284,7 +293,8 @@
   .cams { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
   .cams button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.16); background: rgba(12,10,8,0.26); color: #F1E7D2; font: var(--fs-body) Figtree, sans-serif; text-align: left; cursor: pointer; }
   .cams button.on { border-color: var(--leaf); box-shadow: 0 0 0 2px var(--leaf); }
-  .tabs button { position: relative; }
+  .tabs button { position: relative; white-space: nowrap; }
+  :global(:root[data-big-text]) .tabs button { padding: 0 11px; }
   .tdot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #E3B341; vertical-align: 1px; }
   .upd { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
   .now { display: flex; flex-direction: column; gap: 10px; }

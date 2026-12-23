@@ -39,14 +39,14 @@
     subject: st.subject, subjectColor: subjectColor(st.subject, st.subjects),
     secs, left: secs / total, countUp: false, paused: false, away: false, toast: null, endedLine: "", camera: null, cameraFailed: false,
     breakPassed: passed, extended: false, breakLabel: `Break until ${clock(store.now + secs * 1000)}`,
-    nextRound: 2, nextSubject: st.subject, nextColor: subjectColor(st.subject, st.subjects),
+    nextRound: 2, nextSubject: st.subject, nextColor: subjectColor(st.subject, st.subjects), subjects: [],
     result: { grade: "Clean round", color: "#9DBB6A", parts: ["+100 XP"], flagged: 0 }, ending: null,
   });
   const gw = $derived(store.game.growing);
   const sprout = $derived(gw ? { species: gw.species, stage: Math.max(1, growStage(gw.grown, gw.need)) } : null);
   // the preview can't be pressed
   const nothing = () => {};
-  const A: RoundActions = { togglePause: nothing, endEarly: nothing, dismissToast: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, cycleSubject: nothing, leave: nothing, endingDone: nothing };
+  const A: RoundActions = { togglePause: nothing, endEarly: nothing, dismissToast: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, pickSubject: nothing, leave: nothing, endingDone: nothing };
 </script>
 
 {#snippet icon(k: TimerStyle)}
@@ -85,7 +85,8 @@
   {@render toggle(st.shrubert, "Shrubert", "Turn off if a face distracts you. Shrubert still cheers on Home.", () => store.setSettings({ shrubert: !st.shrubert }))}
 </section>
 
-<section class="sheet show" aria-label="Preview">
+<div class="right">
+<section class="sheet" aria-label="Preview">
   <div class="bar">
     <h2>Preview</h2>
     <div class="halves" role="group" aria-label="Preview which part">
@@ -98,10 +99,23 @@
   <p class="note">{TIMERS[st.timer].note}</p>
 </section>
 
+<section class="sheet" aria-labelledby="fs-all">
+  <h2 id="fs-all">The whole app</h2>
+  <div class="two">
+    {@render toggle(st.bigText, "Bigger text", "Larger words on every screen.", () => store.setSettings({ bigText: !st.bigText }))}
+    {@render toggle(st.tabNames, "Names under the tabs", "Shown all the time.", () => store.setSettings({ tabNames: !st.tabNames }))}
+  </div>
+</section>
+</div>
+
 <style>
-  .sheet { position: absolute; top: 88px; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 22px 20px; border: 1px solid var(--paper-edge); border-radius: 22px; background: var(--grain), var(--paper-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--paper-lift); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
-  .picks { left: 28px; width: 572px; }
-  .show { left: 616px; right: 28px; max-width: 640px; padding: 16px 19px 18px; gap: 14px; }
+  .sheet { box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 22px 20px; border: 1px solid var(--paper-edge); border-radius: 22px; background: var(--grain), var(--paper-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--paper-lift); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
+  .picks { position: absolute; top: 88px; left: 28px; width: 572px; max-height: calc(100% - 104px); overflow-y: auto; }
+  .right { position: absolute; top: 88px; left: 616px; right: 28px; max-width: 640px; max-height: calc(100% - 104px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; border-radius: 22px; }
+  .right .sheet { flex: none; padding: 14px 19px 16px; gap: 12px; }
+  .right h2 { margin: 0; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .two .sw + .sw { margin-top: 0; }
   h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; }
   h2 { margin: 16px 0 8px; font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .note { margin: 0; color: var(--ink-soft); }
@@ -118,6 +132,7 @@
   .name { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 2px 4px 0; font-size: var(--fs-body); }
   .timers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
   .timer { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px 0 10px; font-size: var(--fs-body); }
+  :global(:root[data-big-text]) .timer { gap: 8px; padding: 0 6px 0 8px; white-space: nowrap; }
   .timer[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }
   .timer svg { flex: none; }
   .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; }

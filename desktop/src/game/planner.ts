@@ -14,20 +14,24 @@
 
 import { addDays, daysBetween, examWindowDays } from "./engine";
 
-export type Size = "small" | "medium" | "large" | "huge";
+export type Size = "quiz" | "small" | "medium" | "large" | "huge";
 export type Hard = "easy" | "okay" | "hard";
 
 /** Starting estimates in hours, before difficulty. Shown to you, and you can change the goal. */
-export const SIZE_HOURS: Record<Size, number> = { small: 3, medium: 6, large: 12, huge: 20 };
-export const SIZE_TEXT: Record<Size, string> = { small: "A topic or two", medium: "A unit or a few chapters", large: "A term's work", huge: "The whole course" };
+export const SIZE_HOURS: Record<Size, number> = { quiz: 0.75, small: 3, medium: 6, large: 12, huge: 20 };
+export const SIZE_TEXT: Record<Size, string> = { quiz: "A quick quiz", small: "A topic or two", medium: "A unit or a few chapters", large: "A term's work", huge: "The whole course" };
 export const HARD_MULT: Record<Hard, number> = { easy: 0.75, okay: 1, hard: 1.5 };
 export const HARD_TEXT: Record<Hard, string> = { easy: "Easy for me", okay: "Okay", hard: "Hard for me" };
 
-/** A revision goal in whole hours from how much is on it and how hard it is for you. */
+/** The goal for a quick quiz. */
+export const QUIZ_MIN = 45;
+
+/** A revision goal in whole hours (45 minutes for a quick quiz) from how much is on it and how hard it is for you. */
 export function estimateGoalMin(size: Size, hard: Hard, topics = 0): number {
   let h = SIZE_HOURS[size] * HARD_MULT[hard];
   // a long topic list says more than the size picker does
   if (topics > 0) h = Math.max(h, topics * HARD_MULT[hard]);
+  if (h < 1) return QUIZ_MIN;
   return Math.max(1, Math.round(h)) * 60;
 }
 
@@ -48,6 +52,8 @@ export interface PlanExam {
   topics?: PlanTopic[];
   /** When each topic was last studied (study day key), from rounds tagged with a topic. */
   topicLast?: Record<string, string>;
+  /** An essay or assignment: worked on up to the day before, with nothing to quiz yourself on. */
+  project?: boolean;
 }
 
 export interface PlanInput {
@@ -60,7 +66,7 @@ export interface PlanInput {
   exams: PlanExam[];
 }
 
-export type BlockKind = "learn" | "review" | "mixed" | "eve" | "fresh";
+export type BlockKind = "learn" | "review" | "mixed" | "eve" | "fresh" | "work";
 export interface Block { examId: string; subject: string; rounds: number; kind: BlockKind; topics: string[] }
 export interface PlanDay { key: string; capRounds: number; blocks: Block[]; off: boolean }
 export interface ExamPlan {
@@ -104,8 +110,8 @@ export function makePlan(input: PlanInput): Plan {
 
     // 1. the evening before an exam: one round of quizzing yourself, then an early night
     for (const x of ex) {
-      if (addDays(x.e.day, -1) === key && free > 0) {
-        day.blocks.push({ examId: x.e.id, subject: x.e.subject, rounds: 1, kind: "eve", topics: [] });
+      if (addDays(x.e.day, -1) === key && free > 0 && !(x.e.project && x.left < 0.5)) {
+        day.blocks.push({ examId: x.e.id, subject: x.e.subject, rounds: 1, kind: x.e.project ? "work" : "eve", topics: [] });
         x.left = Math.max(0, x.left - 1);
         free--;
       }
@@ -169,7 +175,7 @@ export function makePlan(input: PlanInput): Plan {
       w.x.last = key;
       const daysToExam = daysBetween(key, w.x.e.day);
       const topics = pickTopics(w.x.e.topics ?? [], w.x.topicLast, n, key);
-      const kind: BlockKind = daysToExam <= 4 ? "mixed" : topics.length && w.x.e.topics!.some((t) => t.name === topics[0] && t.conf === 0 && !w.x.topicLast[t.name]) ? "learn" : "review";
+      const kind: BlockKind = w.x.e.project ? "work" : daysToExam <= 4 ? "mixed" : topics.length && w.x.e.topics!.some((t) => t.name === topics[0] && t.conf === 0 && !w.x.topicLast[t.name]) ? "learn" : "review";
       for (const t of topics) w.x.topicLast[t] = key;
       day.blocks.push({ examId: w.x.e.id, subject: w.x.e.subject, rounds: n, kind, topics });
     }
@@ -177,7 +183,7 @@ export function makePlan(input: PlanInput): Plan {
     // 4. a goal that's already reached: one round every few days keeps it fresh until the exam
     for (const x of ex) {
       if (free <= 0) break;
-      if (x.left < 0.5 && key >= x.start && key < addDays(x.e.day, -1) && daysBetween(key, x.e.day) % 2 === 0 && !day.blocks.some((b) => b.examId === x.e.id)) {
+      if (!x.e.project && x.left < 0.5 && key >= x.start && key < addDays(x.e.day, -1) && daysBetween(key, x.e.day) % 2 === 0 && !day.blocks.some((b) => b.examId === x.e.id)) {
         day.blocks.push({ examId: x.e.id, subject: x.e.subject, rounds: 1, kind: "fresh", topics: [] });
         free--;
       }
@@ -201,7 +207,7 @@ export function makePlan(input: PlanInput): Plan {
   return { days, exams, shortMin, extraPerDayMin };
 }
 
-const order = (k: BlockKind) => ({ eve: 0, mixed: 1, learn: 2, review: 2, fresh: 3 })[k];
+const order = (k: BlockKind) => ({ eve: 0, mixed: 1, work: 2, learn: 2, review: 2, fresh: 3 })[k];
 
 /** The topics for a block of n rounds: ones you haven't started first, in your order, then the
  *  ones due a review (shaky ones come back sooner). One topic a round, at most. */

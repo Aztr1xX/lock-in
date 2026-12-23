@@ -441,7 +441,7 @@ describe("abilities", () => {
     added("b").forEach((v, i) => expect(v).toBeCloseTo([1, 1, 1.5, 1][i] * x));
   });
   it("Rainbow Bloom turns the next bloom golden after a beaten storm, and only that one", () => {
-    const e: Exam = { id: "e", subject: "Maths", kind: "test", title: "", date: BASE + (DAY_AFTER + 5) * DAY, goalMin: 50, created: BASE };
+    const e: Exam = { id: "e", subject: "Maths", kind: "test", title: "", date: BASE + (DAY_AFTER + 5) * DAY, goalMin: 120, created: BASE };
     const rs = many(40, { subject: "Maths" }, 5, DAY_AFTER), g = learnt("a", [5], rs, [], [e]);
     const beaten = rs.find((r) => g.outcomes.get(r.id)!.exams.some((h) => h.beaten))!;
     // the storm's own rainbow can be what makes the plant bloom, in the round that beat it

@@ -1,7 +1,7 @@
 // Small helpers the screens share: names, colours, the gardener's gear, Shrubert's pest tips.
 import { T } from "./tuning";
 import { PAIRS, PEST_RULES, isPestRule, region as regionAt, subjectColor, RARE_TRAITS } from "./content";
-import { dayKey, addDays, itemName, itemPower, roundDamage, speciesOf, HOUR, type Game } from "./engine";
+import { dayKey, addDays, itemName, itemPower, roundDamage, speciesOf, examDay, type Game } from "./engine";
 import type { Boss, GardenPlant, Item } from "./types";
 import type { HeroGear } from "../art/hero";
 
@@ -41,7 +41,9 @@ export function abilityWarning(g: Pick<Game, "nectar" | "level" | "picks" | "kep
   const cost = T.abilityNectar[pair], left = Math.floor(g.nectar - price + 1e-9);
   return left >= cost ? "" : `Your next ability costs ${cost} Nectar${g.level < T.abilityLevel[pair] ? ` at level ${T.abilityLevel[pair]}` : ""}. This would leave you with ${left}.`;
 }
-export const dayKeyOfDate = (ms: number) => dayKey(ms + 12 * HOUR);
+/** The day an exam is on, and that day as a Date to write out. */
+export const dayKeyOfDate = examDay;
+export const examDate = (ms: number): Date => { const [y, m, d] = examDay(ms).split("-").map(Number); return new Date(y, m - 1, d); };
 
 /** About how many Good rounds of your length a pest still takes. */
 export function goodRoundsLeft(g: Game, b: Boss, roundMin: number): number {

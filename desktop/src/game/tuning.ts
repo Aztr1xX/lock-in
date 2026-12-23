@@ -53,6 +53,7 @@ export const T = {
   goldenGilded: 0.1, // Gilded: this much sooner for each rank
   goldenShareBefore: 0.6, // before 0.8.0, a plant with this share of Clean minutes came out golden
   rareLook: 1 / 20,
+  stormFullMin: 120, // a goal shorter than this gives its share of what a beaten storm gives
   stormGrowShare: 0.25, // beating an exam storm grows your plant by a quarter of its grow time
   stormBankMin: 60, // ...or saves this many minutes if you aren't growing one
 
@@ -88,14 +89,16 @@ export const T = {
   ascendHp: 0.2, // pests are this much tougher for each time you've Ascended
   pestSlow: 0.5, // your plant grows this much slower while a pest is here; the rest waits for the win
   winNectar: { raider: 5, guardian: 15 }, pouchNectar: 8,
-  quietDaysBeforeExam: 3, // no pest arrives this close to an exam
+  quietDaysBeforeExam: 3, // no pest arrives this close to an exam...
+  quietGoalMin: 240, // ...with a goal of 4 hours or more
   pestLeavesAfterDays: 7, // away this long, and the pest has gone when you come back
   pestLeavesPath: 60, // a guardian that left waits this many focused minutes further along
   shieldGoods: 2, // Good rounds that break a shield
 
   // ---------- exams ----------
-  examShowDays: 21, // a storm shows and counts from 3 weeks out...
+  examShowDays: 21, // a storm shows and counts in full from 3 weeks out...
   examMaxDays: 28, // ...or up to 4 weeks for a big goal (it needs more than an hour a day to fit in 3)
+  examHeadStart: 0.5, // study before that, once the exam is added, fills up to half the goal
   examFaceDays: 7,
   defaultGoalMin: { test: 240, exam: 600 },
   stormSizes: { shower: 300, storm: 900 }, // under 5 h shower, 5 to 15 h storm, over is big
@@ -107,6 +110,8 @@ export const T = {
   streakDayMin: 25,
   weekStreakDays: 2, // a week counts with 2 or more days of streakDayMin
   weekMilestones: [4, 12, 26, 52],
+  holidayWeekDays: 4, // away for this much of a week, and the streak sleeps through it
+  holidayDaysAYear: 84, // 12 weeks, in any 12 months
   crownWeeks: 12, // the flower crown
   crownDays: 30, // ...or this many days in a row, for anyone who was partway there before 0.6.0
   fullWeekDays: 4, maxFreezes: 3, // what the old daily run forgives: a rest day a week, and spare ones from full weeks

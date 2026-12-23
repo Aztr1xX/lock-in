@@ -5,19 +5,20 @@
 // In the app the save is a file in Study Shrub's data folder (written by the Rust side, with
 // backups). In a plain browser, used for testing, it is kept in localStorage (see disk.ts).
 
-import { settle, view, recountExam, MIN, HOUR, DAY, type Game, type Move } from "./engine";
+import { settle, view, recountExam, moveRound, MIN, HOUR, DAY, type Game, type Move } from "./engine";
 import { T } from "./tuning";
 import type { Choice, Exam, GameLedger, Look, RoundRecord } from "./types";
 import { BASE_SHIRTS, SHOP, GIFTS } from "./extras";
 import { ownedYard, type Yard } from "../ui/yard";
-import { planNow, blocksToFix, type PlanNow } from "./planView";
+import { planNow, blocksToFix, goalsThatFit, type PlanNow } from "./planView";
 import { estimateGoalMin } from "./planner";
 import { CLOCK_TRUST } from "./check";
-import { cleanChoice, cleanExam, cleanRound, freshSave, movesSince, readSave, settleClock, DEV_TOOLS, SaveError, type Dev, type SaveData, type Settings } from "./save";
+import { MAX_SUBJECTS, cleanChoice, cleanExam, cleanRound, freshSave, movesSince, readSave, settleClock, DEV_TOOLS, SaveError, type Dev, type SaveData, type Settings } from "./save";
 import { disk, inTauri, type Broken, type Copy, type Read } from "./disk";
 
 export { inTauri, DEV_TOOLS, settleClock };
 export { cleanTopics } from "./save";
+export { MAX_SUBJECTS } from "./save";
 export type { SaveData, Settings, Scene, TimerStyle } from "./save";
 
 // ---------- the store ----------
@@ -53,6 +54,15 @@ class Store {
     const p = this.plan;
     if (!p || p.fixed || !p.today.length) return;
     this.choose("planDay", { day: this.game.today, blocks: blocksToFix(p, this.data.settings.roundMin) });
+  }
+  /** Works today's plan out again after your exams or hours changed. A plan that's done stays done. */
+  replan() {
+    const day = this.game.planDays.get(this.game.today);
+    if (!day || day.kept) return;
+    const p = planNow(this.game, this.data, true);
+    if (!p?.today.length) return;
+    const blocks = blocksToFix(p, this.data.settings.roundMin);
+    if (JSON.stringify(blocks) !== JSON.stringify(day.blocks)) this.choose("planDay", { day: this.game.today, blocks });
   }
   /** Your gardener as drawn: a shirt you don't own (a hand-edited save) shows as the sage one. */
   look: Look = $derived.by(() => {
@@ -179,6 +189,23 @@ class Store {
   setLook(l: Partial<Look>) { this.setProfile({ look: { ...this.data.profile.look, ...l } }); }
   setYard(y: Partial<Yard>) { this.setProfile({ yard: { ...this.data.profile.yard, ...y } }); }
   setSettings(s: Partial<Settings>) { this.set({ ...this.data, settings: { ...this.data.settings, ...s } }); }
+  /** Adds a subject to your list. False when the list is full or the name is empty. */
+  addSubject(name: string): boolean {
+    const n = name.trim().slice(0, 40), list = this.data.settings.subjects;
+    if (!n) return false;
+    if (list.some((s) => s.toLowerCase() === n.toLowerCase())) return true;
+    if (list.length >= MAX_SUBJECTS) return false;
+    this.setSettings({ subjects: [...list, n] });
+    return true;
+  }
+  /** A day off, or back on. Today's plan follows. */
+  toggleDayOff(key: string) {
+    const off = this.data.settings.planOff;
+    this.setSettings({ planOff: off.includes(key) ? off.filter((k) => k !== key) : [...off.filter((k) => k >= this.game.today), key] });
+    this.replan();
+  }
+  /** Sets the plan's hours for each weekday (null: your daily goal). */
+  setPlanWeek(planWeek: (number | null)[]) { this.setSettings({ planWeek }); this.replan(); }
   markSeen(key: string) { if (!this.data.seen[key]) this.set({ ...this.data, seen: { ...this.data.seen, [key]: this.now } }); }
 
   /** Shrubert's tips, one a tab: on for a new gardener, and again from Settings. */
@@ -208,6 +235,17 @@ class Store {
     const round = rounds.find((r) => r.id === roundId);
     if (!round) return false;
     this.set(this.play([{ round }, ...last.after.map((choice) => ({ choice }))], { ...this.data, game: last.before, rounds }).data);
+    return true;
+  }
+
+  /** Puts a past round under another subject. What it earned stays the same. */
+  setRoundSubject(id: string, subject: string): boolean {
+    const moved = moveRound(this.data.game, id, subject.trim().slice(0, 40), this.data.exams, this.data.rounds);
+    if (!moved) return false;
+    // a flag of the round just done can still be taken back: that round is paid again from before it,
+    // with its new subject, so only an older round has to be moved there too
+    if (this.last && this.last.id !== id) this.last.before = moveRound(this.last.before, id, subject.trim().slice(0, 40), this.data.exams, this.data.rounds)?.ledger ?? this.last.before;
+    this.set({ ...this.data, game: moved.ledger, rounds: this.data.rounds.map((r) => (r.id === id ? moved.round : r)) });
     return true;
   }
 
@@ -242,11 +280,28 @@ class Store {
   // ---------- exams ----------
   addExam(e: Omit<Exam, "id" | "created">) {
     const clean = cleanExam({ ...e, id: uid(), created: this.now });
-    if (clean) this.set({ ...this.data, exams: [...this.data.exams, clean] });
+    if (!clean) return;
+    this.set({ ...this.data, exams: [...this.data.exams, clean] });
+    this.replan();
+  }
+  /** The same test every week from its date, `times` in all. */
+  addWeekly(e: Omit<Exam, "id" | "created" | "series">, times: number) {
+    const series = uid(), first = new Date(e.date);
+    const add = Array.from({ length: Math.max(1, Math.min(20, times | 0)) }, (_, i) =>
+      cleanExam({ ...e, id: uid(), created: this.now, series, date: new Date(first.getFullYear(), first.getMonth(), first.getDate() + 7 * i).getTime() })).filter((x): x is Exam => !!x);
+    this.set({ ...this.data, exams: [...this.data.exams, ...add] });
+    this.replan();
+  }
+  /** Lowers the goals that don't fit your hours. The full amount is remembered. */
+  fitGoals() {
+    const goals = new Map(goalsThatFit(this.game, this.data).map((x) => [x.id, x.goalMin]));
+    if (!goals.size) return;
+    this.set({ ...this.data, exams: this.data.exams.map((e) => (goals.has(e.id) ? { ...e, fullMin: Math.max(e.fullMin ?? 0, e.goalMin), goalMin: goals.get(e.id)! } : e)) });
+    this.replan();
   }
   /** Change an exam's goal (whole hours, never below what is already revised plus one minute), or
    *  how it went and the mark afterwards. */
-  updateExam(id: string, patch: { goalMin?: number; how?: Exam["how"]; mark?: number | null; subject?: string; title?: string; date?: number; size?: Exam["size"]; hard?: Exam["hard"]; topics?: Exam["topics"] }) {
+  updateExam(id: string, patch: { goalMin?: number; fullMin?: number | null; how?: Exam["how"]; mark?: number | null; subject?: string; title?: string; date?: number; size?: Exam["size"]; hard?: Exam["hard"]; topics?: Exam["topics"] }) {
     const e = this.data.exams.find((x) => x.id === id);
     if (!e) return;
     const next: Record<string, unknown> = { ...e };
@@ -254,8 +309,9 @@ class Store {
       const live = this.game.exams.find((x) => x.exam.id === id);
       if (!live) return; // weathered or past: the goal is settled
       const done = live.progress;
-      next.goalMin = Math.max(patch.goalMin, Math.ceil((done + 1) / 60) * 60);
+      next.goalMin = patch.goalMin > done ? patch.goalMin : Math.ceil((done + 1) / 60) * 60;
     }
+    if (patch.fullMin !== undefined) { if (patch.fullMin === null) delete next.fullMin; else next.fullMin = patch.fullMin; }
     if (patch.subject !== undefined && patch.subject.trim() && patch.subject.trim().toLowerCase() !== "general") next.subject = patch.subject.trim().slice(0, 40);
     if (patch.title !== undefined && patch.title.trim()) next.title = patch.title.trim().slice(0, 60);
     if (patch.date !== undefined && Number.isFinite(patch.date)) next.date = patch.date;
@@ -272,9 +328,19 @@ class Store {
       this.last = null;
     }
     this.set({ ...this.data, game, exams: this.data.exams.map((x) => (x.id === id ? clean : x)) });
+    if (clean.subject !== e.subject || clean.date !== e.date || clean.goalMin !== e.goalMin) this.replan();
   }
   /** Takes an exam off the list. What it already gave you stays yours. */
-  removeExam(id: string) { this.set({ ...this.data, exams: this.data.exams.filter((e) => e.id !== id) }); }
+  removeExam(id: string) { this.removeExams((e) => e.id === id); }
+  /** Takes this test and the later ones of its weekly run off the list. */
+  removeSeries(id: string) {
+    const from = this.data.exams.find((e) => e.id === id);
+    if (from) this.removeExams((e) => e.id === id || (!!from.series && e.series === from.series && e.date >= from.date));
+  }
+  private removeExams(gone: (e: Exam) => boolean) {
+    this.set({ ...this.data, exams: this.data.exams.filter((e) => !gone(e)) });
+    this.replan();
+  }
 
   // ---------- Dev shortcuts ----------
   devClock(ms: number) { if (DEV_TOOLS) this.set({ ...this.data, dev: { ...this.data.dev, clock: Math.max(0, this.data.dev.clock + ms) } }); }
@@ -336,7 +402,7 @@ class Store {
       const c = cleanExam({ id: uid(), subject: x.s, kind: x.kind, title: x.title, date: at(x.days), goalMin: goal, created: this.now, test: true, size: x.size, hard: x.hard, topics: "topics" in x ? x.topics.map((name) => ({ name, conf: 0 })) : undefined });
       return c ? [c] : [];
     });
-    const subjects = [...new Set([...this.data.settings.subjects, ...add.map((e) => e.subject)])].slice(0, 20);
+    const subjects = [...new Set([...this.data.settings.subjects, ...add.map((e) => e.subject)])].slice(0, MAX_SUBJECTS);
     const d = this.testBase();
     this.set({ ...d, exams: [...d.exams, ...add], settings: { ...d.settings, subjects } });
   }

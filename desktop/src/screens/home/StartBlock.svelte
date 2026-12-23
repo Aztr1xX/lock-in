@@ -7,8 +7,9 @@
   // a single line you can click into (subject, length, camera, blocking). Start counts down
   // 3, 2, 1 so a mis-click can be cancelled.
   import { store } from "../../game/store.svelte";
-  import { subjectColor, hm } from "../../game/view";
-  import { addDays } from "../../game/engine";
+  import { subjectColor } from "../../game/view";
+  import SubjectList from "../../ui/SubjectList.svelte";
+  import { FULL_TEXT, cleanSubject, subjectRows, subjectsFull } from "../../ui/subjects";
   import { run } from "../../round/run.svelte";
 
   let { line, against = "", cameras = [], camId = "", guard = "ok", onstart, onpress, oncancel, onpickcam, onsetupguard }:
@@ -54,26 +55,21 @@
   const cams = $derived(cameras);
   const camOn = $derived(set.camera && cams.length > 0);
   const camName = $derived(camOn ? (cams.find((c) => c.id === camId) ?? cams[0]).name : cams.length ? "No camera" : "No camera");
-  const weekOf = (n: string) => {
-    let m = 0;
-    for (let i = 0; i < 7; i++) m += g.days.get(addDays(g.today, -i))?.subjects[n] ?? 0;
-    return m ? `${hm(m)} this week` : "";
-  };
-  let adding = $state(false), newSubject = $state("");
-  function addSubject(e: SubmitEvent) {
-    e.preventDefault();
-    const name = newSubject.trim().slice(0, 24);
-    if (!name) { adding = false; return; }
-    const found = set.subjects.find((n) => n.toLowerCase() === name.toLowerCase());
-    store.setSettings({ subjects: found ? set.subjects : [...set.subjects, name], subject: found ?? name });
-    newSubject = ""; adding = false; open = null;
+  function pickSubject(subject: string) { store.setSettings({ subject }); open = null; }
+  function addSubject(typed: string): string | null {
+    const name = cleanSubject(typed);
+    if (!name) return "Use letters or numbers in the name.";
+    if (!store.addSubject(name)) return FULL_TEXT;
+    // one that was on the list already is picked as it's written there
+    pickSubject(store.data.settings.subjects.find((n) => n.toLowerCase() === name.toLowerCase()) ?? name);
+    return null;
   }
   function onkey(e: KeyboardEvent) {
     if (run.phase !== "idle") return; // Home is still fading out under the round
-    if (e.key === "Escape" && open) open = null;
+    if (e.key === "Escape" && open && open !== "subject") open = null; // the subject list sees to its own
     // Space starts a round from anywhere on Home that isn't a control of its own
     const el = e.target as HTMLElement | null;
-    if (e.key === " " && !e.repeat && count === 0 && !open && !adding && (!el || el === document.body || !el.closest("button, input, select, textarea, a, [role=dialog], [contenteditable]"))) {
+    if (e.key === " " && !e.repeat && count === 0 && !open && (!el || el === document.body || !el.closest("button, input, select, textarea, a, [role=dialog], [contenteditable]"))) {
       e.preventDefault();
       start();
     }
@@ -87,7 +83,7 @@
 
 <svelte:window onkeydown={onkey} />
 
-<div class="sb">
+<div class="sb" class:open>
   <p class="line rd-ink">{line}</p>
   <div class="go">
     {#if count === 0}
@@ -102,18 +98,8 @@
 
   <div class="setup" use:outside role="group" aria-label="This round">
     <div class="seg">
-      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i><span class="subj">{set.subject}</span></button>
-      {#if open === "subject"}
-        <div class="pop" role="radiogroup" aria-label="Subject">
-          {#each set.subjects as n (n)}
-            <button type="button" role="radio" class="row" aria-checked={n === set.subject} class:on={n === set.subject} onclick={() => { store.setSettings({ subject: n }); open = null; }}>
-              <i class="dot" style="background: {subjectColor(n, set.subjects)}"></i><span class="nm">{n}</span><span class="aside">{weekOf(n)}</span></button>
-          {/each}
-          {#if adding}
-            <form class="addrow" onsubmit={addSubject}><input bind:value={newSubject} maxlength="24" placeholder="New subject" aria-label="New subject" /><button type="submit" class="chip-btn">Add</button></form>
-          {:else}<button type="button" class="row addnew" onclick={() => (adding = true)}>+ Add a subject</button>{/if}
-        </div>
-      {/if}
+      <button type="button" class="opt" aria-haspopup="dialog" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i><span class="subj">{set.subject}</span></button>
+      {#if open === "subject"}<SubjectList rows={subjectRows(g, set.subjects)} value={set.subject} onpick={pickSubject} onadd={addSubject} full={subjectsFull(set.subjects.length) ? FULL_TEXT : ""} onclose={() => (open = null)} />{/if}
     </div>
     <span class="sep" aria-hidden="true"></span>
     <div class="seg">
@@ -157,6 +143,7 @@
 
 <style>
   .sb { width: 100%; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .sb.open { position: relative; z-index: 5; } /* what opens here lies over the panel, the signs and the speech bubble */
   .line { margin: 0; font: 500 var(--fs-lead)/1.3 var(--font-display); font-variation-settings: "SOFT" 100; text-align: center; max-width: 560px; }
   .go { display: flex; align-items: center; gap: 10px; height: 76px; }
   .start { height: 72px; min-width: 300px; padding: 0 44px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; cursor: pointer;
@@ -195,10 +182,6 @@
   .row.on { background: rgba(244, 236, 218, 0.14); font-weight: 650; }
   .nm { flex: 1; white-space: nowrap; }
   .aside { font-size: var(--fs-small); color: var(--ink-soft); white-space: nowrap; }
-  .addnew { color: var(--ink-soft); }
-  .addrow { display: flex; gap: 6px; padding: 4px; }
-  .addrow input { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.35); color: var(--ink-on-panel); font: var(--fs-body) var(--font-body); }
-  .addrow .chip-btn { height: 34px; }
   .hint { margin: 4px 8px 6px; font-size: var(--fs-small); color: var(--ink-soft); max-width: 240px; }
   @media (prefers-reduced-motion: reduce) { .start, .pop { transition: none; animation: none; } }
 </style>

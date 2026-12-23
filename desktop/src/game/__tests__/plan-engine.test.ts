@@ -20,11 +20,14 @@ describe("storm window", () => {
     expect(examWindowDays(1500)).toBe(27);
     expect(examWindowDays(3000)).toBe(28);
   });
-  it("a big exam counts rounds 4 weeks out, a small one doesn't", () => {
+  it("counts every round in the last weeks, and earlier ones up to half the goal", () => {
     const big = exam("b", "Maths", 27, 1800), small = exam("s", "English", 27, 300);
     const g = replay({ rounds: [round(0, 0, "Maths"), round(0, 1, "English")], choices: [], exams: [big, small] }, BASE + DAY);
     expect(g.exams.find((x) => x.exam.id === "b")!.progress).toBe(25);
-    expect(g.exams.find((x) => x.exam.id === "s")!.progress).toBe(0);
+    expect(g.exams.find((x) => x.exam.id === "s")!.progress).toBe(25);
+    const early = Array.from({ length: 16 }, (_, i) => round(0, i, "English"));
+    const h = replay({ rounds: early, choices: [], exams: [small] }, BASE + 2 * DAY);
+    expect(h.exams[0].progress).toBe(150);
   });
 });
 
@@ -47,12 +50,16 @@ describe("keeping today's plan", () => {
     expect(g2.planDays.get(dayKey(BASE + DAY))!.kept).toBe(true);
     expect(rs2.some((r) => g2.outcomes.get(r.id)!.planKept)).toBe(false);
   });
-  it("refuses a plan for a subject with no exam, a second plan, or another day", () => {
+  it("refuses a plan for a subject with no exam or another day, and takes a new one until it's done", () => {
     const a = planDay(0, [{ subject: "Art", rounds: 3 }]);
     const b = planDay(0, [{ subject: "Maths", rounds: 2 }]);
     const c = planDay(0, [{ subject: "Maths", rounds: 1 }]);
     const d: Choice = { ...planDay(0, [{ subject: "Maths", rounds: 2 }]), day: dayKey(BASE + 3 * DAY) } as Choice;
     const g = replay({ rounds: [], choices: [a, b, c, d], exams }, BASE + DAY / 2);
-    expect(g.rejected.map((r) => r.why)).toEqual(["that plan doesn't match your exams", "today's plan is already set", "a plan is only for its own day"]);
+    expect(g.rejected.map((r) => r.why)).toEqual(["that plan doesn't match your exams", "a plan is only for its own day"]);
+    expect(g.planDays.get(dayKey(BASE))!.blocks[0].rounds).toBe(1);
+    const done = [round(0, 0, "Maths"), round(0, 1, "Maths")], late = planDay(0, [{ subject: "Physics", rounds: 2 }], done[1].end + MIN);
+    const h = replay({ rounds: done, choices: [b, late], exams }, BASE + DAY / 2);
+    expect(h.rejected.map((r) => r.why)).toEqual(["today's plan is already done"]);
   });
 });

@@ -6,7 +6,7 @@ import { app, expect, open, student, test } from "./app";
 async function exam(page: Page, days: number, rounds: number, goalMin = 600) {
   await page.evaluate(([days, rounds, goalMin]) => {
     const s = (window as any).__store, at = new Date(s.now);
-    at.setHours(12, 0, 0, 0);
+    at.setHours(0, 0, 0, 0); // as the app saves a day
     at.setDate(at.getDate() + days);
     s.set({ ...s.data, exams: [{ id: "x1", subject: "Maths", kind: "exam", title: "Paper 2", date: at.getTime(), goalMin, created: s.now - 20 * 864e5 }], seen: { ...s.data.seen, "after:x1": 1 } });
     if (rounds) s.devRounds(Array.from({ length: rounds }, () => ({ grade: "good", minutes: 25, subject: "Maths" })));
@@ -27,7 +27,7 @@ test("a coming storm: change its goal, subject and date from one screen", async 
   await expect(storm).toContainText("9 h 10 min left");
   await expect(storm.getByRole("button", { name: "Delete exam" })).toBeInViewport({ ratio: 1 });
   await storm.getByRole("button", { name: "Change goal" }).click();
-  await storm.getByRole("button", { name: "One hour less" }).click();
+  await storm.getByRole("button", { name: "Lower goal" }).click();
   await expect(storm).toContainText("8 h 10 min left");
   await storm.getByRole("button", { name: "Revise Maths now" }).click();
   await expect(storm.getByRole("status")).toHaveText("Maths is picked for your next round.");
