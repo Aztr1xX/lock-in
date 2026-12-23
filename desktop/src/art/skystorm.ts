@@ -4,7 +4,7 @@
 import "./skystorm.css";
 
 export const stormCloud = (id: string) => `<g class="st">
-<g class="st-sun"><g stroke="#2A2418" stroke-width="2.4" stroke-linecap="round"><path d="M236 22 v-12 M268 34 l9 -8 M282 66 h12 M204 34 l-9 -8"></path></g><circle cx="238" cy="68" r="32" fill="#EBC45E" stroke="#2A2418" stroke-width="2.6"></circle></g>
+<g class="st-sun"><g stroke="#2A2418" stroke-width="2.4" stroke-linecap="round"><path d="M238 26 v-12 M268 38 l9 -8 M280 68 h12 M208 38 l-9 -8"></path></g><circle cx="238" cy="68" r="32" fill="#EBC45E" stroke="#2A2418" stroke-width="2.6"></circle></g>
 <g class="st-rain" stroke="#7F97AE" stroke-width="3.4" stroke-linecap="round" fill="none">
 <path d="M78 180 L62 250"></path><path d="M104 180 L88 250"></path><path d="M130 180 L114 250"></path><path d="M156 180 L140 250"></path><path d="M182 180 L166 250"></path><path d="M208 180 L192 250"></path><path d="M234 180 L218 250"></path>
 </g>
@@ -14,14 +14,10 @@ export const stormCloud = (id: string) => `<g class="st">
 <g fill="#2A2418" stroke="#2A2418" stroke-width="7"><circle cx="64" cy="130" r="40"></circle><circle cx="102" cy="94" r="50"></circle><circle cx="160" cy="76" r="60"></circle><circle cx="218" cy="98" r="50"></circle><circle cx="250" cy="134" r="36"></circle><circle cx="150" cy="122" r="62"></circle><rect x="34" y="112" width="238" height="60" rx="30"></rect></g>
 <g style="fill: var(--s1)"><circle cx="64" cy="130" r="40"></circle><circle cx="102" cy="94" r="50"></circle><circle cx="160" cy="76" r="60"></circle><circle cx="218" cy="98" r="50"></circle><circle cx="250" cy="134" r="36"></circle><circle cx="150" cy="122" r="62"></circle><rect x="34" y="112" width="238" height="60" rx="30"></rect></g>
 <g clip-path="url(#${id})">
-<path d="M20 134 C60 122 90 140 120 130 C150 120 180 138 210 128 C240 120 262 132 290 126 L290 190 L20 190 Z" style="fill: var(--s2)"></path>
-<path d="M30 160 C70 150 110 164 150 156 C190 148 230 162 280 152" stroke="#2A2418" stroke-width="2" fill="none" opacity="0.25"></path>
+<path d="M20 146 C40 150 70 160 100 162 C140 166 190 166 226 158 C246 152 262 134 268 104 L300 100 L300 190 L20 190 Z" style="fill: var(--s2)"></path>
 </g>
 <g fill="none" style="stroke: var(--s3)" stroke-width="5" stroke-linecap="round">
 <path d="M74 70 C84 52 104 46 118 50"></path><path d="M132 40 C146 22 172 20 186 28"></path><path d="M40 120 C42 108 50 98 60 94"></path><path d="M206 64 C216 56 230 56 240 62"></path>
-</g>
-<g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linecap="round" opacity="0.55">
-<path d="M92 112 C98 104 108 102 116 104"></path><path d="M196 110 C204 104 214 104 220 108"></path>
 </g>
 <g class="st-face st-f-grump">
 <path d="M116 106 L140 115 M184 106 L160 115" stroke="#2A2418" stroke-width="5" stroke-linecap="round"></path>

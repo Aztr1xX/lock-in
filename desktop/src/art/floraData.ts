@@ -11,7 +11,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, "");
 const C = (name: string, tier: 0 | 1 | 2, p: string, t?: string, e?: string, c?: string): Colourway => ({ key: slug(name), name, tier, p, ...(t ? { t } : {}), ...(e ? { e } : {}), ...(c ? { c } : {}) });
 // the same, for a colour that changes the leaves as well
 const withLeaf = (leaf: string, c: Colourway): Colourway => ({ ...c, leaf });
-const S = (key: string, name: string, region: number, recipe: Recipe, colours: Colourway[]): FloraSpecies => ({ key, name, region, recipe, colours });
+const S = (key: string, name: string, region: number, recipe: Recipe, colours: Colourway[]): FloraSpecies => ({ key, name, region, recipe: { ...recipe, k: key } as Recipe, colours });
 
 const BLUEGREEN = "#7FA88A", DARK = "#5E7E43", LIME = "#9DBB5A", SILVERG = "#A8B8A0", GREY = "#8FA3A0";
 

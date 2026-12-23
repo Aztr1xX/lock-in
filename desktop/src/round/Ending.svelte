@@ -7,7 +7,7 @@
   import PlantPic from "../garden/PlantPic.svelte";
   import type { Ending } from "./look";
 
-  let { E, dark, align, ondone }: { E: Ending; dark: boolean; align: "center" | "left"; ondone: () => void } = $props();
+  let { E, dark, align, inplace = false, ondone }: { inplace?: boolean; E: Ending; dark: boolean; align: "center" | "left"; ondone: () => void } = $props();
 
   const LAST_MS = 4000, GROW_MS = 1500;
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43,7 +43,7 @@
   <h2>{E.title}</h2>
   <p>{E.parts.join(" · ")}</p>
   {#if E.plant}
-    <div class="plant" class:grown><PlantPic plant={{ species: E.plant.species }} stage={grown ? E.plant.stageTo : E.plant.stageFrom} size={200} close /></div>
+    {#if !inplace}<div class="plant" class:grown><PlantPic plant={{ species: E.plant.species }} stage={grown ? E.plant.stageTo : E.plant.stageFrom} size={200} close /></div>{/if}
     <div class="bar" aria-hidden="true"><span style="width: {E.plant.to * 100}%; --from: {E.plant.to > 0 ? E.plant.from / E.plant.to : 0}"></span></div>
   {/if}
   {#if E.grew}<p class="grew">{E.grew}</p>{/if}

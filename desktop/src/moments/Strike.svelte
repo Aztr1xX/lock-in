@@ -47,15 +47,11 @@
   <h2 class="rd-ink">{S.title}</h2>
   <div class="card">
 <div class={cls}>
+<div class="foe"></div>
 <svg class="sk-svg" viewBox="0 0 520 260" width="520" height="260" aria-hidden="true">
 <defs><clipPath id="ob-clip"><rect x="0" y="0" width="520" height="260" rx="22"></rect></clipPath>
 <radialGradient id="ob-glow"><stop offset="0" stop-color="#F2D27A" stop-opacity="0.9"></stop><stop offset="1" stop-color="#F2D27A" stop-opacity="0"></stop></radialGradient></defs>
 <g class="sk-shake sk-anim">
-<g clip-path="url(#ob-clip)">
-<path d="M-10 216 C110 204 390 202 530 214 L530 270 L-10 270 Z" fill="#86995A"></path>
-<path d="M-10 232 C140 224 380 224 530 234 L530 270 L-10 270 Z" fill="#688246"></path>
-<g fill="none" stroke="#1E1A14" stroke-width="1.4" stroke-linecap="round" opacity="0.35"><path d="M60 222 l3 -7 l3 7 M470 220 l3 -6 l3 6 M300 238 l2 -6 l3 6"></path></g>
-</g>
 <rect x="304" y="39" width="192" height="10" rx="5" fill="rgba(241,231,210,0.16)"></rect>
 <g style="--f0: {(S.before / max).toFixed(3)}; --f1: {(S.after / max).toFixed(3)}">
 <rect class="sk-bar0 sk-anim" x="304" y="39" width="192" height="10" rx="5" fill="#E9C25A"></rect>
@@ -80,11 +76,11 @@
 <g class="sk-cloud sk-anim"><path d="M380 208C366 204 366 184 381 181C380 162 398 152 410 160C418 148 442 150 446 166C462 164 470 184 459 194C466 208 448 220 437 212C428 224 408 224 403 213C396 218 385 216 380 208Z" fill="#EFE5CF" stroke="#1E1A14" stroke-width="2" stroke-linejoin="round"></path>
 <path d="M398 176 q6 -6 12 -2 M430 166 q6 -2 8 4" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2.4" fill="none" stroke-linecap="round"></path></g>
 {#if S.shrubert}<g transform="translate(24 122) scale(0.52)">{@html shrub}</g>{/if}
-<g class="sk-hmove sk-anim"><g transform="translate(116 52) scale(0.8)">{@html S.heroSvg}</g></g>
-<path class="sk-swoosh sk-sw-trowel sk-anim" d="M220 84 A86 86 0 0 1 344 186" fill="none" stroke="#F1E7D2" stroke-width="7" stroke-linecap="round" stroke-dasharray="260"></path>
-<path class="sk-swoosh sk-sw-hoe sk-anim" d="M200 58 A112 112 0 0 1 330 204" fill="none" stroke="#F1E7D2" stroke-width="8" stroke-linecap="round" stroke-dasharray="260"></path>
 <g class="sk-swoosh sk-sw-shears sk-anim" stroke="#F1E7D2" stroke-linecap="round" stroke-dasharray="260" fill="none"><path d="M232 158 L330 158" stroke-width="5"></path><path d="M246 146 L316 147" stroke-width="3"></path><path d="M246 170 L316 169" stroke-width="3"></path></g>
-<g class="sk-water sk-anim" fill="none" stroke-linecap="round" stroke-dasharray="200 400"><path d="M252 182 Q300 112 356 160" stroke="#1E1A14" stroke-width="11"></path><path d="M252 182 Q300 112 356 160" stroke="#9CC4D6" stroke-width="7"></path>
+<path class="sk-swoosh sk-sw-trowel sk-anim" d="M220 84 A86 86 0 0 1 344 186" fill="none" stroke="#F1E7D2" stroke-width="9" stroke-linecap="round" stroke-opacity="0.8" stroke-dasharray="260"></path>
+<path class="sk-swoosh sk-sw-hoe sk-anim" d="M200 58 A112 112 0 0 1 330 204" fill="none" stroke="#F1E7D2" stroke-width="8" stroke-linecap="round" stroke-dasharray="260"></path>
+<g class="sk-hmove sk-anim"><g transform="translate(116 52) scale(0.8)">{@html S.heroSvg}</g></g>
+<g class="sk-water sk-anim" fill="none" stroke-linecap="round" stroke-dasharray="200 400"><path d="M247 186 Q306 104 374 180" stroke="#1E1A14" stroke-width="11"></path><path d="M247 186 Q306 104 374 180" stroke="#9CC4D6" stroke-width="7"></path>
 <path d="M256 178 Q298 120 346 156" stroke="#DDEFF5" stroke-width="2"></path></g>
 <g transform="translate(316 212)"><g class="sk-dust sk-dust0 sk-anim"><path d="M-8 5C-13 0 -8 -8 -2 -7C1 -12 10 -12 12 -5C17 -3 15 5 9 5C5 9 -4 9 -8 5Z" fill="#CFBB92" stroke="#1E1A14" stroke-width="1.4" stroke-linejoin="round"></path></g></g><g transform="translate(334 212)"><g class="sk-dust sk-dust1 sk-anim"><path d="M-8 5C-13 0 -8 -8 -2 -7C1 -12 10 -12 12 -5C17 -3 15 5 9 5C5 9 -4 9 -8 5Z" fill="#CFBB92" stroke="#1E1A14" stroke-width="1.4" stroke-linejoin="round"></path></g></g><g transform="translate(352 212)"><g class="sk-dust sk-dust2 sk-anim"><path d="M-8 5C-13 0 -8 -8 -2 -7C1 -12 10 -12 12 -5C17 -3 15 5 9 5C5 9 -4 9 -8 5Z" fill="#CFBB92" stroke="#1E1A14" stroke-width="1.4" stroke-linejoin="round"></path></g></g>
 <g class="sk-bwrap">
@@ -109,18 +105,20 @@
 </div>
 
 <style>
-  .strike { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-family: var(--font-body); cursor: pointer; }
+  .strike { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding-bottom: 18px; box-sizing: border-box; font-family: var(--font-body); cursor: pointer; }
   h2 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
-  .card { position: relative; flex: none; width: 780px; height: 390px; overflow: hidden; border-radius: 34px; border: 1px solid var(--paper-edge); background: var(--paper-panel); backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); }
-  .hint { padding: 4px 12px; border-radius: 999px; background: var(--paper-panel); color: var(--ink-on-panel); font-size: var(--fs-body); }
+  .card { position: relative; flex: none; width: 936px; height: 468px; }
+  .foe { position: absolute; left: 292px; top: 0; width: 216px; height: 80px; border-radius: 16px; border: 1px solid var(--paper-edge); background: var(--paper-panel); }
+  h2 { margin-bottom: 26px; }
+  .hint { margin-top: 14px; padding: 4px 12px; border-radius: 999px; background: var(--paper-panel); color: var(--ink-on-panel); font-size: var(--fs-body); }
 
   /* drawn 520 x 260 and shown half as big again */
-  .art { position: absolute; left: 0; top: 0; width: 520px; height: 260px; transform: scale(1.5); transform-origin: 0 0; color: #f1e7d2; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .art { position: absolute; left: 0; top: 0; width: 520px; height: 260px; transform: scale(1.8); transform-origin: 0 0; color: #f1e7d2; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .art :global(.sk-svg) { position: absolute; inset: 0; overflow: visible; }
   .name { position: absolute; left: 304px; top: 12px; font: 600 var(--fs-lead) var(--font-display); line-height: 22px; font-variation-settings: "SOFT" 100; }
   .hp { position: absolute; left: 304px; top: 54px; font-size: var(--fs-small); line-height: 18px; color: var(--ink-soft); }
   .hp.won { color: #c4e08a; }
-  .num { position: absolute; left: 290px; width: 224px; bottom: 124px; display: flex; flex-direction: column; align-items: center; font: 700 var(--fs-display)/1.05 var(--font-display); font-variation-settings: "SOFT" 100; color: var(--c); -webkit-text-stroke: 5px #1e1a14; paint-order: stroke fill; }
+  .num { position: absolute; left: 290px; width: 224px; bottom: 122px; display: flex; flex-direction: column; align-items: center; font: 700 var(--fs-display)/1.05 var(--font-display); font-variation-settings: "SOFT" 100; color: var(--c); -webkit-text-stroke: 5px #1e1a14; paint-order: stroke fill; }
   .num small { font-size: var(--fs-lead); }
   .loot { position: absolute; left: 254px; width: 260px; top: 224px; display: flex; justify-content: center; }
   .loot > span { height: 26px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 13px; background: rgba(20, 16, 12, 0.62); border: 1px solid rgba(242, 207, 102, 0.55); font-size: var(--fs-small); line-height: 24px; }

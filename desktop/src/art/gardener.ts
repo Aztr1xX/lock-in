@@ -87,7 +87,7 @@ const HAIR_SIDE: Record<string, [string, string]> = {
 // ---------- hats ----------
 const CROWN_D = "M36 54 C32 8 112 6 108 54 Z";
 const BRIM = "M14 57 C16 48 42 45 72 45 C102 45 128 48 130 57 C129 65 102 68 72 68 C42 68 15 65 14 57 Z";
-const straw = `<g class="h-hat"><g transform="rotate(-4 72 55)">
+const straw = `<g class="h-hat"><g transform="rotate(0 72 55)">
 ${lit("hc", CROWN_D, "#EBCD87", "#C9A55E", { dx: -5, dy: -1, w: 2.7, inside:
   line("M54 21 q18 -5 36 0 M46 27 q26 -6 52 0", 1.4, "#C7A057") + shape("M30 32 Q72 41 114 32 L114 60 L30 60 Z", "#C2564F", 2) + line("M41 38.5 Q56 41.5 72 41.5", 1.8, "#E7958A") })}
 ${lit("hb2", BRIM, "#EBCD87", "#C9A55E", { dx: -1, dy: -4, w: 2.7, inside: line("M20 55 Q72 63 124 55 M30 50.5 Q72 57 114 50.5", 1.4, "#C7A057") })}
@@ -107,8 +107,8 @@ export const HATS = { straw, crown, beanie };
 // ---------- body ----------
 const boot = (x: number, flip: boolean, far = false) => `<g transform="translate(${x} 0)${flip ? " scale(-1 1)" : ""}">${shape("M-7.5 182 L6.5 182 C7 187 9 188 10 192 C10.5 195 9 197 6 197 L-6 197 C-9 197 -10 195 -9.5 191 C-9 187 -8 186 -7.5 182 Z", far ? "#3B2E25" : "#4A392D", 2.2)}${line("M-8.5 193.5 L9 193.5", 1.5, "#2A1F18")}${shape("M-8.5 179 Q-0.5 176.5 7.5 179 L7.5 184 Q-0.5 186 -8.5 184 Z", "#7A6248", 1.9)}${line("M-3 188.5 q3 -1.5 6 0", 1.6, "#8A7156")}</g>`;
 const legs = {
-  front: `<g class="h-legs">${shape("M55 160 L71.5 160 L70.5 181 L57 181 Z", "#6A5644")}${shape("M72.5 160 L89 160 L87 181 L73.5 181 Z", "#5B4A3A")}${boot(63, true)}${boot(81, false)}</g>`,
-  side: `<g class="h-legs">${shape("M54 160 L70 160 L69.5 181 L56 181 Z", "#5B4A3A")}${boot(62, false, true)}${shape("M71 160 L88 160 L87.5 181 L73.5 181 Z", "#6A5644")}${boot(80, false)}</g>`,
+  front: `<g class="h-legs"><g class="h-legA">${shape("M55 158 L71.5 158 L70.5 181 L57 181 Z", "#6A5644")}${boot(63, true)}</g><g class="h-legB">${shape("M72.5 158 L89 158 L87 181 L73.5 181 Z", "#5B4A3A")}${boot(81, false)}</g></g>`,
+  side: `<g class="h-legs"><g class="h-legA">${shape("M55 158 L71.5 158 L70.5 181 L57 181 Z", "#5B4A3A")}${boot(63, false, true)}</g><g class="h-legB">${shape("M72.5 158 L89 158 L87 181 L73.5 181 Z", "#6A5644")}${boot(80, false)}</g></g>`,
 };
 const TORSO = "M55 126 Q72 120 89 126 C95 134 98 152 98 168 Q72 178 46 168 C46 152 49 134 55 126 Z";
 /** dx moves what is worn on the chest across when turned. */
@@ -189,10 +189,13 @@ export const TOOLS: Record<"trowel" | "shears" | "hoe" | "can", (r: Rarity) => s
     return `<g class="t-bl2">${half(-1, "#A3AAA0")}</g><g class="t-bl1">${half(1, "#C6CBC1")}</g>${shape("M-3.6 37 C-3.6 32.3 3.6 32.3 3.6 37 C3.6 41.5 -3.6 41.5 -3.6 37 Z", t.collar || "#7E8378", 1.7)}${r === "heirloom" ? glint(-6, 54) : ""}`;
   },
   hoe: (r) => {
-    const t = TRIM[r], blade = "M-5 74 C2 71 13 70 20 72 C21.5 78 21 84 19 89 C11 87 2 88 -5 90 C-6 85 -6 79 -5 74 Z";
-    return shape("M-3.2 -28 C-3.2 -31.5 3.2 -31.5 3.2 -28 L3.2 70 L-3.2 70 Z", "#AE7E50", 2) + line("M-1.2 -26 L-1.2 14 M-1.2 36 L-1.2 60", 1.5, "#D8AE7C") + line("M1.2 0 q-1 4 0.6 7", 1, "#7F5832") + cord(r, 12, 7, 2.6)
-      + `<path d="${blade}" fill="#858B80"></path><path d="M-5 74 C2 71 8 70.5 14 71 C15 77 14.5 83 13 87.5 C6 87 0 88 -5 90 C-6 85 -6 79 -5 74 Z" fill="#B4BAAF"></path>${line("M-1.5 77 Q5 75 11 75", 1.8, "#E3E7DE")}` + (t.edge ? line("M-3.5 87 Q8 84 18.5 86", 2, t.edge) : "") + line(blade, 2.2)
-      + shape("M-4.4 62 L4.4 62 L5 73 Q0 75 -5 73 Z", t.collar || "#7E8378", 1.8) + (r === "heirloom" ? fillP("M10 83 C12.5 80 12.5 77 10 74.5 C7.5 77 7.5 80 10 83 Z", "#5E645A") + glint(17, 73) : "");
+    // a draw hoe seen from the front: the neck bends over into a blade that is wider than it is tall
+    const t = TRIM[r], blade = "M-15.5 77 C-10 74 10 74 15.5 77 L17.5 90.5 C8 93.5 -8 93.5 -17.5 90.5 Z";
+    return shape("M-3.2 -28 C-3.2 -31.5 3.2 -31.5 3.2 -28 L3.2 62 L-3.2 62 Z", "#AE7E50", 2) + line("M-1.2 -26 L-1.2 14 M-1.2 36 L-1.2 54", 1.5, "#D8AE7C") + line("M1.2 0 q-1 4 0.6 7", 1, "#7F5832") + cord(r, 12, 7, 2.6)
+      + line("M0 62 C0 67 -1 71 0 79", 6.6) + line("M0 62 C0 67 -1 71 0 79", 3, "#8D9388")
+      + `<path d="${blade}" fill="#858B80"></path><path d="M-15.5 77 C-10 74 5 74 11 75.4 L11.5 88 C4 89.6 -8 90 -17.2 88.5 Z" fill="#B4BAAF"></path>${line("M-11.5 79 Q-3 77 5 77.4", 1.8, "#E3E7DE")}${line("M-15.5 88.6 C-7 90.8 7 90.8 15.5 88.6", 1.7, t.edge || "#DDE2D8")}` + line(blade, 2.2)
+      + shape("M-3.4 80 C-3.4 76.5 3.4 76.5 3.4 80 C3.4 83.5 -3.4 83.5 -3.4 80 Z", "#7E8378", 1.5)
+      + shape("M-4.4 55 L4.4 55 L4.8 64 Q0 66 -4.8 64 Z", t.collar || "#7E8378", 1.8) + (r === "heirloom" ? glint(14, 76) : "");
   },
   can: (r) => {
     const t = TRIM[r], body = "M-13 31 Q4 27 21 31 L23 58 Q4 65 -15 58 Z";
@@ -218,17 +221,17 @@ export const SHADOW = '<ellipse class="h-shadow" cx="72" cy="197" rx="37" ry="5"
 export interface Wear { tool: Tool; toolRarity: Rarity; outfit: Outfit; charm: keyof typeof CHARMS; hat: keyof typeof HATS | "none"; hair: string }
 
 export function gardener(pose: Pose, w: Wear, o: { armClass: string; shadow: boolean }): string {
-  const [back, over] = (pose === "front" ? HAIR_FRONT : HAIR_SIDE)[w.hair] ?? (pose === "front" ? HAIR_FRONT : HAIR_SIDE).short;
+  const [back, over] = HAIR_FRONT[w.hair] ?? HAIR_FRONT.short;
   const tool = TOOLS[w.tool](w.toolRarity), front = pose === "front";
-  const headG = `<g class="h-head"><g transform="${HEAD_AT}">${front ? earL(34) + earR : ""}${head}${over}${front ? "" : earL(51)}${face(pose)}${w.hat === "none" ? "" : HATS[w.hat]}</g></g>`;
-  const backHair = back && `<g class="h-head"><g transform="${HEAD_AT}">${back}</g></g>`;
+  const headG = `<g class="h-head"><g transform="${HEAD_AT}"><g class="hd-ears">${earL(34) + earR}</g>${head}<g class="hd-face">${face("front")}</g><g class="hd-hair">${over}</g><g class="hd-hat">${w.hat === "none" ? "" : HATS[w.hat]}</g></g></g>`;
+  const backHair = back && `<g class="h-head"><g transform="${HEAD_AT}"><g class="hd-back">${back}</g></g></g>`;
   const h = HOLD[w.tool];
   const arm = front
     ? `<g transform="translate(88 133)"><g class="${o.armClass}"><g transform="translate(${h.hand[0]} ${h.hand[1]})"><g class="h-hand"><g transform="rotate(${h.turn}) scale(${h.size}) translate(0 ${-(h.up ?? 24)})">${tool}</g></g></g>${bentArm(w.outfit, h.hand[0], h.hand[1])}${hand(h.hand[0], h.hand[1], -20, w.outfit)}</g></g>`
     : `<g transform="translate(86 135)"><g class="${o.armClass}">${tool}${straightArm(w.outfit)}${hand(0, 24, 0, w.outfit)}</g></g>`;
   return [
-    o.shadow ? SHADOW : "", '<g class="h-body">', backHair, legs[pose], restArm(w.outfit), torso[w.outfit](front ? 0 : 5),
-    `<g transform="translate(${front ? 56 : 62} ${w.outfit === "cloak" ? 158 : 156})">${CHARMS[w.charm]}</g>`,
+    o.shadow ? SHADOW : "", '<g class="h-body">', backHair, legs[pose], restArm(w.outfit), torso[w.outfit](0),
+    `<g transform="translate(56 ${w.outfit === "cloak" ? 158 : 156})">${CHARMS[w.charm]}</g>`,
     // the arm is behind the head, so a raised tool never crosses the face
     arm, headG, "</g>",
   ].join("\n");

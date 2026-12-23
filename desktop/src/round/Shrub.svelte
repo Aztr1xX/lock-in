@@ -22,7 +22,7 @@
 </script>
 
 <g class="shr sh-{mood}"><defs>
-<filter id="wob-round" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3" /><feDisplacementMap in="SourceGraphic" scale="1.8" /></filter>
+<filter id="wob-round" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="1" seed="3" /><feDisplacementMap in="SourceGraphic" scale="0.35" /></filter>
 <filter id="blur-round" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="2.2" /></filter>
 <clipPath id="clip-round"><path d="M70.0 28.0 Q86.9 16.3 94.9 34.7 Q115.3 33.3 111.8 52.6 Q129.4 62.0 115.5 76.0 Q124.6 93.3 104.8 97.5 Q102.4 117.1 83.0 110.3 Q70.0 126.0 57.0 110.3 Q37.6 117.1 35.2 97.5 Q15.4 93.3 24.5 76.0 Q10.6 62.0 28.2 52.6 Q24.7 33.3 45.1 34.7 Q53.1 16.3 70.0 28.0 Z" /></clipPath>
 </defs><g class="p-shadow"><ellipse cx="72" cy="161" rx="45" ry="6.5" fill="#14110C" opacity="0.26" filter="url(#blur-round)" /><ellipse cx="71" cy="160.5" rx="31" ry="3.6" fill="#14110C" opacity="0.3" /></g><g class="p-fig"><g class="p-body">

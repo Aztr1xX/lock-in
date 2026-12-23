@@ -90,12 +90,12 @@
 <div class="rv sc-{scene} {S.align}" style="--wall: {wall}px; --side: {side}px" inert={preview}>
   <Scene {scene} {L} {width} {height} {sprout} />
   <svg class="scene" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice">
-    {@html pot}
+    {#if R.ending && S.pot && pot}<g class="cele" style="transform-origin: {S.pot.x}px {S.pot.y}px"><circle class="shineup" cx={S.pot.x} cy={S.pot.y - 48} r="84" fill="url(#cele-g)" /><g class="potgrow" style="transform-origin: {S.pot.x}px {S.pot.y}px">{@html pot}</g>{#each [[-50, -66, 1], [40, -88, 1.2], [58, -30, 0.8], [-60, -22, 0.7]] as [x, y, k], i}<path class="twink" style="animation-delay: {1500 + i * 130}ms; transform-origin: {S.pot.x + x}px {S.pot.y + y}px" transform="translate({S.pot.x + x} {S.pot.y + y}) scale({k})" d="M0 -11 Q1.800 -1.800 11 0 Q1.800 1.800 0 11 Q-1.800 1.800 -11 0 Q-1.800 -1.800 0 -11 Z" fill="#F2D27A" stroke="#2A2418" stroke-width="1.800" stroke-linejoin="round" />{/each}</g><defs><radialGradient id="cele-g"><stop offset="0" stop-color="#F6E3A0" stop-opacity="0.75" /><stop offset="1" stop-color="#F6E3A0" stop-opacity="0" /></radialGradient></defs>{:else}{@html pot}{/if}
     {#if R.shrubert}<g class="spot" class:hop={hop && S.meadow} style="transform: translate({S.shrub.x}px, {S.shrub.y}px) scale({S.shrub.s})"><g class={R.ending ? "lively" : "rshr"}>{#key mood}<Shrub {mood} {L} />{/key}</g></g>{/if}
   </svg>
 
 
-  {#if R.ending}<div class="col"><Ending E={R.ending} {dark} align={S.align} ondone={() => A.endingDone()} /></div>{/if}
+  {#if R.ending}<div class="col"><Ending E={R.ending} inplace={!!pot} {dark} align={S.align} ondone={() => A.endingDone()} /></div>{/if}
 
   {#if focus || onBreak}
     <main class="col" class:rest={onBreak && !preview} bind:this={middle} tabindex="-1">
@@ -224,5 +224,11 @@
   .spot.hop > g { animation: hop 280ms 280ms 3; }
   @keyframes spot { from { transform: translate(520px, 600px) scale(0.68); } }
   @keyframes hop { 0%, 100% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); } 50% { transform: translateY(-40px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); } }
-  @media (prefers-reduced-motion: reduce) { .spot.hop, .spot.hop > g, .rest { animation: none; } .rv :global(.rv-in) { animation: none; } .rv :global(.rv-btn) { transition: none; } }
+  .potgrow { animation: potgrow 760ms 1450ms both; }
+  @keyframes potgrow { 0%, 100% { transform: none; } 16% { transform: scale(1.08, 0.88); } 44% { transform: translateY(-15px) scale(0.95, 1.1); } 70% { transform: scale(1.07, 0.93); } 86% { transform: scale(0.99, 1.02); } }
+  .shineup { opacity: 0; animation: shineup 2200ms 1300ms ease-out both; }
+  @keyframes shineup { 0% { opacity: 0; } 25%, 60% { opacity: 1; } 100% { opacity: 0.35; } }
+  .twink { opacity: 0; animation: twink 900ms ease-out both; }
+  @keyframes twink { 0% { opacity: 0; } 30%, 60% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .potgrow, .shineup, .twink { animation: none; } .spot.hop, .spot.hop > g, .rest { animation: none; } .rv :global(.rv-in) { animation: none; } .rv :global(.rv-btn) { transition: none; } }
 </style>

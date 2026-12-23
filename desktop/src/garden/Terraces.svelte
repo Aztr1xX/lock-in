@@ -505,7 +505,7 @@
         {#each GATE as g}
           {@const lx = HEDGE + STAIR / 2 + g}
           {@const ly = yF + FRONTH - 6}
-          <svg class="deco" style="left: {lx - 40}px; top: {ly - 130}px; z-index: 1" width="80" height="134" viewBox="-40 -130 80 134" aria-hidden="true">
+          <svg class="deco" style="left: {lx - 40}px; top: {ly - 130}px; z-index: 1; filter: none" width="80" height="134" viewBox="-40 -130 80 134" aria-hidden="true">
             <circle cy="-62" r="42" fill="url(#tr-glow)" opacity={L.lamp}></circle>
             {@html LAMP}
           </svg>
@@ -564,7 +564,7 @@
   @keyframes settle { from { opacity: 0.35; transform: scale(0.985); } }
   .lawn { position: absolute; left: 0; right: 0; border-radius: 26px 26px 0 0; filter: var(--dim); }
   .seg, .deco { position: absolute; left: 0; overflow: visible; pointer-events: none; filter: var(--dim); }
-  .deco { left: auto; filter: var(--pdim); } /* what you bought stays as bright after dark as your plants */
+  .deco { left: auto; filter: var(--dim); } /* what you bought stays as bright after dark as your plants */
   .tile { position: absolute; display: block; padding: 0; border: 0; border-radius: 14px; background: transparent; color: inherit; cursor: pointer; transition: opacity 240ms var(--ease-out); }
   .tile :global(.pp) { position: absolute; left: 0; top: 0; transform-origin: 50% 90%; filter: var(--pdim); }
   .mound { position: absolute; overflow: visible; pointer-events: none; filter: var(--dim); }
