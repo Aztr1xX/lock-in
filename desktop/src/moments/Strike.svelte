@@ -12,15 +12,9 @@
   let { S, onnext, onbeaten }: { S: StrikeInfo; onnext: () => void; /** The pest goes up in a puff. */ onbeaten?: () => void } = $props();
 
   const LAST_MS = 3200, POOF_MS = 1650, REST_MS = 1500;
-  const GRADES = {
-    clean: { word: "Clean", num: "#F2CF66", chip: "#9DBB6A", size: "60px" },
-    good: { word: "Good", num: "#EBDDB4", chip: "#D9C27A", size: "54px" },
-  };
-  const G = $derived(S.grade === "good" ? GRADES.good : GRADES.clean);
-  const plain = $derived(S.word === "Round done"); // the grade isn't said when it was only so-so
   const max = $derived(Math.max(1, S.max));
   let skipped = $state(false);
-  const cls = $derived(["art sk-root", `sk-${S.grade === "good" ? "good" : "clean"}`, S.beaten ? "sk-fin" : "sk-hit", `sk-t-${S.tool}`, `sk-r-${S.raider}`, S.bonus && "sk-bonus", skipped && "sk-skipped"].filter(Boolean).join(" "));
+  const cls = $derived(["art sk-root", `sk-${S.grade === "good" ? "good" : "clean"}`, S.beaten ? "sk-fin" : "sk-hit", `sk-t-${S.tool}`, `sk-r-${S.raider}`, skipped && "sk-skipped"].filter(Boolean).join(" "));
   const shrub = shrubAwake("", { hi: "#C4E08A", body: "#9BC65E", shade: "#739F45" }, "sks");
 
   let done = 0, poof = 0, told = false;
@@ -49,7 +43,7 @@
 <svelte:window onkeydown={key} onpointerdown={(e) => { if (e.button === 0 && !(e.target as Element | null)?.closest?.("button")) press(); }} />
 <WorldBackdrop />
 <div class="strike" role="dialog" aria-modal="true" tabindex="-1" use:dialog
-  aria-label="Your gardener strikes {S.the} for {S.dmg} damage{S.beaten ? ` and beats it. It dropped ${S.loot ? S.loot.toLowerCase() : 'a loot pouch'}` : ''}. Press any key to {skipped ? 'carry on' : 'skip'}">
+  aria-label="{S.hit} on {S.the}{S.extra ? `, ${S.extra}` : ''}. {S.beaten ? `It's beaten. It dropped ${S.loot ? S.loot.toLowerCase() : 'a loot pouch'}` : S.left}. Press any key to {skipped ? 'carry on' : 'skip'}">
   <h2 class="rd-ink">{S.title}</h2>
   <div class="card">
 <div class={cls}>
@@ -102,17 +96,10 @@
 <g transform="translate(346 70) scale(1)"><path class="sk-spark sk-anim" d="M0 -9 Q1.5 -1.5 9 0 Q1.5 1.5 0 9 Q-1.5 1.5 -9 0 Q-1.5 -1.5 0 -9 Z" fill="#F2D27A" stroke="#1E1A14" stroke-width="1.4"></path></g><g transform="translate(482 84) scale(0.8)"><path class="sk-spark sk-anim" d="M0 -9 Q1.5 -1.5 9 0 Q1.5 1.5 0 9 Q-1.5 1.5 -9 0 Q-1.5 -1.5 0 -9 Z" fill="#F2D27A" stroke="#1E1A14" stroke-width="1.4"></path></g><g transform="translate(470 60) scale(0.6)"><path class="sk-spark sk-anim" d="M0 -9 Q1.5 -1.5 9 0 Q1.5 1.5 0 9 Q-1.5 1.5 -9 0 Q-1.5 -1.5 0 -9 Z" fill="#F2D27A" stroke="#1E1A14" stroke-width="1.4"></path></g>
 </g>
 </svg>
-<div class="sk-formula">
-<span class="tag t0 sk-f0 sk-anim">{`${S.minutes} min`}</span>
-<span class="tag t1 sk-f1 sk-anim">{`× ${S.power} power`}</span>
-<span class="tag t2 sk-f2 sk-anim" style="--c: {G.chip}">{`×${S.mult}${plain ? "" : ` ${G.word}`}`}</span>
-<span class="tag t3 sk-f3 sk-anim">{S.bonus}</span>
-</div>
 <span class="name">{S.name}</span>
-<span class="hp sk-hp0 sk-anim">{`${Math.round(S.before)} / ${Math.round(S.max)}`}</span>
-<span class="hp sk-hp1 sk-anim">{`${Math.round(S.after)} / ${Math.round(S.max)}`}</span>
+<span class="hp sk-hp1 sk-anim">{S.left}</span>
 <span class="hp won sk-fintext sk-anim">Beaten</span>
-<span class="num sk-num sk-anim" style="--c: {G.num}; --size: {G.size}">{S.dmg}</span>
+<span class="num sk-num sk-anim" style="--c: {S.grade === "good" ? "#EBDDB4" : "#C4E08A"}">{S.hit}{#if S.extra}<small>{S.extra}</small>{/if}</span>
 <div class="loot sk-loot sk-anim">
 <span><b>Dropped</b> {S.loot || "A loot pouch"}</span>
 </div>
@@ -133,11 +120,8 @@
   .name { position: absolute; left: 304px; top: 12px; font: 600 var(--fs-lead) var(--font-display); line-height: 22px; font-variation-settings: "SOFT" 100; }
   .hp { position: absolute; right: 24px; top: 15px; font-size: var(--fs-small); line-height: 18px; color: var(--ink-soft); }
   .hp.won { color: #c4e08a; }
-  .tag { position: absolute; left: 18px; top: 14px; width: 74px; height: 30px; box-sizing: border-box; border-radius: 15px; background: rgba(20, 16, 12, 0.42); border: 1px solid rgba(241, 231, 210, 0.3); font-size: var(--fs-body); line-height: 28px; text-align: center; }
-  .t1 { left: 98px; width: 108px; }
-  .t2 { top: 50px; width: 100px; border-color: var(--c); color: var(--c); }
-  .t3 { left: 124px; top: 50px; width: 134px; border-color: #c4e08a; color: #c4e08a; }
-  .num { position: absolute; left: 312px; width: 200px; bottom: 132px; text-align: center; font: 700 var(--size)/1 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; color: var(--c); -webkit-text-stroke: 6px #1e1a14; paint-order: stroke fill; }
+  .num { position: absolute; left: 290px; width: 224px; bottom: 150px; display: flex; flex-direction: column; align-items: center; font: 700 var(--fs-display)/1.05 var(--font-display); font-variation-settings: "SOFT" 100; color: var(--c); -webkit-text-stroke: 5px #1e1a14; paint-order: stroke fill; }
+  .num small { font-size: var(--fs-lead); }
   .loot { position: absolute; left: 254px; width: 260px; top: 224px; display: flex; justify-content: center; }
   .loot > span { height: 26px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 13px; background: rgba(20, 16, 12, 0.62); border: 1px solid rgba(242, 207, 102, 0.55); font-size: var(--fs-small); line-height: 24px; }
   .loot b { margin-right: 3px; color: #f2cf66; font-weight: 600; }

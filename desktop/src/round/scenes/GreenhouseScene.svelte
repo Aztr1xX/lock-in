@@ -5,8 +5,9 @@
   // plants stand on the bench beside Shrubert. One still picture: nothing in here moves.
   import { mix, type Light } from "../../ui/daylight";
   import { store } from "../../game/store.svelte";
+  import type { Sprout } from "../look";
   import { darkness, deep, edge, indoors, lit, plantLight, potted, pottedPlants, trailing, type Pot } from "./room";
-  let { L, width, height }: { L: Light; width: number; height: number } = $props();
+  let { L, width, height, sprout = null }: { L: Light; width: number; height: number; sprout?: Sprout | null } = $props();
   const id = $props.id();
   const s = $derived(Math.max(width / 1280, height / 800));
   const dark = $derived(darkness(L));
@@ -41,8 +42,9 @@
   // the bench: your newest plants, to the right of Shrubert and left of the middle
   const POTS: Pot[] = [{ x: 1016, y: 648, w: 48, h: 100, colour: "#c97a52" }, { x: 448, y: 648, w: 46, h: 92, colour: "#7f9bb0" }, { x: 1100, y: 648, w: 44, h: 88, colour: "#d8b36a" }, { x: 526, y: 648, w: 42, h: 80, colour: "#c97a52" }, { x: 1186, y: 648, w: 48, h: 98, colour: "#8aa27c" }];
   const garden = $derived(store.loaded && !store.broken ? store.game.garden : []);
-  const own = $derived(pottedPlants(garden, POTS.length));
-  const planted = $derived(POTS.map((p, i) => potted(p, own[i], tone, plantLight(L))).join(""));
+  // the first pot, beside Shrubert, has the one you're growing
+  const own = $derived(sprout ? [sprout, ...pottedPlants(garden, POTS.length - 1)] : pottedPlants(garden, POTS.length));
+  const planted = $derived(POTS.map((p, i) => potted(p, own[i], tone, plantLight(L), sprout && !i ? sprout.stage : 4)).join(""));
 
   const BRICKS = Array.from({ length: 5 }, (_, r) => Array.from({ length: 42 }, (_, i) => `M${-600 + i * 60 + (r % 2) * 30} ${694 + r * 22}v22`).join("") + `M-600 ${694 + r * 22}H1880`).join("");
   // a pot lying ready under the bench

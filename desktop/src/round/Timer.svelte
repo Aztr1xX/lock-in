@@ -91,7 +91,7 @@
   .timer.k-ring { display: grid; place-items: center; }
   .timer.k-ring > :global(*) { grid-area: 1 / 1; }
   svg { display: block; overflow: visible; }
-  .num { font-family: var(--font-display); font-weight: 600; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; line-height: 1; letter-spacing: -0.0165em; white-space: nowrap; }
+  .num { font-family: var(--font-display); font-weight: 440; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; line-height: 1; letter-spacing: -0.0165em; white-space: nowrap; }
   /* numbers off: only the shape is seen, but the time can still be read out */
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bar { height: 24px; border-radius: 999px; border: 2px solid; overflow: hidden; }

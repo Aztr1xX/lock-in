@@ -1,8 +1,8 @@
 // Small helpers the screens share: names, colours, the gardener's gear, Shrubert's pest tips.
 import { T } from "./tuning";
 import { PAIRS, PEST_RULES, isPestRule, region as regionAt, subjectColor, RARE_TRAITS } from "./content";
-import { dayKey, addDays, itemName, roundDamage, speciesOf, HOUR, type Game } from "./engine";
-import type { Boss, GardenPlant } from "./types";
+import { dayKey, addDays, itemName, itemPower, roundDamage, speciesOf, HOUR, type Game } from "./engine";
+import type { Boss, GardenPlant, Item } from "./types";
 import type { HeroGear } from "../art/hero";
 
 export function gearOf(g: Game): HeroGear {
@@ -47,6 +47,11 @@ export const dayKeyOfDate = (ms: number) => dayKey(ms + 12 * HOUR);
 export function goodRoundsLeft(g: Game, b: Boss, roundMin: number): number {
   const tool = g.items.find((i) => i.id === g.equipped.tool)!;
   return Math.max(1, Math.ceil(b.hp / Math.max(1, roundDamage(tool, "good", roundMin))));
+}
+
+/** How strong a tool is next to the strongest one you own, 0 to 100. Said with a bar, never as a number. */
+export function strength(i: Item, items: readonly Item[]): number {
+  return Math.round((100 * itemPower(i)) / Math.max(itemPower(i), ...items.filter((x) => x.slot === "tool").map(itemPower)));
 }
 
 /** Shrubert's one-line tip for a pest. */

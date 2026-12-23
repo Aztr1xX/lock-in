@@ -20,12 +20,16 @@ export interface SceneLook {
   onSky?: boolean;
   /** Where Shrubert stands in the 1280 x 800 scene. */
   shrub: { x: number; y: number; s: number };
+  /** Where the plant you're growing stands beside him, in the grass. Indoors it has one of the room's own pots. */
+  pot?: { x: number; y: number };
 }
+/** The plant you're growing, as far as you can see it: its kind and its stage. */
+export interface Sprout { species: string; stage: number }
 
 /** The four scenes only choose a background and a layout. Everything else is shared. */
 export const SCENES: Record<SceneKey, SceneLook> = {
-  garden: { name: "Garden", align: "center", size: 1, onSky: true, meadow: true, shrub: { x: 300, y: 556, s: 0.9 } },
-  sky: { name: "Quiet sky", align: "left", size: 1.07, onSky: true, meadow: true, shrub: { x: 214, y: 572, s: 0.82 } },
+  garden: { name: "Garden", align: "center", size: 1, onSky: true, meadow: true, shrub: { x: 300, y: 556, s: 0.9 }, pot: { x: 478, y: 714 } },
+  sky: { name: "Quiet sky", align: "left", size: 1.07, onSky: true, meadow: true, shrub: { x: 214, y: 572, s: 0.82 }, pot: { x: 378, y: 716 } },
   nook: { name: "Study nook", align: "left", size: 0.9, shrub: { x: 410, y: 370, s: 0.82 } },
   greenhouse: { name: "Greenhouse", align: "center", size: 0.875, onSky: true, shrub: { x: 840, y: 508, s: 0.85 } },
 };
@@ -114,7 +118,6 @@ export interface RoundActions {
   togglePause(): void;
   endEarly(): void;
   dismissToast(): void;
-  toggleShrubert(): void;
   setView(on: boolean): void;
   setFloating(on: boolean): void;
   resetPosture(): void;

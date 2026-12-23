@@ -46,6 +46,8 @@ export interface Settings {
   planWeek: (number | null)[];
   planOff: string[];
   /** Plants you want on Home's step (their ids, at most three). The rest of it shows your newest. */
+  /** The camera's card in a round is open. Folded, it's one line. */
+  camOpen: boolean;
   homePlants: string[];
 }
 
@@ -71,7 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
   subjects: ["General", "Maths", "Physical Sciences", "Life Sciences", "English"], subject: "General",
   blocking: true, camera: true, flipH: false, flipV: false, countUp: false,
   chime: true, volume: 60, alerts: true, longBreak: true,
-  planWeek: [null, null, null, null, null, null, null], planOff: [], homePlants: [],
+  planWeek: [null, null, null, null, null, null, null], planOff: [], homePlants: [], camOpen: false,
 };
 
 export function freshSave(now = Date.now()): SaveData {
@@ -347,6 +349,7 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
       longBreak: bool(st.longBreak, true),
       planWeek: Array.from({ length: 7 }, (_, i) => { const v = Array.isArray(st.planWeek) ? st.planWeek[i] : null; return v === null || v === undefined ? null : num(v, 0, 720, 120) | 0; }),
       planOff: [...new Set(arr(st.planOff, 120).filter((k): k is string => typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k)))],
+      camOpen: st.camOpen === true,
       homePlants: [...new Set(arr(st.homePlants, 3).filter((k): k is string => typeof k === "string" && k.length <= 60))],
     },
     seen,

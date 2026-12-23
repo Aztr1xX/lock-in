@@ -2,24 +2,24 @@
   // The round screen: the timer, its buttons and its cards, over whichever scene you picked. This
   // is the only copy. A scene (look.ts) chooses the background and where things sit, nothing else.
   import type { Snippet } from "svelte";
-  import type { Light } from "../ui/daylight";
+  import { mix, type Light } from "../ui/daylight";
+  import { plantLight, potted } from "./scenes/room";
   import Scene from "./Scene.svelte";
   import Shrub from "./Shrub.svelte";
   import Timer from "./Timer.svelte";
-  import Switch from "./Switch.svelte";
   import CameraCard from "./CameraCard.svelte";
   import HoldToEnd from "./HoldToEnd.svelte";
   import Ending from "./Ending.svelte";
-  import { SCENES, clock, mmss, spoken, type Mood, type RoundActions, type RoundFace, type SceneKey } from "./look";
+  import { SCENES, clock, mmss, spoken, type Mood, type RoundActions, type RoundFace, type SceneKey, type Sprout } from "./look";
 
-  let { R, A, scene, L, width, height, preview = false, hop = false, growing, ask, news, details }:
+  let { R, A, scene, L, width, height, preview = false, hop = false, sprout = null, ask, news, details }:
     { R: RoundFace; A: RoundActions; scene: SceneKey; L: Light; width: number; height: number;
       /** A picture of the screen for Settings: nothing on it can be pressed. */
       preview?: boolean;
       /** Shrubert was standing on Home a moment ago, so he hops over from there. */
       hop?: boolean;
       /** The plant you're growing. */
-      growing?: Snippet;
+      sprout?: Sprout | null;
       /** A question about the round, on the break's result card. */
       ask?: Snippet;
       /** The break's cards: what else the round brought. */
@@ -27,6 +27,8 @@
       details?: Snippet<[() => void]> } = $props();
 
   const S = $derived(SCENES[scene]);
+  // the same pot it has on Home
+  const pot = $derived(S.pot && sprout ? potted({ ...S.pot, w: 58, h: 118, colour: "#b05f42" }, sprout, (c) => mix(c, L.near, L.stars * 0.35), plantLight(L), sprout.stage) : "");
   const focus = $derived(R.phase === "focus");
   const onBreak = $derived(R.phase === "break");
   const held = $derived(R.away ? "away" : R.paused ? "paused" : "");
@@ -85,13 +87,13 @@
 {/snippet}
 
 <div class="rv sc-{scene} {S.align}" style="--wall: {wall}px; --side: {side}px" inert={preview}>
-  <Scene {scene} {L} {width} {height} />
+  <Scene {scene} {L} {width} {height} {sprout} />
   <svg class="scene" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice">
+    {@html pot}
     {#if R.shrubert}<g class="spot" class:hop={hop && S.meadow} style="transform: translate({S.shrub.x}px, {S.shrub.y}px) scale({S.shrub.s})"><g class={R.ending ? "lively" : "rshr"}>{#key mood}<Shrub {mood} {L} />{/key}</g></g>{/if}
   </svg>
 
-  {#if focus && !preview}<div class="shrub-switch"><Switch glass on={R.shrubert} label="Shrubert" onclick={() => A.toggleShrubert()} /></div>{/if}
-  {#if focus && S.align === "center"}<div class="card now"><strong>{clock(R.now)}</strong><span>{day}</span></div>{/if}
+  {#if focus && S.align === "center"}<p class="now rd-ink"><strong>{clock(R.now)}</strong><span>{day}</span></p>{/if}
 
   {#if R.ending}<div class="col"><Ending E={R.ending} {dark} align={S.align} ondone={() => A.endingDone()} /></div>{/if}
 
@@ -115,10 +117,10 @@
           {@render ask?.()}
         </div>
         <div class="row next">
-          <button type="button" class="rv-btn glass big" class:main={ending} onclick={() => A.startNext()}>Start round {R.nextRound}</button>
+          <button type="button" class="rv-btn glass big main" onclick={() => A.startNext()}>Start round {R.nextRound}</button>
           {#if ending && !R.extended}<button type="button" class="rv-btn glass big" onclick={() => A.extend()}>2 more minutes</button>{/if}
           <button type="button" class="rv-btn glass big" onclick={() => A.cycleSubject()} aria-label="Next subject: {R.nextSubject}. Click to change"><i style="background: {R.nextColor}"></i>Next: {R.nextSubject}</button>
-          <button type="button" class="rv-btn glass big" onclick={() => A.leave()}>Done for now</button>
+          <button type="button" class="rv-btn glass big" onclick={() => A.leave()}>Finish</button>
         </div>
       {/if}
     </main>
@@ -126,7 +128,6 @@
 
   {#if focus}
     <div class="dock">
-      {#if growing}<div class="card grow">{@render growing()}</div>{/if}
       {#if R.camera}<div class="cam"><CameraCard cam={R.camera} {A} {held} /></div>
       {:else if R.cameraFailed}<p class="card cam-off">The camera couldn't start. Timer only this round.</p>{/if}
     </div>
@@ -160,9 +161,8 @@
   .rv :global(.rv-in) { animation: rv-in 260ms ease-out; }
   @keyframes rv-in { from { opacity: 0; transform: translateY(8px); } }
 
-  .shrub-switch { position: absolute; top: 20px; right: 178px; z-index: 2; }
-  .now { position: absolute; top: 24px; left: 28px; display: flex; flex-direction: column; padding: 8px 16px; border-radius: 16px; font-size: var(--fs-small); color: var(--ink-soft); }
-  .now strong { font: 600 var(--fs-title) / 1.2 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; color: var(--ink-on-panel); }
+  .now { position: absolute; top: 24px; left: 32px; margin: 0; display: flex; flex-direction: column; font-size: var(--fs-small); font-weight: 600; }
+  .now strong { font: 600 var(--fs-title) / 1.2 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
 
   .col { position: absolute; z-index: 1; top: 100px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: none; }
   main:focus, .ended:focus { outline: none; }
@@ -199,19 +199,15 @@
   .dot { position: absolute; left: 0; width: 13px; text-align: center; }
   .next { margin-top: 4px; }
 
-  /* the plant and the camera: each scene keeps them clear of its own timer */
+  /* the camera: each scene keeps it clear of its own timer */
   .dock { position: absolute; z-index: 2; inset: 96px 28px 24px; pointer-events: none; display: flex; flex-direction: column; gap: 12px; }
   .dock > :global(*) { pointer-events: auto; }
-  .grow { flex: none; width: 280px; padding: 4px; border-radius: 18px; }
-  .grow :global(.gc) { background: transparent; border-color: transparent; }
   .cam { min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; }
   .cam-off { margin: 0; width: 280px; padding: 10px 14px; border-radius: 16px; font-size: var(--fs-small); }
   .sc-garden .cam, .sc-garden .cam-off, .sc-nook .cam, .sc-nook .cam-off { position: absolute; right: 0; bottom: 0; max-height: 100%; }
   .sc-greenhouse .cam, .sc-greenhouse .cam-off { margin-top: auto; }
   .sc-sky .dock { align-items: flex-end; flex-direction: column-reverse; justify-content: flex-end; }
   .sc-sky .cam { flex-direction: column-reverse; }
-  /* here the camera shares its column with the plant: the pest makes room while you look at what it sees */
-  :is(.sc-greenhouse, .sc-sky) .dock:has(:global(.info)) :global(.pest) { display: none; }
   .sc-nook .dock { justify-content: flex-end; }
   .sc-nook .cam { flex-direction: row; align-items: flex-end; }
 

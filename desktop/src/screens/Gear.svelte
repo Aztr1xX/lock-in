@@ -3,9 +3,9 @@
   // you picked, and what swapping would change. Gear only comes from pests. Looks change here too.
   import { store } from "../game/store.svelte";
   import { BASES, SLOT_BASES, type Slot } from "../game/content";
-  import { itemName, itemPerk, itemPower, fmtPower, roundDamage, RARITY_COLORS, RARITY_NAMES, DAY } from "../game/engine";
+  import { itemName, itemPerk, itemPower, RARITY_COLORS, RARITY_NAMES, DAY } from "../game/engine";
   import { RARITIES } from "../game/tuning";
-  import { gearOf } from "../game/view";
+  import { gearOf, strength } from "../game/view";
   import { heroSvg, gearSvg } from "../art/hero";
   import { cleanName } from "../game/check";
   import { fit } from "../lib/fit";
@@ -30,12 +30,13 @@
   // `selKey` is an item's id, or the base of a piece you haven't found yet
   const locked = $derived(selKey && missing.includes(selKey) ? selKey : null);
   const sel = $derived(owned.find((i) => i.id === selKey) ?? eq);
-  const about = (i: Item) => [i.slot === "tool" ? `Power ${fmtPower(itemPower(i))}` : "", itemPerk(i)].filter(Boolean).join(" · ");
   const plain = (base: string): Item => ({ id: base, base, slot, rarity: "common", region: 0, traits: [], from: "", got: 0 });
   // new for a week, or until you look at it
   const isNew = (i: Item) => !/starter/i.test(i.from) && !store.data.seen[`item:${i.id}`] && store.now - i.got < 7 * DAY;
   /** Its name without the rarity, for where a tag says that. */
   const bareName = (i: Item) => itemName({ ...i, rarity: "common" });
+
+  const perks = $derived([...new Set(SLOTS.map(([k]) => itemPerk(on(k))).filter((p) => p && p !== "Looks only"))]);
 
   const card = $derived.by(() => {
     if (locked) return { title: `No ${BASES[locked].name} yet`, lines: [itemPerk(plain(locked)), `How to get it: ${BASES[locked].how}.`] };
@@ -44,8 +45,8 @@
       lines: [sel.from], // what it does is on its row, and what your gear adds up to is under your gardener
     };
     return {
-      title: `Swap your ${itemName(eq).toLowerCase()} for this ${itemName(sel).toLowerCase()}?`,
-      lines: slot === "tool" ? [`Power ${fmtPower(itemPower(eq))} to ${fmtPower(itemPower(sel))}.`, `A Clean round hits for ${roundDamage(sel, "clean")}, not ${roundDamage(eq, "clean")}.`] : [`${itemPerk(eq)} to ${itemPerk(sel)}`, sel.from],
+      title: `Swap it for your ${itemName(eq).toLowerCase()}?`,
+      lines: slot === "tool" ? [itemPower(sel) > itemPower(eq) ? "It hits harder." : itemPower(sel) < itemPower(eq) ? "It doesn\'t hit as hard." : "It hits just as hard."] : [`${itemPerk(eq)} to ${itemPerk(sel)}`, sel.from],
     };
   });
 
@@ -72,10 +73,9 @@
         </button>
       {/each}
     </div>
-    <ul class="does" aria-label="What your gear does">
-      <li>A Clean round hits for {roundDamage(on("tool"), "clean")}, a Good one for {roundDamage(on("tool"), "good")}</li>
-      {#each SLOTS.map(([k]) => itemPerk(on(k))).filter((p) => p && p !== "Looks only") as p (p)}<li>{p}</li>{/each}
-    </ul>
+    {#if perks.length}<ul class="does" aria-label="What your gear does">
+      {#each perks as p (p)}<li>{p}</li>{/each}
+    </ul>{/if}
     <button type="button" class="ghost-btn change" aria-pressed={looks} onclick={() => { looks = !looks; msg = ""; }}>{looks ? "Back to gear" : "Change looks"}</button>
   </section>
   {#if looks}
@@ -93,7 +93,7 @@
         {@const fresh = isNew(it)}
         <button type="button" class="item" aria-pressed={!locked && sel.id === it.id} onclick={() => pick(it.id, fresh)}>
           <span class="pic" aria-hidden="true"><svg use:fit width="46" height="46" style="overflow: visible">{@html gearSvg(it.slot, BASES[it.base].art, it.rarity, look, "hi" + it.id.replace(/[^A-Za-z0-9]/g, ""))}</svg></span>
-          <span class="txt"><span class="nm"><b>{bareName(it)}</b><i style="background: {RARITY_COLORS[it.rarity]}">{RARITY_NAMES[it.rarity]}</i>{#if fresh}<i class="new">New</i>{/if}{#if it.id === eq.id}<em>Equipped</em>{/if}</span><span>{about(it)}</span></span>
+          <span class="txt"><span class="nm"><b>{bareName(it)}</b><i style="background: {RARITY_COLORS[it.rarity]}">{RARITY_NAMES[it.rarity]}</i>{#if fresh}<i class="new">New</i>{/if}{#if it.id === eq.id}<em>Equipped</em>{/if}</span><span>{#if it.slot === "tool"}<span class="power"><span class="sr">Strength {strength(it, g.items)} of 100</span><span class="meter" aria-hidden="true"><span style="width: {strength(it, g.items)}%"></span></span></span>{/if}{itemPerk(it)}</span></span>
         </button>
       {/each}
       {#each missing as b (b)}
@@ -109,7 +109,6 @@
       {#if !locked && sel.id !== eq.id}<button type="button" class="go" onclick={equip}>Equip</button>{/if}
       {#if msg}<span class="msg" role="status">{msg}</span>{/if}
     </div>
-    <p>Gear only comes from pests. Small ones drop a piece about one time in three, bosses always drop a tool. Later regions drop stronger ones.</p>
   </section>
   {/if}
 </div>
@@ -119,7 +118,7 @@
   .panel { padding: 20px 22px; }
   .me { flex: none; width: 500px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .body { position: relative; width: 100%; height: 400px; }
-  .you { position: absolute; left: 50%; top: 14px; width: 330px; height: 375px; margin-left: -160px; }
+  .you { position: absolute; left: 50%; top: 14px; width: 290px; height: 330px; margin-left: -150px; }
   button { font: inherit; color: inherit; text-align: left; cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .slot { position: absolute; width: 116px; display: flex; flex-direction: column; align-items: center; padding: 6px 4px 8px; border: 2px solid transparent; border-radius: 16px; background: transparent; text-align: center; font-size: var(--fs-small); line-height: 1.25; }
@@ -131,7 +130,7 @@
   .box.off { opacity: 0.45; }
   .lbl { color: var(--ink-soft); }
   .does { align-self: stretch; margin: auto 0 0; padding: 12px 0 0; border-top: 1px solid var(--paper-edge); list-style: none; display: grid; gap: 4px; text-align: center; font-size: var(--fs-small); color: var(--ink-soft); }
-  .slot[aria-pressed="true"], .item[aria-pressed="true"] { border-color: var(--gold); background: var(--hover-on-panel); }
+  .slot[aria-pressed="true"], .item[aria-pressed="true"] { border-color: var(--leaf); background: var(--hover-on-panel); }
   .slot:hover, .item:hover { background: var(--hover-on-panel); }
   .change { flex: none; }
   .name { font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
@@ -144,6 +143,10 @@
   .pic { flex: none; width: 50px; height: 50px; border-radius: 12px; background: rgba(20, 17, 12, 0.35); display: grid; place-items: center; overflow: hidden; }
   .q { font: 600 var(--fs-title) var(--font-display); color: var(--ink-soft); }
   .txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-small); color: var(--ink-soft); }
+  .power { display: block; margin: 4px 0; }
+  .meter { display: block; width: 180px; max-width: 100%; height: 7px; border-radius: 999px; background: rgba(20, 17, 12, 0.5); overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: 999px; background: var(--leaf); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .nm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink-on-panel); }
   .nm b { font-size: var(--fs-body); }
   .nm i { padding: 1px 8px; border-radius: var(--r-pill); color: #1e1a14; font: 700 var(--fs-small) var(--font-body); }
@@ -151,7 +154,7 @@
   .nm .none { background: rgba(241, 231, 210, 0.16); color: var(--ink-on-panel); }
   .nm em { font-style: normal; font-weight: 700; color: #c4e08a; }
   .cmp { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(20, 17, 12, 0.3); font-size: var(--fs-body); }
-  .cmp > div { flex: 1 1 260px; display: flex; flex-direction: column; gap: 3px; }
+  .cmp > div { flex: 1 1 220px; display: flex; flex-direction: column; gap: 3px; }
   .cmp > div span { color: var(--ink-soft); }
   .cmp .msg { flex-basis: 100%; font-size: var(--fs-small); font-weight: 600; color: #f2d98a; }
   .go, .ghost-btn { height: 44px; padding: 0 22px; border-radius: var(--r-pill); font: 600 var(--fs-body) var(--font-body); }

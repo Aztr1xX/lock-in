@@ -5,8 +5,9 @@
   // Everything is one still picture. Only the steam off the tea moves, on a small layer of its own.
   import { mix, type Light } from "../../ui/daylight";
   import { store } from "../../game/store.svelte";
+  import type { Sprout } from "../look";
   import { booksUp, darkness, deep, edge, indoors, lit, plantLight, potted, pottedPlants, type Pot } from "./room";
-  let { L, width, height }: { L: Light; width: number; height: number } = $props();
+  let { L, width, height, sprout = null }: { L: Light; width: number; height: number; sprout?: Sprout | null } = $props();
   const id = $props.id();
   const s = $derived(Math.max(width / 1280, height / 800));
   const ox = $derived((width - 1280 * s) / 2), oy = $derived(height - 800 * s);
@@ -29,8 +30,9 @@
   // two pots on the sill and one on the ledge; the newest plants stand in them
   const POTS: Pot[] = [{ x: 604, y: 502, w: 46, h: 92, colour: "#c97a52" }, { x: 330, y: 502, w: 42, h: 78, colour: "#7f9bb0" }, { x: 1188, y: 566, w: 36, h: 62, colour: "#d8b36a" }];
   const garden = $derived(store.loaded && !store.broken ? store.game.garden : []);
-  const own = $derived(pottedPlants(garden, POTS.length));
-  const pot = (i: number) => potted(POTS[i], own[i], tone, plantLight(L));
+  // the first pot, beside Shrubert, has the one you're growing
+  const own = $derived(sprout ? [sprout, ...pottedPlants(garden, POTS.length - 1)] : pottedPlants(garden, POTS.length));
+  const pot = (i: number) => potted(POTS[i], own[i], tone, plantLight(L), sprout && !i ? sprout.stage : 4);
 
   const VALANCE = `M138 43H662V98${Array.from({ length: 9 }, () => "q-29 14 -58.200 0").join("")}Z`;
   const fold = (d: string) => ({ d, c: deep(cloth, 0.2) });

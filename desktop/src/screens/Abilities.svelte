@@ -39,7 +39,8 @@
   {#each pairs as p (p.i)}
     <section class="panel pair {p.state}" aria-label={p.ask} in:riseIn={{ i: p.i }}>
       <header><h2>{p.ask}</h2><span class="tag">{p.tag}{#if p.state === "locked"}<span class="cost"><Nectar size={11} /> {p.cost}<span class="sr"> Nectar</span></span>{/if}</span></header>
-      <div class="two">
+      {#if p.state === "locked"}<p class="later">{p.sides[0].name} or {p.sides[1].name}</p>
+      {:else}<div class="two">
         {#each p.sides as a (a.s)}
           {@const act = p.state === "open" || a.off}
           <svelte:element this={act ? "button" : "div"} type={act ? "button" : undefined} role={act ? "button" : "group"} class="ab" class:on={a.on} class:off={a.off} class:act
@@ -52,14 +53,15 @@
           </svelte:element>
         {/each}
         <i aria-hidden="true">{p.state === "kept" ? "and" : "or"}</i>
-      </div>
+      </div>{/if}
     </section>
   {/each}
 </div>
 <p class="foot ui-glass" role="status">{msg || "Swapping is free. It starts tomorrow."}</p>
 
 <style>
-  .pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
+  .later { margin: 0; padding: 0 4px; color: var(--ink-soft); }
   .pair { padding: 11px 14px 12px; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 9px; }
   h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; font-variation-settings: "SOFT" 100; }

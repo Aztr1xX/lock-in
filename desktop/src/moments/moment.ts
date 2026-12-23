@@ -6,10 +6,10 @@ import type { Grade, Rarity } from "../game/tuning";
 
 /** What the strike shows, worked out by AfterRound. */
 export interface StrikeInfo {
-  title: string; grade: Grade; /** How the round went, in a word. */ word: string;
+  title: string; grade: Grade;
   tool: string; raider: string; beaten: boolean;
-  dmg: number; before: number; after: number; max: number; name: string; the: string;
-  minutes: number; power: string; mult: string; bonus: string;
+  before: number; after: number; max: number; name: string; the: string;
+  /** The hit in words: "Clean hit". */ hit: string; /** What changed it: "twice as hard". */ extra: string; /** "About 3 more rounds to go" */ left: string;
   /** What it dropped. Empty when a pouch is opened next: that's where you find out. */
   loot: string;
   heroSvg: string; raiderSvg: string; shrubert: boolean;
@@ -19,6 +19,7 @@ export interface LootInfo {
   rarity: Rarity; /** Without its rarity, which has a tag of its own. */ name: string; from: string; slotName: string;
   heroSvg: string; svg: string; compareText: string;
   rows: { label: string; old: string; now: string; color: string }[];
+  /** Two tools side by side: how strong each is, 0 to 100, the new one first. */ bars: { name: string; pct: number }[];
   /** It's on already. */ on: boolean; /** It's a tool, so it's in your hand rather than worn. */ held: boolean;
   dupe: boolean; dupeText: string; note: string;
 }

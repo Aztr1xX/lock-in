@@ -17,10 +17,7 @@
 .sk-root .sk-swoosh,.sk-root .sk-water{opacity:0}
 .sk-root .sk-spark{opacity:0;transform-origin:0 0}
 .sk-root .sk-bar1,.sk-root .sk-bar0{transform-origin:304px 0;transform:scaleX(var(--f1))}
-.sk-root .sk-hp0{opacity:0}
 .sk-root .sk-fintext{opacity:0}
-.sk-root .sk-f3{display:none}
-.sk-bonus .sk-f3{display:block}
 .sk-root .h-squint,.sk-root .h-shout{opacity:0}
 .sk-clean .h-eyes,.sk-fin .h-eyes,.sk-clean .h-smile,.sk-fin .h-smile,.sk-rough.sk-hit .h-smile{opacity:0}
 .sk-clean .h-squint,.sk-fin .h-squint,.sk-clean .h-grin,.sk-fin .h-grin,.sk-rough.sk-hit .h-bwor,.sk-rough.sk-hit .h-wob,.sk-rough.sk-hit .h-sweat{opacity:1}
@@ -65,7 +62,6 @@
 .sk-root .sk-dust0{animation-name:sk-dust0__Strike}.sk-root .sk-dust1{animation-name:sk-dust1__Strike}.sk-root .sk-dust2{animation-name:sk-dust2__Strike}
 .sk-root .sk-bar1{animation-name:sk-b1__Strike}
 .sk-root .sk-bar0{animation-name:sk-b0__Strike}
-.sk-root .sk-hp0{animation-name:sk-hp0__Strike}
 .sk-hit .sk-hp1{animation-name:sk-hp1__Strike}
 .sk-fin .sk-hp1{animation-name:sk-off__Strike}
 .sk-fin .sk-fintext{animation-name:sk-fin__Strike}
@@ -85,7 +81,6 @@
 .sk-root .h-grin{animation-name:sk-xnone__Strike}.sk-clean .h-grin,.sk-fin .h-grin{animation-name:sk-xpost__Strike}
 .sk-root .h-bwor,.sk-root .h-wob,.sk-root .h-sweat{animation-name:sk-xnone__Strike}.sk-rough.sk-hit .h-bwor,.sk-rough.sk-hit .h-wob,.sk-rough.sk-hit .h-sweat{animation-name:sk-xpost__Strike}
 .sk-root .h-eyez{animation-name:sk-xnar__Strike}
-.sk-root .sk-f0{animation-name:sk-f0__Strike}.sk-root .sk-f1{animation-name:sk-f1__Strike}.sk-root .sk-f2{animation-name:sk-f2__Strike}.sk-root .sk-f3{animation-name:sk-f3__Strike}
 .sk-root .sk-glow{animation-name:sk-glow__Strike}
 .sk-root .h-body{animation-name:sk-body__Strike}
 .sk-t-hoe .h-body{animation-name:sk-bodyh__Strike}
