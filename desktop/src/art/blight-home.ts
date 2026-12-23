@@ -1,9 +1,10 @@
-// The blight that creeps over Home while a raider is camped (vines draw in, the colour drains).
-// From the approved SiegeHome mockup, drawn on its 1280 x 800 canvas.
+// The blight that creeps over Home while a pest is camped: vines draw in from the edges and the grass wilts
+// around them. The daylight and the colours stay as they are (it used to grey out the whole screen), so the
+// pest and its vines tell the story. Drawn on Home's 1280 x 800 canvas.
 export const BLIGHT = `<g class="sg-blight">
-      <rect width="1280" height="800" fill="#7A7484" opacity="0.72" style="mix-blend-mode: saturation"></rect>
-      <rect width="1280" height="800" fill="#3E3450" opacity="0.2"></rect>
-      <rect width="1280" height="800" fill="url(#sg-vig)"></rect>
+      <defs><radialGradient id="sg-gloom"><stop offset="0" stop-color="#2c2140" stop-opacity="0.5"></stop><stop offset="1" stop-color="#2c2140" stop-opacity="0"></stop></radialGradient></defs>
+      <!-- a little gloom where the vines come in, at the corners only -->
+      <ellipse cx="0" cy="720" rx="250" ry="130" fill="url(#sg-gloom)"></ellipse><ellipse cx="1290" cy="330" rx="90" ry="120" fill="url(#sg-gloom)"></ellipse><ellipse cx="940" cy="812" rx="150" ry="80" fill="url(#sg-gloom)"></ellipse>
       <!-- wilted patches where the blight has been: dry, drooping grass, not just a stain -->
       <g stroke="#4a3f3a" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.85">
         <ellipse cx="70" cy="665" rx="44" ry="7" fill="#3a3030" stroke="none" opacity="0.28"></ellipse>
@@ -15,11 +16,11 @@ export const BLIGHT = `<g class="sg-blight">
         <path d="M175 666 q2 -7.0 8 -6.0 M178 666 q-1 -10 -7 -9.0"></path>
         <path d="M196 666 q-2 -9.1 -8 -7.8 M199 666 q1 -13 7 -11.700000000000001"></path>
         <path d="M217 666 q2 -11.2 8 -9.6 M220 666 q-1 -16 -7 -14.4"></path>
-        <ellipse cx="560" cy="743" rx="40" ry="6" fill="#3a3030" stroke="none" opacity="0.28"></ellipse>
+        <g transform="translate(66 24)"><ellipse cx="560" cy="743" rx="40" ry="6" fill="#3a3030" stroke="none" opacity="0.28"></ellipse>
         <path d="M532 742 q2 -7.0 8 -6.0 M535 742 q-1 -10 -7 -9.0"></path>
         <path d="M551 742 q-2 -9.1 -8 -7.8 M554 742 q1 -13 7 -11.700000000000001"></path>
         <path d="M569 742 q2 -11.2 8 -9.6 M572 742 q-1 -16 -7 -14.4"></path>
-        <path d="M588 742 q-2 -7.0 -8 -6.0 M591 742 q1 -10 7 -9.0"></path>
+        <path d="M588 742 q-2 -7.0 -8 -6.0 M591 742 q1 -10 7 -9.0"></path></g>
         <ellipse cx="900" cy="741" rx="60" ry="10" fill="#3a3030" stroke="none" opacity="0.28"></ellipse>
         <path d="M858 740 q2 -7.0 8 -6.0 M861 740 q-1 -10 -7 -9.0"></path>
         <path d="M875 740 q-2 -9.1 -8 -7.8 M878 740 q1 -13 7 -11.700000000000001"></path>

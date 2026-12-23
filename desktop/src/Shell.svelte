@@ -237,7 +237,7 @@
       {:else if !store.loaded}
         <div class="loading" aria-busy="true"></div>
       {:else if !store.data.profile.onboarded}
-        <World L={light} width={stageW} height={stageH} />
+        <World L={light} width={stageW} height={stageH} place="moment" />
         <div class="screen"><Onboard ontry={() => settled(true)} onskip={() => settled(false)} /></div>
       {:else}
         {#if inRound}
@@ -250,7 +250,8 @@
             {/if}
           </div>
         {:else}
-          <World L={light} width={stageW} height={stageH} />
+          <!-- the Garden tab shows the plants themselves, so the world behind it leaves them out -->
+          <World L={light} width={stageW} height={stageH} plants={screen === "garden" ? "none" : "home"} />
           {#key screen}
           <div class="screen" in:tabIn={{ dir }} out:tabOut={{ dir }}>
           {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={openUpdates} />
