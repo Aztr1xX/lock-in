@@ -1,7 +1,6 @@
 <script lang="ts">
   // Your gear: your gardener with a slot for each piece around them, everything you own for the slot
   // you picked, and what swapping would change. Gear only comes from pests. Looks change here too.
-  import "./Hero.css";
   import { store } from "../game/store.svelte";
   import { BASES, SLOT_BASES, type Slot } from "../game/content";
   import { itemName, itemPerk, itemPower, fmtPower, roundDamage, RARITY_COLORS, RARITY_NAMES, DAY } from "../game/engine";
@@ -61,7 +60,7 @@
 </script>
 
 <div class="gear">
-  <section class="panel me dc-HeroScreen" aria-label="Your gardener">
+  <section class="panel me" aria-label="Your gardener">
     <h2>{store.data.profile.name || "Your gardener"}</h2>
     <div class="body">
       <svg aria-hidden="true" class="you hi-idle hi-pop" viewBox="0 0 176 200" style="overflow: visible"><g transform="translate(14 -6)"><g class="hx-calm">{@html heroSvg(look, gearOf(g), "herohero")}</g></g></svg>
