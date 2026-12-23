@@ -191,7 +191,7 @@ export const PAIRS: Pair[] = [
     a: { key: "goldenHour", name: "Golden Hour", rule: "The day's first round grows half as much again." },
     b: { key: "mixedBorder", name: "Mixed Border", rule: "The first round of your second subject each day grows half as much again." } },
   { ask: "Your big finish",
-    a: { key: "rainbowWeek", name: "Rainbow Week", rule: "Beat an exam storm and a week of blooms turn golden." },
+    a: { key: "rainbowWeek", name: "Rainbow Bloom", rule: "Beat an exam storm and your next bloom turns golden." },
     b: { key: "oldRivals", name: "Old Rivals", rule: "Guardians you've beaten turn up and take a fifth off each new pest." } },
 ];
 

@@ -6,7 +6,7 @@ import { rng } from "./flora";
 import { bumps, CREAM, fillP, INK, line, lit, shape } from "./ink";
 import { leaf, pot } from "../garden/decor";
 import { mix, type Light } from "../ui/daylight";
-import { fence, tree } from "../ui/scenery";
+import { DEFAULT_STYLE, fence, tree } from "../ui/scenery";
 
 const url = (w: number, h: number, body: string) => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)}")`;
 const f1 = (v: number) => v.toFixed(1);
@@ -40,14 +40,14 @@ export const FLOOR = (() => {
   return url(900, 130, s);
 })();
 
-/** The window, 244 x 208: the garden outside in the light of the hour, and a seedling on the sill. */
-export function shedWindow(L: Light, id: string): string {
+/** The window, 244 x 208: the garden outside in the light of the hour, and a seedling on the sill. `style` is how your fence is painted. */
+export function shedWindow(L: Light, id: string, style = DEFAULT_STYLE): string {
   const x = 40 + (Math.max(0, Math.min(1, (L.ox - 0.1) / 0.8))) * 150, y = 78 - Math.sin(((L.ox - 0.1) / 0.8) * Math.PI) * 36, wood = "#8a5f3c", wood2 = "#6a452b";
   return `<defs><clipPath id="${id}-w"><path d="M22 18H222V166H22Z"></path></clipPath><linearGradient id="${id}-s" x2="0" y2="1"><stop stop-color="${L.sky0}"></stop><stop offset="0.8" stop-color="${L.sky2}"></stop></linearGradient></defs>`
     + `<g clip-path="url(#${id}-w)"><rect x="22" y="18" width="200" height="150" fill="url(#${id}-s)"></rect><path d="${bumps([[x - 11, y], [x, y - 11], [x + 11, y], [x, y + 11], [x - 11, y]], 0.708)}" fill="${L.orb}"></path>`
     + (L.stars > 0.3 ? `<path d="M50 40h1.600M88 62h1.600M140 34h1.600M196 52h1.600M170 76h1.600M66 84h1.600" stroke="#f4ecd4" stroke-width="1.800" opacity="${f1(L.stars)}"></path>` : "")
     + `<path d="M22 112Q70 92 122 106T222 98V170H22Z" fill="${mix(L.far, L.sky2, 0.25)}"></path><path d="M22 128Q90 112 150 124T222 116V170H22Z" fill="${L.mid}"></path>`
-    + tree({ x: 178, y: 134, k: 0.62, seed: 4 }, L) + tree({ x: 206, y: 137, k: 0.42, seed: 9 }, L) + `<path d="M22 146Q110 134 222 142V170H22Z" fill="${L.near}"></path>` + `<g transform="translate(22 0) scale(0.7)">${fence(-6, 296, () => 218, L)}</g></g>`
+    + tree({ x: 178, y: 134, k: 0.62, seed: 4 }, L) + tree({ x: 206, y: 137, k: 0.42, seed: 9 }, L) + `<path d="M22 146Q110 134 222 142V170H22Z" fill="${L.near}"></path>` + `<g transform="translate(22 0) scale(0.7)">${fence(-6, 296, () => 218, L, style)}</g></g>`
     + `<path d="M34 26L84 26L44 92L34 92ZM132 26H150L132 54Z" fill="#fff" opacity="${L.stars > 0.3 ? 0.05 : 0.17}"></path>`
     + lit("f", "M10 8Q10 4 14 4H230Q234 4 234 8V170H10ZM24 18V162H116V18ZM128 18V162H220V18Z", wood, wood2, { dx: -4, dy: -3 }).replaceAll("<path d=\"M10 8", '<path fill-rule="evenodd" d="M10 8').replace('<clipPath id="FIDX-f"><path fill-rule="evenodd"', '<clipPath id="FIDX-f"><path clip-rule="evenodd"')
     + shape("M22 88H222V97H22Z", wood, 2) + lit("sill", "M0 168H244V182Q244 186 240 186H4Q0 186 0 182Z", "#b98a58", "#8a5f3c", { dx: -3, dy: -4 }) + shape("M24 186H38L34 200H28ZM206 186H220L216 200H210Z", wood2, 2)

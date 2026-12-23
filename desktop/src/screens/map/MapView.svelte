@@ -30,12 +30,15 @@
   import { hm } from "../../game/view";
   import { guardianSvg, GUARDIAN_HEAD_BOX } from "../../art/guardians";
   import PlantPic from "../../garden/PlantPic.svelte";
+  import { store } from "../../game/store.svelte";
+  import { yardStyle } from "../../ui/yard";
   import { along, gateAt, landPicture, lineOf, MAP_H, MAP_W, mist, NAMES, openedPicture, REGION_COUNT, SHAPES, SHEET, stretch } from "./mapland";
 
   let { M, A, L }: { M: MapFace; A: { seenReveal(): void; openAscend?(): void }; L: Light } = $props();
 
   const cur = $derived(M.cur);
   const R = $derived(M.regions);
+  const style = $derived(yardStyle(store.yard));
   const wild = $derived(cur === REGION_COUNT);
   let sel = $state<number | null>(null);
   $effect(() => { void cur; sel = null; });
@@ -91,8 +94,8 @@
     <svg class="sheet" viewBox="0 0 {MAP_W} {MAP_H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="filter: {dim}">
       <path d={SHEET} fill="#1a140c" opacity="0.28" transform="translate(4 8)"></path><path d={SHEET} fill="#e2d2a8"></path>
     </svg>
-    <img class="sheet land" src={landPicture(cur, reveal)} alt="" decoding="async" draggable="false" style="filter: {dim}" />
-    {#if reveal}<img class="sheet land colour" src={openedPicture(cur)} alt="" decoding="async" draggable="false" />{/if}
+    <img class="sheet land" src={landPicture(cur, reveal, style)} alt="" decoding="async" draggable="false" style="filter: {dim}" />
+    {#if reveal}<img class="sheet land colour" src={openedPicture(cur, style)} alt="" decoding="async" draggable="false" />{/if}
 
     <!-- what's true today: how far you've walked, the gates, names and you -->
     <svg class="sheet" viewBox="0 0 {MAP_W} {MAP_H}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Map of the garden lands">

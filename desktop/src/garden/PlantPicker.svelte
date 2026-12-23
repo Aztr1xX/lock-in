@@ -5,7 +5,7 @@
   import { ALL_SPECIES } from "../game/engine";
   import { region as regionAt, type PlantKind } from "../game/content";
   import { T } from "../game/tuning";
-  import { hm } from "../game/view";
+  import { goldenLine, hm } from "../game/view";
   import { dialog } from "../ui/dialog";
   import { arrows } from "../ui/arrows";
   import PlantPic from "./PlantPic.svelte";
@@ -33,6 +33,7 @@
     <div>
       <h2 id="pk-title">{g.growing ? "Grow something else" : "Pick a plant to grow"}</h2>
       <p>{g.growing ? "Its growth so far carries over to the new plant." : "Every focused minute grows it. Clean rounds grow it fastest."}</p>
+      <p class="golden"><i aria-hidden="true"></i>{goldenLine(g)}</p>
     </div>
     <button class="x" type="button" aria-label="Close" onclick={onclose}>×</button>
   </header>
@@ -61,6 +62,8 @@
   header > div { flex: 1; }
   h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
   header p { margin: 4px 0 0; font-size: var(--fs-body); color: var(--ink-soft); }
+  header .golden { display: flex; align-items: center; gap: 8px; font-size: var(--fs-small); }
+  .golden i { flex: none; width: 9px; height: 9px; border-radius: 3px; rotate: 45deg; background: #E9C25A; }
   .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
   .x:hover { background: rgba(241, 231, 210, 0.12); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }

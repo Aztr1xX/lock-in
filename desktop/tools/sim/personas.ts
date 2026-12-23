@@ -107,7 +107,7 @@ function decide(p: Persona, way: Way, g: Game, choose: (c: Record<string, unknow
   const keep = PAIRS.reduce((a, _, i) => a + (!g.picks[i] && !g.kept.includes(i) && T.abilityLevel[i] <= g.level + 5 ? T.abilityNectar[i] : 0), 0);
   const look = SHOP.filter((x) => !x.repeat && !g.owned.has(x.key)).sort((a, b) => a.price - b.price)[0];
   if (look && left - keep >= look.price) choose({ kind: "buy", item: look.key });
-  else if (!look && g.growing && !g.growing.seedGolden && left - keep >= 150) choose({ kind: "buy", item: "seed-golden" });
+  else if (!look && g.growing && !g.growing.seedGolden && left - keep >= SHOP.find((x) => x.key === "seed-golden")!.price) choose({ kind: "buy", item: "seed-golden" });
   if (p.ascend && g.ascendReady && !g.pest) {
     const pair = [1, 4, 2, 0, 5, 3].find((i) => g.picks[i] && !g.kept.includes(i));
     if (pair !== undefined) choose({ kind: "ascend", pair });

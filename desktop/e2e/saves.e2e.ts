@@ -128,3 +128,18 @@ test("deleting a beaten exam takes nothing back", async ({ page }) => {
   await app(page, ({ store }) => store.devRemoveTests());
   expect((await game(page)).rounds).toBe(before.rounds - 10);
 });
+
+test("a long save from 0.4 says it's being updated while it opens, and only then", async ({ page }) => {
+  const save = student(700, { seen: { tips: 1 } });
+  await page.addInitScript(() => {
+    new MutationObserver(() => { if (document.querySelector(".updating")) (window as any).__told = true; }).observe(document, { childList: true, subtree: true });
+  });
+  await open(page, save);
+  expect(save.rounds.length).toBeGreaterThan(300);
+  expect(await page.evaluate(() => (window as any).__told)).toBe(true);
+  await expect(page.locator(".updating")).toHaveCount(0);
+  await expect.poll(() => stored(page)).not.toBeNull();
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__store?.loaded);
+  expect(await page.evaluate(() => (window as any).__told)).toBeUndefined();
+});

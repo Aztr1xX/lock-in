@@ -9,6 +9,7 @@ import { settle, view, recountExam, MIN, HOUR, DAY, type Game, type Move } from 
 import { T } from "./tuning";
 import type { Choice, Exam, GameLedger, Look, RoundRecord } from "./types";
 import { BASE_SHIRTS, SHOP, GIFTS } from "./extras";
+import { ownedYard, type Yard } from "../ui/yard";
 import { planNow, blocksToFix, type PlanNow } from "./planView";
 import { estimateGoalMin } from "./planner";
 import { CLOCK_TRUST } from "./check";
@@ -23,10 +24,18 @@ export type { SaveData, Settings, Scene, TimerStyle } from "./save";
 const CLOCK_MAX = "clock.max";
 const BACKED_UP = "backup.at";
 const uid = () => (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
+/** Saves from 0.4 (version 1) are worked out again from every round, which takes seconds for a year or more. */
+const slowToOpen = (raw: unknown) => { const s = raw as { v?: number; rounds?: unknown[] } | null; return s?.v === 1 && (s.rounds?.length ?? 0) > 300; };
+const frame = () => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done)));
+/** Once what was just set is on the screen, words and all (they stay unseen until their font is in). A hidden
+ *  window never paints, so it doesn't wait for long. */
+const painted = () => Promise.race([new Promise<void>((done) => setTimeout(done, 1000)), frame().then(() => document.fonts.ready).then(frame).then(frame)]);
 
 class Store {
   data = $state.raw<SaveData>(freshSave());
   loaded = $state(false);
+  /** A long save from 0.4 is being worked out again, once: a few seconds in which nothing else can move. */
+  updating = $state(false);
   saveError = $state("");
   tick = $state(Date.now());
   now = $derived(this.tick + this.data.dev.clock);
@@ -52,6 +61,8 @@ class Store {
     const it = [...SHOP, ...GIFTS].find((x) => x.kind === "shirt" && x.art === l.shirt);
     return it && this.game.owned.has(it.key) ? l : { ...l, shirt: "sage" };
   });
+  /** The fence, cottage, path and hedge as they're drawn. */
+  yard: Yard = $derived(ownedYard(this.data.profile.yard, this.game.owned));
   private timer = 0;
   private ticker = 0;
 
@@ -65,6 +76,7 @@ class Store {
       if (r.state === "none") this.open(freshSave());
       else {
         const raw: unknown = JSON.parse(r.data);
+        if (slowToOpen(raw)) { this.updating = true; await painted(); }
         this.open(readSave(raw));
         // moved over to a new format or new rules: written straight away (the file before it is kept)
         const was = raw as { v?: number; game?: { rules?: number } };
@@ -73,7 +85,7 @@ class Store {
     } catch (e) {
       console.error("The save couldn't be opened:", e);
       this.broken = e instanceof SaveError ? e.why : "damaged";
-    }
+    } finally { this.updating = false; }
   }
   private open(d: SaveData) {
     this.data = d;
@@ -165,6 +177,7 @@ class Store {
   // ---------- profile and settings ----------
   setProfile(p: Partial<SaveData["profile"]>) { this.set({ ...this.data, profile: { ...this.data.profile, ...p } }); }
   setLook(l: Partial<Look>) { this.setProfile({ look: { ...this.data.profile.look, ...l } }); }
+  setYard(y: Partial<Yard>) { this.setProfile({ yard: { ...this.data.profile.yard, ...y } }); }
   setSettings(s: Partial<Settings>) { this.set({ ...this.data, settings: { ...this.data.settings, ...s } }); }
   markSeen(key: string) { if (!this.data.seen[key]) this.set({ ...this.data, seen: { ...this.data.seen, [key]: this.now } }); }
 

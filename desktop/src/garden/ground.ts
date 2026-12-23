@@ -5,20 +5,22 @@
 import { rng } from "../art/flora";
 import { lightAt, mix } from "../ui/daylight";
 import { edgeOf, fence, grass, leaves, pathArt, pathThrough, scallop, ticks, tree, type WorldStyle } from "../ui/scenery";
+import type { HedgeLook } from "../ui/yard";
 
 /** Mid-morning, whatever the clock says. */
 export const DAY = lightAt(0, 10);
 export const LAWN = mix(DAY.near, DAY.mid, 0.35);
-export const HEDGE_GREEN = DAY.tree;
 const STONE = "#b3a68d", STONE_D = "#85785f", STONE_HI = "#d3c6a8", MORTAR = "#655a48", GRAVEL = "#b9ab8e";
 const f1 = (v: number) => v.toFixed(1);
 
 // ---------- the hedge ----------
 export const HEDGE_TILE = 240;
+/** Where the sun is on the leaves: a green hedge turns yellower, any other colour brings its own. */
+const sunOn = (l: HedgeLook) => l.sun ?? mix(l.green, "#a8cc72", 0.55);
 /** A length of clipped hedge that repeats without a seam, as a picture for a background: `down` runs away
  *  from you up the hill, otherwise it runs across. `thick` is how wide the band is. */
-export function hedgeTile(down: boolean, thick: number, green: string, seed: number): string {
-  const r = rng(seed), n = 12, step = HEDGE_TILE / n, hi = mix(green, "#a8cc72", 0.55);
+export function hedgeTile(down: boolean, thick: number, leaf: HedgeLook, seed: number): string {
+  const { green } = leaf, r = rng(seed), n = 12, step = HEDGE_TILE / n, hi = sunOn(leaf);
   const one = Array.from({ length: n }, (_, i) => ({ side: (i % 2 ? 1 : -1) * thick * 0.13 + (r() - 0.5) * 3, a: thick * (0.27 + r() * 0.05), b: step * (1.05 + r() * 0.25), s: seed * 100 + i }));
   let edge = "", body = "", sun = "", light = "", dark = "";
   for (let j = -3; j < n + 3; j++) {
@@ -36,7 +38,7 @@ export function hedgeTile(down: boolean, thick: number, green: string, seed: num
 }
 const picture = (w: number, h: number, body: string) => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`)}")`;
 /** A rounded clump that finishes a hedge off, where it turns a corner or stops. */
-export const hedgeEnd = (x: number, y: number, rx: number, ry: number, green: string, seed: number) => `<g transform="translate(${f1(x)} ${f1(y)})">${leaves(rx, ry, seed, green, mix(green, "#a8cc72", 0.55), 1.3)}</g>`;
+export const hedgeEnd = (x: number, y: number, rx: number, ry: number, leaf: HedgeLook, seed: number) => `<g transform="translate(${f1(x)} ${f1(y)})">${leaves(rx, ry, seed, leaf.green, sunOn(leaf), 1.3)}</g>`;
 
 // ---------- the steps ----------
 /** One terrace's share of the stone steps: each has a worn top in the sun and a front in the shade. */
@@ -112,7 +114,7 @@ export function trail(seed: number, f: number): string {
 /** The two sides of the gate, from the middle of the steps. */
 export const GATE = [62, 152] as const;
 /** The front: grass, wild flowers, the path in through the fence and up to the steps. */
-export function frontLawn(w: number, h: number, stairX: number, green: string, style: WorldStyle): string {
+export function frontLawn(w: number, h: number, stairX: number, leaf: HedgeLook, style: WorldStyle): string {
   const lane = pathThrough([[stairX, -14, 13.5], [stairX, 16, 14], [stairX + 4, 52, 14.5], [stairX + 26, 94, 15], [stairX + 66, 130, 16.5], [stairX + 110, h + 14, 19]]);
   const on = (x: number, y: number) => lane.has(x, y, 3), r = rng(17);
   let flowers = "";
@@ -122,7 +124,7 @@ export function frontLawn(w: number, h: number, stairX: number, green: string, s
     // grass grows up against the foot of the last wall, so the lawn has no hard edge
     + grass(stairX + 34, w - 30, () => -10, 9, Math.round(w / 9), 31, mix(LAWN, DAY.tree, 0.35), on) + flowers
     + fence(26, w - 26, () => h - 5, DAY, style, [[stairX + GATE[0], stairX + GATE[1]]], 25)
-    + hedgeEnd(17, h - 20, 27, 24, green, 5) + hedgeEnd(w - 17, h - 20, 27, 24, green, 8);
+    + hedgeEnd(17, h - 20, 27, 24, leaf, 5) + hedgeEnd(w - 17, h - 20, 27, 24, leaf, 8);
 }
 /** The top: trees behind the back hedge, and grass up to the first bed. `y` is the hedge's middle. */
 export const hilltopTrees = (w: number, y: number) => ([[0.09, 0.8, 3, 0], [0.2, 0.6, 8, 0], [0.47, 0.66, 14, 0], [0.74, 0.72, 21, 1], [0.86, 0.82, 11, 0]] as const).map(([x, k, seed, fruit]) => tree({ x: w * x, y: y + 2, k, seed }, DAY, fruit ? { c: "#e58a80", n: 9 } : undefined)).join("");
