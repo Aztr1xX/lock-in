@@ -7,7 +7,8 @@ import { arr, bool, num, obj, oneOf, plain, str, uniq, cleanName, CLOCK_TRUST, E
 import { DAY, MIN, RULES, ALL_SPECIES, freshLedger, upgradeLedger, type Move } from "./engine";
 import { T, RARITIES } from "./tuning";
 import { BASES, FAMILY_NAMES, MECHANIC_KEYS, PAIRS, type Slot } from "./content";
-import { ALL_SHIRTS, LEGACY_KEYS } from "./extras";
+import { ALL_SHIRTS, LEGACY_KEYS, YARD_PARTS } from "./extras";
+import { FIRST_YARD, YARD, type Yard } from "../ui/yard";
 import { convertV1 } from "./v1/convert";
 import type { Boss, Choice, Deduction, Exam, GameLedger, Growing, Ledger, Look, OldLedger, Paid, RoundRecord } from "./types";
 
@@ -46,7 +47,7 @@ export interface Settings {
 
 export interface SaveData {
   v: 2;
-  profile: { name: string; look: Look; onboarded: boolean; created: number };
+  profile: { name: string; look: Look; yard: Yard; onboarded: boolean; created: number };
   game: GameLedger; // everything earned and chosen so far
   rounds: RoundRecord[]; // your study history, each with what it paid
   exams: Exam[];
@@ -72,7 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
 export function freshSave(now = Date.now()): SaveData {
   return {
     v: 2,
-    profile: { name: "", look: { ...DEFAULT_LOOK }, onboarded: false, created: now },
+    profile: { name: "", look: { ...DEFAULT_LOOK }, yard: { ...FIRST_YARD }, onboarded: false, created: now },
     game: freshLedger(now), rounds: [], exams: [],
     settings: { ...DEFAULT_SETTINGS, subjects: [...DEFAULT_SETTINGS.subjects] },
     seen: {}, running: null, dev: { clock: 0, speed: 1 },
@@ -255,6 +256,7 @@ function checkNew(l: GameLedger) {
   need(strs(l.seeds) && l.seeds.every((k) => SPECIES.has(k)), "seeds");
   need(l.rain && isStr(l.rain.week, 10) && isNum(l.rain.used), "rain");
   need(l.goldenUntil === null || isStr(l.goldenUntil, 10), "golden");
+  if (l.rules >= 3) need(l.golden && isNum(l.golden.min) && isNum(l.golden.owed) && typeof l.golden.first === "boolean", "golden");
   need(Array.isArray(l.opened) && l.opened.every((t) => ["stats", "shop", "hero", "map"].includes(t)), "tabs");
   need(l.moved === null || (l.moved && isNum(l.moved.nectar) && isNum(l.moved.abilities)), "moved");
   checkGrowing(l.bed2, "second bed");
@@ -297,7 +299,7 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
   if (typeof s.v === "number" && s.v > 2) throw new SaveError("newer");
   if (s.v !== 1 && s.v !== 2) throw new SaveError("damaged", "not a save");
   const p = obj(s.profile);
-  const l = obj(p.look);
+  const l = obj(p.look), yard = obj(p.yard);
   const st = obj(s.settings);
   const d = obj(s.dev);
   const subjects = arr(st.subjects, 20).map((x) => str(x, 40)).filter(Boolean);
@@ -319,6 +321,7 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
         shirt: oneOf(l.shirt, ALL_SHIRTS, "sage"),
         hat: bool(l.hat, true),
       },
+      yard: Object.fromEntries(YARD_PARTS.map((k) => [k, oneOf(yard[k], ["", ...Object.keys(YARD[k])], "")])) as Yard,
     },
     settings: {
       roundMin: num(st.roundMin, T.minRoundMin, T.maxSetRoundMin, 25) | 0,

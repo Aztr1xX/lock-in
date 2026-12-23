@@ -24,6 +24,14 @@ export const traitName = (k: string) => RARE_TRAITS.find((t) => t.key === k)?.na
 export const plantName = (p: { species: string; nickname?: string }) => (p.nickname ? `${p.nickname} (${speciesOf(p.species).name.toLowerCase()})` : speciesOf(p.species).name);
 /** What a finished plant looks like in words: "Golden daisy, striped". */
 export const plantLook = (p: GardenPlant) => `${p.golden ? "Golden " + speciesOf(p.species).name.toLowerCase() : speciesOf(p.species).name}${p.trait ? `, ${traitName(p.trait).toLowerCase()}` : ""}`;
+/** How far off the next golden plant is, in one line. */
+export function goldenLine(g: Pick<Game, "golden" | "goldenNeed" | "goldenUntil" | "today" | "growing">): string {
+  const p = g.growing;
+  if (p?.seedGolden) return `Your ${speciesOf(p.species).name.toLowerCase()} will be golden`;
+  if (g.golden.owed > 0 || g.golden.min >= g.goldenNeed || (g.goldenUntil && g.today <= g.goldenUntil)) return "Your next bloom will be golden";
+  if (p?.onCourse) return `Your ${speciesOf(p.species).name.toLowerCase()} is on its way to golden`;
+  return `Next golden plant: ${Math.floor(g.golden.min / 60)} of ${Math.round(g.goldenNeed / 6) / 10} Clean hours`;
+}
 export const dayKeyOfDate = (ms: number) => dayKey(ms + 12 * HOUR);
 
 /** Shrubert's one-line tip for a pest. */

@@ -35,7 +35,6 @@ export const T = {
   acornMin: 10, onTimeSecs: 120, // Acorn Toss: minutes of damage, and how late still counts as on time
   seedSwap: 5,
   goldenHour: 0.5, mixedBorder: 0.5,
-  rainbowDays: 7,
   oldRivals: 0.2,
   giftEvery: 5, giftFrom: 35, // a gift every 5 levels from 35 (extras.ts GIFTS), then Nectar
   giftNectar: 25,
@@ -47,7 +46,12 @@ export const T = {
   bankStartMax: 0.9, // saved minutes can grow a newly picked plant up to 90%, never finish it
   bankMaxMin: 600, // growth saved with no plant picked stops at 10 hours
   replantMax: 12, // one round finishes at most this many plants
-  goldenShare: 0.6, // a plant grown with this share of Clean minutes comes out golden
+  // golden plants: once this many Clean minutes have gone by, your next bloom is golden. A pace instead of
+  // a share of Clean minutes, so golden is about as rare for everyone who gets Clean rounds (tools/sim)
+  goldenFirstMin: 300, goldenEveryMin: 1200,
+  goldenAhead: 2, // Clean minutes stop adding up at this many golden plants' worth, for when nothing blooms
+  goldenGilded: 0.1, // Gilded: this much sooner for each rank
+  goldenShareBefore: 0.6, // before 0.8.0, a plant with this share of Clean minutes came out golden
   rareLook: 1 / 20,
   stormGrowShare: 0.25, // beating an exam storm grows your plant by a quarter of its grow time
   stormBankMin: 60, // ...or saves this many minutes if you aren't growing one

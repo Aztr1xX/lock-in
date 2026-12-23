@@ -13,7 +13,7 @@ import { REGIONS, BASES, PAIRS, RAIDERS, RARE_TRAITS, SLOT_BASES, region as regi
 import { pick, rng } from "./rng";
 import { SHOP, GIFTS, RARE_TRAIT_KEYS, type LegacyKey } from "./extras";
 import { colourFor, floraOf } from "../art/floraData";
-import type { Boss, Chosen, Choice, DamageReport, DayRec, Exam, ExamHit, ExamState, GameLedger, GardenPlant, Growing, GrowthReport, Item, Ledger, LevelGain, OldLedger, Paid, PlanDayBlock, RoundOutcome, RoundRecord, StreakInfo, Tab } from "./types";
+import type { Boss, Chosen, Choice, DamageReport, DayRec, Exam, ExamHit, ExamState, GameLedger, GardenPlant, Growing, GrowthReport, Item, Ledger, Ledger2, LevelGain, OldLedger, Paid, PlanDayBlock, RoundOutcome, RoundRecord, StreakInfo, Tab } from "./types";
 
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
@@ -151,6 +151,10 @@ export interface Game {
   bed2: Growing | null; // the Second Bed's plant
   rain: { week: string; used: number };
   goldenUntil: string | null;
+  /** The way to the next golden plant: Clean minutes so far, golden blooms a beaten storm still owes you,
+   *  and whether your first is still to come (it comes sooner). */
+  golden: { min: number; owed: number; first: boolean };
+  goldenNeed: number; // the Clean minutes it takes
   items: Item[];
   equipped: Record<Slot, string>;
   region: number; // index of the newest opened region
@@ -215,8 +219,9 @@ const STARTERS: Item[] = [
 ];
 
 /** Bumped when a release changes what a saved ledger means, so it can be moved over (see upgradeLedger).
- *  2 (0.6.0): six ability choices, one kind of pest on one path, no Rough. */
-export const RULES = 2;
+ *  2 (0.6.0): six ability choices, one kind of pest on one path, no Rough.
+ *  3 (0.8.0): a golden plant for every so many Clean hours, not for each plant that is mostly Clean. */
+export const RULES = 3;
 
 function newGame(created: number): Game {
   const g: Game = {
@@ -224,6 +229,7 @@ function newGame(created: number): Game {
     level: 1, xp: 0, xpCost: T.levelCost(1), nectar: 0, nectarSpent: 0,
     picks: PAIRS.map(() => null), kept: [], choice: null, offered: 0,
     growing: null, garden: [], bank: 0, seeds: [], packets: 0, bed2: null, rain: { week: "", used: 0 }, goldenUntil: null,
+    golden: { min: 0, owed: 0, first: true }, goldenNeed: T.goldenFirstMin,
     items: STARTERS.map((x) => ({ ...x, traits: [...x.traits], got: created })),
     equipped: { tool: "s-trowel", outfit: "s-apron", charm: "s-acorn", hat: "s-straw" },
     region: 0, explored: 0, stops: [], stop: 0, pest: null, held: 0, force: false, tutorialDone: false,
@@ -328,7 +334,7 @@ function freeze(sim: Sim): GameLedger {
     nectar: g.nectar, nectarCarry: g.nectarCarry, nectarSpent: g.nectarSpent, nectarShop: g.nectarShop,
     picks: g.picks, kept: g.kept, offered: g.offered, owned: [...g.owned], gifts: g.gifts,
     growing: g.growing, garden: g.garden, bank: g.bank, kindsFinished: [...g.kindsFinished], firstStarted: sim.firstStarted,
-    seeds: g.seeds, packets: g.packets, bed2: g.bed2, rain: g.rain, goldenUntil: g.goldenUntil,
+    seeds: g.seeds, packets: g.packets, bed2: g.bed2, rain: g.rain, goldenUntil: g.goldenUntil, golden: g.golden,
     items: g.items, equipped: g.equipped, pity: g.pity,
     region: g.region, explored: g.explored, stop: g.stop, pest: g.pest, held: g.held, force: g.force, tutorialDone: g.tutorialDone,
     bossesBeaten: g.bossesBeaten,
@@ -357,8 +363,20 @@ function thaw(ledger: GameLedger, exams: Exam[]): Sim {
 /** Moves a ledger from an older release on to today's rules. Nothing earned is lost: levels, gear,
  *  plants, looks and Legacy perks stay as they are. */
 export function upgradeLedger(ledger: Ledger): GameLedger {
-  return ledger.rules >= 2 ? (ledger as GameLedger) : fromRules1(ledger as OldLedger);
+  if (ledger.rules >= 3) return ledger as GameLedger;
+  return ledger.rules >= 2 ? fromRules2(ledger as Ledger2) : fromRules1(ledger as OldLedger);
 }
+
+/** 0.8.0. Every golden plant stays golden. A plant still growing that was on its way to golden keeps the
+ *  old rule. The Clean hours start now, and only someone with no golden plant yet has a first one to come. */
+function fromRules2(old: Ledger2): GameLedger {
+  const l = structuredClone(old);
+  return { ...l, rules: 3, growing: keepCourse(l.growing, l), bed2: keepCourse(l.bed2, l), golden: { min: 0, owed: 0, first: !l.garden.some((p) => p.golden) } };
+}
+/** The share of Clean minutes that made a plant golden before 0.8.0. */
+const shareBefore = (gilded = 0) => T.goldenShareBefore - 0.05 * gilded - 1e-9;
+const cleanShare = (p: Growing) => (p.focusMin > 0 ? p.cleanMin / p.focusMin : 0);
+const keepCourse = <P extends Growing | null>(p: P, l: Pick<Ledger, "legacy">): P => (p && cleanShare(p) >= shareBefore(l.legacy.gilded) ? { ...p, onCourse: true } : p);
 
 /** 0.6.0. The 45 abilities become six choices, so the Nectar they cost comes back. A raider or a
  *  guardian fight that was going on goes on as a pest, as hurt as it was, and everything a siege
@@ -366,7 +384,7 @@ export function upgradeLedger(ledger: Ledger): GameLedger {
 function fromRules1(old: OldLedger): GameLedger {
   const { learned, dropMisses: _a, firstDropWeeks: _b, exploreNeed, guardianReady, guardian, siege, held, siegeClock: _c, raiderEvery: _d, forceRaider: _e, actAtAscend: _f, ...core } = structuredClone(old);
   const fresh = freshLedger();
-  const sim = thaw({ ...fresh, ...core, rules: RULES }, []);
+  const sim = thaw({ ...fresh, ...core, growing: keepCourse(core.growing, core), golden: { min: 0, owed: 0, first: !core.garden.some((p) => p.golden) }, rules: RULES }, []);
   const g = sim.g;
   const at = Math.max(0, ...core.recent.map((o) => o.round.end));
   sim.day = sim.lastDay ?? dayKey(at); // a fight moved over is sized from the study days before this one
@@ -561,7 +579,10 @@ class Sim {
     let nectar = Math.floor(raw + 1e-9);
     g.nectarCarry = Math.max(0, raw - nectar);
     const charm = this.eq("charm");
-    if (grade === "clean") g.cleanRounds++; else g.goodRounds++;
+    if (grade === "clean") {
+      g.cleanRounds++;
+      g.golden.min = Math.min(g.golden.min + fm, T.goldenEveryMin * T.goldenAhead);
+    } else g.goodRounds++;
     if (charm.base === "stone" && grade === "clean") {
       const every = T.stoneEveryDays[charm.rarity];
       const ok = every === 7 ? !g.lastStoneDay || weekKey(g.lastStoneDay) !== weekKey(day) : !g.lastStoneDay || Math.abs(daysBetween(g.lastStoneDay, day)) >= every;
@@ -604,7 +625,7 @@ class Sim {
     }
 
     // exam storms: 1 damage per focused minute on that subject, nearest exam first
-    out.exams = this.examHits(r, fm, day);
+    out.exams = this.examHits(r, fm);
 
     this.book(r, out, day, dayRec, fm);
     this.planCheck(day, dayRec, out);
@@ -786,8 +807,7 @@ class Sim {
   finishPlant(bed: "growing" | "bed2", at: number) {
     const g = this.g, p = g[bed]!;
     const sp = speciesOf(p.species);
-    const share = T.goldenShare - 0.05 * this.lg("gilded");
-    const golden = !!p.seedGolden || (p.focusMin > 0 && p.cleanMin / p.focusMin >= share - 1e-9) || (!!g.goldenUntil && dayKey(at) <= g.goldenUntil);
+    const golden = this.golden(p, at);
     const r = rng(`look:${p.id}`);
     const bee = this.has("busyBee") && (g.garden.length + 1) % T.beeEvery === 0;
     const rolled = r() < this.rareLook() || bee ? pick(r, RARE_TRAITS).key : null;
@@ -799,6 +819,21 @@ class Sim {
     this.blooms.push(done);
     g.kindsFinished.add(p.species);
     g[bed] = null;
+  }
+
+  /** The Clean minutes the next golden plant takes. */
+  goldenNeed() { return Math.round((this.g.golden.first ? T.goldenFirstMin : T.goldenEveryMin) * (1 - T.goldenGilded * this.lg("gilded"))); }
+  /** Does this plant come out golden? A golden seed or a promise from before 0.8.0 costs nothing, then a
+   *  beaten storm's golden bloom is used, then your Clean hours. */
+  golden(p: Growing, at: number): boolean {
+    const g = this.g;
+    if (p.seedGolden || (p.onCourse && cleanShare(p) >= shareBefore(this.lg("gilded"))) || (g.goldenUntil && dayKey(at) <= g.goldenUntil)) return true;
+    if (g.golden.owed > 0) { g.golden.owed--; return true; }
+    const need = this.goldenNeed();
+    if (g.golden.min < need) return false;
+    g.golden.min -= need;
+    g.golden.first = false;
+    return true;
   }
 
   nextSpot() { return this.g.garden.reduce((m, x) => Math.max(m, x.spot + 1), 0); }
@@ -934,7 +969,7 @@ class Sim {
   }
 
   // ---------- exams ----------
-  examHits(r: RoundRecord, fm: number, day: string): ExamHit[] {
+  examHits(r: RoundRecord, fm: number): ExamHit[] {
     const list = this.exams
       .filter((e) => countsFor(e, r))
       .sort((a, b) => a.date - b.date);
@@ -955,7 +990,7 @@ class Sim {
         nectar = Math.round(T.examNectarPerHour * e.goalMin / 60);
         p.nectar = nectar;
         this.g.nectar += nectar;
-        if (this.has("rainbowWeek")) this.g.goldenUntil = addDays(day, T.rainbowDays);
+        if (this.has("rainbowWeek")) this.g.golden.owed++;
         // the rainbow: your plant grows a quarter of its grow time
         grew = this.g.growing ? this.g.growing.need * T.stormGrowShare : T.stormBankMin;
         this.grow(grew, r.end);
@@ -1174,6 +1209,7 @@ class Sim {
     g.wanderedOff = this.wander(g.today, now);
     this.openTabs(g.today);
     g.ascendReady = this.canAscend();
+    g.goldenNeed = this.goldenNeed();
     g.choice = this.openChoice();
     g.stops = this.stops();
     g.next = this.next(g.today);

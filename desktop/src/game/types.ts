@@ -108,7 +108,8 @@ export interface NewParts {
   packets: number; // seed packets: the next plants with a rare look
   bed2: Growing | null; // the Second Bed's plant
   rain: { week: string; used: number }; // Rain Barrel
-  goldenUntil: string | null; // Rainbow Week: the last study day of golden blooms
+  goldenUntil: string | null; // the last study day of a rainbow week that began before 0.8.0
+  golden: { min: number; owed: number; first: boolean }; // the way to the next golden plant (rules 3)
   opened: Tab[]; // tabs that have opened
   dayCrown: boolean; // was partway to the 30 day flower crown before 0.6.0
   moved: { nectar: number; abilities: number } | null; // what 0.6.0 gave back, to tell them once
@@ -117,8 +118,10 @@ export interface NewParts {
 /** The saved game: everything you have earned and chosen so far, as plain data. The engine's Game
  *  says what each part means. */
 export type GameLedger = LedgerCore & NewParts;
+/** A saved game by the rules of 0.6.0 and 0.7.0 (rules 2). Only read, to be moved over. */
+export type Ledger2 = Omit<GameLedger, "golden">;
 /** A ledger as it may be on disk. */
-export type Ledger = OldLedger | GameLedger;
+export type Ledger = OldLedger | Ledger2 | GameLedger;
 
 /** The side of a pair you chose. After a swap, `was` still counts until the study day `from`. */
 export interface Chosen { side: Side; was?: Side; from?: string }
@@ -178,6 +181,7 @@ export interface Growing {
   subjects: Record<string, number>; // focused minutes by subject
   best: BestRound | null;
   seedGolden?: boolean; // a golden seed from the shop
+  onCourse?: boolean; // was on its way to golden when 0.8.0 changed the rule, so it keeps the old one
   seedTrait?: string; // a rare look it will bloom with (a rare seed or a seed packet)
   cw?: string; // its colour, when Cuttings chose it
 }

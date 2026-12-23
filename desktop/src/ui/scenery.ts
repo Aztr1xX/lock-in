@@ -13,8 +13,8 @@ import { rng } from "../art/flora";
 import { mix, type Light } from "./daylight";
 
 /** The parts of the world whose colour is a matter of taste, in daylight colours. */
-export interface WorldStyle { fence: string; wall: string; roof: string; door: string; path: string | null }
-/** `path: null` is bare earth, which follows the light by itself. */
+export interface WorldStyle { fence: string; wall: string; roof: string; door: string; path: string | null; stones?: "brick" | "flag" }
+/** `path: null` is bare earth, which follows the light by itself. `stones` lays the path in bricks or flagstones. */
 export const DEFAULT_STYLE: WorldStyle = { fence: "#f4e9cf", wall: "#f2e5c9", roof: "#b9603f", door: "#5d7f63", path: null };
 
 const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
@@ -237,9 +237,39 @@ function slab(x: number, y: number, w: number, r: () => number): string {
   return d + "Z";
 }
 
+/** Bricks or flagstones along a path, row by row, smaller further away. Each is a shade of its own, and they
+ *  are gathered into one shape per shade so the picture stays light. */
+function laid(line: Path["line"], kind: "brick" | "flag", c: string, r: () => number): string {
+  const rows = kind === "flag" ? 2 : 4, gap = kind === "flag" ? 0.1 : 0.07, wide = 1.86 / rows;
+  const far = [0];
+  for (let i = 1; i < line.length; i++) far.push(far[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  const end = far[far.length - 1];
+  let i = 1;
+  // the point `q` along the path: where it is, half its height, and which way it runs
+  const at = (q: number) => {
+    while (i > 1 && far[i - 1] > q) i--;
+    while (i < line.length - 1 && far[i] < q) i++;
+    const [a, b] = [line[i - 1], line[i]], t = (q - far[i - 1]) / (far[i] - far[i - 1] || 1), run = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, w: a[2] + (b[2] - a[2]) * t, sin: (b[1] - a[1]) / run, cos: (b[0] - a[0]) / run };
+  };
+  const shades = [mix(c, "#fff3cc", 0.15), mix(c, "#fff3cc", 0.07), c, deep(c, 0.07), deep(c, 0.14)], d = shades.map(() => "");
+  for (let q = 0; q < end; ) {
+    const step = Math.max(4, at(q).w * (kind === "flag" ? 0.95 : 0.55));
+    for (let k = 0; k < rows; k++) {
+      const from = q + (k % 2) * step * 0.5, a = at(from), b = at(Math.min(end, from + step * 0.92)), u = -0.93 + k * wide, v = u + wide - gap;
+      const pt = (p: typeof a, e: number) => `${f1(p.x - p.sin * p.w * 2.1 * e)} ${f1(p.y + p.cos * p.w * e)}`;
+      if (from < end) d[Math.floor(r() * shades.length)] += `M${pt(a, u)}L${pt(b, u)}L${pt(b, v)}L${pt(a, v)}Z`;
+    }
+    q += step;
+  }
+  return d.map((p, k) => `<path d="${p}" fill="${shades[k]}" stroke="${shades[k]}" stroke-width="0.800" stroke-linejoin="round"></path>`).join("");
+}
+
 /** Paths that meet, as one surface: bare earth or a chosen colour, worn lighter along the middle, a few flat stones. */
 export function pathArt(paths: Path[], seed: number, L: Light, style: WorldStyle = DEFAULT_STYLE): string {
   const c = style.path ? inLight(style.path, L) : L.path, r = rng(seed), line = mix(deep(c, 0.3), L.near, 0.35), d = paths.map((p) => p.d).join("");
+  const foot = `<path d="${d}" fill="${line}" transform="translate(0 2.500)" opacity="0.55"></path><path d="${d}" fill="none" stroke="${line}" stroke-width="2.400" stroke-linejoin="round"></path>`;
+  if (style.stones) return foot + `<path d="${d}" fill="${deep(c, style.stones === "flag" ? 0.34 : 0.2)}"></path>` + paths.map((p) => laid(p.line, style.stones!, c, r)).join("");
   let worn = "", flat = "";
   for (const { line: pts } of paths) for (let i = 3; i < pts.length - 3; i += 2) {
     const [x, y, w] = pts[i], [u, v] = pts[i + 2];
@@ -250,7 +280,7 @@ export function pathArt(paths: Path[], seed: number, L: Light, style: WorldStyle
     }
   }
   const stone = mix(c, inLight("#c9bfa8", L), 0.6);
-  return `<path d="${d}" fill="${line}" transform="translate(0 2.500)" opacity="0.55"></path><path d="${d}" fill="none" stroke="${line}" stroke-width="2.400" stroke-linejoin="round"></path><path d="${d}" fill="${c}"></path>`
+  return foot + `<path d="${d}" fill="${c}"></path>`
     + `<path d="${worn}" fill="none" stroke="${lit(c, 0.35)}" stroke-width="3.500" stroke-linecap="round" opacity="0.45"></path>`
     + `<path d="${flat}" fill="${deep(c, 0.3)}" transform="translate(0.800 1.800)" opacity="0.7"></path><path d="${flat}" fill="${stone}" stroke="${deep(stone, 0.28)}" stroke-width="0.700"></path>`;
 }

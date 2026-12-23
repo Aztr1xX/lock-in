@@ -9,6 +9,7 @@ import { settle, view, recountExam, MIN, HOUR, DAY, type Game, type Move } from 
 import { T } from "./tuning";
 import type { Choice, Exam, GameLedger, Look, RoundRecord } from "./types";
 import { BASE_SHIRTS, SHOP, GIFTS } from "./extras";
+import { ownedYard, type Yard } from "../ui/yard";
 import { planNow, blocksToFix, type PlanNow } from "./planView";
 import { estimateGoalMin } from "./planner";
 import { CLOCK_TRUST } from "./check";
@@ -52,6 +53,8 @@ class Store {
     const it = [...SHOP, ...GIFTS].find((x) => x.kind === "shirt" && x.art === l.shirt);
     return it && this.game.owned.has(it.key) ? l : { ...l, shirt: "sage" };
   });
+  /** The fence, cottage, path and hedge as they're drawn. */
+  yard: Yard = $derived(ownedYard(this.data.profile.yard, this.game.owned));
   private timer = 0;
   private ticker = 0;
 
@@ -165,6 +168,7 @@ class Store {
   // ---------- profile and settings ----------
   setProfile(p: Partial<SaveData["profile"]>) { this.set({ ...this.data, profile: { ...this.data.profile, ...p } }); }
   setLook(l: Partial<Look>) { this.setProfile({ look: { ...this.data.profile.look, ...l } }); }
+  setYard(y: Partial<Yard>) { this.setProfile({ yard: { ...this.data.profile.yard, ...y } }); }
   setSettings(s: Partial<Settings>) { this.set({ ...this.data, settings: { ...this.data.settings, ...s } }); }
   markSeen(key: string) { if (!this.data.seen[key]) this.set({ ...this.data, seen: { ...this.data.seen, [key]: this.now } }); }
 
