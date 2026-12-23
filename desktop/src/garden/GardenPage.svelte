@@ -165,7 +165,7 @@
 
 <style>
   .garden { position: absolute; inset: 0; color: var(--ink-on-panel); font-family: var(--font-body); }
-  .bed { position: absolute; }
+  .bed { position: absolute; isolation: isolate; } /* its own notes stay under the book, the shop and the picker */
   .empty { position: absolute; left: 50%; top: 40%; translate: -50% -50%; z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 22px; border-radius: 18px; text-align: center; max-width: 360px; }
   .empty p { margin: 0; font-size: var(--fs-body); }
   /* the side sheet: title, what's growing, highlights, then the picked plant's story */

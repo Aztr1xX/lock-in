@@ -9,6 +9,7 @@
   import { hm } from "../game/view";
   import { sentence, week, year } from "../game/studied";
   import { jarSvg } from "../art/jars";
+  import { arrows } from "../ui/arrows";
   import Jars from "./Jars.svelte";
 
   let { onstorm }: { onstorm?: (id: string) => void } = $props();
@@ -113,7 +114,7 @@
     <div class="say"><h1>Your stats</h1><p class="big">{sentence(g)}</p>{#if under}<p class="s">{under}</p>{/if}</div>
     <dl>
       <div><dt>Today</dt><dd>{hm(g.todayMin)}</dd><dd class="s">of your {hm(st.goalMin)} goal</dd></div>
-      <div title="Weeks in a row with {T.weekStreakDays} or more days of {T.streakDayMin}+ minutes"><dt>Streak</dt><dd>{g.streak.weeks} {g.streak.weeks === 1 ? "week" : "weeks"}</dd><dd class="s">best {g.streak.bestWeeks}, longest daily run {g.streak.bestDays}</dd></div>
+      <div title="Weeks in a row with {T.weekStreakDays} or more days of {T.streakDayMin}+ minutes. The daily run is days in a row like that."><dt>Streak</dt><dd>{g.streak.weeks} {g.streak.weeks === 1 ? "week" : "weeks"}</dd><dd class="s">best {g.streak.bestWeeks}, longest daily run {g.streak.bestDays} {g.streak.bestDays === 1 ? "day" : "days"}</dd></div>
       <div><dt>All time</dt><dd>{hm(g.totalMin)}</dd><dd class="s">{daysStudied} {daysStudied === 1 ? "day" : "days"} since {dateOf(firstDay).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(firstDay.slice(0, 4) === g.today.slice(0, 4) ? {} : { year: "numeric" }) })}</dd></div>
     </dl>
   </section>
@@ -121,7 +122,7 @@
   <div class="grid" class:wide={span === "year"}>
     <section class="card days" aria-label={span === "days" ? "Focused time on each of the last 14 days" : "Focused time on each day of the last year"}>
       <div class="head"><h2>{span === "days" ? "The last two weeks" : "The last year"}</h2>
-        <div class="seg" role="radiogroup" aria-label="How far back">
+        <div class="seg" role="radiogroup" aria-label="How far back" use:arrows={{ items: "button", pick: true }}>
           <button type="button" role="radio" aria-checked={span === "days"} class:on={span === "days"} onclick={() => (span = "days")}>2 weeks</button>
           <button type="button" role="radio" aria-checked={span === "year"} class:on={span === "year"} onclick={() => (span = "year")}>Year</button>
         </div>
@@ -161,7 +162,7 @@
 
     <section class="card subj" aria-label="Time by subject">
       <div class="head"><h2>By subject</h2>
-        <div class="seg" role="radiogroup" aria-label="Range">
+        <div class="seg" role="radiogroup" aria-label="Range" use:arrows={{ items: "button", pick: true }}>
           <button type="button" role="radio" aria-checked={range === "week"} class:on={range === "week"} onclick={() => (range = "week")}>This week</button>
           <button type="button" role="radio" aria-checked={range === "all"} class:on={range === "all"} onclick={() => (range = "all")}>All time</button>
         </div>

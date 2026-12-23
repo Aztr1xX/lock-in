@@ -4,6 +4,10 @@
   import { store } from "../game/store.svelte";
   import { ALL_SPECIES } from "../game/engine";
   import { region as regionAt, type PlantKind } from "../game/content";
+  import { T } from "../game/tuning";
+  import { hm } from "../game/view";
+  import { dialog } from "../ui/dialog";
+  import { arrows } from "../ui/arrows";
   import PlantPic from "./PlantPic.svelte";
   import { riseIn } from "../ui/motion";
 
@@ -14,18 +18,17 @@
   let msg = $state("");
   const kinds = $derived(["all", ...new Set(ALL_SPECIES.map((s) => s.kind))] as (PlantKind | "all")[]);
   const list = $derived(ALL_SPECIES.filter((s) => kind === "all" || s.kind === kind).map((s) => ({ ...s, open: s.region <= g.region, grown: g.garden.filter((p) => p.species === s.key).length })));
-  const hrs = (m: number) => { const h = m / 60; return `${Number.isInteger(h) ? h : h.toFixed(1)} h`; };
+  // focused time at the Good pace, as on the card of the plant you're growing (Clean rounds are quicker)
+  const hrs = (m: number) => hm(m / T.grades.good.mult);
   function pick(key: string) {
     const why = store.choose("grow", { species: key });
     if (why) msg = `That didn't work: ${why}.`;
     else onclose();
   }
-  function onkey(e: KeyboardEvent) { if (e.key === "Escape") onclose(); }
 </script>
 
-<svelte:window onkeydown={onkey} />
 <div class="veil" role="presentation" onclick={onclose}></div>
-<div class="sheet ui-glass" role="dialog" aria-modal="true" aria-labelledby="pk-title" in:riseIn>
+<div class="sheet ui-glass" role="dialog" aria-modal="true" aria-labelledby="pk-title" in:riseIn use:dialog={{ onescape: onclose }}>
   <header>
     <div>
       <h2 id="pk-title">{g.growing ? "Grow something else" : "Pick a plant to grow"}</h2>
@@ -33,13 +36,13 @@
     </div>
     <button class="x" type="button" aria-label="Close" onclick={onclose}>×</button>
   </header>
-  <div class="chips" role="radiogroup" aria-label="Kind of plant">
+  <div class="chips" role="radiogroup" aria-label="Kind of plant" use:arrows={{ items: "button", pick: true }}>
     {#each kinds as k}<button type="button" role="radio" aria-checked={kind === k} class:on={kind === k} onclick={() => (kind = k)}>{k === "all" ? "All" : KIND_NAMES[k] + (KIND_NAMES[k].endsWith("s") ? "es" : "s")}</button>{/each}
   </div>
-  <div class="grid">
+  <div class="grid" role="group" aria-label="Plants. Arrow keys move between them" use:arrows={{ items: ".card" }}>
     {#each list as s (s.key)}
       <button type="button" class="card" class:locked={!s.open} class:current={g.growing?.species === s.key} disabled={!s.open || g.growing?.species === s.key} onclick={() => pick(s.key)}
-        aria-label="{s.name}, {KIND_NAMES[s.kind].toLowerCase()}, {hrs(s.bloomMin)} of growth{s.open ? "" : `. Found in ${regionAt(s.region).name}`}">
+        aria-label="{s.name}, {KIND_NAMES[s.kind].toLowerCase()}, {hrs(s.bloomMin)} of focus{s.open ? "" : `. Found in ${regionAt(s.region).name}`}">
         <span class="pic"><PlantPic plant={{ species: s.key }} stage={s.open ? 4 : 2} size={78} /></span>
         <span class="nm">{s.name}</span>
         <span class="meta">{s.open ? `${KIND_NAMES[s.kind]} · ${hrs(s.bloomMin)}` : `Found in ${regionAt(s.region).name}`}</span>

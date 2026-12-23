@@ -6,11 +6,12 @@
   // One plant on a patch of soil, drawn to fit a box. Trees are scaled down so every kind fits.
   // `still` draws it as a cached picture instead of live SVG (no twinkle), for big gardens.
   import { plantSvg, plantHeight, soilSvg, plantPicture, paintFilter, PIC_PAD, type PlantLook } from "../art/plants";
-  let { plant, stage = 4, size = 80, soil = true, still = false }: { plant: PlantLook; stage?: number; size?: number; soil?: boolean; still?: boolean } = $props();
+  let { plant, stage = 4, size = 80, soil = true, still = false, close = false }: { plant: PlantLook; stage?: number; size?: number; soil?: boolean; still?: boolean; /** Comes closer to a young plant, which would be a speck in a box made for the full-grown one. */ close?: boolean } = $props();
   const fid = `pp-w${n++}`;
   // the plant's drawn height decides the zoom: a box always holds the plant with a little headroom
-  const h = $derived(Math.max(56, plantHeight(plant.species) + 22));
-  const vb = $derived(`${-h * 0.5} ${-h + 10} ${h} ${h}`);
+  const NEAR = [0.4, 0.45, 0.62, 0.85, 1];
+  const h = $derived(Math.max(56, plantHeight(plant.species) + 22) * (close ? NEAR[stage] ?? 1 : 1));
+  const vb = $derived(`${-h * 0.5} ${-h + (close ? h * 0.12 : 10)} ${h} ${h}`);
   const pic = $derived(still ? plantPicture(plant, stage, soil) : null);
 </script>
 

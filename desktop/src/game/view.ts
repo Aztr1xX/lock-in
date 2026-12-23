@@ -10,8 +10,9 @@ export function gearOf(g: Game): HeroGear {
   return { tool: tool.base as HeroGear["tool"], toolRarity: tool.rarity, outfit: outfit.base as HeroGear["outfit"], charm: charm.base as HeroGear["charm"], hat: hat.base as HeroGear["hat"] };
 }
 
+/** Time in words, "2 h 5 min". Every screen uses this one, so it reads the same everywhere. */
 export const hm = (m: number) => {
-  m = Math.round(m);
+  m = Math.max(0, Math.round(m));
   const h = Math.floor(m / 60), r = m % 60;
   return h ? `${h} h${r ? ` ${r} min` : ""}` : `${r} min`;
 };

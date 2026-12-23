@@ -5,6 +5,7 @@
   import { hm } from "../game/view";
   import { T } from "../game/tuning";
   import { when } from "../lib/saveInfo";
+  import { dialog } from "../ui/dialog";
   import { riseIn } from "../ui/motion";
   import type { RoundOutcome, RoundRecord } from "../game/types";
 
@@ -17,15 +18,14 @@
       onkept(r ? store.game.outcomes.get(r.id) ?? null : null);
     } catch (e) { error = e instanceof Error ? e.message : String(e); }
   }
-  const focus = (n: HTMLElement) => n.focus();
 </script>
 
 <div class="veil"></div>
-<div class="card ui-glass" role="dialog" aria-modal="true" aria-labelledby="lo-title" aria-describedby="lo-text" in:riseIn>
+<div class="card ui-glass" role="dialog" aria-modal="true" aria-labelledby="lo-title" aria-describedby="lo-text" in:riseIn use:dialog>
   <h2 id="lo-title">You had {hm(min)} of {round.subject} going</h2>
   <p id="lo-text">Study Shrub closed before the round ended, {when(round.end).replace(/^[TY]/, (c) => c.toLowerCase())}. Do you want to keep the minutes you did?{min < T.minRoundMin ? ` Rounds under ${T.minRoundMin} minutes don't earn anything, but they count toward your day.` : ""}</p>
   {#if error}<p class="err" role="alert">It couldn't be kept. {error}</p>{/if}
-  <div class="row"><button type="button" class="main" use:focus onclick={keep}>Keep it</button><button type="button" class="ghost-btn" onclick={() => { store.dropLeftover(); ondropped(); }}>Let it go</button></div>
+  <div class="row"><button type="button" class="main" data-autofocus onclick={keep}>Keep it</button><button type="button" class="ghost-btn" onclick={() => { store.dropLeftover(); ondropped(); }}>Let it go</button></div>
 </div>
 
 <style>

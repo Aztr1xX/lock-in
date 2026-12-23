@@ -4,7 +4,7 @@
   import "./Hero.css";
   import { store } from "../game/store.svelte";
   import { BASES, SLOT_BASES, type Slot } from "../game/content";
-  import { itemName, itemPerk, itemPower, fmtPower, roundDamage, RARITY_COLORS, RARITY_NAMES } from "../game/engine";
+  import { itemName, itemPerk, itemPower, fmtPower, roundDamage, RARITY_COLORS, RARITY_NAMES, DAY } from "../game/engine";
   import { RARITIES } from "../game/tuning";
   import { gearOf } from "../game/view";
   import { heroSvg, gearSvg } from "../art/hero";
@@ -33,13 +33,16 @@
   const sel = $derived(owned.find((i) => i.id === selKey) ?? eq);
   const about = (i: Item) => [i.slot === "tool" ? `Power ${fmtPower(itemPower(i))}` : "", itemPerk(i)].filter(Boolean).join(" · ");
   const plain = (base: string): Item => ({ id: base, base, slot, rarity: "common", region: 0, traits: [], from: "", got: 0 });
-  const isNew = (i: Item) => !/starter/i.test(i.from) && !store.data.seen[`item:${i.id}`];
+  // new for a week, or until you look at it
+  const isNew = (i: Item) => !/starter/i.test(i.from) && !store.data.seen[`item:${i.id}`] && store.now - i.got < 7 * DAY;
+  /** Its name without the rarity, for where a tag says that. */
+  const bareName = (i: Item) => itemName({ ...i, rarity: "common" });
 
   const card = $derived.by(() => {
     if (locked) return { title: `No ${BASES[locked].name} yet`, lines: [itemPerk(plain(locked)), `How to get it: ${BASES[locked].how}.`] };
     if (sel.id === eq.id) return {
       title: slot === "hat" && !hatOn ? `${itemName(sel)} is in your gear, not on your head` : `${itemName(sel)} is on`,
-      lines: [about(sel), slot === "tool" ? `A Clean round hits for ${roundDamage(sel, "clean")}, a Good one for ${roundDamage(sel, "good")}.` : sel.from],
+      lines: [sel.from], // what it does is on its row, and what your gear adds up to is under your gardener
     };
     return {
       title: `Swap your ${itemName(eq).toLowerCase()} for this ${itemName(sel).toLowerCase()}?`,
@@ -91,7 +94,7 @@
         {@const fresh = isNew(it)}
         <button type="button" class="item" aria-pressed={!locked && sel.id === it.id} onclick={() => pick(it.id, fresh)}>
           <span class="pic" aria-hidden="true"><svg use:fit width="46" height="46" style="overflow: visible">{@html gearSvg(it.slot, BASES[it.base].art, it.rarity, look, "hi" + it.id.replace(/[^A-Za-z0-9]/g, ""))}</svg></span>
-          <span class="txt"><span class="nm"><b>{itemName(it)}</b><i style="background: {RARITY_COLORS[it.rarity]}">{RARITY_NAMES[it.rarity]}</i>{#if fresh}<i class="new">New</i>{/if}{#if it.id === eq.id}<em>Equipped</em>{/if}</span><span>{about(it)}</span></span>
+          <span class="txt"><span class="nm"><b>{bareName(it)}</b><i style="background: {RARITY_COLORS[it.rarity]}">{RARITY_NAMES[it.rarity]}</i>{#if fresh}<i class="new">New</i>{/if}{#if it.id === eq.id}<em>Equipped</em>{/if}</span><span>{about(it)}</span></span>
         </button>
       {/each}
       {#each missing as b (b)}

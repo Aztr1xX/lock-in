@@ -11,7 +11,9 @@
   import { subjectColor } from "../game/content";
   import { invoke } from "@tauri-apps/api/core";
   import { updater, checkNow, installUpdate, ago, THIS_VERSION_NOTES } from "../lib/updater.svelte";
-  import { onMount } from "svelte";
+  import { hm } from "../game/view";
+  import { arrows } from "../ui/arrows";
+  import { onMount, tick } from "svelte";
 
   type Section = "focus" | "rounds" | "blocking" | "camera" | "backup" | "updates";
   let { cameras = [], camId = "", guard = "ok", section: first = "focus", onpickcam, onguardchanged, ontips, L }:
@@ -38,9 +40,15 @@
   let section = $state<Section>(first);
   const TABS: [Section, string][] = [["focus", "Focus screen"], ["rounds", "Rounds"], ["blocking", "Blocking"], ["camera", "Camera"], ["backup", "Backup"], ["updates", "Updates"]];
   const st = $derived(store.data.settings);
+  /** The Focus screen has a page of its own, so the tabs are drawn again on the way there and back: keep your place on them. */
+  async function open(to: Section) {
+    const kept = document.activeElement?.closest(".tabs");
+    section = to;
+    await tick();
+    if (kept && !kept.isConnected) document.querySelector<HTMLElement>('.frame [role="tab"][aria-selected="true"]')?.focus();
+  }
 
   // ---------- rounds ----------
-  const hm = (m: number) => { const h = Math.floor(m / 60), r = m % 60; return h && r ? `${h} h ${r} min` : h ? `${h} h` : `${r} min`; };
   const step = (key: "roundMin" | "breakMin" | "goalMin", by: number, lo: number, hi: number) =>
     store.setSettings({ [key]: Math.min(hi, Math.max(lo, st[key] + by)) });
   // what the lengths add up to: the rounds and breaks that reach the daily goal, drawn to scale
@@ -76,8 +84,8 @@
 </script>
 
 {#snippet tabs()}
-  <div class="tabs" role="tablist" aria-label="Settings sections">
-    {#each TABS as [k, label]}<button type="button" role="tab" aria-selected={section === k} class:on={section === k} onclick={() => (section = k)}>{label}{#if k === "updates" && upd.kind === "ready"}<span class="tdot" role="img" aria-label="update ready"></span>{/if}</button>{/each}
+  <div class="tabs" role="tablist" aria-label="Settings sections" use:arrows={{ items: "button", pick: true }}>
+    {#each TABS as [k, label]}<button type="button" role="tab" aria-selected={section === k} class:on={section === k} onclick={() => open(k)}>{label}{#if k === "updates" && upd.kind === "ready"}<span class="tdot" role="img" aria-label="update ready"></span>{/if}</button>{/each}
   </div>
 {/snippet}
 
@@ -139,23 +147,6 @@
             <span><b>Use the camera in rounds</b><small>The clock waits while you're away and your phone gets noticed. Off, the timer just runs.</small></span><span class="knob" class:on={st.camera}><span></span></span></button>
         </section>
         <section class="card">
-          <b>Picture</b><small>For a camera that shows you mirrored or upside down. The detector and the preview both use the flipped picture.</small>
-          <button type="button" class="sw" role="switch" aria-checked={st.flipH} onclick={() => setFlip(!st.flipH, st.flipV)}>
-            <span>Flip left to right</span><span class="knob" class:on={st.flipH}><span></span></span></button>
-          <button type="button" class="sw" role="switch" aria-checked={st.flipV} onclick={() => setFlip(st.flipH, !st.flipV)}>
-            <span>Flip upside down</span><span class="knob" class:on={st.flipV}><span></span></span></button>
-        </section>
-        </div>
-        <div class="stack">
-        <section class="card">
-          <b>Camera</b><small>If you use NVIDIA Broadcast, pick its camera so the blur stays on.</small>
-          {#if cameras.length}
-            <div class="cams" role="radiogroup" aria-label="Camera">
-              {#each cameras as c (c.id)}<button type="button" role="radio" aria-checked={c.id === camId} class:on={c.id === camId} onclick={() => onpickcam?.(c.id)}>{c.name}</button>{/each}
-            </div>
-          {:else}<p class="msg">{inTauri ? "No camera found. Plug one in and come back to this page." : "Cameras show up in the installed app."}</p>{/if}
-        </section>
-        <section class="card">
           <b>What it does in a round</b>
           <dl class="does">
             <dt>Notices your phone</dt><dd>You get a flag. If it got it wrong, press "That wasn't me" and it's gone.</dd>
@@ -164,14 +155,31 @@
           </dl>
         </section>
         </div>
-      {:else if section === "updates"}
         <div class="stack">
+        <section class="card">
+          <b>Camera</b><small>If you use NVIDIA Broadcast, pick its camera so the blur stays on.</small>
+          {#if cameras.length}
+            <div class="cams" role="radiogroup" aria-label="Camera" use:arrows={{ items: "button", pick: true }}>
+              {#each cameras as c (c.id)}<button type="button" role="radio" aria-checked={c.id === camId} class:on={c.id === camId} onclick={() => onpickcam?.(c.id)}>{c.name}</button>{/each}
+            </div>
+          {:else}<p class="msg">{inTauri ? "No camera found. Plug one in and come back to this page." : "Cameras show up in the installed app."}</p>{/if}
+        </section>
+        <section class="card">
+          <b>Picture</b><small>For a camera that shows you mirrored or upside down. The detector and the preview both use the flipped picture.</small>
+          <button type="button" class="sw" role="switch" aria-checked={st.flipH} onclick={() => setFlip(!st.flipH, st.flipV)}>
+            <span>Flip left to right</span><span class="knob" class:on={st.flipH}><span></span></span></button>
+          <button type="button" class="sw" role="switch" aria-checked={st.flipV} onclick={() => setFlip(st.flipH, !st.flipV)}>
+            <span>Flip upside down</span><span class="knob" class:on={st.flipV}><span></span></span></button>
+        </section>
+        </div>
+      {:else if section === "updates"}
         <section class="card upd">
           <div class="ver">
             <span class="ver-l">You're on</span>
             <span class="ver-n">{updater.current ? `Study Shrub ${updater.current}` : "Study Shrub"}</span>
             {#if updater.dir}<small class="dir">Installed in {updater.dir}</small>{/if}
           </div>
+          <div class="now">
           <div class="state" aria-live="polite">
             <i class="sdot {upd.kind}" aria-hidden="true"></i>
             <span><b>{updTitle}</b>{#if updSub}<small>{updSub}</small>{/if}</span>
@@ -188,25 +196,21 @@
               {/if}
             </div>
           {/if}
+          <small>Updates are signed with Study Shrub's own key, so a download that's been tampered with is refused.</small>
+          </div>
         </section>
-        <section class="card">
-          <small>Study Shrub only installs updates signed with its own key, so a download that's been tampered with is refused.</small>
-        </section>
-        </div>
-        <div class="stack">
         {#if (upd.kind === "ready" || upd.kind === "downloading") && upd.notes?.length}
-          <section class="card">
+          <section class="card wide">
             <b>What's new in {upd.version}</b>
             <ul class="notes">{#each upd.notes as n}<li>{n}</li>{/each}</ul>
           </section>
         {/if}
         {#if THIS_VERSION_NOTES.length}
-          <section class="card">
+          <section class="card wide">
             <b>New in {updater.current ? `${updater.current}, the version you have` : "this version"}</b>
             <ul class="notes">{#each THIS_VERSION_NOTES as n}<li>{n}</li>{/each}</ul>
           </section>
         {/if}
-        </div>
       {/if}
       </div>
     </div>
@@ -264,7 +268,8 @@
   .cams button.on { border-color: #E3B341; box-shadow: 0 0 0 2px #E3B341; }
   .tabs button { position: relative; }
   .tdot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #E3B341; vertical-align: 1px; }
-  .upd { gap: 12px; }
+  .upd { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+  .now { display: flex; flex-direction: column; gap: 10px; }
   .ver { display: flex; flex-direction: column; gap: 2px; }
   .ver-l { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   .ver-n { font: 600 var(--fs-display)/1.15 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
@@ -280,7 +285,8 @@
   .bar > div { height: 100%; border-radius: 999px; background: #9DBB6A; transition: width 300ms ease-out; }
   .acts { display: flex; gap: 8px; }
   .btn:disabled { opacity: 0.55; cursor: default; }
-  .notes { margin: 2px 0 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-body); line-height: 1.45; }
+  .notes { margin: 6px 0 0; padding: 0 0 0 18px; columns: 2; column-gap: 44px; font-size: var(--fs-body); line-height: 1.45; }
+  .notes li { margin-bottom: 8px; break-inside: avoid; }
   .notes li::marker { color: #9DBB6A; }
   button:focus-visible, input:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .knob, .knob span, .bar > div { transition: none; } }
