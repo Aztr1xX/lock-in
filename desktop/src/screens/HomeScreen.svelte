@@ -9,7 +9,7 @@
   import { heroSvg, heroSideSvg } from "../art/hero";
   import { foeSvg, guardianSvg } from "../art/guardians";
   import { stormCloud, RAINBOW } from "../art/skystorm";
-  import { dayKey, daysBetween, roundDamage, speciesOf, growStage } from "../game/engine";
+  import { dayKey, daysBetween, speciesOf, growStage } from "../game/engine";
   import { plantSvg } from "../art/plants";
   import { shrubAwake, shrubAsleep } from "../art/shrubert-home";
   import { BLIGHT } from "../art/blight-home";
@@ -32,13 +32,11 @@
   const g = $derived(store.game);
   const set = $derived(store.data.settings);
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-  const fmtLeft = (m: number) => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
 
   // ---------- what's going on: calm, a pest on its way, arriving, camped, or just beaten ----------
   const mode = $derived(siegeAnim === "arrive" && g.pest ? "arrive" : g.pest ? "siege" : siegeAnim === "win" && lastWin ? "win" : g.pestDue ? "warn" : "calm");
   const boss = $derived(mode === "win" ? lastWin.boss : g.pest);
-  const tool = $derived(g.items.find((i) => i.id === g.equipped.tool)!);
-  const roundsLeft = $derived(boss ? Math.max(1, Math.ceil(boss.hp / Math.max(1, roundDamage(tool, "good", set.roundMin)))) : 0);
+  const roundsLeft = $derived(boss ? V.goodRoundsLeft(g, boss, set.roundMin) : 0);
 
   // days since you last studied (0 if never), for the welcome back
   const awayDays = $derived.by(() => { const last = store.data.rounds.at(-1); return last ? Math.max(0, daysBetween(dayKey(last.end), g.today)) : 0; });
@@ -72,7 +70,7 @@
       const t = pn.next.topics.length ? pn.next.topics[Math.min(pn.next.done, pn.next.topics.length - 1)] : "";
       return `${today === 0 ? greet + " " : ""}Next up: ${pn.next.subject}${t ? `, ${t}` : ""}.`;
     }
-    return today === 0 ? `${greet} Ready when you are.` : left > 0 ? `${greet} ${fmtLeft(left)} to go today.` : `${greet} Goal met. Anything more is extra.`;
+    return today === 0 ? `${greet} Ready when you are.` : left > 0 ? `${greet} ${V.hm(left)} to go today.` : `${greet} Goal met. Anything more is extra.`;
   });
 
   // what the round will hit, said on the Start button for screen readers
@@ -107,6 +105,27 @@
   const shrub = $derived(asleep ? shrubAsleep() : shrubAwake(shrubMode, shrubC));
   const heroFace = $derived({ calm: night ? "hx-calm hi-idle hi-night" : "hx-calm hi-idle", warn: "hx-alert", arrive: "hx-arr", siege: "hx-determined", win: "hx-win" }[mode]);
   const hero = $derived((g.pest || g.pestDue || siegeAnim ? heroSideSvg : heroSvg)(store.look, V.gearOf(g), "homehero", { armClass: "h-arm" }));
+  // pressing Start sends the gardener off along the path, so the garden is quiet when the round begins.
+  // Cancel brings them back. With a pest here or on its way they stay to face it
+  const BACK_MS = 900;
+  let walk = $state<"off" | "back" | null>(null);
+  let walkT = 0;
+  let walkEl = $state<SVGGElement>();
+  const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function pressed() { clearTimeout(walkT); if ((mode === "calm" || mode === "win") && !tipped && !still) walk = "off"; onpress?.(); }
+  function cancelled() {
+    if (walk && walkEl) {
+      const m = new DOMMatrix(getComputedStyle(walkEl).transform);
+      gone = { x: m.e, y: m.f, s: m.a };
+      walk = "back"; walkT = window.setTimeout(() => (walk = null), BACK_MS);
+    }
+    oncancel?.();
+  }
+  $effect(() => () => clearTimeout(walkT));
+  const walker = $derived(walk ? heroSideSvg(store.look, V.gearOf(g), "homewalk", { armClass: "h-arm" }) : "");
+  // how far they'd got when Cancel was pressed, so they turn round right there
+  let gone = $state({ x: 0, y: 0, s: 1 });
+
   const raider = $derived(!boss ? "" : boss.kind === "guardian" ? `<g transform="translate(25.3 -57) scale(0.647)">${guardianSvg(boss.key, "homeguard")}</g>` : foeSvg(boss.key, boss.family, "homeraider"));
   const hpW = $derived(boss ? Math.max(4, Math.round((120 * boss.hp) / boss.max)) : 0);
   const gw = $derived(g.growing);
@@ -169,7 +188,9 @@
 
       <!-- Shrubert (a small shrub in a pot) and your gardener, who stands a head taller -->
       <g class="shrubert" class:away={tipped} transform="translate(520 600) scale(0.68)">{@html shrub}</g>
-      <g class="sg-herohop" class:away={tipped}><g class="sg-hero" transform="translate(616 488) scale(1.08)"><g class={heroFace}>{@html hero}</g></g></g>
+      <g class="sg-herohop" class:away={tipped}><g class="sg-hero" transform="translate(616 488) scale(1.08)">
+        {#if walk}<g class="walk {walk}" bind:this={walkEl} style="--x: {gone.x}px; --y: {gone.y}px; --s: {gone.s}"><g class="turn"><g class="step hx-calm">{@html walker}</g></g></g>
+        {:else}<g class={heroFace}>{@html hero}</g>{/if}</g></g>
 
       <g class="sg-raider"><g class="sg-ghost"><g transform="translate(772 600) scale(0.82)">{@html raider}</g></g></g>
       <!-- guardians stand taller, so their bar sits higher -->
@@ -196,7 +217,7 @@
     <!-- Start comes first, so it's the first stop for the Tab key -->
     <div class="cols">
       <main class="mid">
-        <StartBlock {line} {against} {cameras} {camId} {guard} {onstart} {onpress} {oncancel} {onpickcam} {onsetupguard} />
+        <StartBlock {line} {against} {cameras} {camId} {guard} {onstart} onpress={pressed} oncancel={cancelled} {onpickcam} {onsetupguard} />
       </main>
       <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} onplan={() => onstrip?.("plan")} /></aside>
       <aside class="right">
@@ -217,6 +238,16 @@
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .shrubert, .sg-herohop { transition: opacity 300ms; }
   .shrubert.away, .sg-herohop.away { opacity: 0; }
+  /* off to the right along the path, a little smaller as they go; back the same way, facing home */
+  .walk { transform-origin: 72px 197px; }
+  .walk.off { animation: walk-off 2700ms cubic-bezier(0.35, 0, 0.75, 0.9) forwards; }
+  .walk.back { animation: walk-back 900ms ease-out both; }
+  .walk.back .turn { transform-origin: 72px 197px; transform: scaleX(-1); }
+  .step { transform-origin: 72px 197px; animation: step 360ms ease-in-out infinite; }
+  .walk.back .step { animation-duration: 260ms; }
+  @keyframes walk-off { to { transform: translate(574px, -44px) scale(0.92); } }
+  @keyframes walk-back { from { transform: translate(var(--x), var(--y)) scale(var(--s)); } }
+  @keyframes step { 0%, 100% { transform: rotate(-1.6deg); } 25%, 75% { transform: translateY(-3.5px); } 50% { transform: rotate(1.8deg); } }
   .bubble { position: absolute; z-index: 1; width: max-content; box-sizing: border-box; padding: 9px 14px; border: 2px solid #2a2418; border-radius: 14px; background: #f6eedc; color: #4a4032; font-size: var(--fs-body); line-height: 1.35; text-wrap: balance; pointer-events: none; }
   .bubble strong { display: block; font-weight: 600; color: #2a2418; }
   .bubble::after { content: ""; position: absolute; right: 34px; bottom: -9px; width: 14px; height: 14px; border: solid #2a2418; border-width: 0 2px 2px 0; background: inherit; transform: rotate(45deg) skew(8deg, 8deg); }

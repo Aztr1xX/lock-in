@@ -9,7 +9,7 @@
   import DevPanel from "./ui/DevPanel.svelte";
   import WindowControls from "./ui/WindowControls.svelte";
   import { windowDrag } from "./ui/drag";
-  import { tabIn, tabOut } from "./ui/motion";
+  import { hold, tabIn, tabOut, veil } from "./ui/motion";
   import { devBus } from "./ui/devbus.svelte";
   import CameraLab from "./lab/CameraLab.svelte";
   import HomeScreen from "./screens/HomeScreen.svelte";
@@ -17,6 +17,7 @@
   import World from "./ui/World.svelte";
   import { lightAt, lightVars } from "./ui/daylight";
   import { stage } from "./ui/stage.svelte";
+  import { dialog } from "./ui/dialog";
   import HeroPage from "./screens/HeroPage.svelte";
   import MapPage from "./screens/MapPage.svelte";
   import StormPage from "./screens/StormPage.svelte";
@@ -30,7 +31,8 @@
   import RoundScreen from "./round/RoundScreen.svelte";
   import { run, savedCamera, saveCamera } from "./round/run.svelte";
   import AfterRound from "./moments/AfterRound.svelte";
-  import type { Moment } from "./moments/moment";
+  import { steps, type Moment } from "./moments/moment";
+  import { outOfView } from "./lib/alerts";
   import { sampleOutcome } from "./moments/samples";
   import type { RoundOutcome } from "./game/types";
   import { guardSetup, guardState } from "./round/guard";
@@ -167,7 +169,9 @@
   const go = (t: Tab) => { closeTip(); settingsSection = "focus"; if (screen === "home" && t !== "home") clearPending(); if (t === "hero") heroTab = "gear"; devAnim = null; devReveal = false; stormId = null; planOpen = false; screen = t; };
   // ---------- rounds ----------
   const inRound = $derived(run.phase !== "idle");
-  function startRound() { closeTip(); clearPending(); run.start(); }
+  /** The round began on Home, with Shrubert standing in the grass: he carries on from there. */
+  let fromHome = $state(false);
+  function startRound() { fromHome = screen === "home" && !tip; closeTip(); clearPending(); run.start(); }
 
   // a pest that arrived or was beaten in the last rounds plays its moment on Home once
   const pending = $derived.by(() => {
@@ -219,10 +223,22 @@
   const breakClock = $derived(`${Math.floor(Math.ceil(run.breakLeft) / 60)}:${String(Math.ceil(run.breakLeft) % 60).padStart(2, "0")}`);
   $effect(() => { if (run.phase !== "break" && run.phase !== "after") { breakHero = false; breakMoment = null; } });
   let heroTab = $state<"gear" | "abilities">("gear");
-  function leaveRound() { screen = "home"; }
+  function leaveRound() { screen = "home"; fromHome = false; }
   // a round kept after a crash, and Dev's "+ Clean round" and friends, play the moments over Home
   let devOutcome = $state<RoundOutcome | null>(null);
-  $effect(() => { if (run.phase === "after" && !run.outcome) run.startBreak(); });
+  // a round that ended while the window was put away went straight into its break. Its big moment, if it
+  // had one, plays once you're back to see it
+  $effect(() => {
+    if (run.phase !== "break" || !run.waiting) return;
+    const look = () => outOfView().then((unseen) => {
+      if (unseen || run.phase !== "break" || !run.waiting || breakMoment || breakHero) return;
+      breakMoment = run.waiting;
+      run.waiting = null;
+    });
+    window.addEventListener("focus", look);
+    document.addEventListener("visibilitychange", look);
+    return () => { window.removeEventListener("focus", look); document.removeEventListener("visibilitychange", look); };
+  });
 </script>
 
 {#if screen === "lab"}
@@ -241,15 +257,17 @@
         <div class="screen"><Onboard ontry={() => settled(true)} onskip={() => settled(false)} /></div>
       {:else}
         {#if inRound}
-          <div class="screen"><RoundScreen L={light} {stageW} {stageH} onleave={leaveRound} onnews={(to) => { if (to === "abilities") breakHero = true; else breakMoment = to; }} />
-            {#if run.phase === "after" && run.outcome}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} />{/if}
+          <div class="screen round" in:veil out:veil><RoundScreen {fromHome} L={light} {stageW} {stageH} onleave={leaveRound} onnews={(to) => { if (to === "abilities") breakHero = true; else breakMoment = to; }} />
+            {#if run.phase === "after" && run.outcome && steps(run.outcome)[0] !== "ending"}<AfterRound outcome={run.outcome} title={`Round ${store.game.days.get(store.game.today)?.rounds ?? 1} done`} ondone={() => run.startBreak()} />{/if}
             {#if run.phase === "break" && breakMoment && run.outcome}<AfterRound outcome={run.outcome} only={breakMoment} ondone={() => (breakMoment = null)} />{/if}
             {#if run.phase === "break" && breakHero}
-              <div class="screen break-hero"><World L={light} width={stageW} height={stageH} /><HeroPage tab="abilities" />
+              <div class="screen break-hero" role="dialog" aria-modal="true" aria-label="Your gardener" use:dialog={{ onescape: () => (breakHero = false) }}><World L={light} width={stageW} height={stageH} /><HeroPage tab="abilities" />
                 <button type="button" class="back" onclick={() => (breakHero = false)}>{run.breakLeft > 0 ? `Back to your break · ${breakClock}` : "Break's over. Back to your round"}</button></div>
             {/if}
           </div>
-        {:else}
+        {/if}
+        {#if !inRound}
+          <div class="screen" out:hold>
           <!-- the Garden tab shows the plants themselves, so the world behind it leaves them out -->
           <World L={light} width={stageW} height={stageH} plants={screen === "garden" ? "none" : "home"} />
           {#key screen}
@@ -263,12 +281,13 @@
           {/if}
           </div>
           {/key}
+          </div>
         {/if}
         {#if devOutcome && !inRound}<div class="screen"><AfterRound outcome={devOutcome} title="Round done" ondone={() => (devOutcome = null)} /></div>{/if}
         {#if store.leftover && !inRound}<Leftover round={store.leftover} onkept={(o) => { if (o?.counted) devOutcome = o; }} ondropped={() => {}} />{/if}
         {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24; pointer-events: none"><PlanPage onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
-        {#if !inRound}<div class="nav-slot"><Nav current={screen as Tab} onnav={go} /></div>{/if}
+        {#if !inRound}<div class="nav-slot" out:hold><Nav current={screen as Tab} onnav={go} /></div>{/if}
         {#if tip}{#key tip.key}<Tip {tip} {scale} {stageW} {stageH} onclose={closeTip} />{/key}{/if}
       {/if}
       {#if showControls}<div class="wc-slot"><WindowControls /></div>{/if}
@@ -294,6 +313,7 @@
   .unsaved { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 90; display: flex; align-items: center; gap: 14px; max-width: min(640px, calc(100vw - 40px)); box-sizing: border-box; padding: 12px 14px 12px 18px; border-radius: 16px; background: #5a2c1e; color: #f8ead2; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6); font: var(--fs-body)/1.4 var(--font-body); }
   .unsaved button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: #f1e7d2; color: #3a1e14; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .unsaved button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .round { z-index: 22; }
   .break-hero { z-index: 28; }
   .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
   .back:hover { background: var(--cta-hi); }

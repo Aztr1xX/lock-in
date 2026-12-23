@@ -1,7 +1,7 @@
 <script lang="ts">
   // Hold to end the round. Holding builds up: an outline traces round the button, it fills and
   // grows, starts to tremble, and the edges of the screen dim. Let go early and it all eases back.
-  // Hold to the end and it pops: a burst of petals and the screen brightens, then the round ends.
+  // Hold to the end and it lets go of all that, quietly: ending early isn't something to celebrate.
   import { onDestroy } from "svelte";
 
   let { label = "Hold to end", glass = "rgba(30,26,20,0.32)", onend }: { label?: string; glass?: string; onend?: () => void } = $props();
@@ -15,9 +15,6 @@
   let raf = 0;
   let last = 0;
   let endT = 0;
-  let petals = $state<{ id: number; x: number; y: number; r: number; c: string; d: number; s: number }[]>([]);
-
-  const COLORS = ["#E8A0B4", "#F4D2DA", "#F6EEDC", "#9DBB6A", "#E9C25A", "#C58BB0"];
 
   function frame(t: number) {
     const dt = last ? t - last : 16;
@@ -46,15 +43,7 @@
     holding = false;
     done = true;
     p = 1;
-    if (!reduced) {
-      petals = Array.from({ length: 28 }, (_, i) => {
-        const a = (i / 28) * Math.PI * 2 + Math.random() * 0.3;
-        const dist = 120 + Math.random() * 160;
-        return { id: i, x: Math.cos(a) * dist, y: Math.sin(a) * dist * 0.75 - 30, r: Math.random() * 540 - 270, c: COLORS[i % COLORS.length], d: Math.random() * 120, s: 0.7 + Math.random() * 0.6 };
-      });
-    }
-    // let the pop be seen before the screen moves on
-    endT = window.setTimeout(() => onend?.(), reduced ? 150 : 650);
+    endT = window.setTimeout(() => onend?.(), reduced ? 120 : 260);
   }
   function key(e: KeyboardEvent) {
     if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); start(); }
@@ -74,7 +63,6 @@
 </script>
 
 <div class="vignette" class:done style="opacity: {done ? 0 : e * 0.95}" aria-hidden="true"></div>
-{#if done && !reduced}<div class="flash" aria-hidden="true"></div>{/if}
 
 <span class="wrap">
   <button type="button" class="hold" class:done class:holding
@@ -89,9 +77,6 @@
     <svg class="icon" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2" fill="currentColor" /></svg>
     <span class="label" aria-live="polite">{text}</span>
   </button>
-  {#each petals as pt (pt.id)}
-    <span class="petal" aria-hidden="true" style="--x: {pt.x}px; --y: {pt.y}px; --r: {pt.r}deg; --s: {pt.s}; background: {pt.c}; animation-delay: {pt.d}ms"></span>
-  {/each}
 </span>
 
 <style>
@@ -102,18 +87,8 @@
   .trace { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .trace rect { fill: none; stroke: #f4d2da; stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .icon, .label { position: relative; }
-  .hold.done { animation: pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-  .hold.done .fill { background: rgba(232, 160, 180, 0.75); }
+  .hold.done { transition: transform 240ms ease-out; }
+  .hold.done .fill, .hold.done .trace { opacity: 0; transition: opacity 240ms ease-out; }
   .vignette { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 22%, rgba(10, 8, 6, 0.55) 60%, rgba(10, 8, 6, 0.92) 100%); transition: opacity 120ms linear; }
-  .vignette.done { transition: opacity 500ms ease-out; }
-  .flash { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(circle at center, rgba(255, 244, 228, 0.55), rgba(255, 244, 228, 0) 70%); animation: flash 650ms ease-out forwards; }
-  .petal { position: absolute; left: 50%; top: 50%; width: 18px; height: 12px; margin: -6px 0 0 -9px; border-radius: 12px 2px 12px 2px; pointer-events: none; opacity: 0; animation: burst 1100ms cubic-bezier(0.15, 0.8, 0.3, 1) forwards; z-index: 7; }
-  @keyframes burst {
-    0% { opacity: 1; transform: translate(0, 0) rotate(0) scale(0.4); }
-    70% { opacity: 1; }
-    100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 40px)) rotate(var(--r)) scale(var(--s)); }
-  }
-  @keyframes pop { 0% { transform: scale(1.07); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
-  @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .hold.done { animation: none; } }
+  .vignette.done { transition: opacity 240ms ease-out; }
 </style>

@@ -14,8 +14,8 @@ export interface SceneLook {
   align: "center" | "left";
   /** How big the timer is drawn next to the garden's. */
   size: number;
-  /** The timer sits on its own panel (the greenhouse's glazing bars run behind it). */
-  plate?: boolean;
+  /** Out in the grass, so Shrubert can hop over from Home. */
+  meadow?: boolean;
   /** The timer is written straight on the sky, so its ink follows the daylight. */
   onSky?: boolean;
   /** Where Shrubert stands in the 1280 x 800 scene. */
@@ -24,8 +24,8 @@ export interface SceneLook {
 
 /** The four scenes only choose a background and a layout. Everything else is shared. */
 export const SCENES: Record<SceneKey, SceneLook> = {
-  garden: { name: "Garden", align: "center", size: 1, onSky: true, shrub: { x: 300, y: 556, s: 0.9 } },
-  sky: { name: "Quiet sky", align: "left", size: 1.07, onSky: true, shrub: { x: 214, y: 572, s: 0.82 } },
+  garden: { name: "Garden", align: "center", size: 1, onSky: true, meadow: true, shrub: { x: 300, y: 556, s: 0.9 } },
+  sky: { name: "Quiet sky", align: "left", size: 1.07, onSky: true, meadow: true, shrub: { x: 214, y: 572, s: 0.82 } },
   nook: { name: "Study nook", align: "left", size: 0.9, shrub: { x: 410, y: 370, s: 0.82 } },
   greenhouse: { name: "Greenhouse", align: "center", size: 0.875, onSky: true, shrub: { x: 840, y: 508, s: 0.85 } },
 };
@@ -72,6 +72,17 @@ export interface RoundFace {
   nextSubject: string;
   nextColor: string;
   result: Result;
+  /** The few seconds between a normal round and its break, while they last. */
+  ending: Ending | null;
+}
+
+/** What the end of a round says: the minutes, how it went, and your plant growing from here to there. */
+export interface Ending {
+  title: string;
+  parts: string[];
+  plant: { species: string; from: number; to: number; stageFrom: number; stageTo: number } | null;
+  /** "Daisy is 39 min closer" */
+  grew: string;
 }
 
 export interface CameraFace {
@@ -111,6 +122,8 @@ export interface RoundActions {
   extend(): void;
   cycleSubject(): void;
   leave(): void;
+  /** The ending has played, or was skipped. */
+  endingDone(): void;
 }
 
 export const FLAG_COLOR: Record<Flag["kind"], string> = { phone: "#E3B341", away: "#D9C27A", site: "#D98A5F", app: "#D98A5F" };

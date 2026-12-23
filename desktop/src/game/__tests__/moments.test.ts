@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { replay, DAY, HOUR, type Game } from "../engine";
 import { T } from "../tuning";
 import { PAIRS } from "../content";
-import { fullScreen, moments } from "../../moments/moment";
+import { fullScreen, moments, pouchNext, steps } from "../../moments/moment";
 import { news } from "../../moments/news";
 import type { Choice, RoundOutcome, RoundRecord } from "../types";
 
@@ -36,6 +36,26 @@ describe("moments", () => {
       for (const k of [...cards, shown]) if (k) seen.add(k);
     }
     for (const k of ["firstWin", "region", "choice", "bloom", "arrived", "win", "level", "tab-stats", "tab-shop", "tab-map"]) expect(seen).toContain(k);
+  });
+
+  it("celebrates every round that counts once, and never says the same thing twice", () => {
+    const { outs } = play(400, 5);
+    for (const o of outs) {
+      const s = steps(o);
+      expect(s.length).toBeGreaterThan(0);
+      if (s.includes("ending")) expect(s).toEqual(["ending"]); // only when nothing else plays
+      expect(s.includes("strike")).toBe(!!o.damage);
+      expect(s.filter((x) => x !== "strike" && x !== "ending").length).toBeLessThanOrEqual(1);
+      // the strike keeps quiet about the find only when it's in a pouch you're about to open
+      expect(pouchNext(o)).toBe(s.includes("gear") || s.includes("firstWin"));
+    }
+    expect(outs.filter((o) => steps(o)[0] === "ending").length).toBeGreaterThan(100);
+  });
+
+  it("plays nothing after a round too short to count", () => {
+    const r = { ...rounds(1, 1)[0], focused: 6, planned: 6, end: BASE + 6 * 60_000 };
+    const g = replay({ rounds: [r], choices: [daisy], exams: [] }, r.end + 1000);
+    expect(steps(g.outcomes.get(r.id)!)).toEqual([]);
   });
 
   it("shows the biggest thing first", () => {

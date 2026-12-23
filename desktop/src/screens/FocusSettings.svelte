@@ -39,11 +39,11 @@
     secs, left: secs / total, countUp: false, paused: false, away: false, toast: null, endedLine: "", camera: null, cameraFailed: false,
     breakPassed: passed, extended: false, breakLabel: `Break until ${clock(store.now + secs * 1000)}`,
     nextRound: 2, nextSubject: st.subject, nextColor: subjectColor(st.subject, st.subjects),
-    result: { grade: "Clean round", color: "#9DBB6A", parts: ["+100 XP"], flagged: 0 },
+    result: { grade: "Clean round", color: "#9DBB6A", parts: ["+100 XP"], flagged: 0 }, ending: null,
   });
   // the preview can't be pressed
   const nothing = () => {};
-  const A: RoundActions = { togglePause: nothing, endEarly: nothing, dismissToast: nothing, toggleShrubert: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, cycleSubject: nothing, leave: nothing };
+  const A: RoundActions = { togglePause: nothing, endEarly: nothing, dismissToast: nothing, toggleShrubert: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, cycleSubject: nothing, leave: nothing, endingDone: nothing };
 </script>
 
 {#snippet icon(k: TimerStyle)}

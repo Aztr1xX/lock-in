@@ -68,8 +68,6 @@
     if (g.today < p.start) return { text: `Your plan starts on it ${by(p.start)}.`, behind: false };
     return null;
   });
-  /** Opened as a page it takes the keyboard; after a round the moment around it does. */
-  const page = (n: HTMLElement) => (moment ? undefined : dialog(n, { onescape: () => onclose?.() }));
   let confirmDel = $state(false);
   const subjects = $derived(store.data.settings.subjects.filter((s) => s.toLowerCase() !== "general"));
   const needsSubject = $derived(!!st && st.exam.subject.toLowerCase() === "general");
@@ -87,7 +85,7 @@
 </script>
 
 {#if X && st}
-  <div class="scroll" role={moment ? undefined : "dialog"} aria-modal={moment ? undefined : "true"} aria-label={moment ? undefined : X.name} use:page>
+  <div class="scroll" role="dialog" aria-modal="true" aria-label={X.name} use:dialog={{ onescape: () => onclose?.() }}>
     <Storm {X} {A} {moment} />
     {#if pace}<p class="pace" class:behind={pace.behind}>{pace.text}</p>{/if}
     {#if !st.passed && !st.beaten}
