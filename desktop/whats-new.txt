@@ -1,8 +1,11 @@
-- Stats starts with your week in one sentence, and has a new year view with a square for every day
-- Hero shows your gardener big, with your gear around them
-- Change your gardener's hair, shirt, skin and name any time, with Change looks in Hero
-- Settings uses the whole window, and Rounds shows what your daily goal adds up to with breaks
-- New gardeners are studying in three clicks. Shrubert's long tour is now one short tip the first time each tab opens
-- Text is the same five sizes everywhere, a little bigger in most places
-- New to blocking? It no longer installs a network driver. YouTube is shut in rounds until our browser add-on is out
-- Already blocking? You keep what you have, with one update to allow. Settings, Blocking has the new lighter mode
+- The garden world is redrawn: hills, trees, a cottage, and your own plants around you
+- Your gardener, Shrubert, the pests and the plants all have better drawings and moves
+- Starting a round now walks you into the garden, and every round ends with one clear moment, then your break
+- Rounds and the end bell are on time, even when the window is hidden, and your sites open again if you quit in the middle
+- The Garden tab has hedges, stone steps and a front lawn for bigger ornaments. Walk between your plants with the arrow keys
+- Storm jars live in a real garden shed, and the exam storm screen is tidied up
+- The map is a drawn country with a path to follow. The study nook and greenhouse are redrawn, with your own plants in them
+- Golden plants are rarer: one for every 20 hours of Clean rounds, and the first after 5. The ones you have stay golden
+- New in the Nectar shop: 17 colours for your fence, cottage, path and hedge. A golden seed now costs 200
+- Pop-ups, lists and dates work fully from the keyboard, and Escape closes the top one
+- Your longest daily run in Stats is now real study days in a row, and growth times are what you'll really need
