@@ -70,7 +70,7 @@
 <path d="M92 106 L109 106 Q115 106 115 112 L115 115 Q115 121 109 121 L92 121 Z" fill="#B9653F" opacity="0.6" />
 <path d="M30 107.6 L100 107.6" stroke="#EDAE82" stroke-width="1.8" stroke-linecap="round" /><g class="pot-name" font-family="Fraunces, Georgia, serif" font-weight="800" font-size="11.4" letter-spacing="0.5" text-anchor="middle" aria-hidden="true"><text x="70" y="119.5" fill="#FFD6B2">SHRUBERT</text><text x="70" y="117.9" fill="#4E2010" opacity="0.85">SHRUBERT</text><text x="70" y="118.7" fill="#7E351C">SHRUBERT</text></g>
 <g fill="none" stroke="#2A2418" stroke-width="2.2" stroke-linejoin="round" filter="url(#wob-round)"><path d="M33 121 L41.5 160 L98.5 160 L107 121" /><rect x="25" y="105" width="90" height="16" rx="6" /></g>
-</g>{#if mood === "focus"}<g class="p-book" transform="translate(70 104)">
+</g>{#if mood === "focus"}<g class="p-book" transform="translate(135 84) rotate(7) scale(0.78)">
 <path d="M-26 -8 Q-13 -12 0 -6 Q13 -12 26 -8 L26 10 Q13 6 0 12 Q-13 6 -26 10 Z" fill="#B65A4A" stroke="#2A2418" stroke-width="1.6" stroke-linejoin="round" />
 <path d="M-23 -9 Q-11 -12.5 0 -7 L0 9 Q-11 4 -23 7 Z" fill="#F4E8CF" />
 <path d="M23 -9 Q11 -12.5 0 -7 L0 9 Q11 4 23 7 Z" fill="#F4E8CF" />

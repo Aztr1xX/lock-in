@@ -77,10 +77,12 @@ svg path.t-glint.t-glint { transform-box: fill-box; transform-origin: center; an
 /* says hello with one leaf (with sh-idle) */
 .sh-wave .p-rarm { animation: sh-wavehi 0.5s ease-in-out infinite alternate; }
 
-/* reads his book */
-.sh-focus .p-larm, .sh-focus .p-rarm, .sh-focus .p-ms { opacity: 0; }
+/* reads his book, held out on one leaf, clear of his face and the name on his pot */
+.sh-focus .p-ms { opacity: 0; }
+.sh-focus .p-larm { transform: rotate(-28deg); }
+.sh-focus .p-rarm { transform: rotate(-46deg); }
 .sh-focus .p-mf { opacity: 1; }
-.sh-focus .p-look { transform: translateY(3px); }
+.sh-focus .p-look { transform: translate(5px, 2px); }
 .sh-focus .p-body { animation: sh-breathe 4.4s ease-in-out infinite; }
 .sh-focus .p-sprout { animation: sh-sway 6s ease-in-out infinite; }
 .sh-focus .p-blink { animation: sh-blink 5.2s linear infinite; }
