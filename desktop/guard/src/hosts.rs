@@ -166,8 +166,11 @@ pub fn flush_dns() {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
+
+    /// Held by every test that uses a pretend hosts file, because they all share one setting.
+    pub static PRETEND: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     #[test]
     fn expands_and_cleans() {
@@ -185,6 +188,7 @@ mod tests {
 
     #[test]
     fn block_round_trip_keeps_other_lines() {
+        let _one = PRETEND.lock().unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!("lockin-hosts-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("hosts");
