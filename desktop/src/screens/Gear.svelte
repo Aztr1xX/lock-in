@@ -68,7 +68,7 @@
       {#each SLOTS as [k, label] (k)}
         {@const it = on(k)}
         <button type="button" class="slot {k}" aria-pressed={!looks && slot === k} onclick={() => show(k)}>
-          <span class="box" class:off={k === "hat" && !hatOn} style="--r: {RARITY_COLORS[it.rarity]}" aria-hidden="true"><svg use:fit width="60" height="60" style="overflow: visible">{@html gearSvg(k, BASES[it.base].art, it.rarity, look, "slot" + k)}</svg></span>
+          <span class="box" class:off={k === "hat" && !hatOn} style="--r: {RARITY_COLORS[it.rarity]}" aria-hidden="true"><svg use:fit width="60" height="60" style="overflow: visible">{@html gearSvg(k, BASES[it.base].art, it.rarity, look, "slot" + k, it.region)}</svg></span>
           <span class="lbl">{label}{k === "hat" && !hatOn ? " (off)" : ""}</span><b>{itemName(it)}</b>
         </button>
       {/each}
@@ -92,7 +92,7 @@
       {#each owned as it (it.id)}
         {@const fresh = isNew(it)}
         <button type="button" class="item" aria-pressed={!locked && sel.id === it.id} onclick={() => pick(it.id, fresh)}>
-          <span class="pic" aria-hidden="true"><svg use:fit width="46" height="46" style="overflow: visible">{@html gearSvg(it.slot, BASES[it.base].art, it.rarity, look, "hi" + it.id.replace(/[^A-Za-z0-9]/g, ""))}</svg></span>
+          <span class="pic" aria-hidden="true"><svg use:fit width="46" height="46" style="overflow: visible">{@html gearSvg(it.slot, BASES[it.base].art, it.rarity, look, "hi" + it.id.replace(/[^A-Za-z0-9]/g, ""), it.region)}</svg></span>
           <span class="txt"><span class="nm"><b>{bareName(it)}</b><i style="background: {RARITY_COLORS[it.rarity]}">{RARITY_NAMES[it.rarity]}</i>{#if fresh}<i class="new">New</i>{/if}{#if it.id === eq.id}<em>Equipped</em>{/if}</span><span>{#if it.slot === "tool"}<span class="power"><span class="sr">Strength {strength(it, g.items)} of 100</span><span class="meter" aria-hidden="true"><span style="width: {strength(it, g.items)}%"></span></span></span>{/if}{itemPerk(it)}</span></span>
         </button>
       {/each}

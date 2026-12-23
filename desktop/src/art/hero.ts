@@ -20,7 +20,7 @@ export type CharmKind = keyof typeof CHARMS;
 export type HatKind = keyof typeof HATS | "none";
 export type { Rarity };
 
-export interface HeroGear { tool: ToolKind; toolRarity: Rarity; outfit: OutfitKind; charm: CharmKind; hat: HatKind }
+export interface HeroGear { tool: ToolKind; toolRarity: Rarity; toolRegion?: number; outfit: OutfitKind; charm: CharmKind; hat: HatKind }
 export const STARTER_GEAR: HeroGear = { tool: "trowel", toolRarity: "common", outfit: "apron", charm: "acorn", hat: "straw" };
 
 let n = 0;
@@ -37,7 +37,7 @@ function fill(s: string, fid: string, look: Look): string {
     .replaceAll("#E00006", sh[0]).replaceAll("#E00007", sh[1]);
 }
 
-export const toolSvg = (kind: ToolKind, rarity: Rarity = "common"): string => TOOLS[kind](rarity);
+export const toolSvg = (kind: ToolKind, rarity: Rarity = "common", region = 0): string => TOOLS[kind](rarity, region);
 
 interface Opts { armClass?: string; shadow?: boolean }
 const draw = (pose: "front" | "side", look: Look, gear: HeroGear, fid: string, o: Opts) => fill(gardener(pose, {
@@ -66,7 +66,7 @@ const GLOW: Record<ToolKind, [number, number]> = { trowel: [0, 64], shears: [0, 
 export function strikeHeroSvg(look: Look, gear: HeroGear, fid = uniqueId("sk")): string {
   const [gx, gy] = GLOW[gear.tool] ?? GLOW.trowel;
   const glow = `<g transform="translate(${gx} ${gy})"><circle class="sk-glow sk-anim" cx="0" cy="0" r="40" fill="url(#ob-glow)"></circle></g>`;
-  const tool = toolSvg(gear.tool, gear.toolRarity);
+  const tool = toolSvg(gear.tool, gear.toolRarity, gear.toolRegion);
   const held = gear.tool === "can" ? `<g class="t-wrist sk-anim">${glow}${tool}</g>` : glow + tool;
   let s = heroSideSvg(look, gear, fid, { armClass: "h-arm sk-anim" });
   s = s.replace(tool, held);
@@ -75,8 +75,8 @@ export function strikeHeroSvg(look: Look, gear: HeroGear, fid = uniqueId("sk")):
 
 /** One piece of gear on its own, for cards (outfits, charms and hats are drawn where they sit on
  *  the gardener, so show them in an svg that fits its viewBox to the drawing). */
-export function gearSvg(slot: "tool" | "outfit" | "charm" | "hat", art: string, rarity: Rarity, look: Look, fid = uniqueId("g")): string {
-  const s = slot === "tool" ? `<g transform="rotate(-30)">${(TOOLS[art as ToolKind] ?? TOOLS.trowel)(rarity)}</g>`
+export function gearSvg(slot: "tool" | "outfit" | "charm" | "hat", art: string, rarity: Rarity, look: Look, fid = uniqueId("g"), region = 0): string {
+  const s = slot === "tool" ? `<g transform="rotate(-30)">${(TOOLS[art as ToolKind] ?? TOOLS.trowel)(rarity, region)}</g>`
     : slot === "outfit" ? outfitAlone(art as Outfit)
     : slot === "charm" ? CHARMS[art as CharmKind]
     : HATS[art as keyof typeof HATS];

@@ -13,7 +13,11 @@ import { REGIONS, BASES, PAIRS, RAIDERS, RARE_TRAITS, SLOT_BASES, region as regi
 import { pick, rng } from "./rng";
 import { SHOP, GIFTS, RARE_TRAIT_KEYS, type LegacyKey } from "./extras";
 import { colourFor, floraOf } from "../art/floraData";
+import { canWear } from "../art/looks";
 import type { Boss, Chosen, Choice, DamageReport, DayRec, Exam, ExamHit, ExamState, GameLedger, GardenPlant, Growing, GrowthReport, Item, Ledger, Ledger2, LevelGain, OldLedger, Paid, PlanDayBlock, RoundOutcome, RoundRecord, StreakInfo, Tab } from "./types";
+
+/** The rare looks a new plant of this kind can get: only ones you'd be able to see on it. */
+export const looksFor = (species: string) => RARE_TRAITS.filter((t) => canWear(t.key, species));
 
 export const MIN = 60_000;
 export const HOUR = 60 * MIN;
@@ -810,7 +814,7 @@ class Sim {
     const golden = this.golden(p, at);
     const r = rng(`look:${p.id}`);
     const bee = this.has("busyBee") && (g.garden.length + 1) % T.beeEvery === 0;
-    const rolled = r() < this.rareLook() || bee ? pick(r, RARE_TRAITS).key : null;
+    const rolled = r() < this.rareLook() || bee ? pick(r, looksFor(p.species)).key : null;
     const done: GardenPlant = {
       id: p.id, species: p.species, region: sp.region, started: p.started, finished: at, rounds: p.rounds, focusMin: p.focusMin,
       subjects: { ...p.subjects }, best: p.best ? { ...p.best } : null, golden, trait: p.seedTrait ?? rolled, nickname: "", spot: this.nextSpot(), ...(p.cw ? { cw: p.cw } : {}),
@@ -861,7 +865,7 @@ class Sim {
     }
     const cw = this.colour(species, id);
     const p: Growing = { id, species, started: at, grown: need * start + fromBank, need, rounds: 0, focusMin: 0, cleanMin: 0, subjects: {}, best: null, ...(cw ? { cw } : {}) };
-    if (g.packets > 0) { g.packets--; p.seedTrait = pick(rng(`packet:${id}`), RARE_TRAITS).key; }
+    if (g.packets > 0) { g.packets--; p.seedTrait = pick(rng(`packet:${id}`), looksFor(species)).key; }
     g[bed] = p;
     return p;
   }
@@ -1136,6 +1140,7 @@ class Sim {
           if (it.key === "seed-golden") { if (p.seedGolden) return this.reject(c, "it's already golden"); p.seedGolden = true; }
           else {
             if (!c.trait || !RARE_TRAIT_KEYS.includes(c.trait)) return this.reject(c, "pick a look");
+            if (!canWear(c.trait, p.species)) return this.reject(c, "this plant can't show that look");
             if (p.seedTrait === c.trait) return this.reject(c, "it already has that look");
             p.seedTrait = c.trait;
           }

@@ -25,7 +25,7 @@
         <span class="pic" aria-hidden="true">
           {#if c.pic.kind === "level"}<b class="lv">{c.pic.level}</b>
           {:else if c.pic.kind === "plant"}<PlantPic plant={c.pic.plant} size={48} />
-          {:else if c.pic.kind === "gear"}<svg use:fit width="42" height="42" style="overflow: visible">{@html gearSvg(c.pic.item.slot, BASES[c.pic.item.base].art, c.pic.item.rarity, store.look, "nw")}</svg>
+          {:else if c.pic.kind === "gear"}<svg use:fit width="42" height="42" style="overflow: visible">{@html gearSvg(c.pic.item.slot, BASES[c.pic.item.base].art, c.pic.item.rarity, store.look, "nw", c.pic.item.region)}</svg>
           {:else if c.pic.kind === "pest"}{@const b = c.pic.key === "arrived" ? outcome.arrived : outcome.wandered}{#if b}<Foe boss={b} size={46} />{/if}
           {:else if c.pic.kind === "nectar"}<Nectar size={22} />
           {:else if c.pic.kind === "packet"}<svg viewBox="-20 -52 40 56" width="32" height="44"><g transform="rotate(-5)" stroke="#2B2118" stroke-width="2.2" stroke-linejoin="round"><rect x="-17" y="-48" width="34" height="48" rx="3" fill="#F4EAD6" /><rect x="-17" y="-48" width="34" height="10" rx="2" fill="#E3B341" /><path d="M0 -8 V-20 M0 -14 q-8 0 -9 -7 q8 0 9 7 M0 -18 q8 0 9 -7 q-8 0 -9 7" fill="#9BC65E" stroke-width="1.6" /></g></svg>

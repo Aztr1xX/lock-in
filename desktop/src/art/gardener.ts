@@ -169,40 +169,70 @@ const glint = (x: number, y: number) => `<path class="t-glint" d="M${x} ${y - 6}
 /** Cord wound round a handle, from y0 down. */
 const cord = (r: Rarity, y0: number, n: number, w: number) => !TRIM[r].cord ? "" : Array.from({ length: n }, (_, i) => line(`M${-w} ${y0 + i * 3.6 + 1.2} L${w} ${y0 + i * 3.6 - 1.2}`, 3, TRIM[r].cord) + line(`M${-w + 1} ${y0 + i * 3.6 + 0.2} L${w - 1.6} ${y0 + i * 3.6 - 1.4}`, 0.9, TRIM[r].hi)).join("");
 
-export const TOOLS: Record<"trowel" | "shears" | "hoe" | "can", (r: Rarity) => string> = {
-  trowel: (r) => {
+/** What each region's tools are made of: shade, body, light side, shine. In the order of REGIONS. */
+const METALS = [
+  { d: "#8E5A2C", m: "#B87A40", l: "#E0A66C", h: "#FBE3C4" }, // copper
+  { d: "#6B4826", m: "#8F6335", l: "#B88750", h: "#E2BC88" }, // oak
+  { d: "#5A666C", m: "#7C898F", l: "#A6B2B4", h: "#D8E0DF" }, // river stone
+  { d: "#552C3B", m: "#7B4254", l: "#A66678", h: "#DDA5B1" }, // bramble wood
+  { d: "#38424F", m: "#525F70", l: "#76869A", h: "#B3C0CF" }, // slate
+  { d: "#77702F", m: "#A0974A", l: "#CBC26E", h: "#EFE9AE" }, // reed
+  { d: "#5A8BA6", m: "#8CBDD2", l: "#BFE1EC", h: "#F0FAFD" }, // frost glass
+  { d: "#4F8D78", m: "#82BFA9", l: "#B4E2D0", h: "#EFFCF5" }, // glass
+];
+const metal = (region = 0) => METALS[region] ?? METALS[METALS.length - 1];
+/** A few marks on the working end, so stone reads as stone and wood as wood. */
+function texture(region = 0, x: number, y: number, k: number): string {
+  const M = metal(region), g = (s: string) => `<g transform="translate(${x} ${y}) scale(${k})">${s}</g>`;
+  const dot = (cx: number, cy: number, r: number, c: string) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"></circle>`;
+  if (region === 1) return g(line("M-5 -4 q3 3 1 9 M4 -7 q-2 5 1 11", 1.2, M.d));
+  if (region === 2) return g(dot(-5, 0, 1.1, M.d) + dot(-2, 6, 0.9, M.d) + dot(5, -4, 1.2, M.h) + dot(4, 4, 0.9, M.h) + dot(-3, -6, 0.9, M.h));
+  if (region === 3) return g(fillP("M-7 -4 L-2.5 -6.5 L-4 -1.5 Z M3 5 L7.5 2.5 L6 7.5 Z M3 -6 L7 -7 L5.5 -3 Z", M.d));
+  if (region === 4) return g(line("M-7 -2 L-2 -4 M-4 5 L4 1.5 M3 -5 L7 -6.5", 1.2, M.d));
+  if (region === 5) return g(line("M-8 -4 Q0 -2 8 -4 M-7 3.5 Q0 5.5 7 3.5", 1.3, M.d));
+  if (region === 6) return g(line("M4 -7 L4 1 M0.6 -5 L7.4 -1 M7.4 -5 L0.6 -1", 1.1, "#FFFFFF"));
+  if (region >= 7) return g(line("M-6 4 L1 -7 M-1 6 L6 -5", 1.6, "#FFFFFF"));
+  return "";
+}
+
+export const TOOLS: Record<"trowel" | "shears" | "hoe" | "can", (r: Rarity, region?: number) => string> = {
+  trowel: (r, region) => {
+    const M = metal(region);
     const t = TRIM[r], blade = "M0 46 C6 46 11 49 11.5 55 C12 66 6.5 77 0 84 C-6.5 77 -12 66 -11.5 55 C-11 49 -6 46 0 46 Z";
     return shape("M-4 11 C-4.5 7 4.5 7 4 11 L3.6 38 L-3.6 38 Z", "#A8744A", 2) + line("M-1.6 12 L-1.4 35", 1.7, "#D2A070") + cord(r, 12, 7, 3.2)
-      + line("M0 39 L0 49", 6.4) + line("M0 39 L0 49", 3, "#B87A40")
-      + shape("M-4.6 34.5 L4.6 34.5 L4.2 40 L-4.2 40 Z", t.collar || "#A86A38", 1.8)
-      + `<path d="${blade}" fill="#B87A40"></path><path d="M0 46 C-6 46 -11 49 -11.5 55 C-12 66 -6.5 77 0 84 Z" fill="#E0A66C"></path>${line("M0 50 L0 74", 1.5, "#8E5A2C")}${line("M-7.5 54 C-8 61 -6.5 67 -4 72", 2.2, "#FBE3C4")}`
-      + (t.edge ? line("M0 78 C5 71.5 8.7 63 8.3 55.5 C8 51 4.5 49 0 49 C-4.5 49 -8 51 -8.3 55.5 C-8.7 63 -5 71.5 0 78", 1.7, t.edge) : "") + line(blade, 2.2)
+      + line("M0 39 L0 49", 6.4) + line("M0 39 L0 49", 3, M.m)
+      + shape("M-4.6 34.5 L4.6 34.5 L4.2 40 L-4.2 40 Z", t.collar || M.d, 1.8)
+      + `<path d="${blade}" fill="${M.m}"></path><path d="M0 46 C-6 46 -11 49 -11.5 55 C-12 66 -6.5 77 0 84 Z" fill="${M.l}"></path>${line("M0 50 L0 74", 1.5, M.d)}${line("M-7.5 54 C-8 61 -6.5 67 -4 72", 2.2, M.h)}`
+      + (t.edge ? line("M0 78 C5 71.5 8.7 63 8.3 55.5 C8 51 4.5 49 0 49 C-4.5 49 -8 51 -8.3 55.5 C-8.7 63 -5 71.5 0 78", 1.7, t.edge) : "") + (r === "heirloom" ? "" : texture(region, 0, 62, 1)) + line(blade, 2.2)
       + (r === "heirloom" ? fillP("M0 70 C4 64 3.6 58.5 0 54 C-3.6 58.5 -4 64 0 70 Z", "#8A4F22") + line("M0 68 L0 58", 0.9, "#F7D667") + glint(8, 52) : "");
   },
-  shears: (r) => {
+  shears: (r, region) => {
+    const M = metal(region);
     const t = TRIM[r], grip = t.cord || "#B65A4A", gripHi = t.hi || "#E09A8A";
     const half = (m: number, blade: string) => {
       const X = (x: number) => x * m;
       const b = `M${X(3)} 33 C${X(-5)} 40 ${X(-8.5)} 60 ${X(-6)} 86 C${X(0)} 74 ${X(4)} 56 ${X(4)} 40 Z`, h = `M${X(-1)} 38 C${X(6)} 32 ${X(8.5)} 22 ${X(5.5)} 9`;
-      return line(h, 6.8) + line(h, 3.4, grip) + line(`M${X(6.4)} 24 C${X(6.8)} 19 ${X(6.4)} 14 ${X(5.4)} 11`, 1.1, gripHi) + shape(b, blade, 2) + line(`M${X(-4.8)} 48 C${X(-6)} 58 ${X(-6)} 68 ${X(-5)} 76`, 1.7, t.edge || "#EEF1EA");
+      return line(h, 6.8) + line(h, 3.4, grip) + line(`M${X(6.4)} 24 C${X(6.8)} 19 ${X(6.4)} 14 ${X(5.4)} 11`, 1.1, gripHi) + shape(b, blade, 2) + line(`M${X(-4.8)} 48 C${X(-6)} 58 ${X(-6)} 68 ${X(-5)} 76`, 1.7, t.edge || M.h);
     };
-    return `<g class="t-bl2">${half(-1, "#A3AAA0")}</g><g class="t-bl1">${half(1, "#C6CBC1")}</g>${shape("M-3.6 37 C-3.6 32.3 3.6 32.3 3.6 37 C3.6 41.5 -3.6 41.5 -3.6 37 Z", t.collar || "#7E8378", 1.7)}${r === "heirloom" ? glint(-6, 54) : ""}`;
+    return `<g class="t-bl2">${half(-1, M.m)}</g><g class="t-bl1">${half(1, M.l)}</g>${(region ?? 0) < 6 ? texture(region, 4.4, 60, 0.6) : ""}${shape("M-3.6 37 C-3.6 32.3 3.6 32.3 3.6 37 C3.6 41.5 -3.6 41.5 -3.6 37 Z", t.collar || M.d, 1.7)}${r === "heirloom" ? glint(-6, 54) : ""}`;
   },
-  hoe: (r) => {
+  hoe: (r, region) => {
+    const M = metal(region);
     // a draw hoe seen from the front: the neck bends over into a blade that is wider than it is tall
     const t = TRIM[r], blade = "M-15.5 77 C-10 74 10 74 15.5 77 L17.5 90.5 C8 93.5 -8 93.5 -17.5 90.5 Z";
     return shape("M-3.2 -28 C-3.2 -31.5 3.2 -31.5 3.2 -28 L3.2 62 L-3.2 62 Z", "#AE7E50", 2) + line("M-1.2 -26 L-1.2 14 M-1.2 36 L-1.2 54", 1.5, "#D8AE7C") + line("M1.2 0 q-1 4 0.6 7", 1, "#7F5832") + cord(r, 12, 7, 2.6)
-      + line("M0 62 C0 67 -1 71 0 79", 6.6) + line("M0 62 C0 67 -1 71 0 79", 3, "#8D9388")
-      + `<path d="${blade}" fill="#858B80"></path><path d="M-15.5 77 C-10 74 5 74 11 75.4 L11.5 88 C4 89.6 -8 90 -17.2 88.5 Z" fill="#B4BAAF"></path>${line("M-11.5 79 Q-3 77 5 77.4", 1.8, "#E3E7DE")}${line("M-15.5 88.6 C-7 90.8 7 90.8 15.5 88.6", 1.7, t.edge || "#DDE2D8")}` + line(blade, 2.2)
-      + shape("M-3.4 80 C-3.4 76.5 3.4 76.5 3.4 80 C3.4 83.5 -3.4 83.5 -3.4 80 Z", "#7E8378", 1.5)
-      + shape("M-4.4 55 L4.4 55 L4.8 64 Q0 66 -4.8 64 Z", t.collar || "#7E8378", 1.8) + (r === "heirloom" ? glint(14, 76) : "");
+      + line("M0 62 C0 67 -1 71 0 79", 6.6) + line("M0 62 C0 67 -1 71 0 79", 3, M.m)
+      + `<path d="${blade}" fill="${M.m}"></path><path d="M-15.5 77 C-10 74 5 74 11 75.4 L11.5 88 C4 89.6 -8 90 -17.2 88.5 Z" fill="${M.l}"></path>${line("M-11.5 79 Q-3 77 5 77.4", 1.8, M.h)}${line("M-15.5 88.6 C-7 90.8 7 90.8 15.5 88.6", 1.7, t.edge || M.h)}` + texture(region, 0, 83.5, 0.8) + line(blade, 2.2)
+      + shape("M-3.4 80 C-3.4 76.5 3.4 76.5 3.4 80 C3.4 83.5 -3.4 83.5 -3.4 80 Z", M.d, 1.5)
+      + shape("M-4.4 55 L4.4 55 L4.8 64 Q0 66 -4.8 64 Z", t.collar || M.d, 1.8) + (r === "heirloom" ? glint(14, 76) : "");
   },
-  can: (r) => {
+  can: (r, region) => {
+    const M = metal(region);
     const t = TRIM[r], body = "M-13 31 Q4 27 21 31 L23 58 Q4 65 -15 58 Z";
-    return line("M-7 31 C-8 19 14 17 15 30", 6.4) + line("M-7 31 C-8 19 14 17 15 30", 3, "#6A8E9D")
-      + shape("M20 49 L40 27 L45 31 L23 58 Z", "#7FA1AF", 2) + line("M25 49 L40 32", 1.6, "#BBD3DB") + shape("M36.5 25.5 C38 21 49 30 46.5 34 C44 36 35 29 36.5 25.5 Z", "#A7C4CE", 1.8) + line("M41 27.5 l0.2 0.2 M43.5 30 l0.2 0.2", 1.6)
-      + `<path d="${body}" fill="#6C8E9C"></path><path d="M-13 31 Q1 28 14 29.5 L15 61 Q0 63 -15 58 Z" fill="#96B8C4"></path>${line("M-8.5 36 L-9.5 54", 2.6, "#C9DEE4")}`
-      + (t.cord ? line("M-13.3 44.5 Q4 50 22 44.5", 4.4, t.cord) + line("M-10 44.5 Q0 47.4 10 47", 1.1, t.hi) : line("M-13.5 44.5 Q4 50 22 44.5", 1.5, "#5E7E8C")) + (t.edge ? line("M-12 34 Q4 30.5 20.5 34", 2.2, t.edge) : "") + line(body, 2.2)
+    return line("M-7 31 C-8 19 14 17 15 30", 6.4) + line("M-7 31 C-8 19 14 17 15 30", 3, M.m)
+      + shape("M20 49 L40 27 L45 31 L23 58 Z", M.m, 2) + line("M25 49 L40 32", 1.6, M.h) + shape("M36.5 25.5 C38 21 49 30 46.5 34 C44 36 35 29 36.5 25.5 Z", M.l, 1.8) + line("M41 27.5 l0.2 0.2 M43.5 30 l0.2 0.2", 1.6)
+      + `<path d="${body}" fill="${M.m}"></path><path d="M-13 31 Q1 28 14 29.5 L15 61 Q0 63 -15 58 Z" fill="${M.l}"></path>${line("M-8.5 36 L-9.5 54", 2.6, M.h)}`
+      + (t.cord ? line("M-13.3 44.5 Q4 50 22 44.5", 4.4, t.cord) + line("M-10 44.5 Q0 47.4 10 47", 1.1, t.hi) : line("M-13.5 44.5 Q4 50 22 44.5", 1.5, M.d)) + (t.edge ? line("M-12 34 Q4 30.5 20.5 34", 2.2, t.edge) : "") + texture(region, 4, 53.5, 0.85) + line(body, 2.2)
       + (r === "heirloom" ? shape("M4 50 C8 53 8 57 4 60 C0 57 0 53 4 50 Z", "#F0C552", 1.2) + glint(17, 38) : "");
   },
 };
@@ -218,11 +248,11 @@ const HOLD: Record<Tool, { hand: [number, number]; turn: number; size: number; u
 
 export const SHADOW = '<ellipse class="h-shadow" cx="72" cy="197" rx="37" ry="5" fill="#14110C" opacity="0.28"></ellipse>';
 
-export interface Wear { tool: Tool; toolRarity: Rarity; outfit: Outfit; charm: keyof typeof CHARMS; hat: keyof typeof HATS | "none"; hair: string }
+export interface Wear { tool: Tool; toolRarity: Rarity; toolRegion?: number; outfit: Outfit; charm: keyof typeof CHARMS; hat: keyof typeof HATS | "none"; hair: string }
 
 export function gardener(pose: Pose, w: Wear, o: { armClass: string; shadow: boolean }): string {
   const [back, over] = HAIR_FRONT[w.hair] ?? HAIR_FRONT.short;
-  const tool = TOOLS[w.tool](w.toolRarity), front = pose === "front";
+  const tool = TOOLS[w.tool](w.toolRarity, w.toolRegion), front = pose === "front";
   const headG = `<g class="h-head"><g transform="${HEAD_AT}"><g class="hd-ears">${earL(34) + earR}</g>${head}<g class="hd-face">${face("front")}</g><g class="hd-hair">${over}</g><g class="hd-hat">${w.hat === "none" ? "" : HATS[w.hat]}</g></g></g>`;
   const backHair = back && `<g class="h-head"><g transform="${HEAD_AT}"><g class="hd-back">${back}</g></g></g>`;
   const h = HOLD[w.tool];

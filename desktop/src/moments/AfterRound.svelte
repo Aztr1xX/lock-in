@@ -62,7 +62,7 @@
   const S = $derived.by((): StrikeInfo | null => {
     const d = outcome.damage;
     if (!d) return null;
-    const gear: HeroGear = { ...gearOf(g), tool: d.tool.base as HeroGear["tool"], toolRarity: d.tool.rarity };
+    const gear: HeroGear = { ...gearOf(g), tool: d.tool.base as HeroGear["tool"], toolRarity: d.tool.rarity, toolRegion: d.tool.region };
     // guardians stand taller than the small pests: scaled to stand on the same spot in their box
     const foe = d.boss.kind === "guardian"
       ? `<g transform="translate(25.3 -57) scale(0.647)">${guardianSvg(d.boss.key, "skg")}</g>`
@@ -100,7 +100,7 @@
     return {
       rarity: it.rarity, name: itemName({ ...it, rarity: "common" }), held: b.slot === "tool", from: it.from, heroSvg: heroSvg(look, gearOf(g), "lth"),
       slotName: [cap(b.slot), itemPerk(it)].filter(Boolean).join(" · "),
-      svg: gearSvg(b.slot, b.art, it.rarity, look, "lti"),
+      svg: gearSvg(b.slot, b.art, it.rarity, look, "lti", it.region),
       compareText: eq ? `Compared with your ${itemName(eq).toLowerCase()}` : "",
       rows, bars, on, dupe, dupeText: `You already have one at least this good, so this is a spare.`,
       note: outcome.win?.boss.kind === "tutorial" ? "You beat your first pest. Gardener has opened in the bar at the top. Your gear and abilities live there."

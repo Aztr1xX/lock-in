@@ -2,12 +2,29 @@ import { describe, it, expect } from "vitest";
 import { floraSvg } from "../flora";
 import { FLORA } from "../floraData";
 import { foeSvg, guardianSvg, GUARDIAN_HEAD_BOX } from "../guardians";
-import { REGIONS } from "../../game/content";
+import { REGIONS, RARE_TRAITS } from "../../game/content";
+import { looksFor } from "../../game/engine";
+import { canWear, onLeaves } from "../looks";
 
 const broken = /NaN|undefined|FIDX|\[object/;
 const draw = (f: (typeof FLORA)[number], cw: (typeof FLORA)[number]["colours"][number], stage: number, trait: string | null = null) => floraSvg({ recipe: f.recipe, cw, stage, seed: 5, trait, budGreen: stage < 4 }, "p");
 
 describe("the drawings", () => {
+  it("every plant has plenty of rare looks it can show, and draws all of them", () => {
+    for (const f of FLORA) {
+      expect(looksFor(f.key).length, f.key).toBeGreaterThanOrEqual(9);
+      for (const t of RARE_TRAITS) expect(draw(f, f.colours[0], 4, t.key), `${f.key} ${t.key}`).not.toMatch(broken);
+    }
+    // a look worn on the leaves changes the drawing, and only shows once the plant has bloomed
+    const fern = FLORA.find((f) => f.key === "fern")!;
+    for (const t of ["speckled", "striped", "twotone", "frost", "glow"]) {
+      expect(onLeaves(t, "fern"), t).toBe(true);
+      expect(draw(fern, fern.colours[0], 4, t).length, t).toBeGreaterThan(draw(fern, fern.colours[0], 4).length);
+      expect(draw(fern, fern.colours[0], 2, t).length, t).toBeLessThan(draw(fern, fern.colours[0], 4, t).length);
+    }
+    expect(canWear("double", "fern")).toBe(false);
+    expect(canWear("double", "daisy")).toBe(true);
+  });
   it("every plant draws at every age, in every colour, and with silver and frosted looks", () => {
     for (const f of FLORA) {
       for (let st = 0; st <= 4; st++) expect(draw(f, f.colours[0], st), `${f.key} ${st}`).not.toMatch(broken);
