@@ -63,7 +63,7 @@ function restore(to: HTMLElement | null, around: HTMLElement[]) {
   if (to?.isConnected && to !== document.body && !to.matches(":disabled")) { to.focus(); return; }
   for (const el of around) {
     if (!el.isConnected || el === document.body) continue;
-    const stop = tabStops(el)[0];
+    const stop = tabStops(el).find((x) => !x.closest(".wc-slot")); // never the window's own buttons
     if (stop) { stop.focus(); return; }
   }
 }

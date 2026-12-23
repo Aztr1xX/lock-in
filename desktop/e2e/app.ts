@@ -60,7 +60,8 @@ export const phase = (page: Page) => app(page, ({ run }) => run.phase as string)
 
 /** Presses Start and waits out the 3, 2, 1. */
 export async function startRound(page: Page) {
-  await page.getByRole("button", { name: /^Start (focusing|round)/ }).click();
+  // the one on Home: a break that's fading away has a Start button of its own
+  await page.locator(".home").getByRole("button", { name: /^Start (focusing|round)/ }).click();
   await expect.poll(() => phase(page)).toBe("focus");
 }
 

@@ -31,6 +31,8 @@
   } = $props();
 
   const id = $props.id();
+  // every world on screen drifts to the same clock, so nothing jumps when one fades into another
+  const born = performance.now() / 1000;
   const sky = $derived(variant === "sky");
 
   // the light the world is painted in: it follows the hour in steps too small to see
@@ -78,7 +80,7 @@
 </script>
 
 {#snippet puff(c: { w: number; seed: number; dur: number; at: number }, foot: number)}
-  <div class="cloud" style="width: {c.w}px; height: {c.w * 0.46}px; top: {foot - c.w * 0.44}px; --go: {width + c.w * 2 + 40}px; left: {-c.w - 20}px; animation-duration: {c.dur}s; animation-delay: {-c.at * c.dur}s; --at: {c.at}">
+  <div class="cloud" style="width: {c.w}px; height: {c.w * 0.46}px; top: {foot - c.w * 0.44}px; --go: {width + c.w * 2 + 40}px; left: {-c.w - 20}px; animation-duration: {c.dur}s; animation-delay: {-c.at * c.dur - born}s; --at: {c.at}">
     <svg viewBox="-4 {-c.w * 0.44} {c.w + 8} {c.w * 0.46}" width={c.w} height={c.w * 0.46}>{@html cloud(c.w, c.seed, L)}</svg>
   </div>
 {/snippet}
@@ -87,7 +89,7 @@
   <div class="layer skyfill" style="background: linear-gradient({L.sky0}, {L.sky1} 50%, {L.sky2} 72%)"><div class="grain"></div></div>
   {#if L.stars > 0.01}
     {#each STARS as [x, y], i}
-      <svg class="star" class:twinkle={i % 3 === 0} viewBox="-5 -5 10 10" width="10" height="10" style="left: {x * width - 5}px; top: {y - 5}px; --o: {L.stars * (i % 3 ? 0.7 : 1)}; animation-delay: {-(i * 0.9) % 5}s"><path d={star(i % 3 ? 2.2 : 4)} fill="#f4ecd4"></path></svg>
+      <svg class="star" class:twinkle={i % 3 === 0} viewBox="-5 -5 10 10" width="10" height="10" style="left: {x * width - 5}px; top: {y - 5}px; --o: {L.stars * (i % 3 ? 0.7 : 1)}; animation-delay: {-i * 0.9 - born}s"><path d={star(i % 3 ? 2.2 : 4)} fill="#f4ecd4"></path></svg>
     {/each}
   {/if}
   <svg class="orb" viewBox="-110 -110 220 220" width="220" height="220" style="transform: translate({(orb.x - 110).toFixed(1)}px, {(orb.y - 110).toFixed(1)}px)">
@@ -122,7 +124,7 @@
 
   {#if !sky && place === "home"}
     <!-- a thread of smoke from the cottage chimney (not in a round: nothing new moves while you study) -->
-    <svg class="smoke" viewBox="-14 -46 28 48" width={28 * s} height={48 * s} style="left: {ox + 837 * s}px; top: {oy + 428 * s}px"><g fill="none" stroke={L.cloud} stroke-linecap="round" opacity="0.55"><path d="M0 0C-7 -9 6 -14 0 -24S4 -38 -2 -44" stroke-width="4.500"></path></g></svg>
+    <svg class="smoke" viewBox="-14 -46 28 48" width={28 * s} height={48 * s} style="left: {ox + 837 * s}px; top: {oy + 428 * s}px; animation-delay: {-born}s"><g fill="none" stroke={L.cloud} stroke-linecap="round" opacity="0.55"><path d="M0 0C-7 -9 6 -14 0 -24S4 -38 -2 -44" stroke-width="4.500"></path></g></svg>
   {/if}
 
   {#if planted.length}
@@ -141,12 +143,12 @@
 
   <svg class="layer" viewBox="0 0 {width} {height}" {width} {height}><g transform={tf}>{@html front}</g></svg>
   {#each TUFTS as [x, y, k], i}
-    <svg class="sway" viewBox="-24 -36 48 36" width={48 * k * s} height={36 * k * s} style="left: {ox + (x - 24 * k) * s}px; top: {oy + (y + 4 - 36 * k) * s}px; animation-delay: {-i * 1.7}s"><path d={tuft} fill={L.tuft}></path></svg>
+    <svg class="sway" viewBox="-24 -36 48 36" width={48 * k * s} height={36 * k * s} style="left: {ox + (x - 24 * k) * s}px; top: {oy + (y + 4 - 36 * k) * s}px; animation-delay: {-i * 1.7 - born}s"><path d={tuft} fill={L.tuft}></path></svg>
   {/each}
   {#if L.stars > 0.3}
-    {#each FLIES as [x, y], i}<i class="fly" style="left: {ox + x * s}px; top: {oy + y * s}px; animation-delay: {-i * 1.7}s"></i>{/each}
+    {#each FLIES as [x, y], i}<i class="fly" style="left: {ox + x * s}px; top: {oy + y * s}px; animation-delay: {-i * 1.7 - born}s"></i>{/each}
   {:else if day && (L.phase === "day" || L.phase === "golden") && !sky}
-    <div class="flutter" style="top: {oy}px; scale: {s}; left: {ox}px"><svg class="wings" viewBox="-12 -10 24 20" width="24" height="20">
+    <div class="flutter" style="top: {oy}px; scale: {s}; left: {ox}px"><svg class="wings" viewBox="-12 -10 24 20" width="24" height="20" style="animation-delay: {-born}s">
       <path d="M0 0C-7 -9 -13 -4 -7 2ZM0 0C7 -9 13 -4 7 2Z" fill="#f2b8c4" stroke="#8a5560" stroke-width="0.8"></path>
       <path d="M0 -4L0 4" stroke="#3a2c24" stroke-width="1.4" stroke-linecap="round"></path>
     </svg></div>

@@ -36,7 +36,7 @@ async function installed(page: Page, slow: Slow = {}, settings: object = {}) {
       hide_window: () => { win.hidden = true; },
       explain_close: ({ on }) => { win.log.push(`explain ${on}`); },
       quit: () => { win.quits++; win.log.push(`quit after ${win.saves.length} saves`); },
-      "plugin:window|is_focused": () => !win.hidden, "plugin:window|is_minimized": () => false, "plugin:window|is_maximized": () => false,
+      "plugin:window|is_focused": () => !win.hidden, "plugin:window|is_minimized": () => false, "plugin:window|is_visible": () => !win.hidden, "plugin:window|is_maximized": () => false,
       "plugin:window|request_user_attention": () => { win.alerts++; },
       "plugin:event|listen": ({ event, handler }) => { ears.set(++n, { event, f: handler }); return n; },
       "plugin:event|unlisten": ({ eventId }) => { ears.delete(eventId); },
@@ -274,4 +274,20 @@ test("after a crash in a round, opening the app opens the sites, once", async ({
   }
   await begin(page);
   await settled(page, ["block"]);
+});
+
+test("a round that ends in a hidden window starts its break at once, and plays its big moment when you're back", async ({ page }) => {
+  await installed(page, {}, { blocking: false });
+  // a plant one good round from blooming
+  await page.evaluate(() => { const s = (window as any).__store; for (let i = 0; i < 60 && s.game.growing && s.game.growing.need - s.game.growing.grown > 30; i++) s.devRounds([{ grade: "good", minutes: 10 }]); });
+  await startRound(page);
+  await win(page, { hidden: true });
+  await app(page, ({ run }) => run.devFinish());
+  await expect.poll(() => phase(page)).toBe("break");
+  await expect(page.locator(".moment, .petals")).toHaveCount(0);
+  const waiting = await app(page, ({ run }) => run.waiting);
+  await win(page, { hidden: false });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  if (waiting) { await expect(page.locator(".moment")).toBeVisible(); expect(await phase(page)).toBe("break"); }
+  expect(waiting).toBe("bloom");
 });

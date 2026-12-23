@@ -11,10 +11,11 @@
   import { store } from "../game/store.svelte";
   import { T } from "../game/tuning";
   import { hm } from "../game/view";
+  import { dialog } from "../ui/dialog";
   import type { GardenPlant } from "../game/types";
 
-  let { plant, newKind = false, newColour = false, more = 0, onnext }: {
-    plant: GardenPlant; newKind?: boolean; newColour?: boolean; more?: number; onnext: () => void;
+  let { plant, newKind = false, newColour = false, more = 0, onopen, onnext }: {
+    plant: GardenPlant; newKind?: boolean; newColour?: boolean; more?: number; /** The buds open. */ onopen?: () => void; onnext: () => void;
   } = $props();
 
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -23,6 +24,8 @@
   const trait = $derived(plant.trait ? RARE_TRAITS.find((t) => t.key === plant.trait)?.name ?? plant.trait : "");
   // closed buds, then they open; the words arrive once it has bloomed
   let phase = $state<"bud" | "open" | "done">(reduced ? "done" : "bud");
+  let told = false;
+  $effect(() => { if (phase !== "bud" && !told) { told = true; onopen?.(); } });
   $effect(() => {
     if (reduced) return;
     const a = setTimeout(() => (phase = "open"), 1300);
@@ -64,7 +67,7 @@
 
 <svelte:window onkeydown={onkey} />
 <WorldBackdrop />
-<div class="bloom t{rar.tier}" class:golden={plant.golden} class:opened={phase !== "bud"} class:done={phase === "done"} role="dialog" aria-modal="true" aria-label="{name} bloomed" style="--r: {rar.color}; --p: {rar.colour?.p ?? '#F4B6C2'}" onclick={skip} onkeydown={() => {}} tabindex="-1">
+<div class="bloom t{rar.tier}" class:golden={plant.golden} class:opened={phase !== "bud"} class:done={phase === "done"} role="dialog" aria-modal="true" aria-label="{name} bloomed" style="--r: {rar.color}; --p: {rar.colour?.p ?? '#F4B6C2'}" onclick={skip} onkeydown={() => {}} tabindex="-1" use:dialog>
   <div class="dim"></div>
   <div class="stage">
     <div class="rays" aria-hidden="true"></div>

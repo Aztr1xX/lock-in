@@ -7,7 +7,7 @@
   import BlockingSettings from "./BlockingSettings.svelte";
   import { store, inTauri } from "../game/store.svelte";
   import { T } from "../game/tuning";
-  import { playChime } from "../lib/alerts";
+  import { preview } from "../lib/alerts";
   import { subjectColor } from "../game/content";
   import { invoke } from "@tauri-apps/api/core";
   import { updater, checkNow, installUpdate, ago, THIS_VERSION_NOTES } from "../lib/updater.svelte";
@@ -113,8 +113,17 @@
         </section>
         <section class="card">
           <b>When a round or break ends</b><small>So you notice even when you're working on paper or another screen.</small>
-          <button type="button" class="sw" role="switch" aria-checked={st.chime} onclick={() => { store.setSettings({ chime: !st.chime }); if (!st.chime) playChime("round"); }}>
-            <span>Play a soft chime</span><span class="knob" class:on={st.chime}><span></span></span></button>
+          <button type="button" class="sw" role="switch" aria-checked={st.chime} onclick={() => { store.setSettings({ chime: !st.chime }); if (store.data.settings.chime) preview("round"); }}>
+            <span>Play soft sounds</span><span class="knob" class:on={st.chime}><span></span></span></button>
+          {#if st.chime}
+            <div class="vol"><label for="volume">Volume</label>
+              <input id="volume" type="range" min="0" max="100" step="5" value={st.volume} style="--v: {st.volume}%" aria-valuetext={st.volume ? `${st.volume}%` : "Silent"} oninput={(e) => store.setSettings({ volume: +e.currentTarget.value })} onchange={() => preview("round")} />
+              <output for="volume">{st.volume ? `${st.volume}%` : "Silent"}</output></div>
+            <div class="hear" role="group" aria-label="Hear a sound"><span>Hear it:</span>
+              <button type="button" onclick={() => preview("round")}>Round ends</button>
+              <button type="button" onclick={() => preview("break")}>Break ends</button>
+              <button type="button" onclick={() => preview("happy")}>Bloom or beaten pest</button></div>
+          {/if}
           <button type="button" class="sw" role="switch" aria-checked={st.alerts} onclick={() => store.setSettings({ alerts: !st.alerts })}>
             <span>Notify me and flash the taskbar when the app isn't in front</span><span class="knob" class:on={st.alerts}><span></span></span></button>
           <button type="button" class="sw" role="switch" aria-checked={st.longBreak} onclick={() => store.setSettings({ longBreak: !st.longBreak })}>
@@ -259,6 +268,15 @@
   .add button, .btn { height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; }
   .msg { margin: 4px 0 0; font-size: var(--fs-small); color: #E9DCBC; }
   .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .vol { display: flex; align-items: center; gap: 14px; min-height: 36px; }
+  .vol output { flex: none; width: 48px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .vol input { flex: 1; min-width: 0; height: 24px; margin: 0; appearance: none; background: none; cursor: pointer; border-radius: 999px; }
+  .vol input::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, #6e8e48 var(--v), #8f846e var(--v)); }
+  .vol input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -6px; border-radius: 50%; background: #f6eedc; box-shadow: 0 0 0 2px #1e1a14; }
+  .hear { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .hear span { font-size: var(--fs-small); color: var(--ink-soft); }
+  .hear button { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .hear button:hover { background: rgba(241,231,210,0.1); }
   .knob { flex: none; width: 40px; height: 24px; border-radius: 999px; background: #8F846E; position: relative; transition: background-color 140ms; }
   .knob span { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #F6EEDC; transition: transform 140ms; }
   .knob.on { background: #6E8E48; }

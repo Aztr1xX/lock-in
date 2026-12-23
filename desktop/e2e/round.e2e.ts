@@ -19,7 +19,7 @@ for (const scene of SCENES) {
     await expect(page.getByRole("timer")).toBeVisible();
     await expect(page.getByRole("button", { name: "Details" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Start round/ })).toBeVisible();
-    await expect(page.locator(".rv .card:not(.news *)")).toHaveCount(scene === "greenhouse" ? 2 : 1); // the greenhouse's timer has a panel
+    await expect(page.locator(".rv .card:not(.news *)")).toHaveCount(1);
     await expect(page.locator("#round-details")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Details" }).click();
@@ -46,7 +46,7 @@ test("open details never cover the break, even in the smallest window", async ({
   await toBreak(page);
   await page.getByRole("button", { name: "Details" }).click();
   const d = await box(page, "#round-details");
-  for (const s of [".rv .plate", ".rv .result", ".rv .next"]) expect((await box(page, s)).left).toBeGreaterThan(d.right);
+  for (const s of [".rv [role=timer]", ".rv .result", ".rv .next"]) expect((await box(page, s)).left).toBeGreaterThan(d.right);
 });
 
 test("Space pauses and resumes a round, but not from a button", async ({ page }) => {
