@@ -77,7 +77,7 @@
   <div class="ob-bubble" style="animation-delay: {delay}">{text}</div>
 {/snippet}
 
-<div class="dc-Onboard ob-root">
+<div class="onboard ob-root">
   {#if step === "welcome"}
     <div class="ob-step fill welcome">
       <h1 class="rd-ink">Your garden is waiting</h1>

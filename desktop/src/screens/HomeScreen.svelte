@@ -161,7 +161,7 @@
   const say = $derived(toScreen(604, 576));
 </script>
 
-<div class="home dc-SiegeHome">
+<div class="home siege-home">
   <div class="sg-root sg-{mode}" class:sg-skip={skip}>
     <svg class="scene" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       {#if rainbow}<g opacity="0.9">{@html RAINBOW}</g>{/if}

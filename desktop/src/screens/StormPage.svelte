@@ -2,6 +2,7 @@
   // Feeds one exam storm: how much is revised, the pace, the last 14 days of that subject, and
   // afterwards how it went and the mark (saved on the jar).
   import Storm from "../moments/Storm.svelte";
+  import type { StormActions, StormFacts } from "../moments/storm";
   import { store } from "../game/store.svelte";
   import { subjectColor } from "../game/content";
   import { dayKey, addDays, daysBetween } from "../game/engine";
@@ -27,7 +28,17 @@
     const today = tr === 0 ? "Nothing for it in today's plan. It comes back in a day or two." : td >= tr ? "Today's rounds for it are done." : `Today's plan: ${tr - td} more ${tr - td === 1 ? "round" : "rounds"} of it.`;
     return { per: Math.ceil(p.perDayMin / 5) * 5, by: new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long" }), tight: p.shortMin > 0, short: p.shortMin, today };
   });
-  const X = $derived.by(() => {
+  // the plan's word on this storm
+  const note = $derived.by(() => {
+    const p = store.plan?.plan.exams.find((x) => x.id === examId);
+    if (!p || !st || st.passed) return null;
+    const by = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric" }); };
+    if (st.beaten || p.needMin <= 0) return { text: "Goal reached. Your plan keeps it fresh with a round every other day.", behind: false };
+    if (p.shortMin > 0) return { text: `Add time on some days in the plan, or lower the goal.`, behind: true };
+    if (g.today < p.start) return { text: `Your plan starts on it ${by(p.start)}.`, behind: false };
+    return null;
+  });
+  const facts = $derived.by((): StormFacts | null => {
     if (!st) return null;
     const e = st.exam;
     const log: number[] = [], logDays: string[] = [];
@@ -49,69 +60,56 @@
       kind: e.kind === "test" ? "Test" : "Exam",
       dateText: d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }),
       examDay: d.toLocaleDateString("en-GB", { weekday: "long" }),
-      goalMin: e.goalMin, done: st.progress, prevDone: st.progress, hit: false,
+      goalMin: e.goalMin, done: st.progress,
       daysLeft: st.daysLeft, passed: st.passed, beaten: st.beaten, size: st.size, daysEarly, nectar,
       log, logDays, roundMin: store.data.settings.roundMin,
       how: e.how ?? null, mark: e.mark ?? null,
       heroSvg: heroSvg(store.look, gearOf(g), "stormh"),
-      plan: planPace,
+      plan: planPace, note,
     };
   });
 
-  // the plan's pace for this storm, in words
-  const pace = $derived.by(() => {
-    const p = store.plan?.plan.exams.find((x) => x.id === examId);
-    if (!p || !st || st.passed) return null;
-    const by = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric" }); };
-    if (st.beaten || p.needMin <= 0) return { text: "Goal reached. Your plan keeps it fresh with a round every other day.", behind: false };
-    if (p.shortMin > 0) return { text: `It won't all fit at your hours. Add time on some days in the plan, or lower the goal.`, behind: true };
-    if (g.today < p.start) return { text: `Your plan starts on it ${by(p.start)}.`, behind: false };
-    return null;
-  });
   let confirmDel = $state(false);
   const subjects = $derived(store.data.settings.subjects.filter((s) => s.toLowerCase() !== "general"));
   const needsSubject = $derived(!!st && st.exam.subject.toLowerCase() === "general");
   const pad = (n: number) => (n < 10 ? "0" : "") + n;
   const dateValue = $derived.by(() => { if (!st) return ""; const d = new Date(st.exam.date); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; });
 
-  const A = {
-    setGoal: (m: number) => store.updateExam(examId, { goalMin: m }),
-    pick: (s: string) => { store.setSettings({ subject: s }); onpick?.(s); },
-    start: (s: string) => { store.setSettings({ subject: s }); onpick?.(s); },
-    setHow: (h: "Rough" | "Okay" | "Went well") => store.updateExam(examId, { how: h }),
-    setMark: (n: number | null) => store.updateExam(examId, { mark: n }),
+  const act: StormActions = {
+    setGoal: (m) => store.updateExam(examId, { goalMin: m }),
+    pick: (s) => { store.setSettings({ subject: s }); onpick?.(s); },
+    setHow: (h) => store.updateExam(examId, { how: h }),
+    setMark: (n) => store.updateExam(examId, { mark: n }),
     close: () => onclose?.(),
   };
 </script>
 
-{#if X && st}
-  <div class="scroll" role="dialog" aria-modal="true" aria-label={X.name} use:dialog={{ onescape: () => onclose?.() }}>
-    <Storm {X} {A} {moment} />
-    {#if pace}<p class="pace" class:behind={pace.behind}>{pace.text}</p>{/if}
-    {#if !st.passed && !st.beaten}
-      <div class="edit" aria-label="Change this exam">
-        {#if confirmDel}
-          <span>Delete {X.name}? Your study time stays in your stats.</span>
-          <button type="button" class="danger" onclick={() => { store.removeExam(examId); onclose?.(); }}>Delete it</button>
-          <button type="button" onclick={() => (confirmDel = false)}>Keep it</button>
-        {:else}
-          {#if needsSubject}<span class="warn">Pick a subject so your rounds count towards it.</span>{/if}
-          <span class="fld"><label for="st-subj">Subject</label><Select id="st-subj" value={needsSubject ? "" : st.exam.subject} options={subjects.map((s) => ({ value: s, label: s, color: subjectColor(s, store.data.settings.subjects) }))} onpick={(s) => store.updateExam(examId, { subject: s })} /></span>
-          <span class="fld"><label for="st-date">Date</label><DateBox id="st-date" value={dateValue} min={g.today} today={g.today} onpick={(v) => { const [y, m, d] = v.split("-").map(Number); store.updateExam(examId, { date: new Date(y, m - 1, d).getTime() }); }} /></span>
-          <button type="button" onclick={() => (confirmDel = true)}>Delete exam</button>
-        {/if}
-      </div>
-    {/if}
+{#snippet edit()}
+  {#if facts && st}
+    <div class="edit" aria-label="Change this exam">
+      {#if confirmDel}
+        <span>Delete {facts.name}? Your study time stays in your stats.</span>
+        <button type="button" class="danger" onclick={() => { store.removeExam(examId); onclose?.(); }}>Delete it</button>
+        <button type="button" onclick={() => (confirmDel = false)}>Keep it</button>
+      {:else}
+        {#if needsSubject}<span class="warn">Pick a subject so your rounds count towards it.</span>{/if}
+        <span class="fld"><label for="st-subj">Subject</label><Select id="st-subj" value={needsSubject ? "" : st.exam.subject} options={subjects.map((s) => ({ value: s, label: s, color: subjectColor(s, store.data.settings.subjects) }))} onpick={(s) => store.updateExam(examId, { subject: s })} /></span>
+        <span class="fld"><label for="st-date">Date</label><DateBox id="st-date" value={dateValue} min={g.today} today={g.today} onpick={(v) => { const [y, m, d] = v.split("-").map(Number); store.updateExam(examId, { date: new Date(y, m - 1, d).getTime() }); }} /></span>
+        <button type="button" onclick={() => (confirmDel = true)}>Delete exam</button>
+      {/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#if facts && st}
+  <div class="scroll" role="dialog" aria-modal="true" aria-label={facts.name} use:dialog={{ onescape: () => onclose?.() }}>
+    <Storm x={facts} {act} {moment} foot={st.passed || st.beaten ? undefined : edit} />
   </div>
 {/if}
 
 <style>
-  .scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; }
-  .scroll > :global(.dc-root) { flex: 1 0 auto; display: flex; flex-direction: column; }
-  .scroll > :global(.dc-root > div:first-child) { flex: 1 0 auto; }
-  .pace { flex: none; align-self: center; margin: 0 auto 10px; padding: 8px 16px; border-radius: 999px; background: rgba(28, 34, 40, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(241, 231, 210, 0.2); color: #f1e7d2; font: 600 var(--fs-body) var(--font-body); }
-  .pace.behind { color: #f2c38a; }
-  .edit { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin: 0 auto 16px; padding: 10px 18px; border-radius: 999px; background: rgba(28, 34, 40, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(241, 231, 210, 0.2); color: #f1e7d2; font: 600 var(--fs-small) var(--font-body); }
+  .scroll { position: absolute; inset: 0; overflow-y: auto; }
+  .edit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; padding: 10px 18px; border-radius: 999px; background: rgba(28, 34, 40, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(241, 231, 210, 0.2); color: #f1e7d2; font: 600 var(--fs-small) var(--font-body); }
   .fld { display: flex; align-items: center; gap: 8px; }
   .fld :global(.box) { min-width: 150px; }
   .edit > button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(241, 231, 210, 0.3); background: transparent; color: #f1e7d2; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }

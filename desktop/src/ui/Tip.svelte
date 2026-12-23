@@ -53,7 +53,7 @@
   {#if box && place}
     <div class="ring" style="left: {box.x}px; top: {box.y}px; width: {box.w}px; height: {box.h}px" aria-hidden="true"></div>
     <section class="say" style="left: {place.left}px; top: {place.top}px; width: {W}px" aria-label="A tip from Shrubert" aria-live="polite">
-      <div class="shr dc-Onboard" aria-hidden="true">{@html shrubert()}</div>
+      <div class="shr onboard" aria-hidden="true">{@html shrubert()}</div>
       <div class="bubble"><h2>{tip.title}</h2><p>{tip.text}</p><button type="button" onclick={onclose}>Got it</button></div>
     </section>
   {/if}

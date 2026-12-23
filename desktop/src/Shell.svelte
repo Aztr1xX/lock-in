@@ -303,8 +303,6 @@
   .viewport { position: fixed; inset: 0; overflow: hidden; background: #1e1a14; }
   .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
   .screen { position: absolute; inset: 0; overflow: hidden; }
-  .screen > :global(.dc-root) { width: 100%; height: 100%; }
-  .screen > :global(.dc-root > div:first-child) { min-height: 100% !important; height: 100%; }
   /* window buttons sit top-right on every screen; the nav sits just left of them */
   .wc-slot { position: absolute; top: 16px; right: 20px; z-index: 40; }
   .nav-slot { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 20; }
