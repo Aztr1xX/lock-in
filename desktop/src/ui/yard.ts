@@ -35,8 +35,15 @@ export const YARD: { [P in YardPart]: Record<string, Looks[P]> } = {
 
 const FIRST_HEDGE: HedgeLook = { green: lightAt(0, 10).tree };
 
-/** A yard as the world is drawn in it. */
-export const yardStyle = (y: Yard): WorldStyle => ({ ...DEFAULT_STYLE, ...YARD.fence[y.fence], ...YARD.cottage[y.cottage], ...YARD.path[y.path] });
+const styles = new Map<string, WorldStyle>();
+/** A yard as the world is drawn in it. The same colours always give the same object: the land and the lawn
+ *  are worked out again whenever it changes, and the game hands over a new Yard after every change. */
+export function yardStyle(y: Yard): WorldStyle {
+  const key = `${y.fence}|${y.cottage}|${y.path}`;
+  let s = styles.get(key);
+  if (!s) styles.set(key, (s = { ...DEFAULT_STYLE, ...YARD.fence[y.fence], ...YARD.cottage[y.cottage], ...YARD.path[y.path] }));
+  return s;
+}
 export const yardHedge = (y: Yard): HedgeLook => YARD.hedge[y.hedge] ?? FIRST_HEDGE;
 
 /** What's really up: anything you don't own (a hand-edited save) shows as the one you started with. */

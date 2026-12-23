@@ -15,6 +15,9 @@ describe("the colours for the fence, cottage, path and hedge", () => {
   });
   it("a garden nobody has repainted looks as it did", () => {
     expect(yardStyle(FIRST_YARD)).toEqual(DEFAULT_STYLE);
+    // the same object each time, or every change in the game would paint the whole land again
+    expect(yardStyle({ ...FIRST_YARD })).toBe(yardStyle(FIRST_YARD));
+    expect(yardHedge({ ...FIRST_YARD })).toBe(yardHedge(FIRST_YARD));
     expect(yardHedge(FIRST_YARD).green).toBe(lightAt(0, 10).tree);
   });
   it("only shows what you own", () => {

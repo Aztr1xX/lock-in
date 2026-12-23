@@ -153,7 +153,9 @@
   }
 
   // ---------- months: a signpost on the stair wherever a new month starts ----------
-  const mon = (t: number) => { const d = new Date(t); return { key: d.getFullYear() * 12 + d.getMonth(), m: d.toLocaleDateString("en-GB", { month: "short" }), y: d.getFullYear(), jan: d.getMonth() === 0 }; };
+  // (the twelve names are looked up once: asking for one per plant took longer than anything else here)
+  const MONTHS = Array.from({ length: 12 }, (_, m) => new Date(2026, m, 1).toLocaleDateString("en-GB", { month: "short" }));
+  const mon = (t: number) => { const d = new Date(t), m = d.getMonth(); return { key: d.getFullYear() * 12 + m, m: MONTHS[m], y: d.getFullYear(), jan: m === 0 }; };
   const signs = $derived.by(() => {
     const out: { k: number; label: string; short: string; y: number }[] = [];
     let last = -1, first = true;
