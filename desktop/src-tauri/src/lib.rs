@@ -12,6 +12,7 @@
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpStream};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -66,28 +67,45 @@ fn guard_key() -> Option<String> {
     (k.len() == 64 && k.bytes().all(|b| b.is_ascii_hexdigit())).then_some(k)
 }
 
-/// Sends one request to the Guard and returns its reply.
+/// How long the Guard gets to answer. It has "how is it going" ready at once. Blocking looks sites up
+/// and rewrites the hosts file, and unblocking can have to wait for that.
+fn guard_patience(cmd: &str) -> Duration {
+    Duration::from_secs(match cmd {
+        "status" => 3,
+        "block" | "unblock" => 30,
+        _ => 10,
+    })
+}
+
+/// Sends one request to the Guard and returns its reply. Off the main thread: that one draws and
+/// moves the window, so waiting there would freeze the app.
 #[tauri::command]
-fn guard(mut req: Value) -> Result<Value, String> {
+async fn guard(req: Value) -> Result<Value, String> {
+    let addr: SocketAddr = GUARD_ADDR.parse().unwrap();
+    tauri::async_runtime::spawn_blocking(move || ask_guard(addr, req))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn ask_guard(addr: SocketAddr, mut req: Value) -> Result<Value, String> {
     let obj = req.as_object_mut().ok_or("bad request")?;
-    match obj.get("cmd").and_then(|c| c.as_str()) {
-        Some(c) if GUARD_CMDS.contains(&c) => {}
+    let patience = match obj.get("cmd").and_then(|c| c.as_str()) {
+        Some(c) if GUARD_CMDS.contains(&c) => guard_patience(c),
         _ => return Err("not allowed".into()),
-    }
+    };
     obj.remove("key");
     if let Some(k) = guard_key() {
         obj.insert("key".into(), Value::String(k));
     }
-    let addr: SocketAddr = GUARD_ADDR.parse().unwrap();
     let mut s = TcpStream::connect_timeout(&addr, Duration::from_millis(800))
         .map_err(|_| "not running".to_string())?;
-    // Study YouTube searches load several pages, so allow them time.
-    s.set_read_timeout(Some(Duration::from_secs(30))).ok();
+    s.set_read_timeout(Some(patience)).ok();
+    s.set_write_timeout(Some(patience)).ok();
     writeln!(s, "{req}").map_err(|e| e.to_string())?;
     let mut line = String::new();
     BufReader::new(s)
         .read_line(&mut line)
-        .map_err(|e| e.to_string())?;
+        .map_err(|_| "The Guard took too long to answer.".to_string())?;
     serde_json::from_str(&line).map_err(|e| format!("bad reply: {e}"))
 }
 
@@ -214,6 +232,18 @@ mod save {
     /// One read or write at a time.
     static BUSY: Mutex<()> = Mutex::new(());
 
+    /// Waits for a write that has begun, so quitting never cuts one off.
+    pub fn finish_writing() {
+        drop(BUSY.lock());
+    }
+
+    /// Reading and writing files can be slow (a busy disk, an antivirus), so it happens off the main
+    /// thread, which keeps the window alive. The page sends its writes one at a time, in order (see
+    /// src/game/disk.ts).
+    async fn off_main<R: Send + 'static>(app: tauri::AppHandle, f: impl FnOnce(&Saves) -> Result<R, String> + Send + 'static) -> Result<R, String> {
+        tauri::async_runtime::spawn_blocking(move || with(&app, f)).await.map_err(|e| e.to_string())?
+    }
+
     fn with<R>(app: &tauri::AppHandle, f: impl FnOnce(&Saves) -> Result<R, String>) -> Result<R, String> {
         let _one = BUSY.lock().unwrap_or_else(|e| e.into_inner());
         let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("save");
@@ -221,28 +251,28 @@ mod save {
     }
 
     #[tauri::command]
-    pub fn save_read(app: tauri::AppHandle) -> Result<Read, String> {
-        with(&app, |s| Ok(s.read()))
+    pub async fn save_read(app: tauri::AppHandle) -> Result<Read, String> {
+        off_main(app, move |s| Ok(s.read())).await
     }
     #[tauri::command]
-    pub fn save_write(app: tauri::AppHandle, data: String) -> Result<(), String> {
-        with(&app, |s| s.write(&data))
+    pub async fn save_write(app: tauri::AppHandle, data: String) -> Result<(), String> {
+        off_main(app, move |s| s.write(&data)).await
     }
     #[tauri::command]
-    pub fn save_copies(app: tauri::AppHandle) -> Result<Vec<Copy>, String> {
-        with(&app, |s| Ok(s.copies()))
+    pub async fn save_copies(app: tauri::AppHandle) -> Result<Vec<Copy>, String> {
+        off_main(app, move |s| Ok(s.copies())).await
     }
     #[tauri::command]
-    pub fn save_copy(app: tauri::AppHandle, id: String) -> Result<String, String> {
-        with(&app, |s| s.copy(&id))
+    pub async fn save_copy(app: tauri::AppHandle, id: String) -> Result<String, String> {
+        off_main(app, move |s| s.copy(&id)).await
     }
     #[tauri::command]
-    pub fn save_keep(app: tauri::AppHandle) -> Result<(), String> {
-        with(&app, |s| s.keep())
+    pub async fn save_keep(app: tauri::AppHandle) -> Result<(), String> {
+        off_main(app, move |s| s.keep()).await
     }
     #[tauri::command]
-    pub fn save_set_aside(app: tauri::AppHandle) -> Result<(), String> {
-        with(&app, |s| s.set_aside())
+    pub async fn save_set_aside(app: tauri::AppHandle) -> Result<(), String> {
+        off_main(app, move |s| s.set_aside()).await
     }
 
     const KIND: &str = "Study Shrub backup";
@@ -426,7 +456,12 @@ mod live {
     }
 
     #[tauri::command]
-    pub fn camera_list() -> Result<Value, String> {
+    pub async fn camera_list() -> Result<Value, String> {
+        // Windows can take a moment to look for cameras
+        tauri::async_runtime::spawn_blocking(find_cameras).await.map_err(|e| e.to_string())?
+    }
+
+    fn find_cameras() -> Result<Value, String> {
         let all = lockin_capture::list().map_err(|e| e.to_string())?;
         let safe = peek::safe_to_open(&all);
         Ok(json!(all
@@ -1209,6 +1244,63 @@ mod elevated {
     }
 }
 
+/// The heartbeat of a round (see src/lib/beat.ts): once a second, whatever Windows does to a hidden
+/// page's own timers. Each start or stop ends the beat before it.
+static BEAT: AtomicU64 = AtomicU64::new(0);
+
+#[tauri::command]
+fn round_beat(app: tauri::AppHandle, on: bool) {
+    use tauri::Emitter;
+    let mine = BEAT.fetch_add(1, Ordering::SeqCst) + 1;
+    if !on {
+        return;
+    }
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(1));
+        if BEAT.load(Ordering::SeqCst) != mine {
+            return;
+        }
+        let _ = app.emit("round-beat", ());
+    });
+}
+
+/// The X hides the window and the app stays by the clock. The first time, the page explains that
+/// before the window goes (ui/CloseCard.svelte). It asks for that here once it's ready to; until
+/// then, and ever after, closing hides the window straight away.
+static EXPLAIN_CLOSE: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command]
+fn explain_close(on: bool) {
+    EXPLAIN_CLOSE.store(on, Ordering::SeqCst);
+}
+
+#[tauri::command]
+fn hide_window(app: tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.hide();
+        live::HIDDEN.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Quit from the tray: the page notes the round and saves, then calls `quit`. If it can't (it is
+/// stuck, or hasn't opened yet), the app closes anyway.
+fn ask_to_quit(app: &tauri::AppHandle) {
+    use tauri::Emitter;
+    hide_window(app.clone());
+    let _ = app.emit("lockin://quit", ());
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(3));
+        app.exit(0);
+    });
+}
+
+#[tauri::command]
+fn quit(app: tauri::AppHandle) {
+    // Ends the camera worker too (its job object closes with the app).
+    app.exit(0);
+}
+
 fn show_main(app: &tauri::AppHandle) {
     use tauri::Emitter;
     if let Some(w) = app.get_webview_window("main") {
@@ -1279,6 +1371,10 @@ pub fn run() {
             save::backup_export,
             save::backup_import,
             about,
+            round_beat,
+            explain_close,
+            hide_window,
+            quit,
             bring_forward,
             camera_bench,
             live::camera_list,
@@ -1315,7 +1411,7 @@ pub fn run() {
                 allow_camera_for_page(&w);
             }
             let show = MenuItem::with_id(app, "show", "Open Study Shrub", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit Study Shrub", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show, &quit])?;
             let mut tray = TrayIconBuilder::with_id("main")
                 .tooltip("Study Shrub")
@@ -1323,8 +1419,7 @@ pub fn run() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, ev| match ev.id().as_ref() {
                     "show" => show_main(app),
-                    // Quitting ends the camera worker too (its job object closes with the app).
-                    "quit" => app.exit(0),
+                    "quit" => ask_to_quit(app),
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, ev| {
@@ -1343,18 +1438,68 @@ pub fn run() {
             tray.build(app)?;
             Ok(())
         })
-        // Closing the window hides it to the tray, the way the real app will behave.
+        // Closing the window (the X, Alt+F4, the taskbar) hides it to the tray.
         .on_window_event(|window, ev| match ev {
             WindowEvent::CloseRequested { api, .. } => {
+                use tauri::Emitter;
                 api.prevent_close();
-                let _ = window.hide();
-                live::HIDDEN.store(true, std::sync::atomic::Ordering::Relaxed);
+                if EXPLAIN_CLOSE.swap(false, Ordering::SeqCst) {
+                    show_main(window.app_handle());
+                    let _ = window.emit("lockin://closing", ());
+                } else {
+                    hide_window(window.app_handle().clone());
+                }
             }
             WindowEvent::Resized(_) | WindowEvent::Focused(_) | WindowEvent::Moved(_) => {
                 live::window_changed(window)
             }
             _ => {}
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Study Shrub");
+        .build(tauri::generate_context!())
+        .expect("error while running Study Shrub")
+        .run(|_, ev| {
+            if let tauri::RunEvent::Exit = ev {
+                save::finish_writing();
+            }
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::net::TcpListener;
+
+    /// A pretend Guard that takes one question and answers after `wait`.
+    fn pretend(wait: Duration, answer: &'static str) -> SocketAddr {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let (mut s, _) = l.accept().unwrap();
+            let mut line = String::new();
+            BufReader::new(s.try_clone().unwrap()).read_line(&mut line).unwrap();
+            std::thread::sleep(wait);
+            let _ = writeln!(s, "{answer}");
+        });
+        addr
+    }
+
+    #[test]
+    fn a_stuck_guard_is_given_up_on_soon_for_status_but_not_for_block() {
+        let slow = Duration::from_secs(4);
+        let ask = |cmd: &'static str| {
+            let addr = pretend(slow, r#"{"ok":true}"#);
+            std::thread::spawn(move || ask_guard(addr, json!({ "cmd": cmd })))
+        };
+        let (status, block) = (ask("status"), ask("block"));
+        assert_eq!(status.join().unwrap(), Err("The Guard took too long to answer.".into()));
+        assert_eq!(block.join().unwrap(), Ok(json!({ "ok": true })));
+    }
+
+    #[test]
+    fn only_known_questions_reach_the_guard() {
+        let addr = pretend(Duration::ZERO, "{}");
+        assert_eq!(ask_guard(addr, json!({ "cmd": "kill" })), Err("not allowed".into()));
+        assert_eq!(ask_guard(addr, json!([])), Err("bad request".into()));
+    }
 }
