@@ -19,7 +19,7 @@
     <div class="acts"><button type="button" class="chip-btn" onclick={dismissFresh}>Got it</button></div>
   </section>
 {:else if ready}
-  <section class="panel up" aria-labelledby="up-ready">
+  <section class="panel up ready" aria-labelledby="up-ready">
     <span class="eyebrow gold">Update ready</span>
     <h2 id="up-ready">Study Shrub {ready.version}</h2>
     {#if ready.notes?.length}
@@ -35,12 +35,18 @@
 {/if}
 
 <style>
-  .up { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; animation: rise 320ms var(--ease-out); }
+  /* short of room, the notes give way first (they scroll), then the cards above; the buttons never do */
+  .up { flex: 0 1000 auto; min-height: 150px; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; animation: rise 320ms var(--ease-out); }
+  .up.ready { min-height: 200px; }
+  .up:has(.link) { min-height: 210px; }
+  .up.ready:has(.link) { min-height: 260px; }
   .eyebrow { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
   .eyebrow.ok { color: #b8d48a; }
   .eyebrow.gold { color: #f2d98a; }
   h2 { margin: 0; font: 600 var(--fs-lead)/1.25 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums; }
-  ul { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); line-height: 1.4; }
+  .up > :not(ul) { flex: none; }
+  ul { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); line-height: 1.4; }
+  ul:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
   li::marker { color: var(--leaf); }
   p { margin: 0; font-size: var(--fs-small); line-height: 1.45; color: var(--ink-soft); }
   .acts { display: flex; gap: 8px; margin-top: 4px; }

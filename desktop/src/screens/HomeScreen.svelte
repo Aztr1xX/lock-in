@@ -219,11 +219,13 @@
       <main class="mid">
         <StartBlock {line} {against} {cameras} {camId} {guard} {onstart} onpress={pressed} oncancel={cancelled} {onpickcam} {onsetupguard} />
       </main>
-      <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} onplan={() => onstrip?.("plan")} /></aside>
+      <aside class="left"><div class="cards"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} onplan={() => onstrip?.("plan")} /></div></aside>
       <aside class="right">
-        <div class="panel grow"><GrowingCard growing={g.growing} bank={g.bank} pest={g.pest} held={g.held} onpick={() => onplot?.()} onopen={() => onplot?.()} /></div>
-        {#if g.moved && !store.data.seen.moved}<MovedCard moved={g.moved} onsee={() => { store.markSeen("moved"); onstrip?.("abilities"); }} onclose={() => store.markSeen("moved")} />{/if}
-        <EventCard {strip} onaction={(a, arg) => onstrip?.(a, arg)} />
+        <div class="cards">
+          <div class="panel grow"><GrowingCard growing={g.growing} bank={g.bank} pest={g.pest} held={g.held} onpick={() => onplot?.()} onopen={() => onplot?.()} /></div>
+          {#if g.moved && !store.data.seen.moved}<MovedCard moved={g.moved} onsee={() => { store.markSeen("moved"); onstrip?.("abilities"); }} onclose={() => store.markSeen("moved")} />{/if}
+          <EventCard {strip} onaction={(a, arg) => onstrip?.(a, arg)} />
+        </div>
         <UpdateCard onmore={() => onupdates?.()} />
       </aside>
     </div>
@@ -253,13 +255,18 @@
   .bubble::after { content: ""; position: absolute; right: 34px; bottom: -9px; width: 14px; height: 14px; border: solid #2a2418; border-width: 0 2px 2px 0; background: inherit; transform: rotate(45deg) skew(8deg, 8deg); }
   .plot { position: absolute; transform: translate(-50%, -50%); border: 0; border-radius: 40%; background: transparent; cursor: pointer; z-index: 2; }
   .plot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template-columns: 320px minmax(0, 1fr) 320px; gap: 24px; align-items: start; pointer-events: none; }
+  .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template: minmax(0, 1fr) / 320px minmax(0, 1fr) 320px; gap: 24px; align-items: start; pointer-events: none; }
   .cols > * { pointer-events: auto; }
   .left { grid-area: 1 / 1; }
   .right { grid-area: 1 / 3; }
   .mid { grid-area: 1 / 2; padding-top: 56px; display: flex; justify-content: center; pointer-events: none; }
   .mid > :global(*) { pointer-events: auto; }
-  .right { display: flex; flex-direction: column; gap: 14px; }
+  /* Home never scrolls as a whole, so a side column that runs out of room scrolls by itself. On the
+     right the update card stays put below the scrolling cards, so its buttons are always in reach */
+  .left, .right { display: flex; flex-direction: column; gap: 14px; max-height: 100%; }
+  .right { max-height: calc(100% - 28px); } /* clear of the version tag */
+  .cards { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; margin: -6px -20px -14px; padding: 6px 20px 14px; /* room for the cards' shadows */ }
+  .cards > :global(*) { flex: none; }
   .grow { padding: 6px; }
   .ver { position: absolute; right: 28px; bottom: 22px; z-index: 3; }
   .grow :global(.gc) { border: 0; background: transparent; }
