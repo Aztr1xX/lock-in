@@ -4,6 +4,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { buildRows, closedExes, type InstalledApp } from "../lib/apps";
 import { blockedHosts, loadSites } from "../lib/sites";
+import { lane } from "../lib/lane";
 
 export type GuardStatus = {
   ok: boolean;
@@ -35,14 +36,13 @@ async function call<T>(req: object): Promise<T> {
   return (await invoke("guard", { req })) as T;
 }
 
-export async function guardStatus(): Promise<GuardStatus | null> {
-  if (!inTauri) return null;
-  try {
-    const s = await call<GuardStatus>({ cmd: "status" });
-    return s && s.ok !== false ? s : null;
-  } catch {
-    return null;
-  }
+let asking: Promise<GuardStatus | null> | null = null;
+/** How the Guard is doing. Anyone who asks while it's still answering shares that answer. */
+export function guardStatus(): Promise<GuardStatus | null> {
+  if (!inTauri) return Promise.resolve(null);
+  return (asking ??= call<GuardStatus>({ cmd: "status" })
+    .then((s) => (s && s.ok !== false ? s : null), () => null)
+    .finally(() => { asking = null; }));
 }
 
 /** "1.2.3" is older than "1.2.10"? Anything that isn't a version counts as not older. */
@@ -93,24 +93,49 @@ async function appsToClose(): Promise<string[]> {
   }
 }
 
-/** Starts blocking for a round. Returns null when it worked, or what went wrong. */
-export async function guardBlock(minutes: number): Promise<string | null> {
+/** Blocks and unblocks reach the Guard in the order they were asked for, so an unblock always lands
+ *  after the block it is meant to undo, and never on a later round's. */
+const inOrder = lane();
+
+/** Remembers on this PC that a block was asked for and not yet taken off, in case the app goes first. */
+const LEFT_ON = "studyshrub.block.on";
+function leftOn(on: boolean) { try { if (on) localStorage.setItem(LEFT_ON, "1"); else localStorage.removeItem(LEFT_ON); } catch { /* it ends by itself */ } }
+
+/** Starts blocking for a round. Returns null when it worked, or what went wrong. `wanted` is asked
+ *  just before the Guard is: a round that has ended by then isn't blocked at all. */
+export async function guardBlock(minutes: number, wanted: () => boolean = () => true): Promise<string | null> {
   if (!inTauri) return "Blocking only works in the Windows app.";
   const hosts = blockedHosts(loadSites());
   if (!hosts.length) return "No sites are switched on in Settings.";
-  try {
-    const r = await call<{ ok: boolean; error?: string }>({ cmd: "block", hosts, minutes: Math.min(240, Math.max(1, Math.ceil(minutes))), apps: await appsToClose() });
-    return r.ok ? null : r.error || "The Guard said no.";
-  } catch (e) {
-    return String(e).includes("connect") || String(e).includes("refused") ? "The Guard isn't running." : String(e);
-  }
+  return inOrder(async () => {
+    const over = "The round is over.";
+    if (!wanted()) return over;
+    const apps = await appsToClose();
+    if (!wanted()) return over;
+    leftOn(true);
+    try {
+      const r = await call<{ ok: boolean; error?: string }>({ cmd: "block", hosts, minutes: Math.min(240, Math.max(1, Math.ceil(minutes))), apps });
+      return r.ok ? null : r.error || "The Guard said no.";
+    } catch (e) {
+      return String(e).includes("not running") ? "The Guard isn't running." : String(e);
+    }
+  });
 }
 
 export async function guardUnblock(): Promise<void> {
   if (!inTauri) return;
-  try {
-    await call({ cmd: "unblock" });
-  } catch {
-    /* it stops by itself when its time runs out */
-  }
+  // if it can't be reached, it stops by itself when its time runs out
+  await inOrder(async () => {
+    const r = await call<{ ok: boolean }>({ cmd: "unblock" });
+    if (r.ok) leftOn(false);
+  }).catch(() => {});
+}
+
+let looked = false;
+/** Once, as the app opens: no round can be going yet, so a block still on is from one that a crash (or
+ *  a Guard too slow for the app closing) cut short. It goes before a new round can ask for its own. */
+export function clearLeftBlock() {
+  if (looked) return;
+  looked = true;
+  try { if (localStorage.getItem(LEFT_ON)) void guardUnblock(); } catch { /* it ends by itself */ }
 }
