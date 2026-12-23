@@ -1,13 +1,14 @@
 <script lang="ts">
-  // The Garden: every plant you have finished, on one screen. Tiles shrink as the garden grows, so
-  // 6 plants or 300 fit without scrolling; while it is young, dug soil waits where plants will go.
-  // Click a plant for its story. Drag one onto another to swap their places.
+  // The Garden: every plant you have finished, on a hillside you scroll through (Terraces.svelte), and
+  // beside it a sheet with what's growing, the highlights and the picked plant's story.
   import { untrack } from "svelte";
   import { store } from "../game/store.svelte";
   import { speciesOf } from "../game/engine";
   import { subjectColor } from "../game/content";
   import type { GardenPlant } from "../game/types";
-  import { plantName, plantLook } from "../game/view";
+  import { hm, plantLook } from "../game/view";
+  import Select from "../ui/Select.svelte";
+  import { arrows } from "../ui/arrows";
   import PlantPic from "./PlantPic.svelte";
   import GrowingCard from "./GrowingCard.svelte";
   import PlantPicker from "./PlantPicker.svelte";
@@ -50,10 +51,11 @@
   const months = $derived([...new Set(g.garden.filter((p) => !p.legacy).map((p) => monthKey(p.finished)))].sort().reverse());
   const plantSubjects = $derived([...new Set(g.garden.flatMap((p) => Object.keys(p.subjects)))].sort());
   function monthKey(ms: number) { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; }
-  const monthName = (k: string) => { const [y, m] = k.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" }); };
+  const monthName = (k: string) => { const [y, m] = k.split("-").map(Number); return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "short", year: "numeric" }); };
   const matches = (p: GardenPlant) =>
     (filter === "all" || (filter === "golden" ? p.golden : !!p.trait)) && (!subj || (p.subjects[subj] ?? 0) > 0) && (!month || (!p.legacy && monthKey(p.finished) === month));
   const filtering = $derived(filter !== "all" || !!subj || !!month);
+  const none = $derived(filtering && !g.garden.some(matches));
   // turning a highlight on brings a match into view: the first plant of a picked month, or else
   // the newest plant that matches
   $effect(() => {
@@ -69,7 +71,6 @@
   const sel = $derived(selId ? g.garden.find((p) => p.id === selId) ?? null : null);
   $effect(() => { if (selId && !sel) selId = null; });
   const fmtDate = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-  const hm = (m: number) => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? ` ${r} min` : ""}` : `${r} min`; };
   const days = (p: GardenPlant) => Math.max(1, Math.round((p.finished - p.started) / 86400000) + 1);
   const subjParts = $derived(sel ? Object.entries(sel.subjects).sort((a, b) => b[1] - a[1]).map(([n, m]) => ({ name: n, min: m, color: subjectColor(n, subjects), pct: (100 * m) / Math.max(1, sel.focusMin) })) : []);
 
@@ -106,12 +107,12 @@
 
     {#if g.garden.length > 0}
       <div class="part filters" role="group" aria-label="Highlight plants">
-        <div class="seg" role="radiogroup" aria-label="Which plants">
+        <div class="seg" role="radiogroup" aria-label="Which plants" use:arrows={{ items: "button", pick: true }}>
           {#each [["all", "All"], ["golden", "Golden"], ["rare", "Rare looks"]] as [k, l]}<button type="button" role="radio" aria-checked={filter === k} class:on={filter === k} onclick={() => (filter = k as typeof filter)}>{l}</button>{/each}
         </div>
         <div class="selects">
-          <label><span class="sr">Subject</span><select bind:value={subj}><option value="">Any subject</option>{#each plantSubjects as s}<option value={s}>{s}</option>{/each}</select></label>
-          <label><span class="sr">Month</span><select bind:value={month}><option value="">Any month</option>{#each months as m}<option value={m}>{monthName(m)}</option>{/each}</select></label>
+          <div><label class="sr" for="gd-subject">Subject</label><Select id="gd-subject" value={subj} options={[{ value: "", label: "Any subject" }, ...plantSubjects.map((x) => ({ value: x, label: x, color: subjectColor(x, subjects) }))]} onpick={(v) => (subj = v)} /></div>
+          <div><label class="sr" for="gd-month">Month</label><Select id="gd-month" value={month} options={[{ value: "", label: "Any month" }, ...months.map((m) => ({ value: m, label: monthName(m) }))]} onpick={(v) => (month = v)} /></div>
         </div>
       </div>
     {/if}
@@ -154,7 +155,7 @@
       </div>
       {/key}
     {:else if g.garden.length > 0}
-      <p class="hint">Click a plant to see its story. Plants stand in the order you grew them, newest at the front; scroll up to walk back in time.</p>
+      <p class="hint" role="status">{#if none}No plant here matches all of that. Try another month or subject.{:else}Click a plant to see its story. Plants stand in the order you grew them, newest at the front; scroll up to walk back in time.{/if}</p>
     {/if}
   </aside>
 
@@ -169,11 +170,11 @@
   .empty { position: absolute; left: 50%; top: 40%; translate: -50% -50%; z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 22px; border-radius: 18px; text-align: center; max-width: 360px; }
   .empty p { margin: 0; font-size: var(--fs-body); }
   /* the side sheet: title, what's growing, highlights, then the picked plant's story */
-  .side { position: absolute; right: 28px; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 18px; border-radius: 22px; overflow: hidden; }
+  .side { position: absolute; right: 28px; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 18px; border-radius: 22px; }
   header h1 { margin: 0; font: 600 var(--fs-display)/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
   header p { margin: 2px 0 0; font-size: var(--fs-small); color: var(--ink-soft); }
   .part { display: flex; flex-direction: column; gap: 8px; padding: 14px 0 0; margin-top: 14px; border-top: 1px solid rgba(241, 231, 210, 0.12); }
-  .shop-btn { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px 0 12px; border-radius: 999px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .shop-btn { margin-top: 10px; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 6px 0 10px; border-radius: 999px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .shop-btn:hover { background: rgba(241, 231, 210, 0.14); }
   .head-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .shop-btn span.book { background: #cfe0a8; }
@@ -185,9 +186,7 @@
   .seg button { flex: 1; height: 32px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
   .seg button.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
   .selects { display: flex; gap: 8px; }
-  .selects label { flex: 1; }
-  select { width: 100%; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.26); color: var(--ink-on-panel); font: 500 var(--fs-small) var(--font-body); }
-  select option { background: #2a241b; }
+  .selects > div { flex: 1; min-width: 0; position: relative; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .story { gap: 12px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
   .story-top { display: flex; gap: 12px; align-items: center; }
@@ -209,5 +208,5 @@
   .mini:hover:not(:disabled) { background: var(--hover-on-panel, rgba(241, 231, 210, 0.12)); }
   .mini:disabled { opacity: 0.4; cursor: default; }
   .hint { margin: 14px 0 0; font-size: var(--fs-small); color: var(--ink-soft); }
-  button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>
