@@ -9,7 +9,7 @@
   let { plant, stage = 4, size = 80, soil = true, still = false, close = false }: { plant: PlantLook; stage?: number; size?: number; soil?: boolean; still?: boolean; /** Comes closer to a young plant, which would be a speck in a box made for the full-grown one. */ close?: boolean } = $props();
   const fid = `pp-w${n++}`;
   // the plant's drawn height decides the zoom: a box always holds the plant with a little headroom
-  const NEAR = [0.4, 0.45, 0.62, 0.85, 1];
+  const NEAR = [0.4, 0.45, 0.7, 0.88, 1];
   const h = $derived(Math.max(56, plantHeight(plant.species) + 22) * (close ? NEAR[stage] ?? 1 : 1));
   const vb = $derived(`${-h * 0.5} ${-h + (close ? h * 0.12 : 10)} ${h} ${h}`);
   const pic = $derived(still ? plantPicture(plant, stage, soil) : null);
