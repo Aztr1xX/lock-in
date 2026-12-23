@@ -1,33 +1,185 @@
-// Garden things that fill the beds while the garden is young, in the same gouache style as the
-// plants: ink outlines, flat colour, a little shade on the lower right. Each sits on (0, 0).
-const INK = "#1E1A14";
-const ln = `stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"`;
+// The things that stand in the garden between the plants: the ornaments you buy or are given, and a few
+// small ones that come with the place. Drawn with the same pen as the gardener (art/ink.ts), so a gnome
+// looks right beside a tulip and Shrubert: an ink line, light from the top left, shade on the lower right.
+// Each stands on the ground at (0, 0) in a box from (-50, -96) to (50, 12).
+import { bumps, CREAM, fillP, INK, line, lit, shape } from "../art/ink";
 
-export const DECOR: Record<string, string> = {
-  bench: `<path d="M-30 -8 h60 v6 h-60 z" fill="#A9774E" ${ln}></path><path d="M-28 -22 h56 v5 h-56 z M-28 -15 h56 v4 h-56 z" fill="#C08A5C" ${ln}></path><path d="M-24 -2 v10 M24 -2 v10 M-22 -22 v14 M22 -22 v14" stroke="${INK}" stroke-width="3" stroke-linecap="round"></path>`,
-  pond: `<ellipse cx="0" cy="-4" rx="32" ry="11" fill="#6F9AB0" ${ln}></ellipse><path d="M-18 -6 q8 -3 16 0 M4 -2 q6 -2 12 0" stroke="#CFE2EA" stroke-width="1.6" fill="none" stroke-linecap="round"></path><ellipse cx="14" cy="-6" rx="7" ry="3" fill="#86A259" ${ln}></ellipse><circle cx="-26" cy="-10" r="4" fill="#9A9A8A" ${ln}></circle><circle cx="27" cy="0" r="3.4" fill="#A8A898" ${ln}></circle>`,
-  stones: `<ellipse cx="-16" cy="-2" rx="9" ry="4.5" fill="#B8AE98" ${ln}></ellipse><ellipse cx="2" cy="-6" rx="8" ry="4" fill="#C6BCA6" ${ln}></ellipse><ellipse cx="18" cy="-1" rx="9" ry="4.5" fill="#B8AE98" ${ln}></ellipse>`,
-  birdbath: `<path d="M-4 0 h8 l-2 -22 h-4 z" fill="#C6BCA6" ${ln}></path><path d="M-18 -24 q18 10 36 0 z" fill="#D2C8B0" ${ln}></path><path d="M-12 -24 q12 -3 24 0" stroke="#8FB4C8" stroke-width="2.4" fill="none"></path><path d="M-10 4 h20" stroke="${INK}" stroke-width="2" stroke-linecap="round"></path>`,
-  lantern: `<path d="M-2 0 v-26" stroke="${INK}" stroke-width="3" stroke-linecap="round"></path><path d="M-8 -26 h16 l-2 -14 h-12 z" fill="#E9C25A" ${ln}></path><path d="M-10 -40 h20 l-10 -7 z" fill="#5E6E4A" ${ln}></path><circle cx="0" cy="-33" r="9" fill="#F6E7A0" opacity="0.35"></circle>`,
-  mushrooms: `<path d="M-10 0 v-8 M8 0 v-6" stroke="#EDE3C6" stroke-width="4" stroke-linecap="round"></path><path d="M-19 -8 q9 -14 18 0 z" fill="#C9483F" ${ln}></path><path d="M1 -6 q7 -11 14 0 z" fill="#D9805A" ${ln}></path><circle cx="-12" cy="-11" r="1.4" fill="#F6EEDC"></circle><circle cx="-6" cy="-12" r="1.2" fill="#F6EEDC"></circle>`,
-  can: `<path d="M-12 0 h20 l-2 -20 h-16 z" fill="#7FA9C9" ${ln}></path><path d="M8 -16 l14 -8" stroke="${INK}" stroke-width="3" stroke-linecap="round"></path><path d="M-12 -18 q-8 4 -2 12" stroke="${INK}" stroke-width="2.4" fill="none"></path>`,
-  rocks: `<path d="M-20 0 q2 -12 12 -12 q8 0 10 12 z" fill="#9A9A8A" ${ln}></path><path d="M2 0 q2 -8 9 -8 q7 0 8 8 z" fill="#B0B0A0" ${ln}></path>`,
-};
-export const DECOR_ORDER = ["bench", "pond", "stones", "birdbath", "mushrooms", "lantern", "rocks", "can"];
+const STONE = "#d6ccb6", STONE_S = "#b0a48c", STONE_L = "#ece4d0", IRON = "#4a463c";
+const WOOD = "#a97648", WOOD_S = "#855a36", CLAY = "#d07a50", CLAY_S = "#a9573a", WATER = "#8fbdd2", WATER_L = "#dcedf2";
+const GREENS = ["#6e9a45", "#8db85a", "#7fa84e"];
 
-// Looks from the Nectar shop and level gifts. Same style; these can stand taller, so they are drawn
-// in a box from (-50, -96) to (50, 12) with the ground at y = 0.
-const SH = `fill="#1E1A14" opacity="0.14"`;
-export const ORNAMENTS: Record<string, string> = {
-  gnome: `<ellipse cx="0" cy="2" rx="16" ry="4" ${SH}></ellipse><path d="M-11 0 q-1 -16 11 -18 q12 2 11 18 z" fill="#5E7EA8" ${ln}></path><path d="M-6 -14 h12 v-4 h-12 z" fill="#8A5A3A" ${ln}></path><circle cx="0" cy="-22" r="7" fill="#F0C9A8" ${ln}></circle><path d="M-7 -20 q7 14 14 0 q-2 6 -7 9 q-5 -3 -7 -9 z" fill="#F6EEDC" ${ln}></path><path d="M-8 -26 q8 -26 14 -22 q-2 10 2 22 z" fill="#C9483F" ${ln}></path><circle cx="2" cy="-22" r="1.6" fill="#C2564F"></circle>`,
-  skep: `<ellipse cx="0" cy="2" rx="22" ry="5" ${SH}></ellipse><path d="M-18 0 h36 v4 h-36 z" fill="#8A6A4A" ${ln}></path><path d="M-16 0 q-2 -30 16 -34 q18 4 16 34 z" fill="#D9B45A" ${ln}></path><path d="M-15 -8 q15 4 30 0 M-14 -16 q14 4 28 0 M-11 -24 q11 3 22 0" stroke="#A9823A" stroke-width="1.6" fill="none"></path><path d="M-4 0 q4 -8 8 0 z" fill="#3A2E20"></path><circle cx="14" cy="-30" r="2.2" fill="#E3B341" ${ln}></circle><circle cx="20" cy="-24" r="2" fill="#E3B341" ${ln}></circle>`,
-  barrow: `<ellipse cx="0" cy="2" rx="28" ry="5" ${SH}></ellipse><path d="M-26 -18 h40 l-6 14 h-30 z" fill="#7FA9C9" ${ln}></path><path d="M-24 -18 q20 -10 36 0 z" fill="#5A3E28" ${ln}></path><path d="M14 -14 l18 -6 M-20 -4 l-6 8 M-8 -4 l-2 8" stroke="#1E1A14" stroke-width="2.6" stroke-linecap="round"></path><circle cx="12" cy="-2" r="6" fill="#4A4A42" ${ln}></circle><circle cx="12" cy="-2" r="2" fill="#B8AE98"></circle>`,
-  sundial: `<ellipse cx="0" cy="2" rx="18" ry="4.5" ${SH}></ellipse><path d="M-8 0 h16 l-3 -26 h-10 z" fill="#C6BCA6" ${ln}></path><path d="M-12 0 h24 v3 h-24 z" fill="#B0A690" ${ln}></path><ellipse cx="0" cy="-27" rx="16" ry="5" fill="#D2C8B0" ${ln}></ellipse><path d="M0 -27 l7 -9 v9 z" fill="#B08A30" ${ln}></path>`,
-  rabbit: `<ellipse cx="0" cy="2" rx="18" ry="4" ${SH}></ellipse><path d="M-14 0 q-2 -18 12 -20 q14 0 14 20 z" fill="#B0B0A0" ${ln}></path><circle cx="8" cy="-22" r="8" fill="#B8B8A8" ${ln}></circle><path d="M4 -28 q-4 -18 2 -20 q4 4 2 20 M10 -29 q2 -18 8 -17 q2 6 -4 18" fill="#B0B0A0" ${ln}></path><circle cx="11" cy="-23" r="1.3" fill="#1E1A14"></circle><circle cx="-14" cy="-6" r="4" fill="#C6C6B6" ${ln}></circle><path d="M-10 -2 q4 -4 10 -2" fill="#86A259" opacity="0.8"></path>`,
-  arch: `<ellipse cx="0" cy="2" rx="40" ry="5" ${SH}></ellipse><path d="M-30 0 v-50 q30 -40 60 0 v50" stroke="#5A3E28" stroke-width="5" fill="none" stroke-linecap="round"></path><path d="M-30 0 v-50 q30 -40 60 0 v50" stroke="#86A259" stroke-width="10" fill="none" stroke-dasharray="6 5" opacity="0.9"></path>${[[-30, -40], [-26, -62], [-12, -76], [6, -78], [22, -66], [30, -44], [-30, -18], [30, -20]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="#E8A0B4" ${ln}></circle><circle cx="${x}" cy="${y}" r="1.4" fill="#C2564F"></circle>`).join("")}`,
-  dovecote: `<ellipse cx="0" cy="2" rx="16" ry="4" ${SH}></ellipse><path d="M-3 0 v-50 h6 v50 z" fill="#E6DDC4" ${ln}></path><path d="M-16 -50 h32 v-22 h-32 z" fill="#F6EEDC" ${ln}></path><path d="M-20 -72 l20 -16 l20 16 z" fill="#8A5A3A" ${ln}></path><path d="M-10 -56 q4 -8 8 0 z M2 -56 q4 -8 8 0 z" fill="#3A2E20"></path><path d="M-18 -50 h36" stroke="#1E1A14" stroke-width="1.6"></path><ellipse cx="12" cy="-90" rx="6" ry="3.5" fill="#F6EEDC" ${ln}></ellipse>`,
-  fountain: `<ellipse cx="0" cy="2" rx="36" ry="6" ${SH}></ellipse><ellipse cx="0" cy="-4" rx="32" ry="8" fill="#C6BCA6" ${ln}></ellipse><ellipse cx="0" cy="-6" rx="26" ry="5" fill="#7FA9C9"></ellipse><path d="M-4 -6 v-22 h8 v22" fill="#D2C8B0" ${ln}></path><ellipse cx="0" cy="-28" rx="16" ry="4.5" fill="#D2C8B0" ${ln}></ellipse><ellipse cx="0" cy="-29" rx="12" ry="2.6" fill="#8FB4C8"></ellipse><path d="M-2 -29 v-12 h4 v12" fill="#D2C8B0" ${ln}></path><ellipse cx="0" cy="-42" rx="8" ry="2.6" fill="#D2C8B0" ${ln}></ellipse><path d="M0 -44 q-2 -10 0 -14 q2 4 0 14 M-6 -40 q-8 6 -12 12 M6 -40 q8 6 12 12 M-12 -27 q-8 8 -10 18 M12 -27 q8 8 10 18" stroke="#CFE2EA" stroke-width="1.8" fill="none" stroke-linecap="round"></path>`,
-  topiary: `<ellipse cx="0" cy="2" rx="16" ry="4" ${SH}></ellipse><path d="M-12 0 h24 l-3 -14 h-18 z" fill="#C2714A" ${ln}></path><path d="M-1 -14 v-10" stroke="#5A3E28" stroke-width="3"></path><path d="M-16 -30 q2 -16 18 -14 q8 -14 18 -6 q-4 4 -8 4 q4 16 -12 20 q-14 2 -16 -4 z" fill="#5E8A44" ${ln}></path><circle cx="12" cy="-48" r="1.6" fill="#1E1A14"></circle>`,
-  obelisk: `<ellipse cx="0" cy="2" rx="16" ry="4" ${SH}></ellipse><path d="M-12 0 l8 -80 h8 l8 80 z" fill="none" stroke="#3E3A32" stroke-width="2.4"></path><path d="M-10 -20 h20 M-8 -40 h16 M-6 -60 h12 M-12 0 l18 -60 M12 0 l-18 -60" stroke="#3E3A32" stroke-width="1.6"></path><path d="M0 -84 l3 -4 l-3 -4 l-3 4 z" fill="#3E3A32"></path>${[[-8, -10], [6, -24], [-4, -36], [4, -50], [-2, -64], [8, -6], [-9, -28]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3" fill="#6E9A55" ${ln} transform="rotate(${x * 3} ${x} ${y})"></ellipse>`).join("")}`,
-  gazing: `<ellipse cx="0" cy="2" rx="16" ry="4" ${SH}></ellipse><path d="M-7 0 h14 l-3 -22 h-8 z" fill="#C6BCA6" ${ln}></path><circle cx="0" cy="-34" r="13" fill="#6F8FD0" ${ln}></circle><path d="M-7 -40 q4 -6 10 -4" stroke="#F6EEDC" stroke-width="2.6" fill="none" stroke-linecap="round" opacity="0.8"></path><path d="M-10 -28 q10 8 20 0" stroke="#3A4E8A" stroke-width="1.6" fill="none" opacity="0.6"></path>`,
+/** The soft patch of shade under a thing, falling a little to the right. */
+const under = (w: number) => fillP(`M${-w} 1Q${-w * 0.6} ${-w * 0.16} ${w * 0.2} ${-w * 0.13}T${w * 1.25} 2Q${w * 0.8} ${w * 0.22} 0 ${w * 0.2}T${-w} 1Z`, "#140d08", 'opacity="0.26"');
+const at = (x: number, y: number, body: string, turn = 0, k = 1) => `<g transform="translate(${x} ${y})${turn ? ` rotate(${turn})` : ""}${k !== 1 ? ` scale(${k})` : ""}">${body}</g>`;
+/** Moss over the top of a stone; the stone's own edge cuts it off. */
+const moss = (pts: [number, number][]) => fillP(bumps(pts, 0.55), "#5f8a3f") + fillP(bumps(pts, 0.55), GREENS[1], 'transform="translate(-1.500 -1.800)"');
+/** A light line where the sun catches an edge. */
+const gleam = (d: string, w = 1.8, c = "#fffaf0", o = 0.6) => line(d, w, c, `opacity="${o}"`);
+
+export const leaf = (x: number, y: number, turn: number, k = 1, c = GREENS[2]) =>
+  at(x, y, `<path d="M0 0C-4.500 -3 -4 -8.500 0 -12C4 -8.500 4.500 -3 0 0Z" fill="${c}" stroke="${INK}" stroke-width="1.200" stroke-linejoin="round"></path><path d="M0 -1.500V-8" stroke="#4b6d30" stroke-width="0.900" stroke-linecap="round"></path>`, turn, k);
+const ivy = (x: number, y: number, turn: number, k = 1, c = GREENS[0]) =>
+  at(x, y, `<path d="M0 1C-2 0 -5.500 1.500 -7 -1C-5.500 -2.500 -6.500 -5 -5.500 -6.500C-3.500 -6 -2 -7 0 -11C2 -7 3.500 -6 5.500 -6.500C6.500 -5 5.500 -2.500 7 -1C5.500 1.500 2 0 0 1Z" fill="${c}" stroke="${INK}" stroke-width="1.200" stroke-linejoin="round"></path><path d="M0 0V-7M0 -1.500L-4 -3.500M0 -1.500L4 -3.500" stroke="#c5dc9a" stroke-width="0.800" fill="none" stroke-linecap="round" opacity="0.8"></path>`, turn, k);
+const ROSES = [["#eba0b0", "#b4566e"], ["#f8dcd8", "#c98a90"], ["#dd7b92", "#99405a"]];
+const rose = (x: number, y: number, i: number, k = 1) => {
+  const [c, d] = ROSES[i % 3];
+  return at(x, y, shape(bumps([[-5, -2.5], [-1, -5.5], [4, -4.2], [5.4, 0.6], [2.4, 5], [-3, 4.6], [-5, -2.5]], 0.58), c, 1.4)
+    + line("M-2.600 0.800C-2.600 -2.600 2.200 -2.800 2.400 0.200C2.400 2.200 -0.400 2.600 -0.600 0.800M-3 3Q0.500 4.800 3.600 1.800", 1.1, d), i * 47, k);
 };
+const daisy = (x: number, y: number, c = CREAM, k = 1) => at(x, y, shape(bumps([[-3.4, -1.4], [0, -3.8], [3.4, -1.4], [2.4, 2.8], [-2.4, 2.8], [-3.4, -1.4]], 0.62), c, 1) + fillP("M-1.300 0Q0 -1.700 1.300 0Q0 1.700 -1.300 0Z", "#e3b341"), 0, k);
+export const pot = (id: string, y: number) => lit(id, `M-14 ${y}H14L10.500 0H-10.500Z`, CLAY, CLAY_S, { dx: -5, dy: 0 }) + lit(id + "r", `M-16 ${y - 7}Q-18 ${y - 7} -18 ${y - 5}V${y - 1}Q-18 ${y + 1} -16 ${y + 1}H16Q18 ${y + 1} 18 ${y - 1}V${y - 5}Q18 ${y - 7} 16 ${y - 7}Z`, "#de8d62", CLAY_S, { dx: -5, dy: -2 }) + gleam(`M-13 ${y - 4.5}H2`, 1.6);
+
+const dove = (x: number, y: number, flip = 1) => `<g transform="translate(${x} ${y}) scale(${flip} 1)">`
+  + shape("M12 2L22 0L21 5L12 7Z", "#e4dccb", 1.6)
+  + shape("M-13 -4C-13 -10 -6 -12 -3 -8C1 -6 8 -6 13 1C12 9 -2 11 -8 5C-11 2 -11 0 -13 -4Z", "#fbf6ea", 1.8)
+  + shape("M-2 -2C5 -5 12 0 15 4C8 7 0 6 -2 -2Z", "#e4dccb", 1.4) + line("M3 1L9 3.500", 1, "#a79d88")
+  + shape("M-13 -6L-18 -4L-12.500 -3Z", "#e3a94b", 1.2) + fillP("M-9.600 -7.500h1.800v2.200h-1.800Z", INK) + "</g>";
+
+const bee = (x: number, y: number, turn: number) => at(x, y,
+  shape("M0 -2C-4 -8 -9 -6 -3 -1.500ZM1 -2C1 -9 7 -9 3 -1.500Z", "#f2f6f4", 1) + shape("M-5 0C-4 -4 4 -4 6 0C4 4 -4 4 -5 0Z", "#ecc04e", 1.3) + line("M-1.500 -2.600V2.600M2 -2.600V2.600", 1.5), turn);
+
+/** Rings of plaited straw, bottom to top: half width of each. */
+const coils = [25, 26.5, 25.5, 22.5, 17.5, 10].map((w, i) => {
+  const y = -11 - i * 9.4;
+  let twist = "";
+  for (let x = -w + 5; x < w - 3; x += 5.6) twist += `M${x} ${y + 3}q2.500 -1 3.600 -6`;
+  return shape(`M${-w + 3} ${y - 5}H${w - 3}Q${w + 2} ${y} ${w - 3} ${y + 5}H${-w + 3}Q${-w - 2} ${y} ${-w + 3} ${y - 5}Z`, ["#dcb35c", "#e4bf6c"][i % 2], 1.7)
+    + fillP(`M${w * 0.35} ${y - 4}H${w - 3}Q${w + 1} ${y} ${w - 3} ${y + 4}H${w * 0.25}Z`, "#b98b3c", 'opacity="0.55"') + line(twist, 1.1, "#a87a30");
+}).join("");
+
+const DRAW: Record<string, string> = {
+  gnome: under(20)
+    + lit("b1", "M-16 0Q-18 -7 -10 -8H-2V0ZM16 0Q18 -7 10 -8H2V0Z", "#6d4c36", "#4d3425")
+    + lit("body", "M-15 -6Q-19 -30 0 -34Q19 -30 15 -6Q0 0 -15 -6Z", "#5e88b4", "#446689", { dx: -5 })
+    + line("M-15.500 -14Q0 -8.500 15.500 -14", 5.4) + line("M-15 -14.200Q0 -8.800 15 -14.200", 2.8, "#7a5236")
+    + shape("M-4 -14.500L4 -14.500L4 -7.500L-4 -7.500Z", "#e8be5c", 1.5)
+    + shape("M-17 -29Q-23 -21 -18 -16Q-13 -14 -11 -20ZM17 -29Q23 -21 18 -16Q13 -14 11 -20Z", "#54799f", 1.8)
+    + shape("M-19 -17Q-20 -11 -15 -12Q-12 -14 -14 -17ZM19 -17Q20 -11 15 -12Q12 -14 14 -17Z", "#efc3a0", 1.5)
+    + shape("M-12 -38Q-12 -52 0 -52Q12 -52 12 -38Q10 -26 0 -26Q-10 -26 -12 -38Z", "#f3cba9", 2)
+    + lit("beard", "M-13 -42Q-9 -35 -4 -36Q0 -34 4 -36Q9 -35 13 -42Q17 -28 9 -20Q5 -14 0 -11Q-5 -14 -9 -20Q-17 -28 -13 -42Z", "#fbf5e8", "#ddd2bd", { w: 2 })
+    + line("M-6 -28Q-5 -22 -1 -18M6 -27Q6 -23 3.500 -20", 1.4, "#c4b89f")
+    + shape("M-4.500 -40Q0 -44.500 4.500 -40Q5 -35.500 0 -35.500Q-5 -35.500 -4.500 -40Z", "#e9998a", 1.6)
+    + line("M-7 -44.500v1.600M7 -44.500v1.600", 3) + fillP("M-12 -40q2.500 -2 4.500 0q-1.500 2 -4 1.500ZM12 -40q-2.500 -2 -4.500 0q1.500 2 4 1.500Z", "#e58f7c", 'opacity="0.55"')
+    + lit("hat", "M-15.500 -47C-10 -66 -4 -86 7 -91Q14 -92 11 -84C10 -72 13 -58 15.500 -47Q0 -54 -15.500 -47Z", "#d4523f", "#a83a2e", { dx: -5, dy: -1, w: 2.2 })
+    + gleam("M-8 -56Q-3 -72 4 -83", 2.6, "#f3a08a", 0.9),
+
+  skep: under(31)
+    + shape("M-24 -4L-27 3H-22L-19 -4ZM24 -4L27 3H22L19 -4Z", WOOD_S, 1.6) + lit("t", "M-32 -9Q-32 -11 -30 -11H30Q32 -11 32 -9V-5Q32 -3 30 -3H-30Q-32 -3 -32 -5Z", WOOD, WOOD_S, { dx: -3, dy: -2.5, w: 2 })
+    + `<g transform="translate(0 -5)">${coils}</g>` + shape("M-6 -67Q-7 -75 0 -75Q7 -75 6 -67Z", "#e4bf6c", 1.7)
+    + shape("M-8 -12V-17C-8 -28 8 -28 8 -17V-12Z", "#3a2a1c", 2) + line("M-10 -12V-17C-10 -31 10 -31 10 -17V-12", 1.6, "#f0d391")
+    + gleam("M-18 -46Q-15 -58 -7 -64", 3, "#fbe7b0", 0.7)
+    + bee(33, -58, -16) + bee(-34, -42, 24) + line("M27 -55Q22 -50 24 -45", 1.2, INK, 'stroke-dasharray="0.100 3.600" opacity="0.6"') + bee(13, -25, -40),
+
+  barrow: under(38)
+    + line("M-14 -14L-19 0M-14 -14L-8 0M-17.500 -5H-10", 4.6) + line("M-14 -14L-19 0M-14 -14L-8 0M-17.500 -5H-10", 2, WOOD)
+    + line("M34 -8L4 -16L-46 -31", 5.6) + line("M34 -8L4 -16L-46 -31", 2.8, WOOD) + line("M-46 -31L-38 -28.600", 5.4) + line("M-46 -31L-39 -29", 3, "#5f8a7c")
+    // what it carries stands behind its front board
+    + shape(bumps([[-29, -40], [-22, -47], [-12, -51], [0, -52], [11, -49], [21, -43], [26, -38], [-28, -38]], 0.55), "#6a4a34", 2) + line("M-14 -45q3 -2 6 0M3 -46q3 -2 6 0M-4 -41q3 -2 6 0", 1.3, "#94704f")
+    + line("M-14 -48C-15 -56 -18 -60 -20 -64M-1 -50C-1 -60 0 -66 2 -72M12 -47C14 -55 17 -58 20 -61", 3.4) + line("M-14 -48C-15 -56 -18 -60 -20 -64M-1 -50C-1 -60 0 -66 2 -72M12 -47C14 -55 17 -58 20 -61", 1.6, GREENS[0])
+    + leaf(-15, -54, -70) + leaf(-16, -56, 50, 0.9) + leaf(-1, -58, -65, 1.1) + leaf(-1, -56, 62, 1.1, GREENS[1]) + leaf(14, -53, 80, 0.9) + leaf(13, -51, -40, 0.8)
+    + daisy(-20, -66, "#f2b8c6", 1.75) + daisy(2, -75, CREAM, 2) + daisy(21, -63, "#f6d98a", 1.75)
+    + lit("tray", "M-32 -40H30L18 -15Q17 -13 14 -13H-15Q-19 -13 -20 -16Z", "#6ba394", "#4b7d70", { dx: -4, dy: -3, inside: line("M-27 -32H26M-23 -23H21", 1.4, "#4b7d70") })
+    + line("M-33 -40H31", 5) + line("M-32.500 -40.500H30.500", 2.2, "#93c3b4")
+    + shape("M24 -20C33 -20 38 -14 38 -9C38 -3 33 2 26 2C19 2 14 -3 14 -9C14 -15 18 -20 24 -20Z", IRON, 2) + shape("M25 -14.500C30 -14.500 32.500 -12 32.500 -9C32.500 -5.500 30 -3.500 26 -3.500C22 -3.500 19.500 -5.500 19.500 -9C19.500 -12.500 22 -14.500 25 -14.500Z", "#cdbb98", 1.4) + line("M26 -14V-4M20 -9H32", 1.4),
+
+  sundial: under(25)
+    + lit("base", "M-21 1V-5Q-21 -7 -19 -7H19Q21 -7 21 -5V1Z", STONE, STONE_S, { dx: -6, dy: -2 })
+    + lit("col", "M-13 -7Q-7 -13 -7 -20Q-8 -34 -5.500 -44Q-12 -46 -13 -51H13Q12 -46 5.500 -44Q8 -34 7 -20Q7 -13 13 -7Z", STONE, STONE_S, { dx: -5, dy: 0 })
+    + line("M-7 -21Q0 -18.500 7 -21M-6.500 -42Q0 -40 6.500 -42", 1.4, "#8d826c")
+    + lit("dish", "M-28 -56C-28 -49 -16 -46 0 -46C16 -46 28 -49 28 -56Z", STONE, STONE_S, { dx: -7, dy: -1 })
+    + shape("M-28 -56C-28 -62 -15 -65 0 -65C15 -65 28 -62 28 -56C28 -50 15 -48 0 -48C-15 -48 -28 -50 -28 -56Z", STONE_L, 2.1)
+    + line("M-20 -56C-20 -59.500 -11 -61.500 0 -61.500C11 -61.500 20 -59.500 20 -56C20 -52.500 11 -51 0 -51C-11 -51 -20 -52.500 -20 -56", 1.2, "#8d826c")
+    + line("M-24 -56h3M21 -56h3M-14 -61l1.500 1M14 -61l-1.500 1M-14 -51.500l1.500 -1M14 -51.500l-1.500 -1M0 -64v2M0 -50v1.500", 1.5)
+    + fillP("M-1 -56L19 -60L12 -55Z", "#5e5442", 'opacity="0.4"') + lit("gn", "M-13 -56H7V-78Q2 -64 -13 -56Z", "#e0b04c", "#a87a28", { dx: -3, dy: -1, w: 1.9 }) + gleam("M-3 -62Q2 -67 4 -72", 1.5)
+    + line("M-17 -3C-19 -12 -7 -16 -9 -26C-10 -31 -5 -34 -2 -33", 3) + line("M-17 -3C-19 -12 -7 -16 -9 -26C-10 -31 -5 -34 -2 -33", 1.3, GREENS[0]) + ivy(-19, -5, -60, 0.8) + ivy(-14, -11, 40, 0.75, GREENS[1]) + ivy(-9, -20, -60, 0.8) + ivy(-9, -28, -20, 0.7, GREENS[1]) + ivy(-2, -33, 70, 0.7),
+
+  rabbit: under(27)
+    + lit("slab", "M-29 1V-5Q-29 -7 -27 -7H27Q29 -7 29 -5V1Z", STONE, STONE_S, { dx: -6, dy: -2 })
+    + shape(bumps([[-29, -18], [-27, -26], [-20, -26], [-17, -19], [-21, -12], [-29, -18]], 0.56), "#efe9da", 2)
+    + lit("ear1", "M4 -58C-6 -68 -10 -84 -4 -91C4 -93 9 -76 12 -62Z", "#b9b1a0", "#968d7b", { w: 2 })
+    + lit("body", "M-23 -9C-29 -26 -18 -44 0 -46C13 -47 20 -36 19 -22L21 -11Q22 -7 17 -7H-19Q-22 -7 -23 -9Z", "#cbc3b2", "#a39a87", { dx: -5, dy: -4, inside: moss([[-30, -28], [-24, -42], [-10, -52], [0, -44], [-6, -39], [-12, -36], [-15, -29], [-20, -25], [-30, -28]]) })
+    + line("M-15 -9C-20 -22 -8 -31 1 -25C8 -20 5 -12 1 -8M8 -8C6 -11 8 -14 12 -14C16 -14 19 -11 18 -8", 1.9)
+    + lit("ear2", "M11 -61C8 -76 11 -92 18 -93C25 -90 23 -74 19 -60Z", "#cbc3b2", "#a39a87", { w: 2 }) + fillP("M14 -65C12.500 -75 14 -84 17.500 -87C20 -83 19 -73 17 -64Z", "#dba99c", 'opacity="0.75"')
+    + lit("head", "M-1 -52C-1 -63 9 -68 18 -64C28 -60 33 -51 29 -45C25 -39 12 -38 5 -42C1 -44 -1 -47 -1 -52Z", "#d6cfbf", "#a9a08d", { dx: -4, dy: -4 })
+    + line("M17.500 -55v2.400", 3.8) + fillP("M17 -56.400h1.500v1.400h-1.500Z", CREAM) + shape("M27.500 -53Q31.500 -53.500 31 -50.500Q28.500 -49 27.500 -53Z", "#c98478", 1.2) + line("M28 -48Q25 -44.500 21.500 -46.500", 1.5) + line("M24 -49L33 -47M24 -47.500L32 -44", 0.8, "#7d7462")
+    + shape(bumps([[8, -7], [13, -11], [20, -11], [26, -8], [27, -3], [18, -4], [8, -7]], 0.5), GREENS[2], 1.4) + daisy(22, -11, CREAM, 0.85),
+
+  arch: under(42)
+    + ((posts: string, bars: string) => line(posts, 7.4) + line(bars, 5) + line(posts, 4, "#efe3c8") + line(bars, 2.2, "#d9caa8") + gleam("M-37.500 -4V-50Q-35 -86 0 -87", 1.2))(
+      "M-36 1V-50Q-34 -86 0 -86Q34 -86 36 -50V1M-25 1V-50Q-24 -75 0 -75Q24 -75 25 -50V1", "M-36 -16H-25M-36 -34H-25M36 -16H25M36 -34H25M0 -86V-75M-23.500 -78L-17 -69M23.500 -78L17 -69M-34.500 -58L-24 -55M34.500 -58L24 -55")
+    + ((d: string) => line(d, 3.6) + line(d, 1.7, "#6b8f42"))("M-40 1C-44 -14 -22 -22 -31 -36C-40 -48 -24 -58 -28 -68C-22 -82 -8 -76 0 -84M40 1C46 -12 24 -20 31 -34C40 -46 26 -56 30 -66C26 -80 12 -76 0 -84")
+    + [[-39, -5], [-36, -14], [-26, -20], [-30, -31], [-37, -43], [-28, -54], [-30, -66], [-20, -76], [-10, -78], [0, -86], [11, -79], [21, -76], [30, -66], [28, -54], [37, -43], [30, -31], [27, -19], [37, -13], [40, -4]].map(([x, y], i) => leaf(x, y, i * 67 - 60, 0.95, GREENS[i % 3]) + leaf(x + 1, y - 1, i * 67 + 85, 0.85, GREENS[(i + 1) % 3])).join("")
+    + [[-37, -9, 1], [-28, -25, 0], [-36, -38, 2], [-28, -49, 1], [-31, -61, 0], [-22, -73, 2], [-9, -80, 1], [2, -85, 0], [14, -80, 2], [25, -72, 1], [31, -60, 0], [27, -48, 1], [36, -37, 2], [28, -25, 0], [38, -9, 1]].map(([x, y, c], i) => rose(x, y, c, 0.95 + (i % 3) * 0.13)).join(""),
+
+  dovecote: under(20)
+    + lit("post", "M-5 1L-4 -46H4L5 1Z", "#efe4c9", "#c8b993", { dx: -3, dy: 0 }) + shape(bumps([[-14, 1], [-12, -6], [-5, -9], [3, -7], [10, -8], [14, 1]], 0.5), GREENS[2], 1.6) + daisy(-8, -6, "#f2b8c6") + daisy(1, -5) + daisy(9, -5, "#f2b8c6")
+    + shape("M-13 -44L-5 -34H5L13 -44Z", "#c8b993", 1.9)
+    + lit("box", "M-21 -72V-47Q-21 -45 -19 -45H19Q21 -45 21 -47V-72Z", "#fbf4e2", "#d6c8a6", { dx: -7, dy: 0 })
+    + [-9.5, 9.5].map((x) => shape(`M${x - 5.5} -51V-59C${x - 5.5} -67 ${x + 5.5} -67 ${x + 5.5} -59V-51Z`, "#4a3828", 1.8) + line(`M${x - 7.5} -50H${x + 7.5}`, 4) + line(`M${x - 7.5} -50.300H${x + 7.5}`, 1.6, WOOD)).join("")
+    + lit("roof", "M-28 -70Q-12 -78 0 -95Q12 -78 28 -70Q0 -75 -28 -70Z", "#cf7650", "#a44f36", { dx: -5, dy: -1, inside: line("M-14 -77q4 3 7 0q4 3 7 0q4 3 7 0q4 3 7 0M-7 -85q4 3 7 0q4 3 7 0", 1.3, "#86402b") }) + shape("M-2.500 -93Q0 -100 2.500 -93Z", "#e3b341", 1.4)
+    + dove(-27, -53) + dove(26, -77, -1),
+
+  fountain: under(44)
+    + lit("foot", "M-31 1Q-31 -5 -26 -5H26Q31 -5 31 1Z", STONE, STONE_S, { dx: -7, dy: -1 })
+    + lit("pool", "M-44 -19C-43 -8 -30 -3 0 -3C30 -3 43 -8 44 -19Z", STONE, STONE_S, { dx: -9, dy: -2, inside: line("M-28 -14Q-26 -7 -22 -5M-10 -12V-4M10 -12V-4M28 -14Q26 -7 22 -5", 1.3, "#8d826c") })
+    + shape("M-46 -20C-46 -26 -26 -29 0 -29C26 -29 46 -26 46 -20C46 -14 26 -12 0 -12C-26 -12 -46 -14 -46 -20Z", STONE_L, 2.2) + shape("M-39 -20C-39 -24 -22 -26 0 -26C22 -26 39 -24 39 -20C39 -16 22 -15 0 -15C-22 -15 -39 -16 -39 -20Z", WATER, 1.6)
+    + lit("stem", "M-9 -19Q-4 -25 -5 -44H5Q4 -25 9 -19Q0 -16 -9 -19Z", STONE, STONE_S, { dx: -4, dy: 0, w: 2 })
+    + lit("b2", "M-25 -48C-23 -40 -12 -37 0 -37C12 -37 23 -40 25 -48Z", STONE, STONE_S, { dx: -7, dy: -1, w: 2 }) + shape("M-26 -48C-26 -52 -14 -54 0 -54C14 -54 26 -52 26 -48C26 -44 14 -43 0 -43C-14 -43 -26 -44 -26 -48Z", STONE_L, 2) + shape("M-20 -48.500C-20 -51 -11 -52 0 -52C11 -52 20 -51 20 -48.500C20 -46 11 -45.500 0 -45.500C-11 -45.500 -20 -46 -20 -48.500Z", WATER, 1.3)
+    + lit("st2", "M-5 -48Q-3 -52 -3.500 -66H3.500Q3 -52 5 -48Q0 -46 -5 -48Z", STONE, STONE_S, { dx: -3, dy: 0, w: 1.8 })
+    + lit("b3", "M-14 -70C-13 -64 -7 -62 0 -62C7 -62 13 -64 14 -70Z", STONE, STONE_S, { dx: -4, dy: -1, w: 1.8 }) + shape("M-14.500 -70C-14.500 -73 -8 -74 0 -74C8 -74 14.500 -73 14.500 -70C14.500 -67.500 8 -66.500 0 -66.500C-8 -66.500 -14.500 -67.500 -14.500 -70Z", WATER, 1.7)
+    + ((d: string) => line(d, 5) + line(d, 3, WATER_L))("M-1 -71C-2 -84 -9 -88 -11 -78M1 -71C2 -84 9 -88 11 -78M0 -71V-88M-13.500 -69C-20 -66 -19 -58 -18.500 -50M13.500 -69C20 -66 19 -58 18.500 -50M-25 -47C-34 -42 -33 -32 -32 -22M25 -47C34 -42 33 -32 32 -22")
+    + line("M-37 -20q5 -2.500 10 0M27 -20q5 -2.500 10 0M-16 -19q5 -2 9 0M8 -18q5 -2 9 0", 1.5, "#f4fafb") + gleam("M-41 -22Q-36 -25.500 -24 -26.800", 1.8),
+
+  topiary: under(21) + line("M0 -18V-36", 7) + line("M0 -18V-36", 3.4, WOOD)
+    + shape(bumps([[-14, -19], [-9, -25], [-2, -27], [6, -26], [12, -22], [14, -17], [-14, -17]], 0.5), GREENS[0], 1.5) + pot("p", -14)
+    + shape("M29 -72L41 -66.500L28 -62Z", "#e6ab49", 1.9)
+    + lit("bird", bumps([[-37, -61], [-34, -70], [-26, -70], [-18, -62], [-9, -59], [0, -63], [4, -72], [11, -80], [21, -81], [29, -75], [30, -65], [26, -56], [27, -46], [22, -37], [12, -32], [1, -30], [-10, -32], [-19, -38], [-25, -47], [-33, -53], [-37, -61]], 0.55), "#76a64a", "#48742f", { dx: -5, dy: -5 })
+    + shape(bumps([[-14, -53], [-6, -58], [4, -56], [11, -50], [5, -44], [-4, -42], [-12, -46], [-14, -53]], 0.55), "#93c062", 1.7)
+    + line("M9 -73q3 -4 6 -1M15 -78q3 -2 6 0M-31 -64q3 -2 5 1M-23 -57q3 -3 6 0M-6 -52q3 -3 6 0M1 -48q3 -3 5 0M-12 -60q3 -2 5 0", 1.6, "#c3e08d") + line("M15 -40q3 3 6 0M4 -36q3 3 6 0M-10 -37q3 3 6 0M20 -50q3 2 5 0", 1.6, "#35571f")
+    + line("M21.500 -71v2.600", 4) + fillP("M21 -72.500h1.600v1.500h-1.600Z", CREAM),
+
+  obelisk: under(21)
+    + ((d: string) => line(d, 6) + line(d, 3, "#6f97a3") + gleam("M-17 -2L-1.500 -78", 1, "#dff0f2", 0.7))("M-18 1L0 -84L18 1M-5 1L0 -84L5 1M-14.500 -17H14.500M-10.500 -37H10.500M-6.500 -56H6.500")
+    + lit("knob", "M-6.500 -88C-6.500 -92 -3.500 -94.500 0 -94.500C3.500 -94.500 6.500 -92 6.500 -88C6.500 -84 3.500 -81.500 0 -81.500C-3.500 -81.500 -6.500 -84 -6.500 -88Z", "#e9bf5e", "#b58630", { dx: -2, dy: -2, w: 2 })
+    + ((d: string) => line(d, 4) + line(d, 1.9, "#6b8f42"))("M-19 1C-30 -14 17 -16 12 -29C7 -40 -15 -36 -10 -49C-6 -59 8 -56 4 -70M19 1C27 -8 6 -12 -4 -8")
+    + ([[-21, -6, -75], [-16, -11, 15], [-7, -14, -30], [3, -18, 25], [11, -22, 75], [12, -30, 40], [6, -35, -25], [-3, -38, 20], [-10, -42, -70], [-10, -50, -35], [-3, -55, 20], [4, -59, 70], [4, -67, 25], [1, -72, -50], [21, -5, 70], [14, -9, 10], [5, -9, -40]] as const).map(([x, y, a], i) => ivy(x, y, a, 0.72 + (i % 3) * 0.1, GREENS[i % 3])).join(""),
+
+  gazing: under(20)
+    + lit("base", "M-15 1V-4Q-15 -6 -13 -6H13Q15 -6 15 -4V1Z", STONE, STONE_S, { dx: -5, dy: -2 })
+    + lit("col", "M-10 -6Q-5 -12 -5 -22Q-5 -29 -11 -34H11Q5 -29 5 -22Q5 -12 10 -6Z", STONE, STONE_S, { dx: -4, dy: 0 }) + line("M-5 -20Q0 -18 5 -20", 1.3, "#8d826c")
+    + lit("cup", "M-15 -38Q-14 -32 -9 -31H9Q14 -32 15 -38Z", STONE, STONE_S, { dx: -4, dy: -1, w: 2 })
+    // the garden itself, bent round the glass: sky, a cloud, a hill with a tree, and the lawn
+    + lit("ball", "M0 -84C14 -84 24 -74 24 -60C24 -46 14 -36 0 -36C-14 -36 -24 -46 -24 -60C-24 -74 -14 -84 0 -84Z", "#6f9bd8", "#4569ad", { dx: -5, dy: -5, w: 2.4,
+      inside: fillP("M-30 -56Q-14 -66 2 -58T30 -58V-30H-30Z", "#5f8f7e", 'opacity="0.85"') + fillP("M-30 -49Q0 -56 30 -47V-30H-30Z", "#3f6f62", 'opacity="0.8"') + fillP(bumps([[2, -60], [3, -67], [9, -70], [15, -66], [15, -59], [2, -60]], 0.55), "#3f6f62") + fillP("M-22 -44Q0 -30 22 -44L20 -34H-20Z", "#2f4f86", 'opacity="0.45"') })
+    + gleam("M-17 -65Q-14 -75 -4 -78.500", 4, "#ffffff", 0.9) + gleam("M1 -79q2 0 3 0.800", 3, "#ffffff", 0.8) + gleam("M13 -43Q18 -47 20 -54", 1.8, "#cfe2ff", 0.6),
+
+  // ---------- the small things that come with the garden ----------
+  bench: under(36)
+    + line("M-25 -13V1M25 -13V1M-22 -13V-3M22 -13V-3", 5) + line("M-25 -13V0M25 -13V0", 2, "#6b675a")
+    + line("M-26 -14V-34M26 -14V-34", 5) + line("M-26 -14V-34M26 -14V-34", 2, "#6b675a")
+    + [-34, -26.5].map((y, i) => lit("s" + i, `M-32 ${y}Q-32 ${y - 1} -31 ${y - 1}H31Q32 ${y - 1} 32 ${y}V${y + 4}Q32 ${y + 5} 31 ${y + 5}H-31Q-32 ${y + 5} -32 ${y + 4}Z`, "#c08d5c", "#96683f", { dx: -3, dy: -1.5, w: 1.8 })).join("")
+    + lit("seat", "M-31 -18H31L35 -12Q35 -10 33 -10H-33Q-35 -10 -35 -12Z", "#cb9a68", "#96683f", { dx: -3, dy: -2.5, w: 1.9 }) + line("M-32 -14.500H32", 1.1, "#8a5f3a"),
+  stones: [[-19, -3, 11, 0], [2, -8, 10, 1], [21, -2, 11, 0]].map(([x, y, w, i]) => at(x, y, lit(`p${x + 30}`, `M${-w} 0Q${-w} -5 ${-w * 0.3} -5.500T${w} -1Q${w} 4 ${w * 0.2} 4.500T${-w} 0Z`, i ? "#cfc5ae" : "#bfb49c", "#978b74", { dx: -2, dy: -1.8, w: 1.7 }))).join("") + leaf(9, 0, -30, 0.6) + leaf(10, 0, 20, 0.7, GREENS[1]) + leaf(-8, -4, 10, 0.6),
+  birdbath: under(18) + lit("b", "M-12 1V-3H12V1Z", STONE, STONE_S, { dx: -3, dy: -1, w: 1.8 }) + lit("c", "M-7 -3Q-3 -9 -4 -24H4Q3 -9 7 -3Z", STONE, STONE_S, { dx: -3, dy: 0, w: 1.8 })
+    + lit("d", "M-23 -31C-22 -24 -11 -22 0 -22C11 -22 22 -24 23 -31Z", STONE, STONE_S, { dx: -5, dy: -1, w: 1.9 }) + shape("M-23 -31C-23 -34.500 -12 -36 0 -36C12 -36 23 -34.500 23 -31C23 -27.500 12 -26.500 0 -26.500C-12 -26.500 -23 -27.500 -23 -31Z", WATER, 1.9) + line("M-13 -31q4 -2 8 0M3 -30q4 -2 8 0", 1.3, WATER_L)
+    + at(13, -37, shape("M-9 -1C-8 -8 0 -10 4 -6C8 -6 9 -2 6 0C4 4 -4 5 -9 -1Z", "#7fa3c4", 1.6) + shape("M-8 -1L-15 -4L-14 0Z", "#5d81a4", 1.4) + shape("M7.500 -4L12 -3L7.500 -1.500Z", "#e3a94b", 1.1) + fillP("M-2 1Q2 -1 5 1Q1 4 -2 1Z", "#e9b18a") + line("M4 -4.500v0.300", 2)),
+  lantern: under(11) + line("M0 0V-28", 5) + line("M0 0V-28", 2, "#6b675a") + lit("g", "M-9 -28H9L6.500 -46H-6.500Z", "#f8dc8c", "#e2ae4a", { dx: -3, dy: -2, w: 1.9 }) + line("M0 -28V-46", 1.3) + shape("M-12 -46H12L4 -54H-4Z", "#5b7564", 1.9) + line("M-10 -28H10", 3.4) + line("M-3 -54Q0 -60 3 -54", 1.7),
+  lamp: under(11) + line("M0 0V-54", 5) + line("M0 0V-54", 2, "#6b675a") + lit("g", "M-9 -54H9L6.500 -72H-6.500Z", "#f8dc8c", "#e2ae4a", { dx: -3, dy: -2, w: 1.9 }) + line("M0 -54V-72", 1.3) + shape("M-12 -72H12L4 -80H-4Z", "#5b7564", 1.9) + line("M-10 -54H10", 3.4) + line("M-3 -80Q0 -86 3 -80", 1.7),
+  mushrooms: under(20)
+    + shape("M-12 0Q-10 -9 -12.500 -15H-4.500Q-6.500 -9 -4 0Z", "#f3ead2", 1.7) + lit("a", "M-24 -14C-24 -27 -15 -31 -8.500 -31C-1 -31 7 -27 7 -14Q-8 -9 -24 -14Z", "#d4523f", "#a83a2e", { dx: -3, dy: -3, w: 1.9, inside: fillP("M-17 -22q3 -3 6 0q-1 3 -4 2.500ZM-6 -26q3 -2 5 0.500q-2 3 -5 1.500ZM-3 -17q3 -2 5 0q-2 3 -5 1.500ZM-13 -14q3 -2 5 0q-2 2 -5 1Z", CREAM) })
+    + shape("M10 0Q12 -5 10 -9H16Q15 -5 17.500 0Z", "#f3ead2", 1.5) + lit("b", "M4 -8C4 -16 9 -19 13.500 -19C18 -19 23 -16 23 -8Q13 -5 4 -8Z", "#e08a5c", "#b5603c", { dx: -2, dy: -2, w: 1.7, inside: fillP("M9 -13q2 -2 4 0q-1 2 -3 1.500Z", CREAM) }) + leaf(-24, 1, -30, 0.7) + leaf(21, 1, 25, 0.7, GREENS[1]),
+  can: under(20) + line("M-13 -20C-26 -22 -26 -4 -13 -5M-9 -25C-8 -36 7 -36 8 -25", 4.4) + line("M-13 -20C-26 -22 -26 -4 -13 -5M-9 -25C-8 -36 7 -36 8 -25", 1.9, "#a9c7d6")
+    + shape("M10 -8L24 -27L28.500 -24L12 -1Z", "#7ba3ba", 1.8) + shape("M20 -29L31 -21.500L33 -25.500L22.500 -32.500Z", "#a9c7d6", 1.7) + lit("b", "M-14 -25H12L14 0H-15Z", "#8db5c9", "#62899f", { dx: -5, dy: -1 }) + line("M-14.300 -19H12.500M-14.800 -5H13.600", 1.3, "#557a8e") + gleam("M-10 -16V-8", 2),
+  rocks: under(22) + lit("a", "M-24 1C-24 -10 -18 -17 -10 -18C-1 -18 4 -9 4 1Z", "#b7b0a0", "#8b8371", { dx: -4, dy: -3, w: 1.9, inside: moss([[-28, -8], [-20, -20], [-4, -22], [-4, -15], [-9, -13], [-13, -9], [-18, -7], [-28, -8]]) }) + lit("b", "M1 1C1 -7 6 -11 12 -11C19 -11 23 -6 23 1Z", "#cac2af", "#978e7a", { dx: -3, dy: -2, w: 1.8 }) + leaf(4, 1, -15, 0.7) + leaf(5, 1, 25, 0.8, GREENS[1]),
+};
+
+let n = 0;
+/** One thing's drawing, ready for an <svg>. Its inner ids are made unique, so it can be on the page twice. */
+export function thing(key: string): string {
+  const id = `dc${n++}`;
+  return (DRAW[key] ?? "").replaceAll("FIDX", id);
+}
+/** The things you can own, and so what the Nectar shop has pictures of. */
+export const ORNAMENTS = ["gnome", "skep", "barrow", "sundial", "rabbit", "arch", "dovecote", "fountain", "topiary", "obelisk", "gazing"] as const;
+/** The small things that stand at the end of a terrace here and there. */
+export const LITTLE = ["birdbath", "mushrooms", "stones", "can", "lantern", "rocks"] as const;
