@@ -25,3 +25,10 @@ ${weathered
 <path d="M32 36 H88" stroke="#D8AE72" stroke-width="2.5" stroke-linecap="round"></path>
 <path d="M30 46 L90 46" stroke="#8A6A48" stroke-width="2"></path>`;
 }
+
+/** A jar still waiting for its storm: clean glass and a blank label. */
+export const EMPTY_JAR = `<ellipse cx="60" cy="156" rx="46" ry="5" fill="#14110C" opacity="0.25"></ellipse>
+<path d="${JAR}" fill="#DCE7E6" fill-opacity="0.24" stroke="#2A2418" stroke-width="2.6"></path>
+<path d="M26 64 C24 74 24 96 24 120" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.5"></path><path d="M96 70 C98 84 98 110 97 134" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity="0.25"></path>
+<path d="M34 92 H86 V122 H34 Z" fill="#F1E3C2" stroke="#2A2418" stroke-width="1.8" stroke-linejoin="round"></path><path d="M42 102 H78 M42 111 H66" stroke="#B9A67E" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="7 5"></path>
+<rect x="28" y="30" width="64" height="18" rx="4" fill="#B88A52" stroke="#2A2418" stroke-width="2.2"></rect><path d="M32 36 H88" stroke="#D8AE72" stroke-width="2.5" stroke-linecap="round"></path><path d="M30 46 L90 46" stroke="#8A6A48" stroke-width="2"></path>`;

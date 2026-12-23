@@ -21,14 +21,14 @@ const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
 const deep = (c: string, t: number) => mix(c, "#141c1c", t);
 const lit = (c: string, t: number) => mix(c, "#fff3cc", t);
 /** The thin outline of a piece of scenery: its own colour, deeper. */
-const edgeOf = (c: string) => deep(c, 0.42);
+export const edgeOf = (c: string) => deep(c, 0.42);
 /** After dark a daylight colour sinks towards the land around it. */
 export const inLight = (c: string, L: Light) => mix(mix(c, L.sky1, 0.04 + (1 - Math.min(1, L.stars * 1.2)) * 0.03), L.near, Math.min(0.62, L.stars * 0.66 + (L.phase === "dusk" ? 0.12 : 0)));
 const shadow = (cx: number, rx: number, ry: number) => `<path d="M${f1(cx - rx)} 0 Q${f1(cx - rx * 0.5)} ${f1(-ry)} ${f1(cx)} ${f1(-ry * 0.8)} T${f1(cx + rx)} ${f1(ry * 0.2)} Q${f1(cx + rx * 0.4)} ${f1(ry * 1.2)} ${f1(cx - rx * 0.2)} ${f1(ry)} T${f1(cx - rx)} 0 Z" fill="#0c1410" opacity="0.2"></path>`;
 
 // ---------- leaves ----------
 /** A closed scalloped outline around (0, 0): n uneven bumps on an oval. */
-function scallop(rx: number, ry: number, n: number, seed: number, cx = 0, cy = 0): string {
+export function scallop(rx: number, ry: number, n: number, seed: number, cx = 0, cy = 0): string {
   const r = rng(seed), pts: [number, number][] = [];
   const turn = r() * 6.28;
   for (let i = 0; i < n; i++) {
@@ -44,7 +44,7 @@ function scallop(rx: number, ry: number, n: number, seed: number, cx = 0, cy = 0
 }
 
 /** Leaf marks: small curved ticks inside a crown, light ones up on the left, dark ones low on the right. */
-function ticks(rx: number, ry: number, n: number, seed: number, size: number): [string, string] {
+export function ticks(rx: number, ry: number, n: number, seed: number, size: number): [string, string] {
   const r = rng(seed + 91);
   let light = "", dark = "";
   for (let i = 0; i < n; i++) {

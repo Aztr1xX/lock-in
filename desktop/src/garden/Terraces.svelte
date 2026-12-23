@@ -25,41 +25,52 @@
   import { plantName } from "../game/view";
   import PlantPic from "./PlantPic.svelte";
   import { plantHeight } from "../art/plants";
-  import { DECOR, ORNAMENTS } from "./decor";
+  import { LITTLE, thing } from "./decor";
+  import { fill, frontLawn, GATE, HEDGE_GREEN, HEDGE_TILE, hedgeEnd, hedgeTile, hilltopGrass, hilltopTrees, LAWN, DAY, sideGrass, steps as stoneSteps, trail, wall } from "./ground";
+  import { DEFAULT_STYLE, type WorldStyle } from "../ui/scenery";
   import { mix, type Light } from "../ui/daylight";
+  import { walk } from "./walk";
+  import { arrows } from "../ui/arrows";
 
   let {
-    plants, growing, width, height, L, selId, filtering, matches, ornaments, onselect, focus,
+    plants, growing, width: full, height, L, selId, filtering, matches, ornaments, onselect, focus, style = DEFAULT_STYLE, hedge = HEDGE_GREEN,
   }: {
     plants: GardenPlant[]; growing: Growing | null; width: number; height: number; L: Light;
     selId: string | null; filtering: boolean; matches: (p: GardenPlant) => boolean; ornaments: string[];
     onselect: (id: string) => void;
     /** scroll a plant into view (it changes each time it's asked) */
     focus: { id: string; n: number } | null;
+    /** The colours of the fence and the path, and of the hedge. */
+    style?: WorldStyle; hedge?: string;
   } = $props();
 
   // ---------- the frame (the same at every size, so only the plants reflow) ----------
-  const HEDGE = 34, STAIR = 66, END = 50;
+  const FRONTH = 200; // the lawn by the gate, with your ornaments on it
+  const HEDGE = 34, STAIR = 66, END = 56, RAIL = 50, RAIL_GAP = 8, HEAD = 58;
   const x0 = HEDGE + STAIR;
 
   let level = $state(savedLevel());
   const n = $derived(ACROSS[level]);
-  const innerW = $derived(width - HEDGE * 2 - STAIR - END);
-  const spot = $derived(innerW / n);
+  const inner = (w: number) => w - HEDGE * 2 - STAIR - END;
   // a plant's box is wider than its spot (the drawings are tall and narrow, so neighbours'
   // boxes overlap but the plants don't), and terraces overlap in depth: the front plants stand
   // in front of the stems of the row behind, like a planted border
   const sizeFor = (sp: number) => Math.min(sp * 1.22, 260);
   const pitchFor = (sp: number) => Math.round(sizeFor(sp) * 0.78);
+  const count = $derived(plants.length);
+  const slots = $derived(count + (growing ? 1 : 0));
+  // a garden that needs scrolling with its plants at their biggest has a strip of dates beside it. It
+  // stays at every size, so the garden doesn't change width as you step through them.
+  const dated = $derived(FRONTH + 170 + HEAD + Math.ceil(slots / ACROSS[0]) * pitchFor(inner(full) / ACROSS[0]) > height);
+  const width = $derived(dated ? full - RAIL - RAIL_GAP : full);
+  const innerW = $derived(inner(width));
+  const spot = $derived(innerW / n);
   const S = $derived(sizeFor(spot));                // a plant's box
   const P = $derived(pitchFor(spot));               // one terrace, front to back
   const WALL = $derived(Math.max(12, P * 0.24));    // its stone wall's face
   const GROUND = $derived(P * 0.52);                // where plants stand, from the terrace's top
-  const TOPH = $derived(Math.max(170, P * 1.25));   // the top of the hill: back hedge and landing
-  const FRONTH = $derived(Math.max(150, P * 0.95)); // the lawn by the gate
+  const TOPH = $derived(HEAD + Math.max(170, P * 1.25)); // the top of the hill: trees, back hedge and landing
 
-  const count = $derived(plants.length);
-  const slots = $derived(count + (growing ? 1 : 0));
   const T = $derived(Math.max(1, Math.ceil(slots / n)));
   const worldH = $derived(TOPH + T * P + FRONTH);
   // a young garden sits at the bottom of the view with the hills behind showing above it
@@ -90,7 +101,11 @@
   const k1 = $derived(Math.min(T - 1, Math.ceil((scrollY + height - off - TOPH) / P) + 1));
   const shown = $derived.by(() => {
     const out: { k: number; list: { p: GardenPlant; i: number; x: number; y: number; sc: number }[]; empties: { x: number; y: number; i: number }[]; grow: { x: number; y: number } | null }[] = [];
-    for (let k = k0; k <= k1; k++) {
+    const ks = Array.from({ length: Math.max(0, k1 - k0 + 1) }, (_, i) => k0 + i);
+    // the terrace the keyboard is on stays drawn when you scroll away from it, or its focus would be lost
+    const held = holding && cur < count ? Math.floor(cur / n) : -1;
+    if (held >= 0 && held < k0) ks.unshift(held); else if (held > k1) ks.push(held);
+    for (const k of ks) {
       const list = [];
       for (let i = k * n; i < Math.min(count, (k + 1) * n); i++) { const a = at(i, plants[i].id); list.push({ p: plants[i], i, x: a.x, y: a.y, sc: a.sc }); }
       list.sort((a, b) => a.y - b.y); // further back first
@@ -105,6 +120,31 @@
     }
     return out;
   });
+
+  // ---------- the keyboard: the plants are one Tab stop, and the arrow keys walk between them ----------
+  let cur = $state(-1);         // the plant the keyboard was last on
+  let holding = $state(false);  // and whether it's there now
+  const stop = $derived.by(() => {
+    const seen = (i: number) => i >= 0 && i < count && Math.floor(i / n) >= k0 && Math.floor(i / n) <= k1;
+    if (holding || seen(cur)) return cur;
+    const s = selId ? plants.findIndex((p) => p.id === selId) : -1;
+    return seen(s) ? s : Math.min(count - 1, (k1 + 1) * n - 1); // else the newest one in view
+  });
+  async function onwalk(e: KeyboardEvent) {
+    const tile = (e.target as HTMLElement).closest<HTMLElement>(".tile");
+    if (!tile || !scroller || e.altKey || e.metaKey || e.shiftKey) return;
+    const from = plants.findIndex((p) => p.id === tile.dataset.plant), to = walk(e.key, from, n, count, e.ctrlKey);
+    if (to === null) return;
+    e.preventDefault();
+    if (to === from) return;
+    cur = to;
+    // its terrace comes into view, with some garden above and below it
+    const a = at(to, plants[to].id), up = a.y - S - 24, down = a.y + P * 0.6;
+    const y = up < scrollY ? up : down > scrollY + height ? down - height : null;
+    await tick();
+    scroller.querySelector<HTMLElement>(`[data-plant="${CSS.escape(plants[to].id)}"]`)?.focus({ preventScroll: true });
+    if (y !== null) scroller.scrollTo({ top: y, behavior: reduced() ? "auto" : "smooth" });
+  }
 
   // ---------- months: a signpost on the stair wherever a new month starts ----------
   const mon = (t: number) => { const d = new Date(t); return { key: d.getFullYear() * 12 + d.getMonth(), m: d.toLocaleDateString("en-GB", { month: "short" }), y: d.getFullYear(), jan: d.getMonth() === 0 }; };
@@ -124,48 +164,33 @@
       if (first && k === 0 && starts.length === 1) { first = false; out.push({ k, label: "", short: String(s.y), y: top(k) }); continue; }
       const yr = first || s.jan ? ` ${s.y}` : "";
       first = false;
-      out.push({ k, label: starts.length > 1 ? `${s.m}${yr} to ${starts[starts.length - 1].m}` : `${s.m}${yr}`, short: s.jan ? String(s.y) : s.m, y: top(k) });
+      out.push({ k, label: starts.length > 1 ? `${s.m}${k ? yr : ""} to ${starts[starts.length - 1].m}` : `${s.m}${yr}`, short: s.jan ? String(s.y) : s.m, y: top(k) });
     }
     return out;
   });
   const began = $derived(plants.find((p) => !p.legacy)?.finished ?? plants[0]?.finished ?? null);
 
-  // ---------- ornaments: the arch over the path, the rest on the front lawn, then terrace ends ----------
-  const ORN_K = $derived(Math.min(0.8, Math.max(0.5, P / 150)));
-  // the front lawn, between the corner lamps: ornaments first, little flowers in the grass after
-  const lawnSpots = $derived.by(() => { const xs: number[] = []; for (let x = x0 + 110; x <= width - HEDGE - 110; x += 96) xs.push(x); return xs; });
-  const lawnFlowers = $derived.by(() => {
-    const out: { x: number; y: number; f: number; s: number }[] = [];
-    for (let i = 0; i < 14; i++) {
-      const h = hash(`lf${i}`), h2 = hash(`lg${i}`);
-      out.push({ x: x0 + 40 + h * (width - x0 - HEDGE - END - 60), y: 24 + h2 * (FRONTH - 70), f: i % 4, s: 0.7 + h2 * 0.5 });
-    }
-    return out;
-  });
-  const placedOrn = $derived.by(() => {
-    const rest = ornaments.filter((k) => k !== "arch");
-    const front = rest.slice(0, lawnSpots.length).map((key, i) => ({ key, x: lawnSpots[i], y: top(T) + FRONTH * 0.46 + (i % 2 ? 4 : -4), k: 0.8 }));
-    const ends = rest.slice(lawnSpots.length).map((key, i) => ({ key, x: width - HEDGE - END / 2 + 4, y: top(T - 1 - i) + GROUND + 4, k: ORN_K }));
-    return [...front, ...ends];
-  });
-  const DECOR_KEYS = ["birdbath", "mushrooms", "stones", "can", "lantern", "rocks"];
-  // little things at the far end of every third terrace (not where a bought ornament stands)
-  const endDecor = (k: number) => {
-    const taken = Math.max(0, ornaments.filter((x) => x !== "arch").length - lawnSpots.length);
-    if (T - 1 - k < taken || k % 3 !== 1) return null;
-    return DECOR_KEYS[Math.floor(k / 3) % DECOR_KEYS.length];
+  // ---------- ornaments: each has its own place on the front lawn, so buying one never moves another ----------
+  // [how far along the lawn, how far down it, size]: tall ones along the wall, low ones in front of them
+  const PLACES: Record<string, [number, number, number]> = {
+    obelisk: [0.03, 60, 1.04], dovecote: [0.28, 60, 1.04], fountain: [0.51, 66, 1.08], sundial: [0.755, 58, 1], topiary: [0.985, 62, 1],
+    gnome: [0.175, 116, 0.92], skep: [0.385, 122, 0.94], gazing: [0.645, 122, 0.92], barrow: [0.865, 124, 0.96], rabbit: [1.09, 120, 0.92],
   };
+  // (with small plants they are a little smaller too, so they never hide the newest ones)
+  const placed = $derived(ornaments.flatMap((key) => {
+    if (key === "arch") return [{ key, x: HEDGE + STAIR / 2, y: 58, k: 1.16, art: thing(key) }]; // over the path, at the foot of the steps
+    const p = PLACES[key];
+    return p ? [{ key, x: x0 + 62 + p[0] * (width - x0 - HEDGE - 160), y: p[1], k: p[2] * (P < 90 ? 0.84 : 1), art: thing(key) }] : [];
+  }).sort((a, b) => a.y - b.y));
+  // little things at the far end of every third terrace
+  const little = Object.fromEntries(LITTLE.map((key) => [key, thing(key)]));
+  const endDecor = (k: number) => (k % 3 === 1 ? little[LITTLE[Math.floor(k / 3) % LITTLE.length]] : null);
+  const BENCH = thing("bench"), LAMP = thing("lamp");
 
   // ---------- colours ----------
-  // The garden is painted in daylight colours and the hour's light is laid over it with a filter,
-  // the way the plants are, so ground, hedges and plants always darken together (taking the
-  // world's night colours here as well would darken the ground twice and leave black blobs).
-  const D = { near: "#76a05a", mid: "#86a874", path: "#d6bc90", tree: "#5a8444", treeHi: "#7aa45a" };
-  const lawn = mix(D.near, D.mid, 0.35);
-  const walkC = mix(D.path, lawn, 0.3);
-  const hedgeD = mix(D.tree, "#1a1a12", 0.3);
-  const GRAVEL = "#b9ab8e";
-  const SOIL = "#4a3526", SOIL_HI = "#6a4c36", STONE = "#a89b84", STONE_D = "#7a6e5c", STONE_HI = "#cbbd9f", MORTAR = "#5e5446";
+  // The garden is painted in daylight colours (ground.ts) and the hour's light is laid over it with a
+  // filter, the way the plants are, so ground, hedges and plants always darken together.
+  const SOIL = "#4a3526", SOIL_HI = "#6a4c36";
   // Plants keep most of their colour after dark (Ryan: a dark garden made the flowers look worse):
   // the ground, walls and hedges take the night, the plants and signs only a touch of it, as if
   // lit by the lamps and the moon.
@@ -174,33 +199,13 @@
   const night = $derived(L.phase === "night" || L.phase === "dusk");
   const flies = Array.from({ length: 12 }, (_, i) => ({ x: (i * 37 + 11) % 100, y: (i * 53 + 7) % 90, d: 5 + (i % 4) * 1.7, k: i * 0.8 }));
 
-  // hedge balls down a side, for world rows y0..y1 (placed on a fixed pitch so slices join up)
-  const HP = 30;
-  const hedgeAt = (y0: number, y1: number) => {
-    const out: { y: number; r: number }[] = [];
-    for (let j = Math.ceil((y0 - off) / HP); off + j * HP < y1; j++) out.push({ y: off + j * HP, r: 24 + ((((j * 7) % 4) + 4) % 4) * 2 });
-    return out;
-  };
-  // a terrace wall's stones, two courses with offset joints, varied by the terrace number
-  const stones = (k: number) => {
-    const out: { x: number; y: number; w: number; h: number; t: number }[] = [];
-    const ch = WALL / 2;
-    for (let row = 0; row < 2; row++) {
-      let x = x0 - 6 - (row ? 14 : 0) - ((k * 23) % 17);
-      let j = 0;
-      while (x < width - HEDGE - END + 10) {
-        const w = 26 + (((k * 31 + j * 17 + row * 7) % 5) * 7);
-        out.push({ x, y: row * ch, w, h: ch, t: (k * 13 + j * 7 + row * 3) % 4 });
-        x += w; j++;
-      }
-    }
-    return out;
-  };
+  // the hedges are pictures that repeat: only the stretch near the view is painted
+  const THICK = 62;
+  const sides = $derived([hedgeTile(true, THICK, hedge, 3), hedgeTile(true, THICK, hedge, 4)]), across = $derived(hedgeTile(false, THICK, hedge, 6));
+  const hedgeFrom = $derived(Math.max(0, Math.floor((scrollY - off - HEAD - 120) / HEDGE_TILE)) * HEDGE_TILE);
+  const hedgeH = $derived(Math.min(worldH - HEAD - 34 - hedgeFrom, height + HEDGE_TILE * 2));
+  const front = $derived(frontLawn(width, FRONTH, HEDGE + STAIR / 2, hedge, style));
 
-  // the stair: steps about 26 px apart
-  const stepsN = $derived(Math.max(2, Math.round(P / 26)));
-  const stepH = $derived(Math.min(9, (P / stepsN) * 0.34));
-  const FLOWERS = ["#f3ead2", "#f2b8c6", "#f6dd8a", "#c9b6e0"];
   // the mossy bank at the back of a terrace: a soft scalloped edge
   function bank(k: number, y0: number) {
     const h = Math.max(8, P * 0.27), w = Math.max(16, Math.min(30, spot * 0.22));
@@ -215,7 +220,7 @@
   // low clumps between plants and along the front of a bed
   function cover(k: number, y0: number) {
     const out: { x: number; y: number; s: number; f: number; kind: number }[] = [];
-    const s0 = Math.max(0.45, S / 150);
+    const s0 = Math.max(0.42, S / 165);
     for (let c = 0; c <= n; c++) {
       const h = hash(`cv${k}:${c}`);
       const h2 = hash(`cw${k}:${c}`);
@@ -332,10 +337,9 @@
   });
 
   // ---------- the date rail along the right edge ----------
-  const RAIL_PAD = 14;
+  const RAIL_PAD = 0;
   const railH = $derived(height - RAIL_PAD * 2);
   const railMarks = $derived.by(() => {
-    if (totalH <= height + 2) return [];
     const out: { y: number; text: string; year: boolean; top: number }[] = [];
     let lastY = -99;
     // years first so they always win a crowded spot
@@ -362,7 +366,8 @@
   }
 </script>
 
-<div class="terr" style="width: {width}px; height: {height}px; --dim: {dim}; --pdim: {pdim}">
+<div class="terr" style="width: {full}px; height: {height}px; --dim: {dim}; --pdim: {pdim}">
+  <div class="land" style="width: {width}px; height: {height}px">
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
     <defs>
       <filter id="tr-paint" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB">
@@ -375,37 +380,29 @@
   </svg>
 
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-  <div class="scroll" id="garden-scroll" bind:this={scroller} onscroll={onscroll} {onwheel} onkeydown={onkey} tabindex="0" role="region" aria-label="Your plants. Scroll up to walk back in time.">
+  <div class="scroll" id="garden-scroll" bind:this={scroller} onscroll={onscroll} {onwheel} onkeydown={(e) => { onkey(e); onwalk(e); }}
+    onfocusin={(e) => { const id = (e.target as HTMLElement).closest<HTMLElement>(".tile")?.dataset.plant; if (id) { cur = plants.findIndex((p) => p.id === id); holding = true; } }} onfocusout={() => (holding = false)} tabindex="-1" role="region" aria-label="Your plants, newest at the front. Arrow keys walk between them, plus and minus change how many you see.">
     <div class="world" class:zooming style="height: {totalH}px; transform-origin: 50% {scrollY + height / 2}px">
       <!-- lawn inside the hedges, from the back hedge to the gate -->
-      <div class="lawn" style="top: {off + 30}px; height: {worldH - 30}px; background-color: {lawn}"></div>
+      <div class="lawn" style="top: {off + HEAD + 20}px; height: {worldH - HEAD - 20}px; background-color: {LAWN}"></div>
 
       <!-- the top of the hill: the back hedge, and a bench where the garden began -->
       {#if scrollY < off + TOPH + P}
         <svg class="seg" style="top: {off}px" width={width} height={TOPH} viewBox="0 0 {width} {TOPH}" aria-hidden="true">
+          {@html hilltopTrees(width, HEAD + 12)}
           <g filter="url(#tr-paint)">
+            {@html hilltopGrass(width, TOPH, HEAD + 60)}
             <!-- the stair comes up to a little gravel landing under the back hedge -->
-            <path d="M{HEDGE - 6} {TOPH} V{56} q0 -6 8 -6 h{STAIR + 30} q12 0 12 12 V{TOPH - P * 0.55} q0 12 -12 12 h{-28} q-8 0 -8 8 V{TOPH} z" fill={GRAVEL}></path>
-            {#each Array.from({ length: Math.ceil(width / 34) + 1 }) as _, i}
-              {@const hr = 26 + ((i * 5) % 4) * 2.5}
-              <circle cx={i * 34 + 4} cy={40} r={hr} fill={hedgeD}></circle>
-              <circle cx={i * 34} cy={34} r={hr} fill={D.tree}></circle>
-              <circle cx={i * 34 - hr * 0.3} cy={34 - hr * 0.4} r={hr * 0.42} fill={D.treeHi} opacity="0.5"></circle>
-            {/each}
+            <path d="M{HEDGE - 6} {TOPH} V{HEAD + 40} q0 -6 8 -6 h{STAIR + 24} q16 2 14 22 V{TOPH - 74} q-2 14 -16 12 h{-18} q-8 0 -8 8 V{TOPH} z" fill="#b9ab8e" stroke="#94866a" stroke-width="1.600"></path>
           </g>
-          {#each hedgeAt(off + 50, off + TOPH) as h}
-            {#each [HEDGE / 2, width - HEDGE / 2] as hx}
-              <circle cx={hx + (hx < width / 2 ? 5 : -5)} cy={h.y - off + 5} r={h.r} fill={hedgeD}></circle>
-              <circle cx={hx} cy={h.y - off} r={h.r} fill={D.tree}></circle>
-              <circle cx={hx - h.r * 0.3} cy={h.y - off - h.r * 0.35} r={h.r * 0.42} fill={D.treeHi} opacity="0.5"></circle>
-            {/each}
-          {/each}
-          <g transform="translate({HEDGE + 60} {64 + TOPH * 0.3}) scale(0.95)">{@html DECOR.bench}</g>
+          <g transform="translate({HEDGE + 58} {HEAD + 92}) scale(0.95)">{@html BENCH}</g>
         </svg>
         {#if began}
-          <div class="post began" style="left: {HEDGE + 60}px; top: {off + 64 + TOPH * 0.3 + 14}px"><small>Started</small>{new Date(began).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}</div>
+          <div class="post began" style="left: {HEDGE + 156}px; top: {off + HEAD + 46}px"><small>Started</small>{new Date(began).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}</div>
         {/if}
       {/if}
+
+      <div class="hedge" style="left: 0; top: {off + HEAD - 26}px; width: {width}px; height: {THICK}px; background-image: {across}"></div>
 
       <!-- the terraces in view, back to front -->
       {#each shown as t (t.k)}
@@ -414,64 +411,25 @@
           <g filter="url(#tr-paint)">
             <!-- the bed's soil, with a mossy bank along the foot of the wall behind it -->
             <rect x={x0 - 4} y={y0} width={innerW + END * 0.5} height={P - WALL} fill={SOIL}></rect>
-            <path d={bank(t.k, y0)} fill={mix(lawn, D.tree, 0.45)} transform="translate(0 3)" opacity="0.8"></path>
-            <path d={bank(t.k, y0)} fill={mix(lawn, D.tree, 0.12)}></path>
+            <path d={bank(t.k, y0)} fill={mix(LAWN, DAY.tree, 0.45)} transform="translate(0 3)" opacity="0.8"></path>
+            <path d={bank(t.k, y0)} fill={mix(LAWN, DAY.tree, 0.12)}></path>
             <g fill={SOIL_HI} opacity="0.55">
               {#each Array.from({ length: Math.round(innerW / 30) }) as _, i}
                 <ellipse cx={x0 + ((i * 0.618 + t.k * 0.13) % 1) * innerW} cy={y0 + P * 0.16 + ((i * 0.382 + t.k * 0.29) % 1) * (P - WALL - P * 0.2)} rx="2.2" ry="1.3"></ellipse>
               {/each}
             </g>
-            <g transform="translate(0 {y0 + P - WALL})">
-              <rect x={x0 - 6} y="0" width={innerW + END * 0.5 + 4} height={WALL} fill={MORTAR}></rect>
-              <clipPath id="wc{t.k}"><rect x={x0 - 6} y="0" width={innerW + END * 0.5 + 4} height={WALL}></rect></clipPath>
-              {#each stones(t.k) as s}
-                <rect clip-path="url(#wc{t.k})" x={s.x + 1} y={s.y + 1} width={s.w - 2} height={s.h - 2} rx={Math.min(5, s.h / 3)} fill={[STONE, STONE_HI, mix(STONE, STONE_D, 0.4), mix(STONE, STONE_HI, 0.5)][s.t]}></rect>
-              {/each}
-              <rect x={x0 - 6} y="-1" width={innerW + END * 0.5 + 4} height={Math.max(3, WALL * 0.2)} rx="2" fill={STONE_HI}></rect>
-              <rect x={x0 - 6} y={WALL - 2} width={innerW + END * 0.5 + 4} height="2" fill="#1a140c" opacity="0.25"></rect>
-            </g>
-            <!-- the terrace's end, where it meets the lawn on the right: a corner post of stone -->
-            <rect x={x0 + innerW + END * 0.5 - 11} y={y0} width="9" height={P} fill={STONE_D}></rect>
-            <rect x={x0 + innerW + END * 0.5 - 11} y={y0 + P - WALL - 1} width="9" height={Math.max(3, WALL * 0.2)} rx="2" fill={STONE_HI}></rect>
-            <!-- the stair: gravel with stone steps, a low kerb on its right -->
-            <rect x={HEDGE - 6} y={y0} width={STAIR + 4} height={P} fill={GRAVEL}></rect>
-            {#each Array.from({ length: stepsN }) as _, j}
-              {@const sy = y0 + (j + 1) * (P / stepsN)}
-              {@const tread = P / stepsN}
-              <!-- each step: its top (lit) and its front face (in shade), with a soft shadow below -->
-              <rect x={HEDGE + 6} y={sy - 2} width={STAIR - 12} height="3" fill="#1a140c" opacity="0.18"></rect>
-              <rect x={HEDGE + 6} y={sy - tread + 1} width={STAIR - 12} height={tread - 2} rx="3" fill={STONE_D}></rect>
-              <rect x={HEDGE + 6} y={sy - tread + 1} width={STAIR - 12} height={Math.max(4, tread - stepH - 2)} rx="3" fill={mix(STONE_HI, STONE, ((j * 2 + t.k) % 3) * 0.22)}></rect>
-            {/each}
-            <rect x={HEDGE + 1} y={y0} width="5" height={P} fill={STONE_D}></rect>
-            <rect x={x0 - 9} y={y0} width="7" height={P} fill={STONE_D}></rect>
+            <g transform="translate(0 {y0 + P - WALL})">{@html wall(t.k, x0 - 6, x0 + innerW + END * 0.5 - 4, WALL)}</g>
+            <rect x={x0 - 6} y={y0 + P - 2} width={innerW + END * 0.5 + 2} height="3" fill="#1a140c" opacity="0.22"></rect>
+            {@html sideGrass(t.k, x0 + innerW + END * 0.5 + 2, width - HEDGE, y0, P)}
+            {@html stoneSteps(t.k, HEDGE - 6, y0, STAIR + 4, P)}
           </g>
           <!-- low ground cover between the plants, so the bed reads as planted, not bare earth -->
           {#each cover(t.k, y0) as c}
-            <g transform="translate({c.x} {c.y}) scale({c.s})">
-              {#if c.kind === 0}
-                <circle cx="-9" cy="-3" r="8" fill={mix(D.tree, lawn, 0.5)}></circle>
-                <circle cx="8" cy="-2" r="7" fill={mix(D.tree, lawn, 0.5)}></circle>
-                <circle cx="0" cy="-7" r="9" fill={mix(D.treeHi, lawn, 0.4)}></circle>
-              {:else if c.kind === 1}
-                {#each [-50, -20, 10, 40, 70, 100, 130] as a}<ellipse cx="0" cy="-6" rx="3.4" ry="8" transform="rotate({a - 40} 0 0)" fill={a % 60 ? mix(D.treeHi, lawn, 0.3) : D.tree}></ellipse>{/each}
-              {:else}
-                <path d="M-8 0 q-2 -10 -7 -15 M-3 0 q-1 -12 0 -19 M2 0 q1 -13 5 -18 M7 0 q3 -9 9 -12" stroke={mix(D.tree, lawn, 0.25)} stroke-width="2.4" fill="none" stroke-linecap="round"></path>
-              {/if}
-              {#if c.f >= 0}{#each [[-7, -9], [5, -12], [10, -5]] as [dx, dy]}<circle cx={dx} cy={dy} r="2" fill={FLOWERS[c.f]}></circle>{/each}{/if}
-            </g>
+            <g transform="translate({c.x} {c.y}) scale({c.s})">{@html fill(c.kind, c.f)}</g>
           {/each}
           <!-- trailing plants spilling over the wall here and there -->
-          {#each trails(t.k) as tr}
-            <g transform="translate({tr.x} {y0 + P - WALL}) scale({Math.max(0.5, WALL / 30)})">
-              {#each [[-12, 14], [-5, 22], [3, 17], [10, 11]] as [dx, len], j}
-                {#each Array.from({ length: Math.round(len / 5) }) as _, q}
-                  <ellipse cx={dx + Math.sin(q + j) * 1.5} cy={2 + q * 5} rx="3.6" ry="2.6" fill={(q + j) % 2 ? mix(D.treeHi, lawn, 0.25) : D.tree}></ellipse>
-                {/each}
-              {/each}
-              <ellipse cx="0" cy="0" rx="18" ry="6" fill={mix(D.tree, lawn, 0.35)}></ellipse>
-              {#if tr.f >= 0}<circle cx="-5" cy="9" r="2.4" fill={FLOWERS[tr.f]}></circle><circle cx="4" cy="15" r="2.2" fill={FLOWERS[tr.f]}></circle><circle cx="-11" cy="4" r="2" fill={FLOWERS[tr.f]}></circle>{/if}
-            </g>
+          {#each trails(t.k) as tr, ti}
+            <g transform="translate({tr.x} {y0 + P - WALL}) scale({Math.max(0.5, WALL / 30)})">{@html trail(t.k * 2 + ti, tr.f)}</g>
           {/each}
           <!-- shadows under the plants, and low tufts in the spots still to come -->
           {#each t.list as it}<ellipse cx={it.x + 4} cy={it.y + 2} rx={S * 0.2 * it.sc} ry={S * 0.055 * it.sc} fill="#140d08" opacity="0.4"></ellipse>{/each}
@@ -479,18 +437,11 @@
             {@const ts = (S / 120) * (0.8 + ((e.i * 0.618) % 1) * 0.35)}
             <g transform="translate({e.x} {e.y}) scale({ts})">
               <ellipse cx="0" cy="2" rx="16" ry="5" fill="#140d08" opacity="0.3"></ellipse>
-              <path d="M-6 0 q-2 -10 -8 -14 M0 0 q0 -12 2 -18 M5 0 q3 -9 9 -12" stroke={mix(D.tree, lawn, 0.3)} stroke-width="2.6" fill="none" stroke-linecap="round"></path>
+              {@html fill(2, -1)}
             </g>
           {/each}
-          {#each hedgeAt(y0, y0 + P) as h}
-            {#each [HEDGE / 2, width - HEDGE / 2] as hx}
-              <circle cx={hx + (hx < width / 2 ? 5 : -5)} cy={h.y + 5} r={h.r} fill={hedgeD}></circle>
-              <circle cx={hx} cy={h.y} r={h.r} fill={D.tree}></circle>
-              <circle cx={hx - h.r * 0.3} cy={h.y - h.r * 0.35} r={h.r * 0.42} fill={D.treeHi} opacity="0.5"></circle>
-            {/each}
-          {/each}
           {#if endDecor(t.k)}
-            <g transform="translate({width - HEDGE - END / 2 + 2} {y0 + GROUND + 4}) scale({Math.min(0.75, P / 140)})">{@html DECOR[endDecor(t.k)!]}</g>
+            <g transform="translate({width - HEDGE - END / 2 + 2} {y0 + GROUND + 4}) scale({Math.min(0.85, P / 125)})">{@html endDecor(t.k)}</g>
           {/if}
         </svg>
 
@@ -499,7 +450,7 @@
           {@const size = S * it.sc}
           {@const gap = baseGap(p.species, size)}
           {@const m = size * 0.13}
-          <button type="button" class="tile" data-plant={p.id}
+          <button type="button" class="tile" data-plant={p.id} tabindex={it.i === stop ? 0 : -1}
             style="left: {it.x - size / 2}px; top: {it.y - size + gap}px; width: {size}px; height: {size}px"
             class:sel={selId === p.id} class:dim={filtering && !matches(p)}
             onclick={() => onselect(p.id)}
@@ -520,10 +471,13 @@
           {@const pct = Math.floor((100 * growing.grown) / growing.need)}
           <div class="growing" style="left: {t.grow.x - size / 2}px; top: {t.grow.y - size + gap}px; width: {size}px; height: {size}px" title="{speciesOf(growing.species).name}, growing now ({pct}%)">
             <PlantPic plant={{ species: growing.species }} stage={Math.max(1, growStage(growing.grown, growing.need))} size={size} soil={true} />
-            {#if level <= 2}<span class="stake" style="left: {size * 0.62}px; top: {size - gap - size * 0.3}px; scale: {Math.min(1, S / 110)}">{speciesOf(growing.species).name}<i style="width: {Math.max(4, pct)}%"></i></span>{/if}
+            {#if level <= 2}<span class="stake" style="left: {size / 2}px; top: {size - gap + 7}px">{speciesOf(growing.species).name}<i style="width: {Math.max(4, pct)}%"></i></span>{/if}
           </div>
         {/if}
       {/each}
+
+      <!-- the hedges down both sides, in front of where the walls end -->
+      {#each [0, 1] as i}<div class="hedge down" style="{i ? 'right' : 'left'}: {HEDGE / 2 - THICK / 2}px; top: {off + HEAD + 6 + hedgeFrom}px; width: {THICK}px; height: {hedgeH}px; background-image: {sides[i]}"></div>{/each}
 
       <!-- month signposts on the stair -->
       {#each signs as s (s.k)}
@@ -536,39 +490,18 @@
       {#if scrollY + height > top(T) - P}
         {@const yF = top(T)}
         <svg class="seg" style="top: {yF}px" width={width} height={FRONTH} viewBox="0 {yF} {width} {FRONTH}" aria-hidden="true">
-          <g filter="url(#tr-paint)">
-            <rect x={HEDGE + 6} y={yF - 2} width={STAIR - 10} height={FRONTH * 0.5} fill={walkC}></rect>
-            {#each lawnFlowers as lf}
-              <g transform="translate({lf.x} {yF + lf.y}) scale({lf.s})">
-                <path d="M-4 0 q-1 -6 -4 -9 M0 0 q0 -7 1 -10 M4 0 q2 -5 5 -7" stroke={mix(D.tree, lawn, 0.3)} stroke-width="1.8" fill="none" stroke-linecap="round"></path>
-                <circle cx="-7" cy="-9" r="2.2" fill={FLOWERS[lf.f]}></circle><circle cx="1" cy="-11" r="2.4" fill={FLOWERS[(lf.f + 1) % 4]}></circle>
-              </g>
-            {/each}
-            <path d="M{HEDGE + 6} {yF + FRONTH * 0.45} C{HEDGE + 6} {yF + FRONTH * 0.8} {width * 0.42} {yF + FRONTH * 0.7} {width * 0.45} {yF + FRONTH + 4} L{width * 0.45 + 96} {yF + FRONTH + 4} C{width * 0.45 + 90} {yF + FRONTH * 0.62} {HEDGE + STAIR + 20} {yF + FRONTH * 0.62} {HEDGE + STAIR - 4} {yF + FRONTH * 0.3} L{HEDGE + STAIR - 4} {yF - 2} Z" fill={walkC}></path>
-          </g>
-          {#each hedgeAt(yF, yF + FRONTH - 20) as h}
-            {#each [HEDGE / 2, width - HEDGE / 2] as hx}
-              <circle cx={hx + (hx < width / 2 ? 5 : -5)} cy={h.y + 5} r={h.r} fill={hedgeD}></circle>
-              <circle cx={hx} cy={h.y} r={h.r} fill={D.tree}></circle>
-              <circle cx={hx - h.r * 0.3} cy={h.y - h.r * 0.35} r={h.r * 0.42} fill={D.treeHi} opacity="0.5"></circle>
-            {/each}
-          {/each}
+          <g filter="url(#tr-paint)" transform="translate(0 {yF})">{@html front}</g>
         </svg>
-        {#each placedOrn as o (o.key)}
-          <svg class="deco" style="left: {o.x - 50 * o.k}px; top: {o.y - 96 * o.k}px" width={100 * o.k} height={108 * o.k} viewBox="-50 -96 100 108" aria-hidden="true">{@html ORNAMENTS[o.key]}</svg>
+        {#each placed as o (o.key)}
+          <svg class="deco orn" style="left: {o.x - 50 * o.k}px; top: {yF + o.y - 96 * o.k}px" width={100 * o.k} height={108 * o.k} viewBox="-50 -96 100 108" aria-hidden="true">{@html o.art}</svg>
         {/each}
-        {#if ornaments.includes("arch")}
-          <svg class="deco" style="left: {width * 0.45 + 48 - 50 * 1.1}px; top: {yF + FRONTH - 6 - 96 * 1.1}px" width={110} height={119} viewBox="-50 -96 100 108" aria-hidden="true">{@html ORNAMENTS.arch}</svg>
-        {/if}
-        <!-- lamps at the two front corners of the garden, lighting the way in -->
-        {#each [x0 + 22, width - HEDGE - 30] as lx}
-          {@const ly = yF + Math.min(96, FRONTH * 0.5)}
-          <svg class="deco" style="left: {lx - 40}px; top: {ly - 130}px" width="80" height="134" viewBox="-40 -130 80 134" aria-hidden="true">
-            <ellipse cx="0" cy="0" rx="12" ry="4" fill="#1a140c" opacity="0.3"></ellipse>
-            <circle cy="-104" r="40" fill="url(#tr-glow)" opacity={L.lamp}></circle>
-            <path d="M0 0 V-92" stroke="#2a241c" stroke-width="4" stroke-linecap="round"></path>
-            <path d="M-9 -92 h18 l-3 -16 h-12 z" fill={L.lamp > 0.2 ? "#f6cf74" : "#e2c48a"} stroke="#2a241c" stroke-width="1.8" stroke-linejoin="round"></path>
-            <path d="M-12 -108 h24 l-12 -8 z" fill="#3b3226" stroke="#2a241c" stroke-width="1.8" stroke-linejoin="round"></path>
+        <!-- lamps at the gate, lighting the way in -->
+        {#each GATE as g}
+          {@const lx = HEDGE + STAIR / 2 + g}
+          {@const ly = yF + FRONTH - 6}
+          <svg class="deco" style="left: {lx - 40}px; top: {ly - 130}px; z-index: 1" width="80" height="134" viewBox="-40 -130 80 134" aria-hidden="true">
+            <circle cy="-62" r="42" fill="url(#tr-glow)" opacity={L.lamp}></circle>
+            {@html LAMP}
           </svg>
         {/each}
       {/if}
@@ -581,22 +514,23 @@
     </div>
   {/if}
 
+  </div>
   <!-- the date rail: months and years down the right edge; click or drag to travel -->
-  {#if railMarks.length || totalH > height + 2}
-    <div class="rail" style="top: {RAIL_PAD}px; height: {railH}px" role="scrollbar" aria-orientation="vertical" aria-controls="garden-scroll" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round((100 * scrollY) / Math.max(1, totalH - height))} aria-label="Travel through time" tabindex="-1"
+  {#if dated}
+    <div class="rail panel" style="width: {RAIL}px; top: {RAIL_PAD}px; height: {railH}px" role="scrollbar" aria-orientation="vertical" aria-controls="garden-scroll" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round((100 * scrollY) / Math.max(1, totalH - height))} aria-label="Travel through time" tabindex="-1"
       onpointerdown={(e) => { railDrag = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); railTo(e, e.currentTarget as HTMLElement); }}
       onpointermove={(e) => { if (railDrag) railTo(e, e.currentTarget as HTMLElement); }}
       onpointerup={() => (railDrag = false)}>
-      <span class="thumb" style="top: {thumb.y}px; height: {thumb.h}px"></span>
+      {#if totalH > height + 2}<span class="thumb" style="top: {thumb.y}px; height: {thumb.h}px"></span>{/if}
       {#if nowLabel}<span class="now panel" class:show={moving || railDrag} style="top: {thumb.y + thumb.h / 2}px">{nowLabel}</span>{/if}
-      {#each railMarks as m}<span class="mark rd-ink" class:year={m.year} style="top: {m.y}px">{m.text}</span>{/each}
+      {#each railMarks as m}<span class="mark" class:year={m.year} style="top: {m.y}px">{m.text}</span>{/each}
     </div>
   {/if}
 
   <!-- how many plants you see at a time -->
-  <div class="view-bar">
+  <div class="view-bar" style="left: {width / 2}px">
     {#if steps.length > 1}
-      <div class="zoom panel" role="radiogroup" aria-label="Plants on screen">
+      <div class="zoom panel" role="radiogroup" aria-label="Plants on screen" use:arrows={{ items: "button", pick: true }}>
         <span class="zl">Plants on screen</span>
         {#each steps as s}
           <button type="button" role="radio" aria-checked={level === s.i} class:on={level === s.i} onclick={() => setLevel(s.i)}>{s.label}</button>
@@ -612,7 +546,10 @@
 </div>
 
 <style>
-  .terr { position: relative; overflow: hidden; border-radius: 26px; }
+  .terr { position: relative; }
+  .land { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 26px; }
+  .hedge { position: absolute; pointer-events: none; background-repeat: repeat-x; filter: var(--dim); }
+  .hedge.down { background-repeat: repeat-y; }
   .scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; outline: none; }
   .scroll::-webkit-scrollbar { display: none; }
   .scroll:focus-visible { box-shadow: inset 0 0 0 3px var(--focus); }
@@ -621,7 +558,7 @@
   @keyframes settle { from { opacity: 0.35; transform: scale(0.985); } }
   .lawn { position: absolute; left: 0; right: 0; border-radius: 26px 26px 0 0; filter: var(--dim); }
   .seg, .deco { position: absolute; left: 0; overflow: visible; pointer-events: none; filter: var(--dim); }
-  .deco { left: auto; }
+  .deco { left: auto; filter: var(--pdim); } /* what you bought stays as bright after dark as your plants */
   .tile { position: absolute; display: block; padding: 0; border: 0; border-radius: 14px; background: transparent; color: inherit; cursor: pointer; transition: opacity 240ms var(--ease-out); }
   .tile :global(.pp) { position: absolute; left: 0; top: 0; transform-origin: 50% 90%; filter: var(--pdim); }
   .mound { position: absolute; overflow: visible; pointer-events: none; filter: var(--dim); }
@@ -637,9 +574,10 @@
   .tag { position: absolute; top: 0; left: 50%; translate: -50% 0; max-width: 130%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(20, 17, 12, 0.6); font-size: var(--fs-small); font-weight: 600; color: #f4ecda; }
   .growing { position: absolute; pointer-events: auto; }
   .growing :global(.pp) { position: absolute; left: 0; top: 0; filter: var(--pdim); }
-  .stake { white-space: nowrap; position: absolute; transform-origin: 0 100%; padding: 1px 6px 4px; border-radius: 4px; background: #f3ead2; border: 1.5px solid #5e4330; font: 700 var(--fs-small) var(--font-body); color: #3a2a1c; font-variant-numeric: tabular-nums; filter: var(--pdim); }
+  /* what is growing, on a little sign in front of it */
+  .stake { white-space: nowrap; position: absolute; z-index: 1; translate: -50% 0; padding: 1px 6px 4px; border-radius: 4px; background: #f3ead2; border: 1.5px solid #5e4330; font: 700 var(--fs-small) var(--font-body); color: #3a2a1c; font-variant-numeric: tabular-nums; filter: var(--pdim); }
   .stake i { position: absolute; left: 4px; bottom: 2px; height: 2px; max-width: calc(100% - 8px); border-radius: 2px; background: #6e9a4a; }
-  .stake::after { content: ""; position: absolute; left: 6px; top: 100%; width: 2px; height: 12px; background: #6e5038; }
+  .stake::after { content: ""; position: absolute; left: 50%; top: 100%; width: 3px; height: 6px; translate: -50% 0; background: #6e5038; }
   /* a wooden signpost on the stair */
   .post { position: absolute; translate: -50% 0; padding: 3px 9px; border-radius: 4px; background: #e8d6ae; border: 2px solid #5e4330; font: 700 var(--fs-small) var(--font-body); color: #3a2a1c; white-space: nowrap; box-shadow: 0 2px 0 rgba(30, 20, 10, 0.35); filter: var(--pdim); pointer-events: none; }
   .post::after { content: ""; position: absolute; left: 50%; top: 100%; width: 4px; height: 14px; translate: -50% 0; background: #6e5038; border-radius: 0 0 2px 2px; }
@@ -649,14 +587,14 @@
   .flies i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff3a8; box-shadow: 0 0 8px 3px rgba(255, 236, 140, 0.55); animation: fly ease-in-out infinite alternate; }
   @keyframes fly { 0% { transform: translate(0, 0); opacity: 0.2; } 50% { opacity: 1; } 100% { transform: translate(18px, -14px); opacity: 0.3; } }
   /* the date rail */
-  .rail { position: absolute; right: 0; width: 40px; cursor: pointer; touch-action: none; }
-  .thumb { position: absolute; right: 3px; width: 6px; border-radius: 999px; background: rgba(244, 236, 218, 0.75); box-shadow: 0 0 0 1px rgba(30, 24, 16, 0.25); }
-  .mark { position: absolute; right: 12px; translate: 0 -50%; font: 600 var(--fs-small) var(--font-body); color: #fbf4e4; --halo: 24 18 12; white-space: nowrap; pointer-events: none; }
-  .now { position: absolute; right: 16px; translate: 0 -50%; padding: 4px 10px; border-radius: 999px; font: 700 var(--fs-small) var(--font-body); white-space: nowrap; opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
+  .rail { position: absolute; right: 0; box-sizing: border-box; border-radius: 16px; cursor: pointer; touch-action: none; }
+  .thumb { position: absolute; right: 3px; width: 5px; border-radius: 999px; background: rgba(244, 236, 218, 0.75); }
+  .mark { position: absolute; right: 12px; translate: 0 -50%; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); white-space: nowrap; pointer-events: none; }
+  .now { position: absolute; right: calc(100% + 6px); translate: 0 -50%; padding: 4px 10px; border-radius: 999px; font: 700 var(--fs-small) var(--font-body); white-space: nowrap; opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
   .now.show { opacity: 1; }
-  .mark.year { font-weight: 800; font-size: var(--fs-small); }
+  .mark.year { font-weight: 800; color: var(--ink-on-panel); }
   /* plants on screen */
-  .view-bar { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; display: flex; gap: 8px; align-items: center; }
+  .view-bar { position: absolute; bottom: 14px; translate: -50% 0; display: flex; gap: 8px; align-items: center; }
   /* no frosted blur here: the garden scrolls underneath, and re-blurring it every frame is costly */
   .view-bar .panel, .rail .panel { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--grain), rgba(30, 32, 26, 0.86); }
   .zoom { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
