@@ -1,7 +1,7 @@
 /* Your gardener's idle on Home, when the garden is calm. Each layer runs on its own loop length
    so the moves never line up into an obvious cycle: breathing, a slow shift of weight, blinks
-   (now and then a double), glances over at Shrubert and up at the sky, and a little tap of the
-   tool on the ground. At night the breathing slows and they yawn once in a while.
+   (now and then a double), glances over at Shrubert and up at the sky, and a little bounce of the
+   tool in the hand. At night the breathing slows and they yawn once in a while.
    Coordinates are the hero's own 176 x 200 box (feet at 72,197; neck at 74,124; tool arm pivots
    at its shoulder). The wrapper <g> has no transform attribute, so CSS can move it. */
 
@@ -49,7 +49,7 @@
   45.6% { transform: scaleY(0.1); }
   90.2%, 94.2% { transform: scaleY(0.1); }
 }
-/* the tool hangs and sways a touch, then two light taps on the ground */
+/* the tool sways a touch, then two little bounces */
 @keyframes hh-tool {
   0%, 100% { transform: rotate(0deg); }
   25% { transform: rotate(-4deg); }

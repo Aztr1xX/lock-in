@@ -9,6 +9,8 @@ export interface FloraSpecies { key: string; name: string; region: number; recip
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, "");
 // C(name, tier, petal, tip?, eye?, centre?)
 const C = (name: string, tier: 0 | 1 | 2, p: string, t?: string, e?: string, c?: string): Colourway => ({ key: slug(name), name, tier, p, ...(t ? { t } : {}), ...(e ? { e } : {}), ...(c ? { c } : {}) });
+// the same, for a colour that changes the leaves as well
+const withLeaf = (leaf: string, c: Colourway): Colourway => ({ ...c, leaf });
 const S = (key: string, name: string, region: number, recipe: Recipe, colours: Colourway[]): FloraSpecies => ({ key, name, region, recipe, colours });
 
 const BLUEGREEN = "#7FA88A", DARK = "#5E7E43", LIME = "#9DBB5A", SILVERG = "#A8B8A0", GREY = "#8FA3A0";
@@ -25,8 +27,8 @@ export const FLORA: FloraSpecies[] = [
     C("Blue", 0, "#4F7BD8", "#86A8F0", "#2A3E8A", "#3A2E6A"), C("Pink", 0, "#E596B8", "#F7C8DA", "#B05A80", "#7A3A5A"), C("White", 1, "#F4F2EE", "#FFFFFF", "#C8C4D8", "#4A4A7A"), C("Black ball", 2, "#4A2A4E", "#7A4A7E", "#1E101E", "#120A12")]),
   S("grass", "Meadow grass", 0, { head: "plume", habit: "grass", leaf: "blade", h: 50, heads: 5, s: 5.2, green: "#93A855" }, [
     C("Wheat", 0, "#D8C27A", "#F0E2B0", "#A8904A"), C("Green", 0, "#B9C77A", "#DCE4A8", "#7E9A4A"), C("Pink cloud", 1, "#E8B4C0", "#F8DCE2", "#B87A88"), C("Purple", 2, "#9A7AB8", "#C8B0DC", "#5E4A7A")]),
-  S("mint", "Mint", 0, { head: "ball", habit: "herb", leaf: "lance", h: 44, heads: 8, s: 3.6, green: "#7FAE5A" }, [
-    C("Lilac", 0, "#C9B6E0", "#E6DCF4", "#9C84C0"), C("White", 0, "#F2EFE6", "#FFFFFF", "#CFC9BC"), C("Chocolate", 1, "#B48ED0", "#D8C0E8", "#7A5A9A"), C("Pineapple", 2, "#F2EFC8", "#FFFFFF", "#C8C49A")]),
+  S("mint", "Mint", 0, { head: "whorls", habit: "herb", leaf: "lance", h: 44, heads: 8, s: 5, green: "#7FAE5A", own: "mint" }, [
+    C("Lilac", 0, "#C9B6E0", "#E6DCF4", "#9C84C0"), C("White", 0, "#F2EFE6", "#FFFFFF", "#CFC9BC"), withLeaf("#6E7A4A", C("Chocolate", 1, "#B48ED0", "#D8C0E8", "#7A5A9A")), C("Pineapple", 2, "#F2EFC8", "#FFFFFF", "#C8C49A")]),
   S("buttercup", "Buttercup", 0, { head: "star", habit: "spray", leaf: "lobed", h: 46, heads: 5, s: 7, n: 5, shape: "round" }, [
     C("Yellow", 0, "#F4C430", "#FFE27A", "#D89A18", "#9AA84A"), C("Lemon", 0, "#F6E27A", "#FFF4B8", "#E3B341", "#9AA84A"), C("Copper", 1, "#E8913A", "#F6B870", "#B8601E", "#7A8A3A"), C("Ivory", 2, "#FBF4DC", "#FFFFFF", "#E8D8A0", "#9AA84A")]),
   S("cosmos", "Cosmos", 0, { head: "cosmos", habit: "spray", leaf: "blade", h: 66, heads: 4, s: 10, n: 8 }, [
@@ -51,13 +53,13 @@ export const FLORA: FloraSpecies[] = [
     C("Coral", 0, "#EE7A5E", "#F8B8A0", "#C04A36", "#E3B341"), C("Peach", 0, "#F4B894", "#FCE0CC", "#D8805A", "#E3B341"), C("Scarlet", 1, "#D63A34", "#EE6A5A", "#8A1E1A", "#E3B341"), C("Pure white", 2, "#FCFAF6", "#FFFFFF", "#ECE4DC", "#E3B341")]),
   S("crabapple", "Crab apple tree", 1, { head: "fruit", habit: "tree", leaf: "lance", h: 96, heads: 10, s: 5.5, green: "#6E8F45" }, [
     C("Red", 0, "#D8402F", "#F07A5A", "#8A1E1A"), C("Yellow", 0, "#E9B83A", "#F8DC80", "#B07A1A"), C("Rosy", 1, "#E87A6A", "#F8B8A0", "#B04A3A"), C("Plum", 2, "#7A2E5A", "#A8507E", "#4A1434")]),
-  S("balm", "Lemon balm", 1, { head: "tiny", habit: "herb", leaf: "heart", h: 42, heads: 8, s: 3, green: "#9DBB5A" }, [
-    C("White", 0, "#F6F4E4", "#FFFFFF", "#D8D4BC"), C("Lemon", 0, "#F2EFC8", "#FFFFFF", "#D8D09A"), C("Lime leaf", 1, "#F6F4E4", "#FFFFFF", "#D8D4BC"), C("Lilac", 2, "#D8C4EC", "#F2EAF8", "#A890C8")]),
+  S("balm", "Lemon balm", 1, { head: "tiny", habit: "herb", leaf: "heart", h: 42, heads: 8, s: 4.2, green: "#9DBB5A", own: "balm" }, [
+    C("White", 0, "#F6F4E4", "#FFFFFF", "#D8D4BC"), C("Lemon", 0, "#F2EFC8", "#FFFFFF", "#D8D09A"), withLeaf("#C9D94E", C("Lime leaf", 1, "#F6F4E4", "#FFFFFF", "#D8D4BC")), C("Lilac", 2, "#D8C4EC", "#F2EAF8", "#A890C8")]),
   S("tulip", "Tulip", 1, { head: "tulip", habit: "spray", leaf: "strap", h: 58, heads: 3, s: 8.5, green: "#7FA88A" }, [
     C("Red", 0, "#D63A3A", "#EE6A5A", "#8A1E22"), C("Yellow", 0, "#F4CC3A", "#FFE680", "#D8A01E"), C("Pink", 0, "#EE8AAE", "#FBC6D8", "#C0507A"), C("Flame", 1, "#F4C43A", "#E04A2E", "#D8901E"), C("Purple", 1, "#7A3E9A", "#A86AC8", "#4A1E6A"), C("Queen of night", 2, "#3A1A3A", "#5E2E5E", "#1A0A1A")]),
   S("daffodil", "Daffodil", 1, { head: "trumpet", habit: "spray", leaf: "strap", h: 56, heads: 3, s: 9, green: "#7FA88A" }, [
     C("Butter", 0, "#F6D23A", "#FFE680", "#D8A81E", undefined), C("Lemon and orange", 0, "#FBF0B0", "#F28A2E", "#E8D27A"), C("White and yellow", 1, "#FBF8EC", "#F4C43A", "#E8E0C4"), C("Pink cup", 2, "#FBF6EC", "#F2A0A8", "#E8E0D0")]),
-  S("primrose", "Primrose", 1, { head: "blossom", habit: "mound", leaf: "round", h: 34, heads: 6, s: 7, n: 5, shape: "notch", green: "#86A852", w: 14 }, [
+  S("primrose", "Primrose", 1, { head: "primula", habit: "mound", leaf: "round", h: 34, heads: 6, s: 6.4, n: 5, shape: "notch", green: "#86A852", w: 14, own: "primrose" }, [
     C("Primrose", 0, "#F6E68A", "#FFF6C4", "#E8C24A", "#E8A01E"), C("Rose", 0, "#E8708E", "#F8B0C2", "#B83A5A", "#F2C94C"), C("Violet", 1, "#8A5AC8", "#B894E8", "#5A3A9A", "#F2C94C"), C("Lemon laced", 2, "#5A1E22", "#F2C94C", "#3A1012", "#F2C94C")]),
   S("magnolia", "Magnolia", 1, { head: "magnolia", habit: "tree", leaf: "lance", h: 92, heads: 5, s: 11 }, [
     C("Pink", 0, "#F2C2D2", "#FFF0F4", "#C8607E"), C("White", 0, "#FBF6F0", "#FFFFFF", "#E8D0D4"), C("Purple", 1, "#B04A8A", "#F0C8DC", "#6A1A4A"), C("Butter yellow", 2, "#F6E2A0", "#FFF6DC", "#D8B04A")]),
@@ -71,7 +73,7 @@ export const FLORA: FloraSpecies[] = [
     C("White", 0, "#FBF8F2", "#FFFFFF", "#F0E4D8", "#E3B341"), C("Pink", 0, "#F2A8C2", "#FCDCE6", "#D06E92", "#E3B341"), C("Yellow", 1, "#F6E07A", "#FFF4B8", "#E3B341", "#E8A01E"), C("Red", 1, "#D8484E", "#F07A7E", "#8A1E26", "#E3B341"), C("Blue", 2, "#8AA8E8", "#D0DEFA", "#4A6AC0", "#E3B341")]),
   S("iris", "Iris", 2, { head: "iris", habit: "spray", leaf: "strap", h: 62, heads: 2, s: 9, green: BLUEGREEN }, [
     C("Purple", 0, "#7A5AC0", "#A88AE0", "#4A2E8A", "#F2C94C"), C("Yellow flag", 0, "#F2CC3A", "#FFE680", "#B8901E", "#B86A1E"), C("Blue", 0, "#5A7AD0", "#8AA8F0", "#2E4AA0", "#F2C94C"), C("Apricot", 1, "#F4B07A", "#FCD8B8", "#C8703E", "#E8603A"), C("Black velvet", 2, "#2E1A3A", "#5A3A6A", "#160A1E", "#E8A040")]),
-  S("marigold", "Marsh marigold", 2, { head: "star", habit: "mound", leaf: "heart", h: 38, heads: 6, s: 7.5, n: 5, shape: "round", w: 15 }, [
+  S("marigold", "Marsh marigold", 2, { head: "star", habit: "mound", leaf: "heart", h: 38, heads: 6, s: 7.5, n: 5, shape: "round", w: 15, own: "kingcup" }, [
     C("Yellow", 0, "#F4C430", "#FFE27A", "#D89A18", "#E8A01E"), C("Butter", 0, "#F6E07A", "#FFF4B8", "#E3B341", "#E8A01E"), C("Double yellow", 1, "#F2B01E", "#FFD866", "#C8801A", "#C8801A"), C("White", 2, "#FBF8EC", "#FFFFFF", "#E8E0C4", "#E3B341")]),
   S("lotus", "Lotus", 2, { head: "lotus", habit: "pond", leaf: "pad", h: 62, heads: 1, s: 15, green: BLUEGREEN }, [
     C("Pink", 0, "#F4B4C8", "#E8508A", "#FBE4EC"), C("White", 0, "#FBF8F4", "#F4D8E0", "#FFFFFF"), C("Rose", 1, "#E8709A", "#C02E68", "#F8C4D6"), C("Sacred blue", 2, "#A8C0F0", "#5A78D0", "#E4ECFC")]),
@@ -99,16 +101,16 @@ export const FLORA: FloraSpecies[] = [
     C("Blue", 0, "#5E78D8", "#98AEF0", "#3A4EA8"), C("Violet", 0, "#7E62C8", "#B4A0EC", "#4E3A98"), C("Pink", 1, "#E8A8C8", "#F8D8E8", "#B8708E"), C("White", 2, "#F6F6F8", "#FFFFFF", "#D4D4E0")]),
   S("rose", "Wild rose", 3, { head: "rose", habit: "bush", leaf: "lance", h: 56, heads: 6, s: 7.5, green: "#5E8A44" }, [
     C("Pink", 0, "#EE8AA8", "#FBC8D6", "#C05A7A"), C("Red", 0, "#C8283A", "#E85A64", "#7A1220"), C("White", 0, "#FBF6F2", "#FFFFFF", "#E8D8D8"), C("Apricot", 1, "#F4B07A", "#FCDABA", "#C8743E"), C("Yellow", 1, "#F6D45A", "#FFF0A8", "#D8A02E"), C("Blue", 2, "#7E94E0", "#BCCAF6", "#4A5EB0")]),
-  S("fern", "Fern", 3, { head: "tiny", habit: "fern", leaf: "fern", h: 56, heads: 0, s: 3, green: "#86A259" }, [
+  S("fern", "Fern", 3, { head: "tiny", habit: "fern", leaf: "fern", h: 56, heads: 0, s: 3, green: "#86A259", own: "fern" }, [
     C("Green", 0, "#86A259", undefined, "#4E6B34"), C("Lime", 0, "#B8C860", undefined, "#6E7E3A"), C("Painted silver", 1, "#C8C8D8", undefined, "#8A3A5A"), C("Autumn", 1, "#D8843A", undefined, "#7A4A24"), C("Ghost", 2, "#E4ECEC", undefined, "#7A8A8A")]),
-  S("hazel", "Hazel tree", 3, { head: "plume", habit: "tree", leaf: "round", h: 96, heads: 10, s: 3.4, green: "#7E9A4A" }, [
-    C("Catkins", 0, "#E0C86A", "#F4E4A0", "#B89A3A"), C("Nuts", 0, "#B8864A", "#D8AA6A", "#7A5228"), C("Purple leaf", 1, "#E0C86A", "#F4E4A0", "#B89A3A"), C("Sunburst", 2, "#F2C94C", "#FFE89A", "#C08A2E")]),
+  S("hazel", "Hazel tree", 3, { head: "plume", habit: "tree", leaf: "round", h: 96, heads: 10, s: 3.4, green: "#7E9A4A", own: "hazel" }, [
+    C("Catkins", 0, "#E0C86A", "#F4E4A0", "#B89A3A"), C("Nuts", 0, "#B8864A", "#D8AA6A", "#7A5228"), withLeaf("#8A5268", C("Purple leaf", 1, "#E0C86A", "#F4E4A0", "#B89A3A")), C("Sunburst", 2, "#F2C94C", "#FFE89A", "#C08A2E")]),
   S("elder", "Elder bush", 3, { head: "umbel", habit: "bush", leaf: "lance", h: 58, heads: 6, s: 8.5, green: "#5E8A44" }, [
     C("Cream", 0, "#F6EEDC", "#FFFFFF", "#DCD0B0", "#C8B07A"), C("Berries", 0, "#4A2A4E", "#7A4A7E", "#2A1428", "#2A1428"), C("Pink lace", 1, "#F2C0D0", "#FFE6EE", "#C88AA0", "#9A5A70"), C("Black lace", 2, "#F4C8D8", "#FFE6EE", "#B07090", "#7A3A5A")]),
   S("woodanemone", "Wood anemone", 3, { head: "anemone", habit: "mound", leaf: "lobed", h: 36, heads: 6, s: 7, n: 6, shape: "oval", w: 15 }, [
     C("White", 0, "#FBF8F4", "#FFFFFF", "#E8D8E4", "#E8C24A"), C("Blush", 0, "#F6DCE6", "#FFF4F8", "#D8A4BC", "#E8C24A"), C("Blue", 1, "#A8BCF0", "#DCE6FA", "#6E86D0", "#E8C24A"), C("Lilac", 2, "#C8A8E8", "#ECE0F8", "#9070C0", "#E8C24A")]),
   S("bleedingheart", "Bleeding heart", 3, { head: "heart", habit: "arch", leaf: "lobed", h: 54, heads: 9, s: 5, green: "#7FA88A" }, [
-    C("Pink", 0, "#EE7AA0", "#FFFFFF", "#C04A72"), C("White", 0, "#FBF6F6", "#FFFFFF", "#E8D8DC"), C("Red", 1, "#C8304A", "#FBE8EC", "#80142A"), C("Sun heart", 2, "#EE7AA0", "#FFFFFF", "#C04A72")]),
+    C("Pink", 0, "#EE7AA0", "#FFFFFF", "#C04A72"), C("White", 0, "#FBF6F6", "#FFFFFF", "#E8D8DC"), C("Red", 1, "#C8304A", "#FBE8EC", "#80142A"), withLeaf("#D8CC55", C("Sun heart", 2, "#EE7AA0", "#FFFFFF", "#C04A72"))]),
   S("honeysuckle", "Honeysuckle", 3, { head: "fuchsia", habit: "cane", leaf: "round", h: 66, heads: 7, s: 6.8 }, [
     C("Cream", 0, "#F6E8B8", "#F2C94C", "#E0C880"), C("Coral", 0, "#EE7A5A", "#F6D45A", "#C04A36"), C("Pink", 1, "#E87AA4", "#FBE8A0", "#B84A74"), C("Scarlet", 2, "#D02E3A", "#F6B03A", "#8A1420")]),
   S("hydrangea", "Hydrangea", 3, { head: "mophead", habit: "bush", leaf: "round", h: 58, heads: 5, s: 9, green: "#5E8A44" }, [
@@ -125,7 +127,7 @@ export const FLORA: FloraSpecies[] = [
     C("Steel blue", 0, "#7E98C8", "#B8CAE8", "#4A608A", "#8AA0D0"), C("Silver", 0, "#B8C4CC", "#E4EAEE", "#7E8A94", "#A8B4C0"), C("Violet", 1, "#8A78C8", "#C0B4E8", "#58489A", "#9A88D0"), C("Electric", 2, "#3A5AD8", "#7E9AF4", "#1E2E98", "#5A7AE8")]),
   S("gorse", "Gorse", 4, { head: "pea", habit: "bush", leaf: "needle", h: 54, heads: 16, s: 4.2, green: "#6A8A4A", form: "wide" }, [
     C("Yellow", 0, "#F4C430", "#FFE27A", "#C8901A"), C("Butter", 0, "#F6DE6A", "#FFF4B8", "#D8B03A"), C("Orange", 1, "#F09A2E", "#F8C46A", "#B8601A"), C("Cream", 2, "#F6F0D2", "#FFFFFF", "#D8CC9A")]),
-  S("samphire", "Samphire", 4, { head: "tiny", habit: "herb", leaf: "fleshy", h: 40, heads: 4, s: 2.6, green: "#8FB060" }, [
+  S("samphire", "Samphire", 4, { head: "tiny", habit: "herb", leaf: "fleshy", h: 40, heads: 4, s: 2.6, green: "#8FB060", own: "samphire" }, [
     C("Green", 0, "#C8D88A", "#E8F0C0", "#90A858"), C("Ruby tip", 0, "#C8586A", "#E890A0", "#8A2A3A"), C("Lemon", 1, "#E8C860", "#F8E4A0", "#B8962E"), C("Purple", 2, "#8A5AA8", "#B48AD0", "#5A3A78")]),
   S("marram", "Marram grass", 4, { head: "plume", habit: "grass", leaf: "blade", h: 56, heads: 5, s: 4.4, green: "#A3B38C", form: "wide" }, [
     C("Sand", 0, "#D7CB8E", "#F0E8C0", "#A89A5A"), C("Silver", 0, "#C8CCC0", "#ECEEE6", "#9A9E90"), C("Rose", 1, "#D8A8A0", "#F0D4CE", "#A8706A"), C("Sunburst", 2, "#E8C050", "#F8E098", "#B08A20")]),
@@ -153,9 +155,9 @@ export const FLORA: FloraSpecies[] = [
     C("Brown", 0, "#8A5A3A", "#A8784A", "#5E3E24"), C("Chocolate", 0, "#5E3E2A", "#7E5A3E", "#3A2414"), C("Honey", 1, "#C8964A", "#E0B870", "#8A6228"), C("Dwarf red", 2, "#8E3A2E", "#B85A44", "#5A1E16")]),
   S("sundew", "Sundew", 5, { head: "sundew", habit: "mound", leaf: "round", h: 32, heads: 6, s: 5, green: "#A8B85A", w: 14 }, [
     C("Ruby", 0, "#C9483F", "#C9D46A", "#8A1E1A"), C("Pink", 0, "#E8708E", "#D4E08A", "#A83A5A"), C("Green", 1, "#8AB04A", "#E0ECA0", "#5A7A2A"), C("Honeydew", 2, "#E8B830", "#F2E8A0", "#B08A1E")]),
-  S("myrtle", "Bog myrtle", 5, { head: "plume", habit: "bush", leaf: "lance", h: 54, heads: 10, s: 3, green: "#7E9E5A" }, [
-    C("Russet", 0, "#C9764E", "#E0A07A", "#8A4A2A"), C("Yellow", 0, "#D8AA4A", "#F0D080", "#A07A28"), C("Red", 1, "#B8443A", "#D8705E", "#7A2018"), C("Silver", 2, "#C8CCC8", "#ECEEEC", "#9A9E9A")]),
-  S("royalfern", "Royal fern", 5, { head: "tiny", habit: "fern", leaf: "fern", h: 72, heads: 0, s: 3, green: "#9DBB6A", form: "upright" }, [
+  S("myrtle", "Bog myrtle", 5, { head: "plume", habit: "bush", leaf: "lance", h: 54, heads: 10, s: 3, green: "#7E9E5A", own: "myrtle" }, [
+    C("Russet", 0, "#C9764E", "#E0A07A", "#8A4A2A"), C("Yellow", 0, "#D8AA4A", "#F0D080", "#A07A28"), C("Red", 1, "#B8443A", "#D8705E", "#7A2018"), withLeaf("#A9B8A6", C("Silver", 2, "#C8CCC8", "#ECEEEC", "#9A9E9A"))]),
+  S("royalfern", "Royal fern", 5, { head: "tiny", habit: "fern", leaf: "fern", h: 72, heads: 0, s: 3, green: "#9DBB6A", form: "upright", own: "royalfern" }, [
     C("Green", 0, "#9DBB6A", undefined, "#4E6E3A"), C("Bronze", 0, "#C88A4A", undefined, "#7A4A24"), C("Purple stem", 1, "#9DBB6A", undefined, "#6A2E5A"), C("Crested lime", 2, "#E8C850", undefined, "#8A7020")]),
   S("marshorchid", "Marsh orchid", 5, { head: "orchid", habit: "spike", leaf: "strap", h: 56, heads: 1, s: 4.6, green: "#7FA06A" }, [
     C("Magenta", 0, "#C8509A", "#E890C4", "#7A1E5A", "#F6D8EA"), C("Lilac", 0, "#C4A0D8", "#E6D6F0", "#7A4A98", "#F4ECF8"), C("White", 1, "#FAF6FA", "#FFFFFF", "#C8A0C8", "#FFFFFF"), C("Deep purple", 2, "#6A2A8A", "#9A5AB8", "#3A0E50", "#E8D0F0")]),
@@ -179,22 +181,22 @@ export const FLORA: FloraSpecies[] = [
     C("Red", 0, "#D02E2E", "#F06A5A", "#8A1414"), C("Scarlet", 0, "#E0442E", "#F47A5A", "#9A1E14"), C("Amber berry", 1, "#E8B830", "#F8DC7A", "#A87A14"), C("White", 2, "#F4F2EE", "#FFFFFF", "#C8C4BC")]),
   S("jasmine", "Winter jasmine", 6, { head: "star", habit: "arch", leaf: "small", h: 52, heads: 9, s: 5.5, n: 6, shape: "oval", green: "#5E8A44" }, [
     C("Yellow", 0, "#F4CC3A", "#FFE680", "#D8A01E", "#D8901A"), C("Lemon", 0, "#F6E27A", "#FFF4B8", "#E3B341", "#D8901A"), C("White", 1, "#FBF8F2", "#FFFFFF", "#E8E0D0", "#E8C24A"), C("Pink", 2, "#F4C0D4", "#FFE8F0", "#D888A8", "#E8C24A")]),
-  S("birch", "Silver birch", 6, { head: "plume", habit: "tree", leaf: "lance", h: 96, heads: 9, s: 3.2, green: "#9DB45A", bark: "#EDE6D6", form: "upright" }, [
-    C("Catkins", 0, "#D8C27A", "#F0E2B0", "#A8904A"), C("Yellow", 0, "#E8C050", "#F8E098", "#B08A20"), C("Autumn", 1, "#E8903A", "#F8C070", "#B0601A"), C("Snow", 2, "#F4F4F0", "#FFFFFF", "#C8C8C0")]),
+  S("birch", "Silver birch", 6, { head: "plume", habit: "tree", leaf: "lance", h: 96, heads: 9, s: 3.2, green: "#9DB45A", bark: "#EDE6D6", form: "upright", own: "birch" }, [
+    C("Catkins", 0, "#D8C27A", "#F0E2B0", "#A8904A"), withLeaf("#D9BE4C", C("Yellow", 0, "#E8C050", "#F8E098", "#B08A20")), withLeaf("#DB9440", C("Autumn", 1, "#E8903A", "#F8C070", "#B0601A")), withLeaf("#DDE7DA", C("Snow", 2, "#F4F4F0", "#FFFFFF", "#C8C8C0"))]),
   S("juniper", "Juniper", 6, { head: "berry", habit: "bush", leaf: "needle", h: 62, heads: 12, s: 3.8, green: "#4E7A5E", form: "upright" }, [
-    C("Blue berry", 0, "#6E8AB8", "#A8BCD8", "#3A4E7A"), C("Frosted", 0, "#9AB0C8", "#D0DCE8", "#5E7090"), C("Sun tip", 1, "#6E8AB8", "#A8BCD8", "#3A4E7A"), C("Ruby", 2, "#A8304E", "#D05A74", "#600E24")]),
+    C("Blue berry", 0, "#6E8AB8", "#A8BCD8", "#3A4E7A"), C("Frosted", 0, "#9AB0C8", "#D0DCE8", "#5E7090"), withLeaf("#B9BE58", C("Sun tip", 1, "#6E8AB8", "#A8BCD8", "#3A4E7A")), C("Ruby", 2, "#A8304E", "#D05A74", "#600E24")]),
   S("camellia", "Camellia", 6, { head: "camellia", habit: "bush", leaf: "lance", h: 58, heads: 6, s: 8, green: "#2E5A34" }, [
     C("Red", 0, "#C8283A", "#E85A64", "#7A1220", "#F2C94C"), C("Pink", 0, "#EE8AA8", "#FBC8D6", "#C05A7A", "#F2C94C"), C("White", 0, "#FBF8F4", "#FFFFFF", "#E8E0DC", "#F2C94C"), C("Candy stripe", 1, "#FBEFF2", "#FFFFFF", "#D8305A", "#F2C94C"), C("Yellow", 2, "#F6E07A", "#FFF6C4", "#D8B83A", "#E8A01E")]),
   S("cyclamen", "Cyclamen", 6, { head: "cyclamen", habit: "mound", leaf: "heart", h: 38, heads: 6, s: 6.5, green: "#4E7A54", w: 14 }, [
     C("Magenta", 0, "#D0408A", "#E878B0", "#7A1A4E"), C("Pink", 0, "#F0A0C4", "#FBD4E4", "#B0507E"), C("White", 0, "#FBF8FA", "#FFFFFF", "#C83A6A"), C("Scarlet", 1, "#D82E3E", "#F06A6A", "#7A101A"), C("Purple", 2, "#7A3A9A", "#A86AC8", "#3E1450")]),
   S("crocus", "Crocus", 6, { head: "tulip", habit: "spray", leaf: "blade", h: 34, heads: 4, s: 6, green: "#6E9A5A" }, [
     C("Purple", 0, "#8A5AC8", "#B894E8", "#5A3A9A"), C("Yellow", 0, "#F4C430", "#FFE27A", "#C8901A"), C("White", 0, "#FBF8F6", "#FFFFFF", "#D8D0E0"), C("Striped", 1, "#E8E0F6", "#FFFFFF", "#7A5AB8"), C("Saffron", 2, "#B07AD8", "#D8B8F0", "#C83A1E")]),
-  S("aconite", "Winter aconite", 6, { head: "star", habit: "mound", leaf: "lobed", h: 30, heads: 6, s: 6, n: 6, shape: "round", w: 14 }, [
+  S("aconite", "Winter aconite", 6, { head: "globe", habit: "mound", leaf: "lobed", h: 30, heads: 6, s: 6, n: 6, shape: "round", w: 14, own: "aconite" }, [
     C("Yellow", 0, "#F4C430", "#FFE27A", "#D89A18", "#C8801A"), C("Lemon", 0, "#F6E07A", "#FFF4B8", "#E3B341", "#C8801A"), C("Orange", 1, "#F09A2E", "#F8C46A", "#B8601A", "#A0501A"), C("Cream", 2, "#F8F2DC", "#FFFFFF", "#E0D4AC", "#C8A04A")]),
   S("amaryllis", "Amaryllis", 6, { head: "lily", habit: "single", leaf: "strap", h: 70, heads: 2, s: 15, green: "#6E9A5A" }, [
     C("Red", 0, "#D02E3A", "#E85A5E", "#8A1420", "#F2E0A0"), C("Pink", 0, "#EE8AA8", "#FBC8D6", "#C05A7A", "#F2E0A0"), C("Candy cane", 1, "#FBF2F2", "#FFFFFF", "#D02E3A", "#F2E0A0"), C("Apple blossom", 1, "#F8DCE2", "#FFFFFF", "#E07A94", "#F2E0A0"), C("Green", 2, "#D4E49A", "#F2F8D8", "#8AA858", "#F2E0A0")]),
   S("heather", "Winter heath", 6, { head: "tiny", habit: "spike", leaf: "needle", h: 42, heads: 5, s: 3, green: "#4E7A44" }, [
-    C("Pink", 0, "#E88AB0", "#F8C4DA", "#B85A80"), C("White", 0, "#F6F4F4", "#FFFFFF", "#D4D0D0"), C("Ruby", 1, "#B8305A", "#D86A8A", "#7A1434"), C("Lime leaf", 2, "#E88AB0", "#F8C4DA", "#B85A80")]),
+    C("Pink", 0, "#E88AB0", "#F8C4DA", "#B85A80"), C("White", 0, "#F6F4F4", "#FFFFFF", "#D4D0D0"), C("Ruby", 1, "#B8305A", "#D86A8A", "#7A1434"), withLeaf("#A9C44E", C("Lime leaf", 2, "#E88AB0", "#F8C4DA", "#B85A80"))]),
 
   // ---------- Mountain Greenhouse ----------
   S("orchid", "Orchid", 7, { head: "orchid", habit: "arch", leaf: "round", h: 56, heads: 6, s: 8, green: "#4E7A44" }, [
@@ -207,8 +209,8 @@ export const FLORA: FloraSpecies[] = [
     C("Royal blue", 0, "#3E5AD0", "#6E8AF0", "#1E2E90"), C("Sky", 0, "#6E9AE8", "#A8C4F8", "#3A5AB0"), C("White", 1, "#F6F8FA", "#FFFFFF", "#7A9AC8"), C("Sunburst", 2, "#F4C430", "#FFE27A", "#A07010")]),
   S("aloe", "Aloe", 7, { head: "tube", habit: "rosette", leaf: "fleshy", h: 62, heads: 2, s: 5, green: "#86B07A" }, [
     C("Coral", 0, "#E9925A", "#F6D45A", "#B05A2A"), C("Red", 0, "#D8402F", "#F4A03A", "#8A1E1A"), C("Yellow", 1, "#F4CC3A", "#FFF0A8", "#C8901A"), C("Pink", 2, "#EE8AA8", "#FBE0E8", "#B04A6A")]),
-  S("pine", "Dwarf pine", 7, { head: "cone", habit: "pine", leaf: "needle", h: 66, heads: 5, s: 4, green: "#4E7A4A" }, [
-    C("Brown cones", 0, "#9C6A3A", "#C08A5A", "#6A4220"), C("Blue", 0, "#9C6A3A", "#C08A5A", "#6A4220"), C("Lemon", 1, "#C8962E", "#E8BE5A", "#8A6214"), C("Snow tipped", 2, "#9C6A3A", "#C08A5A", "#6A4220")]),
+  S("pine", "Dwarf pine", 7, { head: "cone", habit: "pine", leaf: "needle", h: 58, heads: 5, s: 4, green: "#4E7A4A", own: "mugo" }, [
+    C("Brown cones", 0, "#9C6A3A", "#C08A5A", "#6A4220"), withLeaf("#5E8C96", C("Blue", 0, "#9C6A3A", "#C08A5A", "#6A4220")), C("Lemon", 1, "#C8962E", "#E8BE5A", "#8A6214"), C("Snow tipped", 2, "#9C6A3A", "#C08A5A", "#6A4220")]),
   S("passion", "Passionflower", 7, { head: "passion", habit: "cane", leaf: "lobed", h: 66, heads: 3, s: 10, green: "#5E8A44" }, [
     C("Blue crown", 0, "#F4F2FA", "#FFFFFF", "#E0DCEC", "#E9C25A"), C("Purple", 0, "#B48ADC", "#D8C0F0", "#8A5AB8", "#E9C25A"), C("Red", 1, "#D02E3A", "#E85A5E", "#8A1420", "#E9C25A"), C("Midnight", 2, "#4A2A8A", "#7A5AB8", "#2A1458", "#E9C25A")]),
   S("birdofparadise", "Bird of paradise", 7, { head: "bird", habit: "spray", leaf: "lance", h: 66, heads: 2, s: 11, green: "#5E8A5A" }, [

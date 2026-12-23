@@ -193,10 +193,11 @@
         {:else}<g class={heroFace}>{@html hero}</g>{/if}</g></g>
 
       <g class="sg-raider"><g class="sg-ghost"><g transform="translate(772 600) scale(0.82)">{@html raider}</g></g></g>
-      <g class="sg-hp">
+      <!-- guardians stand taller, so their bar sits higher -->
+      <g transform={boss?.kind === "guardian" ? "translate(0 -36)" : undefined}><g class="sg-hp">
         <rect x="788" y="578" width="124" height="12" rx="6" fill="#1e1a14" opacity="0.7"></rect>
         <g class="sg-hpfill"><rect x="790" y="580" width={hpW} height="8" rx="4" fill="#d9705a"></rect></g>
-      </g>
+      </g></g>
       <g class="sg-poof" fill="#efe5cf" stroke="#2a2418" stroke-width="1.6">
         <circle cx="820" cy="668" r="22"></circle><circle cx="850" cy="652" r="26"></circle><circle cx="880" cy="670" r="20"></circle><circle cx="846" cy="684" r="22"></circle>
       </g>
