@@ -27,7 +27,7 @@ export const SCENES: Record<SceneKey, SceneLook> = {
   garden: { name: "Garden", align: "center", size: 1, onSky: true, shrub: { x: 300, y: 556, s: 0.9 } },
   sky: { name: "Quiet sky", align: "left", size: 1.07, onSky: true, shrub: { x: 214, y: 572, s: 0.82 } },
   nook: { name: "Study nook", align: "left", size: 0.9, shrub: { x: 410, y: 370, s: 0.82 } },
-  greenhouse: { name: "Greenhouse", align: "center", size: 0.875, plate: true, shrub: { x: 840, y: 508, s: 0.85 } },
+  greenhouse: { name: "Greenhouse", align: "center", size: 0.875, onSky: true, shrub: { x: 840, y: 508, s: 0.85 } },
 };
 
 export const TIMERS: Record<TimerKey, { name: string; note: string }> = {
