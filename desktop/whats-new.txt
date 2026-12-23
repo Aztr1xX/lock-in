@@ -1,8 +1,8 @@
-- Your gardener faces you now, glances around, and turns to face pests. New walk, and every tool swing is smoother
-- Six bosses are redrawn with more character, along with the wood pigeon and the greenfly
-- When a round ends, your own plant hops and sparkles right where it stands
-- Ten plants are redrawn, like the cherry, magnolia, sweet pea and gorse, and you can see every rare look a new plant gets
-- Tools look like what they're made of: oak, slate, reed, river stone, glass and more
-- The exam plan, the garden beds and the storm screens are tidier, and the study nook's window shows the moon
-- Softer nights: pots, ornaments and paths dim with the sky
-- One steady ink line and one style across the whole app. Your progress stays the same
+- Exams get a goal that fits the time you really have. The full amount is still there if you want it.
+- Add essays and projects too, quick quizzes, tests that repeat every week, and several in one go.
+- Going away? Mark it on your exam plan before you leave: your streak sleeps and the plan works around it.
+- Studying early now counts: up to half an exam's goal, from the day you add it.
+- Round under the wrong subject? Pick the day in the calendar and put it right.
+- On a break, pick your next subject from a list. Your subject list now holds 40.
+- Bigger text and names under the tabs are in Settings, under Focus screen.
+- Fixed: exams that share a day, exams that move, today's plan, days off, and older months and years.

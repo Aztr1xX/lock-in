@@ -198,7 +198,7 @@ export const PAIRS: Pair[] = [
 // ---------- subjects ----------
 export const SUBJECT_COLORS: Record<string, string> = {
   General: "#A79C86", Maths: "#7FA9C9", "Physical Sciences": "#D98A5F", "Life Sciences": "#8DAA5B", English: "#C58BB0", Geography: "#9C8BD1",
-  History: "#C9A27E", Physics: "#D98A5F", Chemistry: "#6FB5A8", Biology: "#8DAA5B",
+  History: "#C9A27E", Physics: "#D9C27A", Chemistry: "#6FB5A8", Biology: "#8DAA5B",
 };
 const EXTRA_COLORS = ["#D9C27A", "#6FB5A8", "#C9A27E", "#B58FD1", "#D98AA0", "#8FB8A0"];
 export function subjectColor(name: string, all: string[] = []): string {
