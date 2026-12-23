@@ -278,8 +278,9 @@ function fallen(line: Path["line"], c: string, r: () => number, others: Path["li
     for (const edge of [-1, 1]) for (let n = Math.round((far / Math.max(3, a[2])) * 1.1 + r()); n > 0; n--) {
       const [x, y, w] = at(r(), edge * (0.86 + r() * 0.1));
       if (joined(x, y)) continue;
-      const l = w * (0.5 + r() * 0.7), h = w * (0.1 + r() * 0.08), lift = (sin / Math.max(0.3, Math.abs(cos))) * l * Math.sign(cos || 1);
-      drifts += `M${f1(x - l)} ${f1(y - lift)}Q${f1(x - l * 0.4)} ${f1(y - lift * 0.4 - h)} ${f1(x)} ${f1(y - h * 0.8)}T${f1(x + l)} ${f1(y + lift)}Q${f1(x + l * 0.3)} ${f1(y + lift * 0.3 + h)} ${f1(x)} ${f1(y + h * 0.7)}T${f1(x - l)} ${f1(y - lift)}Z`;
+      // a long soft lens lying along the edge: (u, v) is half its length, (p, q) half its width
+      const l = w * (0.5 + r() * 0.7) * (Math.abs(cos) + Math.abs(sin) * 0.5), h = w * (0.1 + r() * 0.08), u = cos * l, v = sin * l, p = -sin * h * 2.1, q = cos * h;
+      drifts += `M${f1(x - u)} ${f1(y - v)}Q${f1(x - u * 0.4 - p)} ${f1(y - v * 0.4 - q)} ${f1(x - p * 0.8)} ${f1(y - q * 0.8)}T${f1(x + u)} ${f1(y + v)}Q${f1(x + u * 0.3 + p)} ${f1(y + v * 0.3 + q)} ${f1(x + p * 0.7)} ${f1(y + q * 0.7)}T${f1(x - u)} ${f1(y - v)}Z`;
     }
     for (let n = Math.round((far / Math.max(3, a[2])) * 5); n > 0; n--) {
       const [x, y, w] = at(r(), (r() < 0.5 ? -1 : 1) * (1.02 - Math.pow(r(), 1.8) * 1.02)), s = Math.max(1.1, w * (0.1 + r() * 0.05)), turn = r() * Math.PI, u = Math.cos(turn) * s * 1.5, v = Math.sin(turn) * s * 0.7;
