@@ -2,7 +2,6 @@
   // Your gardener, drawn from the same parts as the mockups.
   import { heroSvg, uniqueId, type HeroGear } from "./hero";
   import type { Look } from "../game/types";
-  import "./art.css";
 
   let { look, gear, move = "idle", face = "calm", width = 176, armClass, label, class: cls = "" }:
     { look: Look; gear: HeroGear; move?: "idle" | "cheer" | "still"; face?: "calm" | "alert" | "surprised" | "determined" | "worried" | "happy"; width?: number; armClass?: string; label?: string; class?: string } = $props();

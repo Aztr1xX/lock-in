@@ -3,15 +3,6 @@
 *,*::before,*::after{box-sizing:border-box}
 a{color:#C4E08A}a:hover{color:#E9DFC4}
 
-.h-face .hx{opacity:0}
-svg .h-face .h-eyez{transform-box:fill-box;transform-origin:center}
-svg .h-face .h-look{transform-box:fill-box}
-.hx-alert .h-bup,.hx-alert .h-flat{opacity:1}.hx-alert .h-smile{opacity:0}.hx-alert .h-look{transform:translateX(-2.5px)}
-.hx-surprised .h-bup,.hx-surprised .h-mo{opacity:1}.hx-surprised .h-bup{transform:translateY(-3px)}.hx-surprised .h-smile{opacity:0}.hx-surprised .h-eyez{transform:scale(1.18)}
-.hx-determined .h-bdet,.hx-determined .h-grit{opacity:1}.hx-determined .h-smile{opacity:0}.hx-determined .h-eyez{transform:scaleY(0.8)}
-.hx-worried .h-bwor,.hx-worried .h-wob,.hx-worried .h-sweat{opacity:1}.hx-worried .h-smile{opacity:0}
-.hx-happy .h-eyes,.hx-happy .h-smile{opacity:0}.hx-happy .h-squint,.hx-happy .h-grin{opacity:1}
-
 .sk-root{position:relative}
 .sk-root svg *{transform-box:view-box}
 .sk-root .sk-anim{animation-duration:3.2s;animation-iteration-count:1;animation-fill-mode:both;animation-timing-function:linear}
@@ -109,16 +100,6 @@ svg .h-face .h-look{transform-box:fill-box}
 .sk-t-shears .h-arm{animation-name:sk-arm-shears__Strike}.sk-t-shears .sk-hmove{animation-name:sk-mv-shears__Strike}.sk-t-shears .sk-sw-shears{animation-name:sk-sw-shears__Strike}
 .sk-t-shears .t-bl1{animation-name:sk-bl1__Strike}.sk-t-shears .t-bl2{animation-name:sk-bl2__Strike}
 .sk-t-can .h-arm{animation-name:sk-arm-can__Strike}.sk-t-can .t-wrist{animation-name:sk-wrist__Strike}.sk-t-can .sk-hmove{animation-name:sk-mv-can__Strike}.sk-t-can .sk-water{animation-name:sk-water__Strike}
-
-.shr *{transform-box:view-box}
-.shr .p-fig{transform-origin:70px 160px}
-.shr .p-body{transform-origin:70px 118px}
-.shr .p-shadow{transform-origin:70px 163px}
-.shr .p-blink{transform-origin:70px 78px}
-.shr .p-eyesz{transform-origin:70px 78px}
-.shr .p-larm,.shr .p-rarm{transform-origin:0 0}
-.shr .p-sprout{transform-origin:70px 32px}
-.shr .p-ec,.shr .p-eh,.shr .p-mo,.shr .p-my,.shr .p-mf,.shr .p-bd,.shr .p-br,.shr .p-lines{opacity:0}
 
 .ob-btn{transition:background-color 140ms}
 .ob-btn:hover{background:rgba(241,231,210,0.16)}
