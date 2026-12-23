@@ -20,14 +20,15 @@ test("the first run keeps your look, your subject and your exam", async ({ page 
   await page.getByLabel("Next exam or test").fill("History test");
   await page.getByRole("button", { name: "Look around first" }).click();
   await expect(page.getByRole("alert")).toContainText("a name and a date"); // half an exam isn't thrown away
-  const day = await app(page, ({ store }) => { const d = new Date(store.now + 9 * 86_400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
-  await page.getByLabel("Date").fill(day);
+  await page.getByLabel("Date", { exact: true }).click(); // opens on tomorrow
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Something else" }).click();
   await page.getByLabel("Your subject").fill("History");
   await page.getByRole("button", { name: "Look around first" }).click();
   await expect(page.getByRole("button", { name: /^Start focusing/ })).toBeVisible();
-  expect(await app(page, ({ store }) => { const d = store.data; return [d.profile.name, d.profile.look.hair, d.settings.subject, d.settings.subjects.includes("History"), d.exams.map((e: any) => [e.title, e.subject, e.kind])]; }))
-    .toEqual(["Sam", "curls", "History", true, [["History test", "History", "test"]]]);
+  expect(await app(page, ({ store }) => { const d = store.data; return [d.profile.name, d.profile.look.hair, d.settings.subject, d.settings.subjects.includes("History"), d.exams.map((e: any) => [e.title, e.subject, e.kind, Math.round((e.date - new Date(store.now).setHours(0, 0, 0, 0)) / 86_400_000)])]; }))
+    .toEqual(["Sam", "curls", "History", true, [["History test", "History", "test", 8]]]);
 });
 
 test("each tab gives a new gardener one tip, once", async ({ page }) => {

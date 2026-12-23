@@ -56,7 +56,7 @@
     </section>
   {/each}
 </div>
-<p class="foot rd-ink" role="status">{msg || "Swapping is free. It starts tomorrow."}</p>
+<p class="foot ui-glass" role="status">{msg || "Swapping is free. It starts tomorrow."}</p>
 
 <style>
   .pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -82,7 +82,7 @@
   .on .price { color: #5a4a1c; }
   .swap { position: absolute; top: 8px; right: 11px; font-size: var(--fs-small); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
   i { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #2c342e; color: #f4ecda; font: italic 600 var(--fs-body) var(--font-display); box-shadow: 0 0 0 2px rgba(244, 236, 218, 0.35); pointer-events: none; }
-  .foot { margin: 14px 0 0; text-align: center; font-weight: 600; font-size: var(--fs-body); }
+  .foot { width: fit-content; margin: 12px auto 0; padding: 7px 18px; border-radius: 999px; color: var(--ink-on-panel); text-align: center; font-weight: 600; font-size: var(--fs-body); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (prefers-reduced-motion: reduce) { .act { transition: none; } }
 </style>
