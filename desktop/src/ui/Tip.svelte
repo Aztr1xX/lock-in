@@ -23,6 +23,7 @@
   import "../screens/Onboard.css";
   import { shrubert } from "../art/shrubert";
   import { onMount } from "svelte";
+  import { dialog } from "./dialog";
 
   let { tip, scale, stageW, stageH, onclose }: { tip: TipText; scale: number; stageW: number; stageH: number; onclose: () => void } = $props();
   let box = $state<{ x: number; y: number; w: number; h: number } | null>(null);
@@ -48,9 +49,7 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => { if (e.key === "Escape") onclose(); }} />
-
-<div class="tip-layer" bind:this={root}>
+<div class="tip-layer" bind:this={root} use:dialog={{ onescape: onclose, beside: true, back: () => root?.parentElement?.querySelector<HTMLElement>(tip.target) }}>
   {#if box && place}
     <div class="ring" style="left: {box.x}px; top: {box.y}px; width: {box.w}px; height: {box.h}px" aria-hidden="true"></div>
     <section class="say" style="left: {place.left}px; top: {place.top}px; width: {W}px" aria-label="A tip from Shrubert" aria-live="polite">

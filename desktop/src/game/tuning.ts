@@ -105,7 +105,7 @@ export const T = {
   weekMilestones: [4, 12, 26, 52],
   crownWeeks: 12, // the flower crown
   crownDays: 30, // ...or this many days in a row, for anyone who was partway there before 0.6.0
-  fullWeekDays: 4, maxFreezes: 3, // the longest daily run, kept as a record: a rest day a week, and spare ones from full weeks
+  fullWeekDays: 4, maxFreezes: 3, // what the old daily run forgives: a rest day a week, and spare ones from full weeks
 
   // ---------- new tabs ----------
   statsFromDay: 8, shopFromNectar: 40,

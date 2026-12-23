@@ -3,12 +3,17 @@
   // pressed specimen for each kind you've grown and a pencil sketch for the ones still to find.
   // Open a kind to see all its colours, which ones you have and how rare the rest are.
   // Everything here comes from your finished plants, so the book can't say more than you grew.
-  import { onMount, untrack } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { FLORA, type FloraSpecies } from "../art/floraData";
   import { RARITY, plantColour } from "../art/plants";
   import { REGIONS, RARE_TRAITS } from "../game/content";
   import type { GardenPlant } from "../game/types";
   import { speciesOf } from "../game/engine";
+  import { store } from "../game/store.svelte";
+  import { T } from "../game/tuning";
+  import { hm } from "../game/view";
+  import { dialog } from "../ui/dialog";
+  import { arrows } from "../ui/arrows";
   import PlantPic from "./PlantPic.svelte";
 
   let { plants, reached, onclose }: { plants: GardenPlant[]; reached: number; onclose: () => void } = $props();
@@ -42,12 +47,19 @@
   const total = { kinds: FLORA.length, colours: FLORA.reduce((a, f) => a + f.colours.length, 0) };
   const have = $derived({ kinds: found.size, colours: [...found.values()].reduce((a, f) => a + f.colours.size, 0) });
 
-  // finds you haven't looked at in the book yet get a NEW stamp (remembered on this computer only)
-  const SEEN = "lockin.bookSeen";
-  const seen = new Set<string>(JSON.parse(localStorage.getItem(SEEN) ?? "[]"));
+  // finds you haven't looked at in the book yet get a NEW stamp (remembered on this computer only).
+  // The first time it opens here, that would be everything, so only the last day's finds do.
+  const SEEN = "lockin.bookSeen", DAY = 86_400_000;
+  const before = localStorage.getItem(SEEN);
+  const seen = new Set<string>(JSON.parse(before ?? "[]"));
   // worked out once, when the book opens, so the stamps are there from the first frame
   const fresh = new Set<string>();
-  for (const p of untrack(() => plants)) { const cw = plantColour(p); if (cw && !seen.has(`${p.species}|${cw.key}`)) fresh.add(`${p.species}|${cw.key}`); }
+  untrack(() => {
+    for (const [k, f] of found) for (const [cw, c] of f.colours) {
+      if (before === null && c.first < store.now - DAY) seen.add(`${k}|${cw}`);
+      else if (!seen.has(`${k}|${cw}`)) fresh.add(`${k}|${cw}`);
+    }
+  });
   onMount(() => localStorage.setItem(SEEN, JSON.stringify([...seen, ...fresh])));
   const isNew = (k: string) => [...fresh].some((x) => x.startsWith(k + "|"));
 
@@ -57,7 +69,10 @@
   let pick = $state<string | null>(null); // the colour shown big on that spread
   let turning = $state(0); // +1 turning forward, -1 back
   let turnKey = $state(0);
-  function go(next: () => void, dir = 1) {
+  let book: HTMLElement;
+  /** Turns the page. What had focus goes with the old page, so `to` says where it goes on the new one. */
+  function go(swap: () => void, dir = 1, to = "") {
+    const next = async () => { swap(); if (!to) return; await tick(); book?.querySelector<HTMLElement>(to)?.focus({ preventScroll: true }); };
     if (reduced) { next(); return; }
     turning = dir; turnKey++;
     setTimeout(next, 230); // swap what's on the pages while the leaf is upright
@@ -69,9 +84,9 @@
     const dir = order.indexOf(p) >= order.indexOf(page) ? 1 : -1;
     go(() => { page = p; open = null; }, dir);
   }
-  function openKind(k: string) { go(() => { open = k; const f = found.get(k); pick = f ? [...f.colours.keys()][0] : FLORA.find((x) => x.key === k)!.colours[0].key; }); }
-  function back() { go(() => (open = null), -1); }
-  function onkey(e: KeyboardEvent) { if (e.key === "Escape") { if (open) back(); else onclose(); } }
+  function openKind(k: string) { go(() => { open = k; const f = found.get(k); pick = f ? [...f.colours.keys()][0] : FLORA.find((x) => x.key === k)!.colours[0].key; }, 1, ".back"); }
+  function back() { go(() => (open = null), -1, `[data-kind="${open}"]`); }
+  function onescape() { if (open) back(); else onclose(); }
 
   const kinds = $derived(typeof page === "number" ? FLORA.filter((f) => f.region === page) : []);
   const regionHave = (i: number) => FLORA.filter((f) => f.region === i && found.has(f.key)).length;
@@ -79,19 +94,18 @@
   const spFound = $derived(open ? found.get(open) : undefined);
   const pickCw = $derived(sp ? sp.colours.find((c) => c.key === pick) ?? sp.colours[0] : null);
   const pickGot = $derived(pickCw ? spFound?.colours.get(pickCw.key) : undefined);
-  const hrs = (k: string) => { const m = speciesOf(k)?.bloomMin ?? 0; const h = Math.round(m / 60); return h >= 1 ? `${h} h` : `${Math.round(m)} min`; };
+  const hrs = (k: string) => hm((speciesOf(k)?.bloomMin ?? 0) / T.grades.good.mult); // at the Good pace
   const fmt = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   const tilt = (k: string) => (((k.charCodeAt(0) * 7 + k.length * 13) % 5) - 2) * 0.6;
   // colours in the order a collector reads them: the commons, then the uncommons, then the rares
   const byTier = (f: FloraSpecies) => [...f.colours].sort((a, b) => a.tier - b.tier);
 </script>
 
-<svelte:window onkeydown={onkey} />
 <div class="veil" role="presentation" onclick={onclose}></div>
-<div class="book" class:still={reduced} role="dialog" aria-modal="true" aria-label="Seed book">
+<div class="book" class:still={reduced} role="dialog" aria-modal="true" aria-label="Seed book" bind:this={book} use:dialog={{ onescape }}>
   <div class="cover"></div>
   <!-- index tabs along the top edge: one per region, then the looks -->
-  <div class="tabs" role="tablist" aria-label="Book sections">
+  <div class="tabs" role="tablist" aria-label="Book sections" use:arrows={{ items: "button", pick: true }}>
     {#each REGIONS as r, i}
       <button type="button" role="tab" aria-selected={page === i} class:on={page === i} style="--tab: {TAB[i]}" onclick={() => toPage(i)} title="{r.name}: {regionHave(i)} of 12">
         <span>{r.name.split(" ")[0]}</span>{#if regionHave(i) === 12}<i class="star" aria-label="complete"></i>{/if}
@@ -101,7 +115,7 @@
   </div>
   <button class="x" type="button" aria-label="Close the seed book" onclick={onclose}>×</button>
 
-  <div class="pages">
+  <div class="pages" use:arrows={{ items: "button.spec, button.cw" }}>
     <div class="spine" aria-hidden="true"></div>
     {#if open && sp && pickCw}
       <!-- one kind, opened -->
@@ -181,7 +195,7 @@
 {#snippet specimen(f: FloraSpecies, i: number)}
   {@const fd = found.get(f.key)}
   {@const show = fd ? [...fd.colours.entries()].sort((a, b) => b[1].first - a[1].first)[0] : null}
-  <button type="button" class="spec" class:sketch={!fd} style="--i: {i}; --tilt: {tilt(f.key)}deg" onclick={() => openKind(f.key)} aria-label="{f.name}: {fd ? `${fd.colours.size} of ${f.colours.length} colours` : 'not found yet'}">
+  <button type="button" class="spec" data-kind={f.key} class:sketch={!fd} style="--i: {i}; --tilt: {tilt(f.key)}deg" onclick={() => openKind(f.key)} aria-label="{f.name}: {fd ? `${fd.colours.size} of ${f.colours.length} colours` : 'not found yet'}">
     <span class="tape" aria-hidden="true"></span>
     <span class="pic"><PlantPic plant={{ species: f.key, id: show?.[1].id, cw: show ? show[0] : f.colours[0].key }} size={136} soil={false} /></span>
     <span class="nm">{f.name}</span>

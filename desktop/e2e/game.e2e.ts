@@ -177,3 +177,32 @@ test.describe("old saves", () => {
     });
   }
 });
+
+test("a first short round counts as a day of study", async ({ page }) => {
+  const save = student(1);
+  const at = Date.now() - 20 * 60_000;
+  await open(page, { ...save, rounds: [{ id: "r1", start: at, end: at + 10 * 60_000, planned: 10, focused: 10, subject: "Maths", camera: false, ended: "done", deductions: [] }] });
+  await expect(page.getByText("10 min this month, over 1 day")).toBeVisible();
+});
+
+test("each piece of gear says its rarity once", async ({ page }) => {
+  await open(page, student(200));
+  await goTo(page, "Hero");
+  const rows = await page.locator("button.item").allInnerTexts();
+  expect(rows.length).toBeGreaterThan(1);
+  for (const r of rows) for (const word of ["Uncommon", "Rare", "Heirloom"]) expect(r.match(new RegExp(word, "gi"))?.length ?? 0, r).toBeLessThan(2);
+});
+
+test("the seed book marks only what's really new", async ({ page }) => {
+  await open(page, student(42));
+  // daisies grown weeks ago aren't news, though this computer has never opened the book
+  await goTo(page, "Garden");
+  await page.getByRole("button", { name: /^Seed book/ }).click();
+  await expect(page.getByRole("button", { name: /^Daisy: / })).toBeVisible();
+  const lately = await app(page, ({ store }) => {
+    const first = new Map<string, number>();
+    for (const p of store.game.garden) if (!first.has(p.colour)) first.set(p.colour, p.finished);
+    return [...first.values()].filter((t) => t > store.now - 86_400_000).length;
+  });
+  expect(await page.locator(".book .stamp").count()).toBeLessThanOrEqual(lately);
+});

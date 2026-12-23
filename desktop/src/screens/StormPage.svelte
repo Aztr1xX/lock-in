@@ -8,6 +8,9 @@
   import { T } from "../game/tuning";
   import { gearOf } from "../game/view";
   import { heroSvg } from "../art/hero";
+  import { dialog } from "../ui/dialog";
+  import Select from "../ui/Select.svelte";
+  import DateBox from "../ui/DateBox.svelte";
 
   let { examId, onclose, onpick, moment = false }: { examId: string; onclose?: () => void; /** Shown straight after the round that beat it. */ moment?: boolean; onpick?: (subject: string) => void } = $props();
   const g = $derived(store.game);
@@ -59,14 +62,14 @@
   const pace = $derived.by(() => {
     const p = store.plan?.plan.exams.find((x) => x.id === examId);
     if (!p || !st || st.passed) return null;
-    const hm = (m: number) => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
     const by = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString("en-GB", { weekday: "long", day: "numeric" }); };
     if (st.beaten || p.needMin <= 0) return { text: "Goal reached. Your plan keeps it fresh with a round every other day.", behind: false };
     if (p.shortMin > 0) return { text: `It won't all fit at your hours. Add time on some days in the plan, or lower the goal.`, behind: true };
     if (g.today < p.start) return { text: `Your plan starts on it ${by(p.start)}.`, behind: false };
-    void hm;
     return null;
   });
+  /** Opened as a page it takes the keyboard; after a round the moment around it does. */
+  const page = (n: HTMLElement) => (moment ? undefined : dialog(n, { onescape: () => onclose?.() }));
   let confirmDel = $state(false);
   const subjects = $derived(store.data.settings.subjects.filter((s) => s.toLowerCase() !== "general"));
   const needsSubject = $derived(!!st && st.exam.subject.toLowerCase() === "general");
@@ -84,7 +87,7 @@
 </script>
 
 {#if X && st}
-  <div class="scroll">
+  <div class="scroll" role={moment ? undefined : "dialog"} aria-modal={moment ? undefined : "true"} aria-label={moment ? undefined : X.name} use:page>
     <Storm {X} {A} {moment} />
     {#if pace}<p class="pace" class:behind={pace.behind}>{pace.text}</p>{/if}
     {#if !st.passed && !st.beaten}
@@ -95,15 +98,8 @@
           <button type="button" onclick={() => (confirmDel = false)}>Keep it</button>
         {:else}
           {#if needsSubject}<span class="warn">Pick a subject so your rounds count towards it.</span>{/if}
-          <label>Subject
-            <select value={needsSubject ? "" : st.exam.subject} onchange={(e) => store.updateExam(examId, { subject: e.currentTarget.value })}>
-              {#if needsSubject}<option value="" disabled>Pick one</option>{/if}
-              {#each subjects as s}<option value={s}>{s}</option>{/each}
-            </select>
-          </label>
-          <label>Date
-            <input type="date" min={g.today} value={dateValue} onchange={(e) => { const v = e.currentTarget.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= g.today) { const [y, m, d] = v.split("-").map(Number); store.updateExam(examId, { date: new Date(y, m - 1, d).getTime() }); } }} />
-          </label>
+          <span class="fld"><label for="st-subj">Subject</label><Select id="st-subj" value={needsSubject ? "" : st.exam.subject} options={subjects.map((s) => ({ value: s, label: s, color: subjectColor(s, store.data.settings.subjects) }))} onpick={(s) => store.updateExam(examId, { subject: s })} /></span>
+          <span class="fld"><label for="st-date">Date</label><DateBox id="st-date" value={dateValue} min={g.today} today={g.today} onpick={(v) => { const [y, m, d] = v.split("-").map(Number); store.updateExam(examId, { date: new Date(y, m - 1, d).getTime() }); }} /></span>
           <button type="button" onclick={() => (confirmDel = true)}>Delete exam</button>
         {/if}
       </div>
@@ -118,11 +114,11 @@
   .pace { flex: none; align-self: center; margin: 0 auto 10px; padding: 8px 16px; border-radius: 999px; background: rgba(28, 34, 40, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(241, 231, 210, 0.2); color: #f1e7d2; font: 600 var(--fs-body) var(--font-body); }
   .pace.behind { color: #f2c38a; }
   .edit { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin: 0 auto 16px; padding: 10px 18px; border-radius: 999px; background: rgba(28, 34, 40, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(241, 231, 210, 0.2); color: #f1e7d2; font: 600 var(--fs-small) var(--font-body); }
-  .edit label { display: flex; align-items: center; gap: 8px; }
-  .edit select, .edit input { height: 32px; padding: 0 8px; border-radius: 10px; border: 1px solid rgba(241, 231, 210, 0.3); background: rgba(12, 10, 8, 0.35); color: #f1e7d2; font: var(--fs-body) var(--font-body); color-scheme: dark; }
-  .edit button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(241, 231, 210, 0.3); background: transparent; color: #f1e7d2; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
-  .edit button:hover { background: rgba(241, 231, 210, 0.1); }
+  .fld { display: flex; align-items: center; gap: 8px; }
+  .fld :global(.box) { min-width: 150px; }
+  .edit > button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(241, 231, 210, 0.3); background: transparent; color: #f1e7d2; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .edit > button:hover { background: rgba(241, 231, 210, 0.1); }
   .edit .danger { background: #b4553a; border-color: #b4553a; }
   .edit .warn { color: #f2c38a; }
-  .edit :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .edit > :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

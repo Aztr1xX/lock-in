@@ -299,8 +299,8 @@ export interface StreakInfo {
   weekDays: number; // study days so far this week
   weekMilestones: number[];
   todayCounts: boolean;
-  days: number; // the daily run and its record (not a goal any more, only remembered)
-  bestDays: number;
+  days: number; // the old daily run, forgiving rest days (only the day crown still uses it)
+  bestDays: number; // the most study days in a row, none missed
 }
 
 export interface ExamState {

@@ -3,7 +3,9 @@
   // the hours you have each weekday. Everything here is worked out from your exams and rounds,
   // so it's always up to date: miss a day and it simply spreads over the days left.
   import { store } from "../game/store.svelte";
-  import { subjectColor } from "../game/view";
+  import { subjectColor, hm } from "../game/view";
+  import { dialog } from "../ui/dialog";
+  import Select from "../ui/Select.svelte";
   import { addDays, daysBetween } from "../game/engine";
   import { SIZE_TEXT, HARD_TEXT, estimateGoalMin, type Size, type Hard } from "../game/planner";
 
@@ -12,7 +14,6 @@
   const set = $derived(store.data.settings);
   const pn = $derived(store.plan);
   const col = (s: string) => subjectColor(s, set.subjects);
-  const hm = (m: number) => { m = Math.round(m); return m <= 0 ? "0 min" : m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ""}` : `${m} min`; };
   const parse = (k: string) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d, 12); };
   const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -71,6 +72,8 @@
     const e = store.data.exams.find((x) => x.id === id);
     if (e?.topics) store.updateExam(id, { topics: e.topics.filter((t) => t.name !== name) });
   }
+  const SIZES = (["small", "medium", "large", "huge"] as const).map((value) => ({ value, label: SIZE_TEXT[value] }));
+  const HARDS = (["easy", "okay", "hard"] as const).map((value) => ({ value, label: HARD_TEXT[value] }));
   function setSize(id: string, size: Size) { const e = store.data.exams.find((x) => x.id === id)!; store.updateExam(id, { size, goalMin: estimateGoalMin(size, e.hard ?? "okay", e.topics?.length ?? 0) }); }
   function setHard(id: string, hard: Hard) { const e = store.data.exams.find((x) => x.id === id)!; store.updateExam(id, { hard, goalMin: estimateGoalMin(e.size ?? "medium", hard, e.topics?.length ?? 0) }); }
 
@@ -84,15 +87,13 @@
   }
   function addEveryDay(min: number) { store.setSettings({ planWeek: set.planWeek.map((v) => { const x = v ?? set.goalMin; return x === 0 ? 0 : Math.min(600, x + min); }) }); }
   const lastExam = $derived(rows.length ? rows[rows.length - 1] : null);
-  function onkey(e: KeyboardEvent) { if (e.key === "Escape") onclose?.(); }
 </script>
 
-<svelte:window onkeydown={onkey} />
-
-<div class="page">
+<!-- a page of its own, but the tabs above it still work, so Tab goes on to them -->
+<div class="page" role="dialog" aria-labelledby="pp-h" use:dialog={{ onescape: () => onclose?.(), also: "nav.nav" }}>
   <header class="top">
     <div>
-      <h1>Your exam plan</h1>
+      <h1 id="pp-h">Your exam plan</h1>
       {#if lastExam}<p class="sub">{rows.length} {rows.length === 1 ? "exam" : "exams"} · last one {parse(addDays(lastExam.p.finish, 2)).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>{/if}
     </div>
     <button type="button" class="ghost-btn" onclick={() => onclose?.()}>Back to Home</button>
@@ -165,8 +166,8 @@
             <div class="bar" aria-label="{hm(r.live.progress)} of {hm(r.e.goalMin)} revised"><span style="width: {r.pct}%; background: {col(r.e.subject)}"></span></div>
             <p class="pace" class:bad={r.p.shortMin > 0}>{hm(r.live.progress)} of {hm(r.e.goalMin)}. {r.pace}</p>
             <div class="knobs">
-              <label>Amount<select value={r.e.size ?? "medium"} onchange={(ev) => setSize(r.e.id, ev.currentTarget.value as Size)}>{#each ["small", "medium", "large", "huge"] as const as k}<option value={k}>{SIZE_TEXT[k]}</option>{/each}</select></label>
-              <label>Difficulty<select value={r.e.hard ?? "okay"} onchange={(ev) => setHard(r.e.id, ev.currentTarget.value as Hard)}>{#each ["easy", "okay", "hard"] as const as k}<option value={k}>{HARD_TEXT[k]}</option>{/each}</select></label>
+              <span class="knob"><label for="amount-{r.e.id}">Amount</label><Select small id="amount-{r.e.id}" value={r.e.size ?? "medium"} options={SIZES} onpick={(v) => setSize(r.e.id, v)} /></span>
+              <span class="knob"><label for="hard-{r.e.id}">Difficulty</label><Select small id="hard-{r.e.id}" value={r.e.hard ?? "okay"} options={HARDS} onpick={(v) => setHard(r.e.id, v)} /></span>
             </div>
             {#if r.e.topics?.length}
               <p class="thint">Topics. Click one to say how sure you feel: Shaky ones come back sooner.</p>
@@ -206,7 +207,7 @@
 </div>
 
 <style>
-  .page { position: absolute; inset: 78px 0 0 0; overflow-y: auto; padding: 14px 48px 32px; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; gap: 14px; color: var(--ink-on-panel); background: rgba(22, 24, 18, 0.3); backdrop-filter: blur(16px) saturate(1.1); -webkit-backdrop-filter: blur(16px) saturate(1.1); }
+  .page { pointer-events: auto; position: absolute; inset: 78px 0 0 0; overflow-y: auto; padding: 14px 48px 32px; border-radius: 22px 22px 0 0; display: flex; flex-direction: column; gap: 14px; color: var(--ink-on-panel); background: rgba(22, 24, 18, 0.3); backdrop-filter: blur(16px) saturate(1.1); -webkit-backdrop-filter: blur(16px) saturate(1.1); }
   .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; color: #1e1a14; }
   h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; color: var(--ink-on-panel); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
   .sub { margin: 2px 0 0; font-size: var(--fs-body); color: var(--ink-on-panel); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4); }
@@ -229,7 +230,7 @@
   .stack i.done { position: relative; }
   .stack i.done::after { content: ""; position: absolute; left: 11px; top: 1px; width: 5px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .offt { position: absolute; bottom: 0; font-size: var(--fs-small); color: var(--ink-soft); }
-  .tot { font-size: var(--fs-small); color: var(--ink-soft); font-variant-numeric: tabular-nums; height: 15px; margin-top: 4px; }
+  .tot { font-size: var(--fs-small); letter-spacing: -0.01em; white-space: nowrap; color: var(--ink-soft); font-variant-numeric: tabular-nums; height: 15px; margin-top: 4px; }
   .dow { font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
   .num { font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; }
   .exm { display: flex; align-items: center; gap: 3px; height: 18px; margin-top: 3px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--c) 30%, transparent); font-size: var(--fs-small); font-weight: 700; max-width: 100%; overflow: hidden; }
@@ -270,8 +271,8 @@
   .pace { margin: 0; font-size: var(--fs-small); color: var(--ink-soft); }
   .pace.bad { color: #f2c38a; }
   .knobs { display: flex; gap: 12px; flex-wrap: wrap; }
-  .knobs label { display: flex; align-items: center; gap: 6px; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); }
-  .knobs select { height: 30px; padding: 0 6px; border-radius: 9px; border: 1px solid var(--paper-edge); background: rgba(12, 10, 8, 0.3); color: var(--ink-on-panel); font: var(--fs-small) var(--font-body); color-scheme: dark; }
+  .knob { display: flex; align-items: center; gap: 8px; }
+  .knobs label { font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .topics { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
   .tp { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--paper-edge); background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .tp span { font-weight: 500; font-size: var(--fs-small); color: var(--ink-soft); }
@@ -287,5 +288,5 @@
   .stp { width: 30px; height: 30px; border-radius: 999px; border: 1px solid var(--paper-edge); background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   .stp:hover:not(:disabled) { background: var(--hover-on-panel); }
   .stp:disabled { opacity: 0.35; cursor: default; }
-  button:focus-visible, select:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>
