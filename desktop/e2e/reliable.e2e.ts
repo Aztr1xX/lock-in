@@ -239,3 +239,39 @@ test("quitting saves what was going on first, and saves land in order", async ({
   expect(w.saves.slice(before).map((s) => JSON.parse(s).profile.name)).toEqual(["First", "Second"]);
   expect(last.running.focused).toBeCloseTo(5, 0);
 });
+
+test("quitting in a round opens the sites again, after saving", async ({ page }) => {
+  await installed(page);
+  await begin(page);
+  await expect.poll(() => app(page, ({ run }) => run.blockOn)).toBe(true);
+  await app(page, ({ run }) => { run.focusedSecs = 300; run.startAt -= 300_000; });
+  await emit(page, "lockin://quit");
+  await expect.poll(async () => (await win(page)).quits).toBe(1);
+  const w = await win(page);
+  expect(w.log.filter((x) => /block|quit/.test(x))).toEqual(["block", "unblock", expect.stringMatching(/^quit after [1-9]/)]);
+  expect(JSON.parse(w.saves.at(-1)!).running.focused).toBeCloseTo(5, 0);
+  expect(w.blocking).toBe(false);
+});
+
+test("quitting while blocking is still switching on leaves nothing blocked", async ({ page }) => {
+  await installed(page, { block: 500 });
+  await begin(page);
+  await page.waitForTimeout(100);
+  await emit(page, "lockin://quit");
+  await expect.poll(async () => (await win(page)).quits).toBe(1);
+  expect((await win(page)).blocking).toBe(false);
+});
+
+test("after a crash in a round, opening the app opens the sites, once", async ({ page }) => {
+  await installed(page);
+  await begin(page);
+  await expect.poll(() => app(page, ({ run }) => run.blockOn)).toBe(true);
+  for (const log of [["unblock"], []]) { // the page goes without a goodbye, in the round's first minute
+    await page.reload();
+    await page.waitForFunction(() => (window as any).__store?.loaded && (window as any).__run);
+    await page.waitForTimeout(500);
+    await settled(page, log);
+  }
+  await begin(page);
+  await settled(page, ["block"]);
+});

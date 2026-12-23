@@ -1282,7 +1282,7 @@ fn hide_window(app: tauri::AppHandle) {
     }
 }
 
-/// Quit from the tray: the page notes the round and saves, then calls `quit`. If it can't (it is
+/// Quit from the tray: the page notes the round, saves and unblocks, then calls `quit`. If it can't (it is
 /// stuck, or hasn't opened yet), the app closes anyway.
 fn ask_to_quit(app: &tauri::AppHandle) {
     use tauri::Emitter;

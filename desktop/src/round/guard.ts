@@ -97,6 +97,10 @@ async function appsToClose(): Promise<string[]> {
  *  after the block it is meant to undo, and never on a later round's. */
 const inOrder = lane();
 
+/** Remembers on this PC that a block was asked for and not yet taken off, in case the app goes first. */
+const LEFT_ON = "studyshrub.block.on";
+function leftOn(on: boolean) { try { if (on) localStorage.setItem(LEFT_ON, "1"); else localStorage.removeItem(LEFT_ON); } catch { /* it ends by itself */ } }
+
 /** Starts blocking for a round. Returns null when it worked, or what went wrong. `wanted` is asked
  *  just before the Guard is: a round that has ended by then isn't blocked at all. */
 export async function guardBlock(minutes: number, wanted: () => boolean = () => true): Promise<string | null> {
@@ -108,6 +112,7 @@ export async function guardBlock(minutes: number, wanted: () => boolean = () => 
     if (!wanted()) return over;
     const apps = await appsToClose();
     if (!wanted()) return over;
+    leftOn(true);
     try {
       const r = await call<{ ok: boolean; error?: string }>({ cmd: "block", hosts, minutes: Math.min(240, Math.max(1, Math.ceil(minutes))), apps });
       return r.ok ? null : r.error || "The Guard said no.";
@@ -120,5 +125,17 @@ export async function guardBlock(minutes: number, wanted: () => boolean = () => 
 export async function guardUnblock(): Promise<void> {
   if (!inTauri) return;
   // if it can't be reached, it stops by itself when its time runs out
-  await inOrder(() => call({ cmd: "unblock" })).catch(() => {});
+  await inOrder(async () => {
+    const r = await call<{ ok: boolean }>({ cmd: "unblock" });
+    if (r.ok) leftOn(false);
+  }).catch(() => {});
+}
+
+let looked = false;
+/** Once, as the app opens: no round can be going yet, so a block still on is from one that a crash (or
+ *  a Guard too slow for the app closing) cut short. It goes before a new round can ask for its own. */
+export function clearLeftBlock() {
+  if (looked) return;
+  looked = true;
+  try { if (localStorage.getItem(LEFT_ON)) void guardUnblock(); } catch { /* it ends by itself */ }
 }

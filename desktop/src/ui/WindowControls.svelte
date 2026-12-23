@@ -4,8 +4,9 @@
   // screen, so this is also where the page hears that the window is closing or the app is quitting.
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
-  import { inTauri, store } from "../game/store.svelte";
+  import { inTauri } from "../game/store.svelte";
   import { run } from "../round/run.svelte";
+  import { clearLeftBlock } from "../round/guard";
   import CloseCard from "./CloseCard.svelte";
 
   let { light = false }: { light?: boolean } = $props();
@@ -21,15 +22,14 @@
     explain = true;
     try { localStorage.setItem(TOLD, "1"); } catch { /* told() already says no need */ }
   }
-  /** Notes the round and saves before the app closes. */
   async function quit() {
-    run.note();
-    await store.flush();
+    await run.quit();
     await invoke("quit");
   }
 
   onMount(() => {
     if (!inTauri) return;
+    clearLeftBlock();
     let off: (() => void) | null = null;
     let gone = false;
     import("@tauri-apps/api/window").then(async ({ getCurrentWindow }) => {

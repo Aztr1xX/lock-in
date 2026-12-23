@@ -432,6 +432,15 @@ class Run {
     store.noteRunning(this.recordTo(end, "early", this.camOn && this.camStatus === "on" && !this.camRound?.camera_blind, this.guarded));
   }
 
+  /** The app is closing: notes the round, saves, and opens the sites again, as ending it would. */
+  async quit() {
+    this.note();
+    this.round++; // nothing still on its way may switch blocking back on
+    this.blockOn = false;
+    await store.flush();
+    if (this.blockAsked) await guardUnblock();
+  }
+
   /** The round as it is saved, ending at `end`. */
   private recordTo(end: number, ended: "done" | "early", camera: boolean, guarded: boolean): Omit<RoundRecord, "id"> {
     const focused = Math.min(this.planned, this.focusedSecs / 60);
