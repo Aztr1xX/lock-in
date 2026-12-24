@@ -1,22 +1,22 @@
 <script lang="ts">
   // The app frame: loads the save, scales the 1280 x 800 design to the window, switches screens,
   // and hosts the Dev button. Screens are built from the approved mockups.
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { store, DEV_TOOLS, inTauri } from "./game/store.svelte";
   import { updater, startUpdater, announceIfUpdated } from "./lib/updater.svelte";
   import UpdatingCard from "./lib/UpdatingCard.svelte";
   import Nav, { type Tab } from "./ui/Nav.svelte";
-  import DevPanel from "./ui/DevPanel.svelte";
   import WindowControls from "./ui/WindowControls.svelte";
   import { windowDrag } from "./ui/drag";
   import { hold, tabIn, tabOut, veil } from "./ui/motion";
   import { devBus } from "./ui/devbus.svelte";
-  import CameraLab from "./lab/CameraLab.svelte";
   import HomeScreen from "./screens/HomeScreen.svelte";
   import GardenPage from "./garden/GardenPage.svelte";
   import World from "./ui/World.svelte";
   import { lightAt, lightVars } from "./ui/daylight";
   import { stage } from "./ui/stage.svelte";
+  import { said, say } from "./ui/say.svelte";
+  import { savedZoom, saveZoom, zoomKey } from "./ui/zoom";
   import { dialog } from "./ui/dialog";
   import HeroPage from "./screens/HeroPage.svelte";
   import MapPage from "./screens/MapPage.svelte";
@@ -41,6 +41,7 @@
   import { invoke } from "@tauri-apps/api/core";
 
   type Screen = Tab | "lab";
+  const NAMES: Record<Screen, string> = { home: "Home", garden: "Garden", hero: "Gardener", map: "Map", stats: "Stats", settings: "Settings", lab: "Camera lab" };
   let screen = $state<Screen>("home");
   // which way a tab change slides: towards the tab's place in the nav
   const ORDER: Screen[] = ["home", "garden", "hero", "map", "stats", "settings"];
@@ -78,9 +79,26 @@
   // Every screen is laid out at 800 px tall and at least 1180 px wide, then scaled to the window.
   const H = 800, MINW = 1180;
   let vw = $state(window.innerWidth), vh = $state(window.innerHeight);
-  const scale = $derived(Math.min(vh / H, vw / MINW));
-  const stageW = $derived(Math.max(MINW, vw / scale));
-  const stageH = $derived(Math.max(H, vh / scale));
+  const fit = $derived(Math.min(vh / H, vw / MINW));
+  const stageW = $derived(Math.max(MINW, vw / fit));
+  const stageH = $derived(Math.max(H, vh / fit));
+  // Ctrl and + makes all of it larger than the window, which then scrolls (see ui/zoom)
+  let zoom = $state(savedZoom());
+  let viewport = $state<HTMLElement>();
+  const scale = $derived(fit * zoom);
+  async function onZoomKey(e: KeyboardEvent) {
+    const to = zoomKey(e, zoom);
+    if (to === null || screen === "lab") return;
+    e.preventDefault();
+    if (to === zoom) return;
+    // whatever was in the middle of the window stays there
+    const v = viewport, k = to / zoom, x = v ? (v.scrollLeft + vw / 2) * k - vw / 2 : 0, y = v ? (v.scrollTop + vh / 2) * k - vh / 2 : 0;
+    zoom = to;
+    saveZoom(to);
+    say(`Zoom ${Math.round(to * 100)}%`);
+    await tick();
+    viewport?.scrollTo(x, y);
+  }
 
   // window buttons: always in the Windows app; in a browser only while developing
   const showControls = inTauri || import.meta.env.DEV;
@@ -88,6 +106,10 @@
   const light = $derived(lightAt(store.now, devBus.hour ?? (import.meta.env.DEV ? devHourParam() : undefined)));
   $effect(() => { stage.L = light; stage.w = stageW; stage.h = stageH; });
   function devHourParam() { const v = new URLSearchParams(location.search).get("hour"); return v === null ? undefined : Number(v); }
+  // The test tools. Written this way round so a build for sale (see vite.config.ts) leaves their code out
+  // completely: npm run check:public makes sure of it.
+  const devPanel = __DEV_TOOLS__ ? import("./ui/DevPanel.svelte") : null;
+  const cameraLab = () => (__DEV_TOOLS__ ? import("./lab/CameraLab.svelte") : null);
   const labDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 
   // ---------- updates (checked in the background, see lib/updater; shown on Home, the tab bar and Settings) ----------
@@ -105,8 +127,8 @@
     window.addEventListener("resize", onResize);
     const flush = () => { run.note(); store.flush(); };
     window.addEventListener("beforeunload", flush);
-    devBus.openLab = () => (screen = "lab");
-    devBus.showMoment = (k: string) => {
+    if (DEV_TOOLS) devBus.openLab = () => (screen = "lab");
+    if (DEV_TOOLS) devBus.showMoment = (k: string) => {
       if (inRound) return;
       if (k === "reveal") { devReveal = true; screen = "map"; return; }
       if (k === "arrival") {
@@ -132,7 +154,7 @@
       }
       const o = sampleOutcome(k, store.game, store.now); if (o) devOutcome = o;
     };
-    devBus.playOutcome = (id: string) => { const o = store.game.outcomes.get(id); if (o && !inRound) devOutcome = o; };
+    if (DEV_TOOLS) devBus.playOutcome = (id: string) => { const o = store.game.outcomes.get(id); if (o && !inRound) devOutcome = o; };
     loadDevices();
     let relist = 0;
     const onDevices = () => loadDevices();
@@ -228,6 +250,8 @@
   const breakClock = $derived(`${Math.floor(Math.ceil(run.breakLeft) / 60)}:${String(Math.ceil(run.breakLeft) % 60).padStart(2, "0")}`);
   $effect(() => { if (run.phase !== "break" && run.phase !== "after") { breakHero = false; breakMoment = null; } });
   let heroTab = $state<"gear" | "abilities">("gear");
+  /** Where you are, for a screen reader. */
+  const place = $derived(!store.data.profile.onboarded ? "Welcome" : run.phase === "break" ? "Break" : inRound ? "Round" : NAMES[screen]);
   function leaveRound() { screen = "home"; fromHome = false; }
   // a round kept after a crash, and Dev's "+ Clean round" and friends, play the moments over Home
   let devOutcome = $state<RoundOutcome | null>(null);
@@ -246,11 +270,13 @@
   });
 </script>
 
+<svelte:head><title>{place} - Study Shrub</title></svelte:head>
+<svelte:window onkeydown={onZoomKey} />
 {#if screen === "lab"}
-  <div class="lab-scroll" use:windowDrag={() => 72}><CameraLab onback={() => (screen = "home")} /></div>
+  <div class="lab-scroll" use:windowDrag={() => 72}>{#await cameraLab() then m}{#if m}<m.default onback={() => (screen = "home")} />{/if}{/await}</div>
   <div class="lab-wc"><WindowControls light={!labDark} /></div>
 {:else}
-  <div class="viewport" use:windowDrag={dragBand} style={lightVars(light)}>
+  <div class="viewport" class:zoomed={zoom > 1} bind:this={viewport} use:windowDrag={dragBand} style={lightVars(light)}>
     <div class="stage" style="width: {stageW}px; height: {stageH}px; transform: scale({scale})">
       {#if store.broken}
         <World L={light} width={stageW} height={stageH} />
@@ -263,7 +289,7 @@
         {/if}
       {:else if !store.data.profile.onboarded}
         <World L={light} width={stageW} height={stageH} place="moment" />
-        <div class="screen"><Onboard ontry={() => settled(true)} onskip={() => settled(false)} /></div>
+        <div class="screen" role="main"><Onboard ontry={() => settled(true)} onskip={() => settled(false)} /></div>
       {:else}
         {#if inRound}
           <div class="screen round" in:veil out:veil><RoundScreen {fromHome} L={light} {stageW} {stageH} onleave={leaveRound} onnews={(to) => { if (to === "abilities") breakHero = true; else breakMoment = to; }} />
@@ -280,7 +306,7 @@
           <!-- the Garden tab shows the plants themselves, so the world behind it leaves them out -->
           <World L={light} width={stageW} height={stageH} plants={screen === "garden" ? "none" : "home"} />
           {#key screen}
-          <div class="screen tab" class:under={!!planOpen} in:tabIn={{ dir }} out:tabOut={{ dir }}>
+          <main class="screen tab" aria-label={NAMES[screen]} class:under={!!planOpen} in:tabIn={{ dir }} out:tabOut={{ dir }}>
           {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={openUpdates} />
           {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
@@ -288,7 +314,7 @@
           {:else if screen === "settings"}<SettingsPage L={light} {cameras} {camId} {guard} section={settingsSection} onpickcam={pickCamera} onguardchanged={loadDevices} ontips={() => { store.startTips(); go("home"); }} />
           {:else if screen === "stats"}<StatsPage onstorm={(id: string) => (stormId = id)} onaway={() => (planOpen = "holidays")} />
           {/if}
-          </div>
+          </main>
           {/key}
           </div>
         {/if}
@@ -306,13 +332,16 @@
 
 {#if store.saveError}<div class="unsaved" role="alert"><span><b>Your garden isn't saving.</b> {store.saveError} Leave the app open while you fix it.</span><button type="button" onclick={() => store.flush()}>Try again</button></div>{/if}
 {#if updater.installing}<UpdatingCard version={updater.installing.version} error={updater.installing.error} onclose={() => (updater.installing = null)} />{/if}
-{#if DEV_TOOLS && store.loaded}<DevPanel />{/if}
+{#if DEV_TOOLS && store.loaded}{#await devPanel then m}{#if m}<m.default />{/if}{/await}{/if}
+<p class="aloud" aria-live="polite">{said.text}</p>
 
 <style>
   /* the exam plan stands on the garden itself, so Home steps back while it is open */
   .tab { transition: opacity 180ms; }
   .tab.under { opacity: 0; }
   .viewport { position: fixed; inset: 0; overflow: hidden; background: #1e1a14; }
+  .zoomed { overflow: auto; }
+  .aloud { position: fixed; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
   .screen { position: absolute; inset: 0; overflow: hidden; }
   /* window buttons sit top-right on every screen; the nav sits just left of them */

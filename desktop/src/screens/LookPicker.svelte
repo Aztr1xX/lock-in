@@ -11,19 +11,19 @@
 </script>
 
 <div class="look">
-  <div role="group" aria-labelledby="lk-skin"><h3 id="lk-skin">Skin</h3><div class="row">
+  <div role="group" aria-labelledby="lk-skin"><h2 id="lk-skin">Skin</h2><div class="row">
     {#each Object.keys(SKIN) as k (k)}<button type="button" class="sw" aria-label="{k} skin" aria-pressed={look.skin === k} style="background: {colour(SKIN, k)}" onclick={() => onpick({ skin: k })}></button>{/each}
   </div></div>
-  <div role="group" aria-labelledby="lk-hair"><h3 id="lk-hair">Hair</h3><div class="row tight">
+  <div role="group" aria-labelledby="lk-hair"><h2 id="lk-hair">Hair</h2><div class="row tight">
     {#each HAIRS as [k, label] (k)}<button type="button" class="chip" aria-pressed={look.hair === k} onclick={() => onpick({ hair: k })}>{label}</button>{/each}
   </div></div>
-  <div role="group" aria-labelledby="lk-hairc"><h3 id="lk-hairc">Hair colour</h3><div class="row">
+  <div role="group" aria-labelledby="lk-hairc"><h2 id="lk-hairc">Hair colour</h2><div class="row">
     {#each Object.keys(HAIRC) as k (k)}<button type="button" class="sw" aria-label="{k} hair" aria-pressed={look.hairColor === k} style="background: {colour(HAIRC, k)}" onclick={() => onpick({ hairColor: k })}></button>{/each}
   </div></div>
-  <div role="group" aria-labelledby="lk-shirt"><h3 id="lk-shirt">Shirt</h3><div class="row">
+  <div role="group" aria-labelledby="lk-shirt"><h2 id="lk-shirt">Shirt</h2><div class="row">
     {#each shirts as k (k)}<button type="button" class="sw" aria-label={shirtName(k)} aria-pressed={look.shirt === k} style="background: {colour(SHIRTS, k)}" onclick={() => onpick({ shirt: k })}></button>{/each}
   </div></div>
-  <div role="group" aria-labelledby="lk-hat"><h3 id="lk-hat">Hat</h3><div class="row tight">
+  <div role="group" aria-labelledby="lk-hat"><h2 id="lk-hat">Hat</h2><div class="row tight">
     <button type="button" class="chip" aria-pressed={look.hat} onclick={() => onpick({ hat: true })}>Hat on</button>
     <button type="button" class="chip" aria-pressed={!look.hat} onclick={() => onpick({ hat: false })}>No hat</button>
   </div></div>
@@ -31,7 +31,7 @@
 
 <style>
   .look { display: flex; flex-direction: column; gap: 18px; }
-  h3 { margin: 0 0 8px; font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
+  h2 { margin: 0 0 8px; font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .tight { gap: 6px; }
   .sw { width: 36px; height: 36px; padding: 0; border: 2px solid #2a2418; border-radius: 999px; cursor: pointer; transition: transform var(--t-quick); }

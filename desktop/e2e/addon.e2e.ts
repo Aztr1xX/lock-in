@@ -3,7 +3,7 @@
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium, expect, test as base, type BrowserContext } from "@playwright/test";
+import { chromium, expect, test as base, type BrowserContext, type Page } from "@playwright/test";
 
 const EXT = new URL("../extension", import.meta.url).pathname;
 const ID = "bjbeikdmfcmgfdoopjdjoaoieebcjifo";
@@ -28,9 +28,10 @@ function page(url: URL) {
     <ytd-browse page-subtype="home"><div id="primary"></div><ytd-rich-grid-renderer>the feed</ytd-rich-grid-renderer></ytd-browse></body></html>`;
 }
 
-type Rig = { ctx: BrowserContext; round: (minutes: number, more?: object) => void; heard: () => any };
-const test = base.extend<{ rig: Rig }>({
-  rig: async ({}, use) => {
+type Rig = { ctx: BrowserContext; welcome: Page; round: (minutes: number, more?: object) => void; heard: () => any };
+const test = base.extend<{ agrees: boolean; rig: Rig }>({
+  agrees: [true, { option: true }],
+  rig: async ({ agrees }, use) => {
     const dir = mkdtempSync(join(tmpdir(), "addon-")), profile = join(dir, "profile"), hosts = join(profile, "NativeMessagingHosts");
     mkdirSync(hosts, { recursive: true });
     const helper = join(dir, "helper.mjs");
@@ -48,10 +49,17 @@ const test = base.extend<{ rig: Rig }>({
     });
     await ctx.route("https://school.example/**", (r) => r.fulfill({ contentType: "text/html", body: `<iframe width="600" height="400" allow="autoplay" src="https://www.youtube.com/embed/funnyvideo1"></iframe>` }));
     const heard = () => { try { return JSON.parse(readFileSync(join(dir, "heard.json"), "utf8")); } catch { return null; } };
-    // the add-on reloads open YouTube tabs once, as it arrives; let that pass before opening any
-    await expect.poll(heard).toBeTruthy();
+    // the add-on opens its welcome page as it arrives, and does nothing until the person agrees there
+    const isWelcome = (p: Page) => p.url().endsWith("/welcome.html");
+    await expect.poll(() => ctx.pages().some(isWelcome)).toBe(true);
+    const welcome = ctx.pages().find(isWelcome)!;
+    if (agrees) {
+      await welcome.getByRole("button", { name: "Agree and turn it on" }).click();
+      await expect.poll(heard).toBeTruthy();
+    }
+    // it reloads open YouTube tabs once then; let that pass before opening any
     await (await ctx.newPage()).waitForTimeout(500);
-    await use({ ctx, round, heard });
+    await use({ ctx, welcome, round, heard });
     await ctx.close();
   },
 });
@@ -138,4 +146,48 @@ test("the button says what's going on", async ({ rig }) => {
   await expect(p.getByRole("heading")).toHaveText("Resting");
   rig.round(0, { guard: false });
   await expect(p.getByRole("heading")).toHaveText("Not connected");
+});
+
+test.describe("before the person agrees", () => {
+  test.use({ agrees: false });
+  test("it reads nothing, filters nothing and doesn't talk to Study Shrub", async ({ rig }) => {
+    rig.round(25);
+    const p = await rig.ctx.newPage();
+    await p.goto(`${YT}/watch?v=funnyvideo1`);
+    await expect.poll(() => playing(p)).toBe(true);
+    await p.waitForTimeout(1500);
+    await expect(covered(p)).toHaveCount(0);
+    expect(rig.heard()).toBeNull();
+    await p.goto(`chrome-extension://${ID}/popup.html`);
+    await expect(p.getByRole("heading")).toHaveText("Not on yet");
+
+    // and once they do, an open YouTube tab is filtered straight away
+    await p.goto(`${YT}/watch?v=funnyvideo1`);
+    await rig.welcome.getByRole("button", { name: "Agree and turn it on" }).click();
+    await expect(rig.welcome.getByRole("heading", { name: "It's on" })).toBeFocused();
+    await expect(covered(p)).toHaveCount(1);
+  });
+});
+
+test("it can be tried without the app, and a real round comes first", async ({ rig }) => {
+  rig.round(0, { guard: false });
+  await expect(rig.welcome.getByText("Not connected.")).toBeVisible();
+  const opened = rig.ctx.waitForEvent("page");
+  await rig.welcome.getByRole("button", { name: "Try it for 5 minutes" }).click();
+  const p = await opened;
+  await p.goto(`${YT}/watch?v=funnyvideo1`);
+  await expect(covered(p)).toHaveCount(1);
+  await p.goto(`${YT}/watch?v=studyvideo1`);
+  await expect.poll(() => playing(p)).toBe(true);
+  await expect(rig.welcome.getByText(/^On until/)).toBeVisible();
+  rig.round(25);
+  await expect(rig.welcome.getByText(/^A round is on until/)).toBeVisible();
+});
+
+test("only the welcome page can say yes for the person", async ({ rig }) => {
+  const p = await rig.ctx.newPage();
+  await p.goto(`chrome-extension://${ID}/popup.html`);
+  await p.evaluate(() => (window as any).chrome.runtime.connect({ name: "page" }).postMessage({ do: "try" }));
+  await p.waitForTimeout(500);
+  await expect(rig.welcome.getByRole("button", { name: "Try it for 5 minutes" })).toBeVisible();
 });

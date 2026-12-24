@@ -74,7 +74,7 @@ test("on a break, the next subject comes from the same list", async ({ page }) =
   await open(page, student(20, { settings: { subjects: MANY, subject: "Maths" } }));
   await startRound(page);
   await toBreak(page);
-  const next = page.getByRole("button", { name: /^Next subject/ });
+  const next = page.getByRole("button", { name: /^Next: / });
   await next.focus();
   await page.keyboard.press("Enter");
   await expect(list(page, "Next subject")).toBeFocused();
@@ -119,6 +119,7 @@ test("the first run takes your own subjects, and an essay is a project", async (
   expect(await app(page, ({ store }) => store.data.settings.subjects)).toEqual(["General"]);
   await page.getByRole("button", { name: "Hi, Shrubert" }).click();
   await page.getByRole("button", { name: "That's me" }).click();
+  await page.getByRole("button", { name: "No camera" }).click();
   for (const s of ["Physics", "Maths", "Maths", "English"]) await page.getByRole("button", { name: s, exact: true }).click(); // Maths on and off again
   await page.getByLabel("Another subject").fill("Welding");
   await page.keyboard.press("Enter");
@@ -140,7 +141,8 @@ test("the first run takes your own subjects, and an essay is a project", async (
 test("bigger text and tab names stay on after a restart", async ({ page }) => {
   await open(page, student(20));
   await tab(page, "Settings");
-  const size = () => page.evaluate(() => getComputedStyle(document.querySelector("h1")!).fontSize);
+  await expect(page.locator(".picks h1")).toBeVisible();
+  const size = () => page.evaluate(() => getComputedStyle(document.querySelector(".picks h1")!).fontSize);
   expect(await size()).toBe("34px");
   await page.getByRole("switch", { name: /^Bigger text/ }).click();
   await page.getByRole("switch", { name: /^Names under the tabs/ }).click();

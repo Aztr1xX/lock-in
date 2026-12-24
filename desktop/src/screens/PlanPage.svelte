@@ -55,7 +55,7 @@
     const day = addDays(p.finish, 2);
     const left = daysBetween(g.today, day);
     const date = (k: string, o: Intl.DateTimeFormatOptions = {}) => parse(k).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", ...o });
-    const pace = p.needMin <= 0 ? (e.kind === "project" ? "Goal reached." : "Goal reached. A round every other day keeps it fresh.")
+    const pace = p.needMin <= 0 || live.progress >= e.goalMin ? (e.kind === "project" ? "Goal reached." : "Goal reached. A round every other day keeps it fresh.")
       : p.shortMin > 0 ? `${hm(p.shortMin)} won't fit at your hours.`
       : g.today < p.start ? `Starts ${date(p.start, { month: "short" })}, about ${hm(p.perDayMin)} a day.`
       : p.finish <= g.today ? "" : `On track. About ${hm(p.perDayMin)} a day, done by ${date(p.finish)}.`;
@@ -308,10 +308,11 @@
   .dow { font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
   .num { font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; }
   .exms { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; min-height: calc(var(--tags) * 21px); margin-top: 3px; }
-  .exm { display: flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; box-sizing: border-box; white-space: nowrap; border-radius: 999px; background: color-mix(in srgb, var(--c, #f4ecda) 30%, transparent); font-size: var(--fs-small); font-weight: 700; max-width: 100%; overflow: hidden; }
+  .exm { display: flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; box-sizing: border-box; white-space: nowrap; border-radius: 999px; background: color-mix(in srgb, var(--c, #f4ecda) 22%, transparent); font-size: var(--fs-small); font-weight: 700; max-width: 100%; overflow: hidden; }
   .exm span { overflow: hidden; text-overflow: ellipsis; }
   .exm svg { flex: none; fill: #e9e4da; }
-  .col.sel { background-color: rgba(244, 236, 218, 0.16); }
+  .col.sel { background-color: rgba(244, 236, 218, 0.14); }
+  .col.sel :is(.tot, .dow) { color: var(--ink-on-panel); }
   .dayd { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--paper-edge); display: flex; flex-direction: column; gap: 8px; }
   .ddh { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   h3 { margin: 0; font: 600 var(--fs-body) var(--font-body); }

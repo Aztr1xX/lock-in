@@ -481,7 +481,7 @@ class Run {
 
   /** Dev: the rest of the round, all focused. */
   devFinish() {
-    if (this.phase !== "focus") return;
+    if (!DEV_TOOLS || this.phase !== "focus") return;
     // a counted-up round has no end of its own, so the shortcut finishes it as a 25 minute round
     this.focusedSecs = this.countUp ? Math.max(this.focusedSecs, 25 * 60) : this.plannedSecs;
     this.devFinished = true;
@@ -613,7 +613,7 @@ class Run {
     startBeat(() => this.tick());
   }
   pickSubject(name: string) { if (store.data.settings.subjects.includes(name)) this.nextSubject = name; }
-  devSkipBreak() { if (this.phase === "break") this.breakLeft = 0; }
+  devSkipBreak() { if (DEV_TOOLS && this.phase === "break") this.breakLeft = 0; }
   private stopBreak() { if (this.phase === "break") this.breakLeft = 0; }
 
   /** Back to the garden. */

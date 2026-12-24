@@ -11,7 +11,7 @@ because installed copies depend on them.
 - `camera/` the camera worker (`lockin-camera.exe`): runs the camera models with ONNX Runtime on frames it
   is handed and reports numbers only. No network code (CI checks its dependencies). `camera/models/export.py`
   makes the ONNX models in CI and publishes them, with ONNX Runtime's DirectML build, as the
-  `camera-models-1` pre-release; `scripts/camera-assets.ps1` fetches them for builds into `src-tauri/camera/`
+  `camera-models-2` pre-release; `scripts/camera-assets.ps1` fetches them for builds into `src-tauri/camera/`
 - `camera/train/` Lock In's own detector (person, phone, tablet, drink): `data.py` builds training and
   test pictures from Open Images and COCO (with webcam-style copies and phone look-alikes such as
   keyboards and books with no phone), `weights.py` starts from NanoDet-Plus's COCO weights (or
@@ -37,6 +37,8 @@ because installed copies depend on them.
   `mp4-muxer`, nothing uploaded); the core saves it encrypted with DPAPI in the app's local data
   folder and deletes unkept ones after 30 days. Save video is the only way one leaves the app
 - `scripts/smoke-normal.ps1` does the same for normal mode, with the add-on and the real YouTube (runs in CI)
+- `peer/` tells which program is on the other end of a connection inside this PC, for the Guard and the app
+- `scripts/smoke-callers.ps1` checks that only the app can control the Guard (runs in CI)
 - `scripts/smoke.ps1` installs the Guard, blocks a site, closes Notepad and removes it again (runs in CI)
 
 GitHub Actions builds the installer on every push that touches this folder
@@ -50,6 +52,7 @@ copy it to `src-tauri/binaries/lockin-guard-x86_64-pc-windows-msvc.exe`, then `n
 - `npm test`: the game rules, the planner and the plant art (Vitest)
 - `npm run e2e`: click tests, the app in a browser (Playwright, in `e2e/`). First time: `npx playwright install chromium`
 - `npm run build`: types, then the app
+- `npm run check:public`: builds the version for sale and checks the test shortcuts aren't in it
 - `node tools/sim/run.mjs`: pretend students playing for months, for checking balance
 
 `.github/workflows/checks.yml` runs the first three on every pull request and before every release.
@@ -62,4 +65,5 @@ Installed copies check `latest.json` on this repo's latest release every
 To ship one: rewrite `whats-new.txt`, raise the number in `release-version.txt` and merge that to `main`
 (`.github/workflows/desktop-release.yml` does the rest). Releases only come from `main`.
 The updater's public key is in `src-tauri/tauri.conf.json`; the private key lives only in the
-`TAURI_SIGNING_PRIVATE_KEY` secret and Ryan's own backup.
+`TAURI_SIGNING_PRIVATE_KEY` secret and Ryan's own backup. Actions in the workflows are pinned to exact
+versions, and the camera files to the sums in `camera/models/SHA256SUMS`.

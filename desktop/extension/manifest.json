@@ -1,18 +1,20 @@
 {
   "manifest_version": 3,
-  "name": "Study Shrub for YouTube",
+  "name": "Study Shrub Companion",
   "short_name": "Study Shrub",
   "version": "1.0.0",
-  "description": "Keeps YouTube to studying while a Study Shrub round is running. Does nothing the rest of the time.",
+  "description": "Keeps YouTube to studying during your Study Shrub rounds: lessons play, the rest waits. Works with the Study Shrub app for Windows.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtOekzXjfAlYX6OWRg9VYn6b8g1ULQP9XnrH9zpX+QVoEwthaJTTpB+8ktJCUvIUpuBkZYwzFtjfGs1LwaVI+2koU2rsw74bmj4jIgU0T0q2YZUMO413TvGtLzr4GsotwQ/dKzeKS0Z4RSq6rFXRB/d+uqxr6akvk+faR91VGNV+XOlxllfnw2HuQCnqjGn7K9HyaHojXQ+RVvFTbRt3uwVWkZnPdQqcIvGdmgEtONSU6TxlAaJ8DNcWlijn4Tis5uyY2fFGOSJis1HR453Y35etkL+43GLI/KJ/aw2YtL4hx5Um9TT1VDa83F6lp/DtAb5ddIBeIrZq9UUE6lLm93QIDAQAB",
   "minimum_chrome_version": "116",
   "incognito": "spanning",
   "permissions": [
     "nativeMessaging",
-    "alarms"
+    "alarms",
+    "storage"
   ],
   "host_permissions": [
-    "https://*.youtube.com/*"
+    "https://www.youtube.com/*",
+    "https://m.youtube.com/*"
   ],
   "background": {
     "service_worker": "background.js",

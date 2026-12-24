@@ -28,7 +28,7 @@ fn shared() -> &'static Mutex<Shared> {
 
 /// True if `host` is a blocked site or any part of one.
 pub fn matches(host: &str, sites: &[String]) -> bool {
-    sites.iter().any(|s| host == s || (host.len() > s.len() && host.ends_with(s.as_str()) && host.as_bytes()[host.len() - s.len() - 1] == b'.'))
+    !crate::hosts::never_block(host) && sites.iter().any(|s| host == s || (host.len() > s.len() && host.ends_with(s.as_str()) && host.as_bytes()[host.len() - s.len() - 1] == b'.'))
 }
 
 /// Opera's built-in VPN connects through these; stopping them during a round stops it routing around the block.
@@ -75,9 +75,12 @@ fn parse(p: &[u8]) -> Option<Tcp<'_>> {
         _ => return None,
     };
     let (o, total) = ip_len;
-    let t = &p[o..total];
+    let t = p.get(o..total)?;
+    if t.len() < 20 {
+        return None;
+    }
     let off = ((t[12] >> 4) as usize) * 4;
-    if t.len() < off {
+    if off < 20 || t.len() < off {
         return None;
     }
     Some(Tcp {
@@ -378,6 +381,20 @@ mod tests {
         assert!(matches("music.youtube.com", &sites));
         assert!(!matches("notyoutube.com", &sites));
         assert!(!matches("youtube.com.evil.net", &sites));
+    }
+
+    #[test]
+    fn broken_packets_are_let_go() {
+        let good = packet_v4(b"hello");
+        assert!(parse(&good).is_some());
+        let with = |i: usize, v: u8| { let mut p = good.clone(); p[i] = v; p };
+        assert!(parse(&with(3, 8)).is_none()); // says it is shorter than its own header
+        assert!(parse(&with(3, 30)).is_none()); // no room for a TCP header
+        assert!(parse(&with(32, 0x10)).is_none()); // a TCP header that is too short
+        assert!(parse(&[0x60; 60]).is_none());
+        let mut six = vec![0u8; 60];
+        (six[0], six[6]) = (0x60, 6);
+        assert!(parse(&six).is_none());
     }
 
     fn packet_v4(payload: &[u8]) -> Vec<u8> {

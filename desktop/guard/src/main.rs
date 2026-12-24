@@ -7,7 +7,8 @@
 //!
 //! The app talks to it with one JSON line per connection on 127.0.0.1:47822. Every request must
 //! carry the control key, a fresh random secret the Guard writes into its data folder each time it
-//! starts (see `control_key`), so other programs and web pages can't drive it.
+//! starts (see `new_control_key`), so web pages and other accounts can't drive it, and must come from a
+//! program the Guard knows: the app, the add-on's helper or an admin's (see caller.rs).
 //! Blocking always ends on time on its own, even if the app is closed or crashes.
 //!
 //! The Guard runs as SYSTEM, so everything it is asked to do is checked first: site names must be
@@ -29,10 +30,12 @@
 mod addon;
 mod apps;
 mod browsers;
+mod caller;
 mod divert;
 mod hosts;
 mod mode;
 mod page;
+mod places;
 mod sni;
 mod web;
 mod yt;
@@ -42,7 +45,7 @@ use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -121,18 +124,14 @@ pub fn now() -> u64 {
 /// can't plant a link that tricks the Guard into overwriting or deleting some other file, or edit
 /// guard.json to change a block. People can still read it, which is how the app gets the key.
 pub fn data_dir() -> PathBuf {
-    let base = std::env::var_os("LOCKIN_GUARD_DIR").map(PathBuf::from).unwrap_or_else(default_data_dir);
+    let base = places::for_tests("LOCKIN_GUARD_DIR").unwrap_or_else(default_data_dir);
     let _ = std::fs::create_dir_all(&base);
     base
 }
 
 #[cfg(windows)]
 fn default_data_dir() -> PathBuf {
-    std::env::var_os("ProgramFiles")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("C:\\Program Files"))
-        .join("Lock In Guard")
-        .join("data")
+    places::program_files().join("Lock In Guard").join("data")
 }
 
 #[cfg(not(windows))]
@@ -195,7 +194,7 @@ const NEVER_CLOSE: &[&str] = &[
     "textinputhost.exe", "securityhealthservice.exe", "securityhealthsystray.exe", "msmpeng.exe", "nissrv.exe",
     "mpdefendercoreservice.exe", "smartscreen.exe", "audiodg.exe", "spoolsv.exe", "wudfhost.exe", "conhost.exe",
     "dllhost.exe", "taskmgr.exe", "logonui.exe", "userinit.exe", "lockapp.exe", "consent.exe", "msedgewebview2.exe",
-    "lock-in.exe", "lockin-guard.exe", "lockin-camera.exe", "lockin-sandbox.exe",
+    "study shrub.exe", "lock-in.exe", "lockin-guard.exe", "lockin-camera.exe", "lockin-sandbox.exe",
 ];
 
 fn never_close(name: &str) -> bool {
@@ -221,7 +220,7 @@ fn closable_names(names: &[String]) -> Vec<String> {
 fn protected(pid: u32, exe: Option<&std::path::Path>) -> bool {
     let Some(exe) = exe else { return true };
     let low = exe.to_string_lossy().to_ascii_lowercase();
-    let windir = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into()).to_ascii_lowercase();
+    let windir = places::windows().to_string_lossy().to_ascii_lowercase();
     if low.starts_with(&format!("{}\\", windir.trim_end_matches('\\'))) {
         return true;
     }
@@ -698,27 +697,31 @@ fn handle(req: Req) -> serde_json::Value {
 }
 
 fn serve_control(stream: TcpStream) {
+    let who = caller::who(&stream);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
-    let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(3)));
+    let Ok(copy) = stream.try_clone() else { return };
+    let mut reader = BufReader::new(copy);
     let mut line = String::new();
     // One line, at most 64 KB. Anything that isn't a JSON object (a browser poking the port) is dropped.
     if reader.by_ref().take(64 * 1024).read_line(&mut line).is_err() || !line.trim_start().starts_with('{') {
         return;
     }
-    let reply = reply_to(line.trim());
+    let reply = reply_to(line.trim(), who);
     let mut out = stream;
     let _ = writeln!(out, "{reply}");
 }
 
-/// Checks the key, then does what was asked. Without the right key the only answer is the
+/// Checks who is asking and the key, then does what was asked. Otherwise the only answer is the
 /// version, so the app can still tell an out-of-date Guard apart from one it can't talk to.
-fn reply_to(line: &str) -> serde_json::Value {
+fn reply_to(line: &str, who: Option<caller::Who>) -> serde_json::Value {
     use serde_json::json;
     let Ok(mut v) = serde_json::from_str::<serde_json::Value>(line) else {
         return json!({ "ok": false, "error": "bad request" });
     };
     let key = v.as_object_mut().and_then(|o| o.remove("key"));
-    if !key.as_ref().and_then(|k| k.as_str()).is_some_and(key_ok) {
+    let cmd = v.get("cmd").and_then(|c| c.as_str()).unwrap_or("");
+    if !who.is_some_and(|w| w.may(cmd)) || !key.as_ref().and_then(|k| k.as_str()).is_some_and(key_ok) {
         return json!({ "ok": false, "error": "not allowed", "version": VERSION });
     }
     match serde_json::from_value::<Req>(v) {
@@ -727,11 +730,23 @@ fn reply_to(line: &str) -> serde_json::Value {
     }
 }
 
+/// Conversations at once. The app and a few browsers need a handful, so more than this is a program
+/// trying to tire the Guard out.
+const MAX_TALKS: usize = 64;
+
 fn control_server() {
+    static TALKS: AtomicUsize = AtomicUsize::new(0);
     match TcpListener::bind(CONTROL_ADDR) {
         Ok(l) => {
             for s in l.incoming().flatten() {
-                thread::spawn(move || serve_control(s));
+                if TALKS.fetch_add(1, Ordering::SeqCst) >= MAX_TALKS {
+                    TALKS.fetch_sub(1, Ordering::SeqCst);
+                    continue;
+                }
+                thread::spawn(move || {
+                    serve_control(s);
+                    TALKS.fetch_sub(1, Ordering::SeqCst);
+                });
             }
         }
         Err(e) => log(&format!("control port busy: {e}")),
@@ -930,8 +945,7 @@ mod service {
     }
 
     fn install_dir() -> PathBuf {
-        let pf = std::env::var_os("ProgramFiles").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:\\Program Files"));
-        pf.join("Lock In Guard")
+        places::program_files().join("Lock In Guard")
     }
 
     fn wait_for(svc: &windows_service::service::Service, want: ServiceState) {
@@ -1005,6 +1019,18 @@ mod service {
         }
     }
 
+    /// Has Windows start the Guard again if it ever stops by itself, so a block still ends on time.
+    fn restart_if_it_stops(svc: &windows_service::service::Service) {
+        use windows_service::service::{ServiceAction, ServiceActionType, ServiceFailureActions, ServiceFailureResetPeriod};
+        let again = |secs| ServiceAction { action_type: ServiceActionType::Restart, delay: Duration::from_secs(secs) };
+        let _ = svc.update_failure_actions(ServiceFailureActions {
+            reset_period: ServiceFailureResetPeriod::After(Duration::from_secs(24 * 3600)),
+            reboot_msg: None,
+            command: None,
+            actions: Some(vec![again(1), again(5), again(30)]),
+        });
+    }
+
     /// Copies the Guard to Program Files (so only admins can change the file Windows runs as SYSTEM),
     /// then registers and starts it. Running it again updates an existing install, in the mode it
     /// already had unless another is asked for.
@@ -1042,6 +1068,7 @@ mod service {
             remove_strong_parts(&dir, existing.is_some() && mode::saved() != Some(Mode::Normal));
         }
         mode::save(mode).map_err(|x| format!("could not save the mode: {x}"))?;
+        caller::remember(&beside).map_err(|x| format!("could not note where the app is: {x}"))?;
         let helper = dir.join("youtube-addon.json");
         std::fs::write(&helper, addon::host_file(&dest)).map_err(|x| x.to_string())?;
         browsers::add_helper(addon::HOST_NAME, &helper);
@@ -1065,6 +1092,7 @@ mod service {
             None => manager.create_service(&info, access).map_err(e)?,
         };
         browsers::prepare();
+        restart_if_it_stops(&svc);
         let _ = svc.set_description("Blocks distracting sites and closes games during Study Shrub focus rounds.");
         svc.start::<&str>(&[]).map_err(e)?;
         wait_for(&svc, ServiceState::Running);
@@ -1118,17 +1146,22 @@ mod tests {
 
     #[test]
     fn requests_need_the_key() {
+        let app = Some(caller::Who::App);
         *key_slot().lock().unwrap() = "ab".repeat(32);
-        let r = reply_to(r#"{"cmd":"games"}"#);
+        let r = reply_to(r#"{"cmd":"games"}"#, app);
         assert_eq!(r["ok"], false);
         assert_eq!(r["error"], "not allowed");
-        let r = reply_to(r#"{"cmd":"games","key":"nope"}"#);
+        let r = reply_to(r#"{"cmd":"games","key":"nope"}"#, app);
         assert_eq!(r["error"], "not allowed");
-        let r = reply_to(&format!(r#"{{"cmd":"games","key":"{}"}}"#, "ab".repeat(32)));
+        let r = reply_to(&format!(r#"{{"cmd":"games","key":"{}"}}"#, "ab".repeat(32)), app);
         assert_eq!(r["ok"], true);
+        // the right key isn't enough: it has to come from a program the Guard knows
+        let with_key = format!(r#"{{"cmd":"games","key":"{}"}}"#, "ab".repeat(32));
+        assert_eq!(reply_to(&with_key, None)["error"], "not allowed");
+        assert_eq!(reply_to(&with_key, Some(caller::Who::Helper))["error"], "not allowed");
         // no key at all (it could not be made) refuses everything, even an empty guess
         *key_slot().lock().unwrap() = String::new();
-        assert_eq!(reply_to(r#"{"cmd":"games","key":""}"#)["error"], "not allowed");
+        assert_eq!(reply_to(r#"{"cmd":"games","key":""}"#, app)["error"], "not allowed");
     }
 
     #[test]

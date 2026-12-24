@@ -77,7 +77,7 @@
   }
 </script>
 
-{#snippet jar(w: number)}<svg class="jar" aria-hidden="true" viewBox="0 0 120 160" width={w} height={(w * 4) / 3}>{@html jarSvg(done / x.goalMin, x.color, stage === "won", `${id}-j`)}</svg>{/snippet}
+{#snippet jar(w: number)}<svg class="jar" aria-hidden="true" viewBox="0 0 120 160" width={w} height={(w * 4) / 3}>{@html jarSvg(done / x.goalMin, x.color, x.beaten, `${id}-j`)}</svg>{/snippet}
 
 <div class="storm {stage}" class:footed={!!foot}>
   <WorldBackdrop />
@@ -105,7 +105,7 @@
 
     <div class="health">
       <div class="row base"><span class="big">{left === 0 ? "Weathered" : x.passed ? w.over : `${hm(left)} left`}</span><span class="soft">{hm(done)} of {hm(x.goalMin)} {x.passed ? w.did : "done"}</span></div>
-      {#if stage !== "won"}<div class="bar" role="progressbar" aria-label="Storm health left" aria-valuemin="0" aria-valuemax={x.goalMin} aria-valuenow={left}><i style="width: {pct}%"></i></div>{/if}
+      {#if stage !== "won"}<div class="bar" role="progressbar" aria-label={x.passed ? "Of your goal" : "Storm health left"} aria-valuemin="0" aria-valuemax={x.goalMin} aria-valuenow={x.passed ? done : left}><i style="width: {x.passed ? 100 - pct : pct}%"></i></div>{/if}
       {#if fight}<span class="soft">Below half, the lightning stops. Below a quarter, the rain stops and the sun gets through.</span>
         {#if x.fullMin}<span class="soft">The full amount would be {hm(x.fullMin)}.</span>{/if}
       {/if}
@@ -141,7 +141,7 @@
         </div>
       </div>
     {:else if stage === "won"}
-      <div class="box won">
+      <div class="box won" class:fresh={moment}>
         {@render jar(70)}
         <div><span class="tag early">Weathered{x.daysEarly > 0 ? ` ${x.daysEarly} ${x.daysEarly === 1 ? "day" : "days"} early` : ""}</span>
           <p>Its rain gave the plant you're growing a big push{x.nectar ? `, and it left ${x.nectar} Nectar` : ""}. The storm is in a jar in your shed.</p></div>
@@ -211,7 +211,7 @@
   .box.won { background: rgba(157, 187, 106, 0.22); }
   .box.pace { flex-direction: column; align-items: stretch; gap: 8px; line-height: 1.4; }
   .jar { flex: none; }
-  .won .jar { animation: land 0.7s 2.8s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+  .won.fresh .jar { animation: land 0.7s 2.8s cubic-bezier(0.3, 1.6, 0.5, 1) both; } /* opened again later, the jar is simply there */
   .chip { flex: none; padding: 3px 10px; border-radius: 999px; background: rgba(241, 231, 210, 0.16); color: var(--ink-on-panel); font-size: var(--fs-small); font-weight: 700; }
   .chip.good { background: var(--chip); color: var(--chip-ink); }
   .chip.day { background: var(--warn-ink); color: var(--ink); }

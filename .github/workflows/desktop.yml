@@ -5,6 +5,9 @@ on:
     paths: ["desktop/**", "!desktop/camera/models/**", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -12,24 +15,30 @@ jobs:
       run:
         working-directory: desktop
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: desktop
 
       - name: Guard unit tests
-        run: cargo test -p lockin-guard
+        run: cargo test -p lockin-guard -p lockin-peer
       - name: Saved game unit tests (sealing, backups, recovery)
         run: cargo test -p lockin-savefile
       - name: Build the Guard
         run: cargo build -p lockin-guard --release
       - run: npm ci
+      - name: Only the app can control the Guard (asked as someone without admin rights)
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          cargo build -p lockin-peer --example service
+          try { ./scripts/smoke-callers.ps1 } finally { Get-Content "$env:ProgramFiles\Lock In Guard\data\guard.log" -ErrorAction SilentlyContinue | Select-Object -Last 20 }
       - name: Chromium, for the YouTube add-on
         run: npx playwright install chromium
       - name: Guard smoke test, normal mode (no driver, no certificate, the add-on with the real YouTube)
@@ -43,18 +52,22 @@ jobs:
         timeout-minutes: 12
         run: |
           try { ./scripts/smoke.ps1 } finally { Get-Content "$env:ProgramFiles\Lock In Guard\data\guard.log" -ErrorAction SilentlyContinue | Select-Object -Last 30 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: study-shrub-youtube-add-on
           path: |
             desktop/extension
             !desktop/extension/*.test.js
             !desktop/extension/judge-cases.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: youtube-add-on-pictures
+          path: desktop/target/addon-shots
       - name: Bundle the Guard with the app
         shell: pwsh
         run: Copy-Item target/release/lockin-guard.exe src-tauri/binaries/lockin-guard-x86_64-pc-windows-msvc.exe
 
-      - name: Camera models and ONNX Runtime (from the camera-models-1 pre-release)
+      - name: Camera models and ONNX Runtime (from the camera-models-2 pre-release)
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,7 +102,7 @@ jobs:
           Get-Content bench.jsonl | Select-Object -Last 1
           node scripts/bench-summary.mjs bench.jsonl
           if ($code -ne 0) { exit $code }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: camera-speed-test
@@ -101,7 +114,7 @@ jobs:
 
       - name: Build the installer
         run: npx tauri build --config src-tauri/tauri.ci.conf.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lock-in-test-build
           path: desktop/target/release/bundle/nsis/*.exe

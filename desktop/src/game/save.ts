@@ -31,6 +31,7 @@ export interface Settings {
   subjects: string[];
   subject: string;
   blocking: boolean;
+  /** Off until you say yes, in the first run or later. */
   camera: boolean;
   /** Mirror the camera left to right / turn it upside down (a camera mounted that way). */
   flipH: boolean;
@@ -48,9 +49,9 @@ export interface Settings {
   /** The exam planner: minutes you have each weekday (Monday first; null = your daily goal), and days off. */
   planWeek: (number | null)[];
   planOff: string[];
-  /** Plants you want on Home's step (their ids, at most three). The rest of it shows your newest. */
   /** The camera's card in a round is open. Folded, it's one line. */
   camOpen: boolean;
+  /** Plants you want on Home's step (their ids, at most three). The rest of it shows your newest. */
   homePlants: string[];
   /** Larger words everywhere, and the tabs' names always written under their icons. */
   bigText: boolean;
@@ -79,7 +80,7 @@ const OLD_SUBJECTS = ["General", "Maths", "Physical Sciences", "Life Sciences", 
 export const DEFAULT_SETTINGS: Settings = {
   roundMin: 25, breakMin: 5, goalMin: 120, scene: "garden", timer: "stem", numbers: true, shrubert: true,
   subjects: ["General"], subject: "General", // the first run asks for your own
-  blocking: true, camera: true, flipH: false, flipV: false, countUp: false,
+  blocking: true, camera: false, flipH: false, flipV: false, countUp: false,
   chime: true, volume: 60, alerts: true, longBreak: true,
   planWeek: [null, null, null, null, null, null, null], planOff: [], homePlants: [], camOpen: false, bigText: false, tabNames: false,
 };
@@ -359,7 +360,7 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
       subjects: subjects.length ? [...new Set(subjects)] : [...OLD_SUBJECTS],
       subject: str(st.subject, 40, "General") || "General",
       blocking: bool(st.blocking, true),
-      camera: bool(st.camera, true),
+      camera: bool(st.camera, true), // on for saves from before it was asked: it was on for them
       flipH: bool(st.flipH, false),
       flipV: bool(st.flipV, false),
       countUp: bool(st.countUp, false),

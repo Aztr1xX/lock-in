@@ -59,7 +59,16 @@ If YouTube isn't on the person's list, the add-on changes nothing.
 - **A round counts as blocked** only while the block really holds (`holding` in the Guard's status).
   In normal mode that means the hosts file is exactly as written. If something changes it, the Guard
   puts it back within a second or two, at most once every 10 seconds.
-- **Still open, for the launch list:** any program on the PC can read the control key.
+- **Who the Guard listens to** (`src/caller.rs`): the app at the place it was in when blocking was set
+  up, a program running as admin, and its own helper, which may only report for the add-on. It asks
+  Windows which program is on the other end of each connection, so having the control key isn't enough.
+  If the app has moved, Home offers to set blocking up again. `scripts/smoke-callers.ps1` checks this.
+- **The app checks the Guard too:** it only talks to the port if Windows' LockInGuard service is what is
+  listening there, so nothing can pretend to be the Guard.
+- **Windows' updates and virus protection** can't be blocked (`NEVER_BLOCK` in `src/hosts.rs`).
+- **Paths** come from Windows, not from environment variables, and Windows' tools are run by full path
+  (`src/places.rs`), because the installer has admin rights and other programs can set those variables.
+- **If the Guard stops by itself,** Windows starts it again, and the block still ends on time.
 
 ## Removing it
 
@@ -75,5 +84,18 @@ Word lists for YouTube live in `extension/words.json` and are used by both modes
 ## The add-on
 
 `../extension`, plain files with no build step. To try it: open `chrome://extensions`, turn on
-Developer mode, choose Load unpacked and pick the folder, then turn on Allow in Incognito. It isn't in
-a store yet. When it is, add the store's id to `IDS` in `src/addon.rs` and say so in Settings.
+Developer mode, choose Load unpacked and pick the folder, agree on the page that opens, then turn on
+Allow in Incognito. Until the person agrees it reads nothing and doesn't talk to the Guard, so YouTube
+stays shut in rounds. Its welcome page can also filter YouTube for 5 minutes with no app and no round,
+which is how the store's reviewers can test it.
+
+`npm run pack:addon` writes the zip the Chrome Web Store takes: the same files without the tests and
+without the manifest's `key`, which the store refuses. Raise `version` in its manifest for every upload.
+
+It isn't in a store yet. The store gives it its own id as soon as the zip is uploaded as a draft, before
+anything is sent for review. Add that id to `IDS` in `src/addon.rs` and release the app before sending
+the add-on for review, or it can't reach the Guard. Once it is public, say so in Settings, Blocking
+(`BlockingSettings.svelte`) with a link to its store page.
+
+What it reads and stores is promised in the store's privacy answers and on the privacy page. Changing
+that in `extension/` means changing both, and asking people again.

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The live round and its break: turns the running round (run) and its saved outcome into the plain
   // values RoundView shows, in the scene picked in Settings.
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { store } from "../game/store.svelte";
   import { subjectColor } from "../game/content";
   import { dayKey, flagsOf, growStage, resultWord, speciesOf } from "../game/engine";
@@ -19,6 +19,7 @@
   import type { Light } from "../ui/daylight";
   import { subjectRows } from "../ui/subjects";
   import { postureHere } from "../lib/live";
+  import { say } from "../ui/say.svelte";
 
   let { fromHome = false, onleave, onnews, L, stageW, stageH }: { /** Started from Home, where Shrubert was standing in the grass. */ fromHome?: boolean; onleave?: () => void; /** A break card wants to show something. */ onnews?: (to: NewsAction) => void; L: Light; stageW: number; stageH: number } = $props();
 
@@ -168,6 +169,23 @@
     leave: () => { run.leave(); onleave?.(); },
     endingDone: () => { if (run.phase === "after") run.startBreak(); },
   };
+
+  // what you'd see happen, said once for a screen reader. The clock itself is only read when asked for
+  const heldNow = $derived(run.phase === "focus" ? (run.away ? "away" : run.paused ? "paused" : "running") : "");
+  let was = "";
+  $effect(() => {
+    const h = heldNow;
+    if (h === "running") say(was ? "The clock is running again." : `Round started. ${run.countUp ? "Counting up" : minutes(run.plannedSecs / 60)}, ${untrack(() => run.subject)}.`);
+    else if (h === "paused") say("Paused.");
+    else if (h === "away") say("You're away, so the clock has stopped.");
+    was = h;
+  });
+  $effect(() => { if (run.toast) say(run.toast.text); });
+  const lastMinute = $derived(run.phase === "focus" && !run.countUp && run.remainSecs <= 60);
+  $effect(() => { if (lastMinute) say("One minute left."); });
+  const onBreak = $derived(run.phase === "break"), breakOver = $derived(run.phase === "break" && run.breakLeft <= 0);
+  $effect(() => { if (onBreak) untrack(() => say(`Break, ${minutes(run.breakSecs / 60)}. ${result.grade}. ${result.parts.join(". ")}`)); });
+  $effect(() => { if (breakOver) say("Break's over. Start the next round when you're ready."); });
 
   // Space pauses and resumes, unless it's meant for a control of its own
   function key(e: KeyboardEvent) {

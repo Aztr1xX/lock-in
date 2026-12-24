@@ -3,7 +3,7 @@
   // dot on exam days), today's plan or the day you pick, and what's next on the calendar.
   import { tick } from "svelte";
   import { store } from "../../game/store.svelte";
-  import { subjectColor, dayKeyOfDate, hm } from "../../game/view";
+  import { subjectColor, dayKeyOfDate, hm, upcoming } from "../../game/view";
   import { dayKey } from "../../game/engine";
   import { T } from "../../game/tuning";
   import { blockText, dayWord, examName, examsByDay, onDay, onHoliday, roundsText, withSubject } from "../plan/words";
@@ -114,7 +114,7 @@
   const pips = (n: number) => Array.from({ length: n }, (_, i) => i);
 
   // coming up
-  const nearest = $derived(g.exams[0]);
+  const nearest = $derived(upcoming(g)[0]);
   const sameDay = $derived(nearest ? byDay.get(dayKeyOfDate(nearest.exam.date))!.length - 1 : 0);
   const inDays = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
   let adding = $state(false);
@@ -128,7 +128,7 @@
     </svg>
     <div class="tday">
       <span class="big">{hm(today.min)} <span class="of">of {hm(goal)}</span></span>
-      <span class="small" class:ms={milestone} title="Weeks in a row with {T.weekStreakDays} or more study days of 25 minutes or more.">{milestone ? `${wk(milestone)} in a row!` : streakText}</span>
+      <span class="small" class:ms={milestone} title="Weeks in a row with {T.weekStreakDays} or more study days of 25 minutes or more.">{milestone ? `${wk(sk.weeks)} in a row!` : streakText}</span>
     </div>
   </header>
 
@@ -153,13 +153,13 @@
     {#if sel === g.today}
       {#if picked}{@render examList()}{/if}
       {#if pn && pn.today.length}
-        <div class="plhead"><span class="lbl">Today's plan</span>{#if pn.kept || (pn.next === null)}<span class="pdone">Done</span>{:else}<span class="pcount">{pn.doneToday} of {pn.roundsToday} rounds</span>{/if}</div>
+        <div class="plhead"><span class="lbl">Today's plan</span>{#if pn.kept || (pn.next === null)}<span class="pdone">Done</span>{:else}<span class="pcount">{pn.doneToday} of {pn.roundsToday} {pn.roundsToday === 1 ? "round" : "rounds"}</span>{/if}</div>
         <ul class="plan">
           {#each pn.today as b (b.examId + b.kind)}
             <li class:done={b.done >= b.rounds} class:now={pn.next === b}>
               <i class="dot" style="background: {subjectColor(b.subject, set.subjects)}"></i>
               <span class="pt"><span class="ps">{#if pn.next === b}<span class="sr">Next: </span>{/if}{b.subject}</span>{#if pn.next === b}<span class="pk">{blockText(b.kind, b.topics, true)}</span>{/if}</span>
-              <span class="pips" role="img" aria-label="{b.done} of {b.rounds} rounds done">{#each pips(b.rounds) as i}<i class:on={i < b.done} style="--c: {subjectColor(b.subject, set.subjects)}"></i>{/each}</span>
+              <span class="pips" role="img" aria-label="{b.done} of {b.rounds} {b.rounds === 1 ? "round" : "rounds"} done">{#each pips(b.rounds) as i}<i class:on={i < b.done} style="--c: {subjectColor(b.subject, set.subjects)}"></i>{/each}</span>
             </li>
           {/each}
         </ul>
@@ -170,7 +170,7 @@
         <span class="lbl">Today{selRec ? `, ${hm(selRec.min)}` : ""}</span>
         {#if selParts.length}{@render subjects()}
         {:else}
-          <span class="note">Got exams coming up? Add one below and Study Shrub plans your revision, day by day.</span>
+          <span class="note">{#if !store.data.exams.length && store.data.rounds.length < 20}Got exams coming up? Add one below and Study Shrub plans your revision, day by day.{:else}Nothing yet today.{/if}</span>
         {/if}
       {/if}
     {:else if sel > g.today}
@@ -257,8 +257,12 @@
   .day.today { font-weight: 800; box-shadow: inset 0 0 0 2px #f4ead6; }
   .sel { box-shadow: inset 0 0 0 2px var(--leaf); }
   .ex { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #f4ecda; }
-  .ex.more { height: 14px; border-radius: 3px; }
+  .ex.more { box-shadow: -8px 0 0 #f4ecda; } /* two dots: more than one that day */
   .day:focus-visible, .arr:focus-visible, .exam:focus-visible, .next:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  /* a busy day scrolls by itself, so the links under it stay in view */
+  .mp > :global(*) { flex: none; }
+  .mp > .selday { flex: 0 1 auto; min-height: 96px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
+  .selday > :global(*) { flex: none; }
   .selday, .coming { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--paper-edge); }
   .lbl { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }
   .parts { display: flex; height: 8px; border-radius: 999px; overflow: hidden; gap: 2px; }
@@ -275,9 +279,9 @@
   .pdots { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; }
   .pdots i { width: 4px; height: 4px; border-radius: 50%; }
   .plhead { display: flex; justify-content: space-between; align-items: baseline; }
-  .pdone { font-size: var(--fs-small); font-weight: 700; color: var(--leaf); }
+  .pdone { font-size: var(--fs-small); font-weight: 700; color: var(--leaf-ink); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .small.ms { color: var(--leaf); font-weight: 700; }
+  .small.ms { color: var(--leaf-ink); font-weight: 700; }
   .next { display: flex; gap: 10px; align-items: baseline; margin: 0 -8px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; text-align: left; }
   .next:hover { background: var(--hover-on-panel); }
   .links { display: flex; gap: 6px 16px; flex-wrap: wrap; }

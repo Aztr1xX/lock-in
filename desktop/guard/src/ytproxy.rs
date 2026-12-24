@@ -389,8 +389,9 @@ fn chunked<R: BufRead>(r: &mut R, mut out: Option<&mut Vec<u8>>, mut copy: Optio
                 }
             }
         }
-        total += size;
-        if total > limit {
+        // One chunk is held in memory at a time, so it has a limit of its own.
+        total = total.saturating_add(size);
+        if total > limit || size > MAX_INSPECT {
             return Err(io::Error::other("body too big"));
         }
         let mut buf = vec![0u8; size + 2];
@@ -677,6 +678,8 @@ mod tests {
         let mut rest = String::new();
         r.read_to_string(&mut rest).unwrap();
         assert_eq!(rest, "NEXT");
+        let huge = format!("{:x}\r\nx\r\n", usize::MAX);
+        assert!(chunked(&mut huge.as_bytes(), None, None, usize::MAX).is_err());
         assert_eq!(url_decode("a+b%2Bc%"), "a b+c%");
         assert_eq!(query_param("/results?x=1&search_query=hi+there", "search_query").as_deref(), Some("hi there"));
     }

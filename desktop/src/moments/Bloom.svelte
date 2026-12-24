@@ -131,7 +131,7 @@
   .opened .full { opacity: 1; transform: scale(1); transition: opacity 260ms, transform 700ms var(--ease-spring); }
 
   /* light behind the plant: soft for Common, rays for Uncommon, wide turning rays for Rare */
-  .glow { position: absolute; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--p) 55%, #fff8e6), transparent); opacity: 0; transform: scale(0.6); }
+  .glow { position: absolute; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--p) 55%, #fff8e6), transparent); mask-image: linear-gradient(#000 55%, transparent 88%); opacity: 0; transform: scale(0.6); }
   .opened .glow { opacity: 0.55; transform: scale(1); transition: opacity 500ms, transform 900ms var(--ease-out); }
   .rays { position: absolute; width: 620px; height: 620px; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--r) 70%, white) 0deg 7deg, transparent 7deg 22deg); mask: radial-gradient(closest-side, black 25%, transparent 72%); -webkit-mask: radial-gradient(closest-side, black 25%, transparent 72%); }
   .t1.opened .rays { opacity: 0.35; animation: spin 26s linear infinite; transition: opacity 600ms; }
@@ -143,7 +143,9 @@
   .petals { position: absolute; left: 50%; top: 45%; }
   .petals i { position: absolute; width: 12px; height: 8px; border-radius: 60% 40% 60% 40%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(43, 33, 24, 0.35); animation: burst 1500ms var(--d) cubic-bezier(0.2, 0.7, 0.3, 1) both; }
 
-  .words { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 420px; text-align: center; }
+  .words { position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 420px; text-align: center; }
+  /* a soft shade under the pale words, which the light behind the plant would wash out */
+  .words::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -90px; width: 900px; height: 300px; translate: -50% 0; background: radial-gradient(closest-side, rgba(16, 13, 9, 0.5), rgba(16, 13, 9, 0.44) 35%, rgba(16, 13, 9, 0.2) 68%, transparent); pointer-events: none; }
   .kicker { margin: 0; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f4ecda; }
   h2 { margin: 0; font: 600 var(--fs-display)/1.1 var(--font-display); font-variation-settings: "SOFT" 100; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
   .colour { margin: 4px 0 0; display: flex; align-items: center; gap: 10px; animation: rise 420ms var(--ease-out) both; }

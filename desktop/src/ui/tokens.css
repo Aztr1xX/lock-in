@@ -11,6 +11,8 @@
   --clay: #c9744a;
   --berry: #c9483f;
   --focus: #e3b341;
+  --focus-sky: #e3b341; /* the same on the scenery instead of a panel: daylight.ts sets it by the hour */
+  --leaf-ink: #c4e08a; /* green words on a panel; --leaf is for shapes */
 
   /* paper: the shared material. Panels are vellum (frosted paper tinted by the time of day;
      Shell sets the live values), buttons and whatever is picked are quiet green

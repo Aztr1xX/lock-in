@@ -39,5 +39,6 @@
   .x { display: grid; place-items: center; width: 28px; height: 28px; margin-left: -6px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); cursor: pointer; }
   .x:hover { background: var(--hover-on-panel); color: var(--ink-on-panel); }
   .x svg { stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .v:focus-visible { outline-color: var(--focus-sky) !important; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["src-tauri", "guard", "camera", "capture", "sandbox", "live", "savefile"]
+members = ["src-tauri", "guard", "camera", "capture", "sandbox", "live", "savefile", "peer"]
 
 [profile.release]
 codegen-units = 1

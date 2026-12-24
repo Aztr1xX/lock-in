@@ -99,6 +99,8 @@ export function lightVars(L: Light): string {
     `--hover-on-panel: rgba(244, 236, 218, 0.13)`,
     // words written straight on the sky (.rd-ink): dark by day, cream by night, with a halo to match
     `--sky-ink: ${L.paleSky ? "#1e1a14" : "#f4ecda"}`, `--halo: ${L.paleSky ? "246 238 220" : "24 18 12"}`,
+    // the keyboard's ring on something that stands on the scenery: gold can't be seen on a pale sky or on grass
+    `--focus-sky: ${luminance(mix(L.sky0, L.sky1, 0.5)) > 0.13 ? "#1e1a14" : "#e3b341"}`,
     `--sky0: ${L.sky0}`, `--sky2: ${L.sky2}`, `--world-ground: ${L.ground}`, `--world-tuft: ${L.tuft}`,
   ].join("; ");
 }
