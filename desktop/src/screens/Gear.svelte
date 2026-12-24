@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { spoken } from "../ui/say.svelte";
   // Your gear: your gardener with a slot for each piece around them, everything you own for the slot
   // you picked, and what swapping would change. Gear only comes from pests. Looks change here too.
   import { store } from "../game/store.svelte";
@@ -107,7 +108,7 @@
       <div><b>{card.title}</b>{#each card.lines.filter(Boolean) as l}<span>{l}</span>{/each}</div>
       {#if !locked && slot === "hat" && sel.id === eq.id}<button type="button" class="ghost-btn" onclick={toggleHat}>{hatOn ? "Take it off" : "Wear it"}</button>{/if}
       {#if !locked && sel.id !== eq.id}<button type="button" class="go" onclick={equip}>Equip</button>{/if}
-      {#if msg}<span class="msg" role="status">{msg}</span>{/if}
+      {#if msg}<span class="msg" use:spoken={msg}>{msg}</span>{/if}
     </div>
   </section>
   {/if}
@@ -129,6 +130,7 @@
   .box { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 6px; border: 2px solid var(--r); border-radius: 18px; background: rgba(20, 17, 12, 0.35); }
   .box.off { opacity: 0.45; }
   .lbl { color: var(--ink-soft); }
+  .slot[aria-pressed="true"] .lbl { color: var(--ink-on-panel); }
   .does { align-self: stretch; margin: auto 0 0; padding: 12px 0 0; border-top: 1px solid var(--paper-edge); list-style: none; display: grid; gap: 4px; text-align: center; font-size: var(--fs-small); color: var(--ink-soft); }
   .slot[aria-pressed="true"], .item[aria-pressed="true"] { border-color: var(--leaf); background: var(--hover-on-panel); }
   .slot:hover, .item:hover { background: var(--hover-on-panel); }
@@ -152,7 +154,7 @@
   .nm i { padding: 1px 8px; border-radius: var(--r-pill); color: #1e1a14; font: 700 var(--fs-small) var(--font-body); }
   .nm .new { background: var(--gold); }
   .nm .none { background: rgba(241, 231, 210, 0.16); color: var(--ink-on-panel); }
-  .nm em { font-style: normal; font-weight: 700; color: #c4e08a; }
+  .nm em { font-style: normal; font-weight: 700; color: #d8efa8; }
   .cmp { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(20, 17, 12, 0.3); font-size: var(--fs-body); }
   .cmp > div { flex: 1 1 220px; display: flex; flex-direction: column; gap: 3px; }
   .cmp > div span { color: var(--ink-soft); }

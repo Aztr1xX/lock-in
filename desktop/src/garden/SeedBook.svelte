@@ -234,7 +234,7 @@
 
   /* index tabs */
   .tabs { position: absolute; left: 44px; right: 70px; top: 4px; display: flex; gap: 4px; z-index: 1; }
-  .tabs button { position: relative; height: 34px; padding: 0 12px 6px; border: 0; border-radius: 9px 9px 0 0; background: var(--tab); color: #2c241a; font: 700 var(--fs-small) var(--font-body); cursor: pointer; transform: translateY(8px); transition: transform 180ms var(--ease-out), filter 140ms; filter: saturate(0.75) brightness(0.92); box-shadow: inset 0 -6px 8px -6px rgba(0, 0, 0, 0.25); }
+  .tabs button { position: relative; height: 34px; padding: 0 12px 6px; border: 0; border-radius: 9px 9px 0 0; background: var(--tab); color: #1e1a14; font: 700 var(--fs-small) var(--font-body); cursor: pointer; transform: translateY(8px); transition: transform 180ms var(--ease-out), filter 140ms; filter: saturate(0.75) brightness(0.92); box-shadow: inset 0 -6px 8px -6px rgba(0, 0, 0, 0.25); }
   .tabs button:hover { transform: translateY(3px); filter: none; }
   .tabs button.on { transform: translateY(0); filter: none; }
   .star { display: inline-block; width: 9px; height: 9px; margin-left: 5px; background: #5a4210; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }

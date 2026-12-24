@@ -145,7 +145,7 @@ test("a camera that can't be opened leaves a timer round, not a finished one", a
   await installed(page, {}, { camera: true, blocking: false });
   await win(page, { cameraFails: true });
   await startRound(page);
-  await expect(page.getByText("The camera couldn't start, so this round just uses the timer.")).toBeVisible();
+  await expect(page.getByText("The camera couldn't start, so this round just uses the timer.").first()).toBeVisible();
   const at = await app(page, ({ run }) => run.focusedSecs);
   await expect.poll(() => app(page, ({ run }) => run.focusedSecs)).toBeGreaterThan(at + 0.5);
   expect(await phase(page)).toBe("focus");

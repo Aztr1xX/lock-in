@@ -460,7 +460,7 @@
             style="left: {it.x - size / 2}px; top: {it.y - size + gap}px; width: {size}px; height: {size}px"
             class:sel={selId === p.id} class:dim={filtering && !matches(p)}
             onclick={() => onselect(p.id)}
-            title={plantName(p)} aria-label="{plantName(p)}{p.golden ? ', golden' : ''}" aria-pressed={selId === p.id}>
+            title={plantName(p)} aria-label="{plantName(p)}{p.golden ? ', golden' : ''}{p.finished ? `, grown ${new Date(p.finished).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : ''}" aria-pressed={selId === p.id}>
             <span class="glow" aria-hidden="true" style="top: {size - gap - size * 0.07}px"></span>
             <PlantPic plant={p} size={size} soil={false} still={level >= 1} />
             <svg class="mound" style="left: {size / 2 - m * 1.6}px; top: {size - gap - m * 0.5}px" width={m * 3.2} height={m * 0.9} viewBox="{-m * 1.6} {-m * 0.5} {m * 3.2} {m * 0.9}" aria-hidden="true">
@@ -574,7 +574,7 @@
   .tile.sel .glow { opacity: 1; box-shadow: 0 0 0 2px rgba(255, 246, 220, 0.9), 0 0 10px 2px rgba(255, 236, 170, 0.5); }
   .tile.sel :global(.pp) { filter: var(--pdim) drop-shadow(0 0 1.5px #fff6dc) drop-shadow(0 0 1.5px #fff6dc); }
   .tile.dim { opacity: 0.25; }
-  .tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .tile:focus-visible { outline: 3px solid var(--focus-sky); outline-offset: 2px; }
   .tile:hover :global(.pp) { animation: sway 1.6s ease-in-out; }
   @keyframes sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-3deg); } 65% { transform: rotate(2deg); } }
   .tag { position: absolute; top: 0; left: 50%; translate: -50% 0; max-width: 130%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(20, 17, 12, 0.6); font-size: var(--fs-small); font-weight: 600; color: #f4ecda; }
