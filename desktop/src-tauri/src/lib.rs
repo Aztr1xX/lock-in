@@ -82,7 +82,14 @@ fn guard_patience(cmd: &str) -> Duration {
 #[tauri::command]
 async fn guard(req: Value) -> Result<Value, String> {
     let addr: SocketAddr = GUARD_ADDR.parse().unwrap();
-    tauri::async_runtime::spawn_blocking(move || ask_guard(addr, req))
+    tauri::async_runtime::spawn_blocking(move || {
+        // Something else answering in the Guard's place could say sites are blocked when they aren't, and
+        // would be handed the control key. If Windows can't tell, the Guard gets the benefit of the doubt.
+        if lockin_peer::is_service("LockInGuard", addr.port()) == Some(false) {
+            return Err("not running".to_string());
+        }
+        ask_guard(addr, req)
+    })
         .await
         .map_err(|e| e.to_string())?
 }

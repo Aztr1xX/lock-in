@@ -59,7 +59,16 @@ If YouTube isn't on the person's list, the add-on changes nothing.
 - **A round counts as blocked** only while the block really holds (`holding` in the Guard's status).
   In normal mode that means the hosts file is exactly as written. If something changes it, the Guard
   puts it back within a second or two, at most once every 10 seconds.
-- **Still open, for the launch list:** any program on the PC can read the control key.
+- **Who the Guard listens to** (`src/caller.rs`): the app at the place it was in when blocking was set
+  up, a program running as admin, and its own helper, which may only report for the add-on. It asks
+  Windows which program is on the other end of each connection, so having the control key isn't enough.
+  If the app has moved, Home offers to set blocking up again. `scripts/smoke-callers.ps1` checks this.
+- **The app checks the Guard too:** it only talks to the port if Windows' LockInGuard service is what is
+  listening there, so nothing can pretend to be the Guard.
+- **Windows' updates and virus protection** can't be blocked (`NEVER_BLOCK` in `src/hosts.rs`).
+- **Paths** come from Windows, not from environment variables, and Windows' tools are run by full path
+  (`src/places.rs`), because the installer has admin rights and other programs can set those variables.
+- **If the Guard stops by itself,** Windows starts it again, and the block still ends on time.
 
 ## Removing it
 

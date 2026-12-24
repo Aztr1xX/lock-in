@@ -203,13 +203,10 @@ pub fn clear(touched: &[String]) {
 fn netsh(args: &[&str]) -> bool {
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let mut full = vec!["advfirewall", "firewall"];
         full.extend_from_slice(args);
-        return std::process::Command::new("netsh")
+        return crate::places::tool("netsh.exe")
             .args(&full)
-            .creation_flags(CREATE_NO_WINDOW)
             .output()
             .map(|o| o.status.success())
             .unwrap_or(false);

@@ -6,12 +6,10 @@
   import { updater, startUpdater, announceIfUpdated } from "./lib/updater.svelte";
   import UpdatingCard from "./lib/UpdatingCard.svelte";
   import Nav, { type Tab } from "./ui/Nav.svelte";
-  import DevPanel from "./ui/DevPanel.svelte";
   import WindowControls from "./ui/WindowControls.svelte";
   import { windowDrag } from "./ui/drag";
   import { hold, tabIn, tabOut, veil } from "./ui/motion";
   import { devBus } from "./ui/devbus.svelte";
-  import CameraLab from "./lab/CameraLab.svelte";
   import HomeScreen from "./screens/HomeScreen.svelte";
   import GardenPage from "./garden/GardenPage.svelte";
   import World from "./ui/World.svelte";
@@ -88,6 +86,10 @@
   const light = $derived(lightAt(store.now, devBus.hour ?? (import.meta.env.DEV ? devHourParam() : undefined)));
   $effect(() => { stage.L = light; stage.w = stageW; stage.h = stageH; });
   function devHourParam() { const v = new URLSearchParams(location.search).get("hour"); return v === null ? undefined : Number(v); }
+  // The test tools. Written this way round so a build for sale (see vite.config.ts) leaves their code out
+  // completely: npm run check:public makes sure of it.
+  const devPanel = __DEV_TOOLS__ ? import("./ui/DevPanel.svelte") : null;
+  const cameraLab = () => (__DEV_TOOLS__ ? import("./lab/CameraLab.svelte") : null);
   const labDark = typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 
   // ---------- updates (checked in the background, see lib/updater; shown on Home, the tab bar and Settings) ----------
@@ -105,8 +107,8 @@
     window.addEventListener("resize", onResize);
     const flush = () => { run.note(); store.flush(); };
     window.addEventListener("beforeunload", flush);
-    devBus.openLab = () => (screen = "lab");
-    devBus.showMoment = (k: string) => {
+    if (DEV_TOOLS) devBus.openLab = () => (screen = "lab");
+    if (DEV_TOOLS) devBus.showMoment = (k: string) => {
       if (inRound) return;
       if (k === "reveal") { devReveal = true; screen = "map"; return; }
       if (k === "arrival") {
@@ -132,7 +134,7 @@
       }
       const o = sampleOutcome(k, store.game, store.now); if (o) devOutcome = o;
     };
-    devBus.playOutcome = (id: string) => { const o = store.game.outcomes.get(id); if (o && !inRound) devOutcome = o; };
+    if (DEV_TOOLS) devBus.playOutcome = (id: string) => { const o = store.game.outcomes.get(id); if (o && !inRound) devOutcome = o; };
     loadDevices();
     let relist = 0;
     const onDevices = () => loadDevices();
@@ -247,7 +249,7 @@
 </script>
 
 {#if screen === "lab"}
-  <div class="lab-scroll" use:windowDrag={() => 72}><CameraLab onback={() => (screen = "home")} /></div>
+  <div class="lab-scroll" use:windowDrag={() => 72}>{#await cameraLab() then m}{#if m}<m.default onback={() => (screen = "home")} />{/if}{/await}</div>
   <div class="lab-wc"><WindowControls light={!labDark} /></div>
 {:else}
   <div class="viewport" use:windowDrag={dragBand} style={lightVars(light)}>
@@ -306,7 +308,7 @@
 
 {#if store.saveError}<div class="unsaved" role="alert"><span><b>Your garden isn't saving.</b> {store.saveError} Leave the app open while you fix it.</span><button type="button" onclick={() => store.flush()}>Try again</button></div>{/if}
 {#if updater.installing}<UpdatingCard version={updater.installing.version} error={updater.installing.error} onclose={() => (updater.installing = null)} />{/if}
-{#if DEV_TOOLS && store.loaded}<DevPanel />{/if}
+{#if DEV_TOOLS && store.loaded}{#await devPanel then m}{#if m}<m.default />{/if}{/await}{/if}
 
 <style>
   /* the exam plan stands on the garden itself, so Home steps back while it is open */
