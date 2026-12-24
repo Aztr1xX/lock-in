@@ -24,6 +24,10 @@ const RIGHT_WRIST: usize = 10;
 const CLEAR_PERSON: f32 = 0.55;
 const PERSON: f32 = 0.45;
 const FAINT_PERSON: f32 = 0.25;
+/// A thing that scores as both a phone and a tablet is a tablet from this share of its phone
+/// score. An iPad in someone's hands often scores a little higher as a phone; a real phone hardly
+/// ever scores half as high as a tablet.
+const TABLET_SHARE: f32 = 0.5;
 /// Share of a person box inside a bigger one from which it's the same person.
 const SAME_PERSON: f32 = 0.8;
 /// How much clearer than usual a phone must be to count without a wrist beside it.
@@ -259,8 +263,8 @@ impl Models {
                     && d.score >= sure
                     && biggest.is_some_and(|p| centre_in(d.box_, p)))
         };
-        // Lock In's own detector knows tablets: an iPad can score as both, and then the stronger
-        // tablet box wins, so reading your iPad never counts as your phone. The best phone at your
+        // Lock In's own detector knows tablets: an iPad often scores as both, and then it's an iPad
+        // (see TABLET_SHARE), so reading yours doesn't count as your phone. The best phone at your
         // hand comes before a clearer one elsewhere, such as someone else's or one on a shelf.
         let phone = found
             .iter()
@@ -270,7 +274,7 @@ impl Models {
                 !found
                     .iter()
                     .chain(close.iter())
-                    .any(|t| t.cls == "tablet" && t.score > p.score && covers(t.box_, p.box_))
+                    .any(|t| tablet_wins(t, p))
             })
             .max_by(|a, b| {
                 (yours(a), a.score)
@@ -414,6 +418,11 @@ fn centre_in(a: [f32; 4], b: [f32; 4]) -> bool {
     x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]
 }
 
+/// Whether the tablet `t` and the phone `p` are one thing, and it's the tablet.
+fn tablet_wins(t: &Detection, p: &Detection) -> bool {
+    t.cls == "tablet" && t.score > TABLET_SHARE * p.score && covers(t.box_, p.box_)
+}
+
 /// The share of box `b` that lies inside box `a`.
 fn overlap(a: [f32; 4], b: [f32; 4]) -> f32 {
     let inter =
@@ -433,6 +442,20 @@ fn covers(a: [f32; 4], b: [f32; 4]) -> bool {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn an_ipad_that_also_scores_as_a_phone_is_an_ipad() {
+        let d = |cls: &str, score: f32, x: f32| super::Detection {
+            cls: cls.into(),
+            score,
+            box_: [x, 0.0, x + 100.0, 100.0],
+        };
+        let ipad = d("tablet", 0.45, 0.0);
+        assert!(super::tablet_wins(&ipad, &d("cell phone", 0.7, 5.0)));
+        // A phone beside the iPad is still a phone, and so is one that barely looks like a tablet.
+        assert!(!super::tablet_wins(&ipad, &d("cell phone", 0.7, 90.0)));
+        assert!(!super::tablet_wins(&d("tablet", 0.26, 0.0), &d("cell phone", 0.8, 5.0)));
+    }
 
     #[test]
     fn a_stronger_tablet_box_hides_the_phone_inside_it() {
