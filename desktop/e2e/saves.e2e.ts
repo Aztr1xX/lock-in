@@ -111,7 +111,7 @@ test("a backup file opens the same garden on another PC", async ({ page, browser
   await expect(other.getByText("That password doesn't open this backup.")).toBeVisible();
   await choose("daisy chain");
   await other.getByRole("button", { name: "Use this backup" }).click();
-  await expect(other.getByText(/is open\. The one it replaced is kept/)).toBeVisible();
+  await expect(other.getByText(/is open\. The one it replaced is kept/).first()).toBeVisible();
   expect(await game(other)).toEqual(mine);
   await other.getByRole("button", { name: "Show them" }).click();
   await expect(other.getByText(/Kept when you restored a backup/)).toBeVisible();

@@ -71,7 +71,7 @@ test("someone new gets normal blocking, and strong only by asking", async ({ pag
 
   await page.getByRole("button", { name: "Remove blocking from this PC" }).click();
   await page.getByRole("button", { name: "Remove blocking", exact: true }).click();
-  await expect(page.getByText("Blocking is off this PC.")).toBeVisible();
+  await expect(page.getByText("Blocking is off this PC.").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Set up blocking" })).toBeVisible();
 });
 
