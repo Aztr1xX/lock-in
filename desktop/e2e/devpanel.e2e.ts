@@ -21,7 +21,8 @@ test("a burst of Skip 8 h presses goes in together, so none are left waiting to 
   expect(await app(page, ({ store }) => store.data.rounds.length as number)).toBe(before + 20 * 16);
   const plants = await app(page, ({ store }) => store.game.garden.length as number);
   await expect(page.locator(".side header p")).toContainText(`${plants} plants`);
-  // and the garden still answers
+  // and the garden still answers. The newest plant's spot differs each run and can be under the panel, so close it first
+  await page.locator(".dev").getByRole("button", { name: "Close", exact: true }).click();
   await page.locator(".tile").last().click();
   await expect(page.locator(".story h2")).toBeVisible();
 });
