@@ -11,7 +11,7 @@
   import { speciesOf } from "../game/engine";
   import { store } from "../game/store.svelte";
   import { T } from "../game/tuning";
-  import { goldenLine, hm } from "../game/view";
+  import { goldenLine, hm, withArticle } from "../game/view";
   import { dialog } from "../ui/dialog";
   import { arrows } from "../ui/arrows";
   import PlantPic from "./PlantPic.svelte";
@@ -211,7 +211,7 @@
   <div class="spec lookcard" class:sketch={!p} style="--i: {i}; --tilt: {tilt(t.key)}deg">
     <span class="pic"><PlantPic plant={p ? { species: p.species, id: p.id, trait: t.key } : { species: "daisy", cw: "white", trait: t.key }} size={120} soil={false} /></span>
     <span class="nm">{t.name}</span>
-    <span class="fine">{p ? `Found on a ${FLORA.find((f) => f.key === p.species)?.name.toLowerCase()}` : "Not found yet"}</span>
+    <span class="fine">{p ? `Found on ${withArticle(speciesOf(p.species).name.toLowerCase())}` : "Not found yet"}</span>
   </div>
 {/snippet}
 

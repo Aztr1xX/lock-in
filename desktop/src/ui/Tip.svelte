@@ -7,7 +7,7 @@
     switch (tab) {
       case "home": return rounds === 0
         ? { key: "tip:start", target: ".sb .start", title: "This starts a round", text: "25 minutes of focus, then a 5 minute break. Your plant only grows while a round runs." }
-        : { key: "tip:setup", target: ".sb .setup", title: "Set up your next round", text: "Click a part to change it. The camera notices your phone and when you step away, and blocking closes distracting sites. With either on, a round can be Clean, which pays best." };
+        : { key: "tip:setup", target: ".sb .setup", title: "Set up your next round", text: "Click a part to change it. The camera, if you turn it on, notices your phone and when you step away. Blocking closes distracting sites. With either on, a round can be Clean, which pays best." };
       case "garden": return { key: "tip:garden", target: ".bed", title: "Your garden", text: plants ? "Everything you finish growing stays here for good, newest at the front. Click a plant to see its story." : "Every plant you finish growing moves in here for good. When one blooms, you pick what grows next." };
       case "hero": return { key: "tip:hero", target: ".me", title: "Your gardener", text: "Beating a pest can drop better gear, and a stronger tool hits harder. Nectar buys abilities, one of two at a time." };
       case "map": return { key: "tip:map", target: ".nav .tab.on", title: "Your path", text: "Studying walks you along it. A boss waits at the end of each region, and beating it opens new plants." };

@@ -55,7 +55,7 @@
     const day = addDays(p.finish, 2);
     const left = daysBetween(g.today, day);
     const date = (k: string, o: Intl.DateTimeFormatOptions = {}) => parse(k).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", ...o });
-    const pace = p.needMin <= 0 ? (e.kind === "project" ? "Goal reached." : "Goal reached. A round every other day keeps it fresh.")
+    const pace = p.needMin <= 0 || live.progress >= e.goalMin ? (e.kind === "project" ? "Goal reached." : "Goal reached. A round every other day keeps it fresh.")
       : p.shortMin > 0 ? `${hm(p.shortMin)} won't fit at your hours.`
       : g.today < p.start ? `Starts ${date(p.start, { month: "short" })}, about ${hm(p.perDayMin)} a day.`
       : p.finish <= g.today ? "" : `On track. About ${hm(p.perDayMin)} a day, done by ${date(p.finish)}.`;

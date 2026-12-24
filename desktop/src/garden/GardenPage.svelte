@@ -141,7 +141,7 @@
               <h2>{sel.nickname || speciesOf(sel.species).name}</h2>
               <button type="button" class="link" onclick={() => { nameDraft = sel.nickname; renaming = true; }}>{sel.nickname ? "Rename" : "Give it a name"}</button>
             {/if}
-            <span class="look">{plantLook(sel)}</span>
+            {#if sel.nickname || sel.golden || sel.trait}<span class="look">{plantLook(sel)}</span>{/if}
           </div>
         </div>
         {#if g.garden.length > HOME_POTS.length}
@@ -197,6 +197,7 @@
   .home i::before { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: #e6dcc6; transition: transform var(--t-quick); }
   .home i.on { background: #6f9a4c; }
   .home i.on::before { transform: translateX(14px); }
+  .who .link { margin-left: -4px; }
   .link { align-self: flex-start; padding: 2px 4px; border: 0; background: none; color: var(--ink-soft); font: 600 var(--fs-small) var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .link:hover { color: var(--ink-on-panel); }
   .filters { gap: 10px; }

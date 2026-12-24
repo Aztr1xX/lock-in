@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The first run: meet Shrubert, make your gardener, then straight into a short round. Nothing is
-  // explained up front. Each tab introduces itself the first time it opens (ui/Tip.svelte).
+  // The first run: meet Shrubert, make your gardener, say if the camera may be used, then straight into a
+  // short round. Nothing else is explained up front. Each tab introduces itself the first time it opens (ui/Tip.svelte).
   import "./Onboard.css";
   import { heroSvg, STARTER_GEAR, SKIN, HAIRC, HAIRS } from "../art/hero";
   import { BASE_SHIRTS } from "../game/extras";
@@ -19,7 +19,7 @@
 
   let { ontry, onskip }: { /** Start the first, short round. */ ontry: () => void; /** Go to Home instead. */ onskip: () => void } = $props();
 
-  let step = $state<"welcome" | "maker" | "ready">("welcome");
+  let step = $state<"welcome" | "maker" | "camera" | "ready">("welcome");
   let look = $state<Look>({ ...store.data.profile.look });
   let name = $state(store.data.profile.name);
 
@@ -45,7 +45,10 @@
   const flip = $derived(hops === 0 ? "" : hops % 2 ? "A" : "B");
   const hero = $derived(heroSvg(look, STARTER_GEAR, "ob"));
   const who = $derived(name.trim());
-  function made() { store.setProfile({ name: who.slice(0, 24), look }); step = "ready"; }
+  function made() { store.setProfile({ name: who.slice(0, 24), look }); step = "camera"; }
+
+  // ---------- the camera: off until you say yes, and neither answer is the easy one to press by accident ----------
+  function camera(on: boolean) { store.setSettings({ camera: on }); step = "ready"; }
 
   // ---------- the first round: your subjects and an exam, all optional ----------
   const clean = (s: string, n: number) => s.replace(/[^\p{L}\p{N} &'().,+:-]/gu, "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -131,6 +134,20 @@
         <div class="acts"><button type="button" class="ghost-btn" onclick={surprise}>Surprise me</button><button type="submit" class="go grow">That's me</button></div>
       </form>
     </div>
+  {:else if step === "camera"}
+    <div class="ob-step fill ready ask">
+      <section class="panel sheet" aria-labelledby="ob-cam" tabindex="-1" use:focus>
+        <h1 id="ob-cam">Use your camera in rounds?</h1>
+        <p>It notices your phone in your hand, and it stops the clock while you're away from your desk.</p>
+        <p>The picture is checked on this PC. Nothing is saved or sent, and the camera is only on during a round.</p>
+        <div class="acts"><button type="button" class="ghost-btn grow" onclick={() => camera(true)}>Use my camera</button><button type="button" class="ghost-btn grow" onclick={() => camera(false)}>No camera</button></div>
+        <p class="note">You can change this any time, on Home or in Settings. Your first round won't use it either way.</p>
+      </section>
+      <div class="beside">
+        {@render says("It's up to you. Your garden grows either way.")}
+        <div class="shr-md">{@html shrubert()}</div>
+      </div>
+    </div>
   {:else}
     <div class="ob-step fill ready">
       <div class="ob-walk stand"><div class="ob-bob"><svg aria-hidden="true" viewBox="0 0 176 200" width="230" height="262" style="overflow: visible"><g transform="translate(14 -6)"><g class="hi-cheer"><g class="hx-happy"><g class="hk-breathe">{@html hero}</g></g></g></g></svg></div></div>
@@ -188,13 +205,14 @@
   input { display: block; width: 100%; height: 44px; margin-top: 8px; padding: 0 14px; border: 1px solid rgba(241, 231, 210, 0.3); border-radius: 12px; background: rgba(20, 17, 12, 0.35); color: var(--ink-on-panel); color-scheme: dark; font: 500 var(--fs-body) var(--font-body); }
   input::placeholder { color: #b9b19f; }
   .acts { display: flex; gap: 10px; }
-  .acts .ghost-btn { height: 48px; }
+  .acts .ghost-btn { height: 48px; justify-content: center; }
   .grow { flex: 1; }
   .self { align-self: flex-start; }
 
   .ready { display: grid; place-items: center; padding-bottom: 40px; }
   .ready .sheet { width: 560px; max-height: 752px; overflow-y: auto; gap: 16px; }
   .ready .sheet > :global(*) { flex-shrink: 0; }
+  .ask .sheet { width: 520px; outline: none; }
   .stand { position: absolute; left: calc(50% - 540px); bottom: 50px; }
   .ready .beside { right: calc(50% - 570px); bottom: 64px; width: 260px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }

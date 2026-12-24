@@ -57,7 +57,7 @@
     </section>
   {/each}
 </div>
-<p class="foot ui-glass" role="status">{msg || "Swapping is free. It starts tomorrow."}</p>
+<p class="foot ui-glass" role="status">{msg || (pairs.some((p) => p.state !== "locked") ? "Swapping is free. It starts tomorrow." : `Your first choice opens at level ${T.abilityLevel[0]}.`)}</p>
 
 <style>
   .pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
