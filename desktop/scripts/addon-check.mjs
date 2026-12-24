@@ -104,7 +104,6 @@ if (!local) {
   await p.goto("https://www.youtube.com/watch?v=madeupvideo");
   check(await until(async () => (await cover()) === 1), "a video that doesn't teach anything is held back");
   await sleep(1500);
-
   await p.evaluate(() => (document.documentElement.style.zoom = 1.5));
   await p.screenshot({ path: join(shots, "card.png") });
   await open("/results?search_query=minecraft+hardcore");
