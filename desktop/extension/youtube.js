@@ -113,7 +113,7 @@
         background:var(--paper); color:var(--ink); font:17px/1.55 "Segoe UI",system-ui,sans-serif; text-align:center; }
       .card { width:min(480px,100%); }
       .mark { font-size:13px; font-weight:600; color:var(--moss); }
-      h1 { margin:16px 0; font:600 clamp(26px,7vw,52px)/1.08 Georgia,"Times New Roman",serif; }
+      h1 { margin:16px 0; font:600 clamp(26px,7vw,44px)/1.1 Georgia,"Times New Roman",serif; text-wrap:balance; }
       p { margin:0 0 8px; color:var(--muted); overflow-wrap:anywhere; }
       a { color:var(--moss); font-weight:600; }
       a:focus-visible { outline:2px solid var(--moss); outline-offset:3px; border-radius:2px; }
