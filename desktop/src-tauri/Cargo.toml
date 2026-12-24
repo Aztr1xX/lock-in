@@ -28,6 +28,7 @@ lockin-savefile = { path = "../savefile" }
 lockin-sandbox = { path = "../sandbox" }
 lockin-live = { path = "../live" }
 lockin-capture = { path = "../capture" }
+lockin-peer = { path = "../peer" }
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"

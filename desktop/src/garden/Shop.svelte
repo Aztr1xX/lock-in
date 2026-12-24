@@ -143,8 +143,8 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; overflow-y: auto; padding: 2px 4px 4px 2px; margin-right: -8px; }
   .card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 10px; border-radius: var(--r-card); border: 1px solid var(--glass-line); background: rgba(241, 231, 210, 0.06); text-align: center; }
   .card.own { border-color: rgba(196, 224, 138, 0.5); }
-  .card.locked { opacity: 0.55; }
-  .card.locked .pic { filter: grayscale(0.8); }
+  .card.locked { color: var(--ink-soft); }
+  .card.locked .pic { opacity: 0.55; filter: grayscale(0.8); }
   .pic { height: 92px; display: flex; align-items: flex-end; justify-content: center; }
   .pic svg { overflow: visible; }
   .nm { font-size: var(--fs-body); font-weight: 700; }

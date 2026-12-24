@@ -56,7 +56,7 @@ export function olderVersion(a: string, b: string): boolean {
 /** The oldest Guard this app works fully with. The Guard lives in Program Files and only changes
  *  when Windows' admin prompt lets it, so app updates leave it behind. RAISE THIS to the release
  *  version whenever desktop/guard changes, and Home offers "Update blocking" once. */
-export const MIN_GUARD = "0.7.0";
+export const MIN_GUARD = "0.12.0";
 
 /** Is the Guard there, working, and new enough? */
 export async function guardState(): Promise<"ok" | "missing" | "outdated"> {

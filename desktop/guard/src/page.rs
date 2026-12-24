@@ -280,21 +280,20 @@ pub fn escape(s: &str) -> String {
 #[cfg(windows)]
 mod trust {
     use super::CA_NAME;
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
     fn certutil(args: &[&str]) -> bool {
-        std::process::Command::new("certutil")
+        crate::places::tool("certutil.exe")
             .args(args)
-            .creation_flags(CREATE_NO_WINDOW)
             .output()
             .map(|o| o.status.success())
             .unwrap_or(false)
     }
 
     pub fn add(der: &[u8]) -> bool {
-        // Only the public certificate is written, and only for as long as certutil needs it.
-        let path = std::env::temp_dir().join(format!("lockin-round-{}.cer", std::process::id()));
+        // Only the public certificate is written, and only for as long as certutil needs it. It goes in
+        // the Guard's own folder, where only admins can write: in a shared temp folder another program
+        // could swap it for a certificate of its own just before Windows is told to trust it.
+        let path = crate::data_dir().join("round.cer");
         if std::fs::write(&path, der).is_err() {
             return false;
         }

@@ -6,6 +6,11 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
+    // The installer runs with admin rights from the app's folder, which any program of the person's can
+    // write to, so Windows' DLLs are only ever taken from System32 and never from beside it.
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
+    }
     let mut r = winresource::WindowsResource::new();
     r.set_icon("../src-tauri/icons/icon.ico");
     r.set("FileDescription", "Study Shrub Guard");

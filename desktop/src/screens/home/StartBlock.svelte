@@ -84,7 +84,7 @@
 <svelte:window onkeydown={onkey} />
 
 <div class="sb" class:open>
-  <p class="line rd-ink">{line}</p>
+  <h1 class="line rd-ink">{line}</h1>
   <div class="go">
     {#if count === 0}
       <button type="button" class="start" onclick={start} aria-label="{label}: {set.subject}, {set.countUp ? 'counting up' : set.roundMin + ' minutes'}{against}">
@@ -98,12 +98,12 @@
 
   <div class="setup" use:outside role="group" aria-label="This round">
     <div class="seg">
-      <button type="button" class="opt" aria-haspopup="dialog" aria-expanded={open === "subject"} onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i><span class="subj">{set.subject}</span></button>
+      <button type="button" class="opt" aria-haspopup="dialog" aria-expanded={open === "subject"} aria-label="Subject: {set.subject}" onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i><span class="subj">{set.subject}</span></button>
       {#if open === "subject"}<SubjectList rows={subjectRows(g, set.subjects)} value={set.subject} onpick={pickSubject} onadd={addSubject} full={subjectsFull(set.subjects.length) ? FULL_TEXT : ""} onclose={() => (open = null)} />{/if}
     </div>
     <span class="sep" aria-hidden="true"></span>
     <div class="seg">
-      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "length"} onclick={() => toggle("length")}>
+      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "length"} aria-label="Round length: {lenText}" onclick={() => toggle("length")}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4.5l2.5 1.5M10 2.5h4"></path></svg>{lenText}</button>
       {#if open === "length"}
         <div class="pop" role="radiogroup" aria-label="Round length">
@@ -118,7 +118,7 @@
     </div>
     <span class="sep" aria-hidden="true"></span>
     <div class="seg">
-      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "camera"} onclick={() => toggle("camera")}>
+      <button type="button" class="opt" aria-haspopup="true" aria-expanded={open === "camera"} aria-label="Camera: {camName}" onclick={() => toggle("camera")}>
         <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M3 8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M16 10l5-3v10l-5-3"></path></svg><span class="cam">{camName}</span></button>
       {#if open === "camera"}
         <div class="pop" role="radiogroup" aria-label="Camera">
@@ -150,7 +150,7 @@
     box-shadow: 0 5px 0 var(--cta-shadow), 0 18px 34px -16px rgba(0, 0, 0, 0.6); transition: transform 120ms, box-shadow 120ms, background-color 140ms; display: grid; place-items: center; }
   .start:hover { background: var(--cta-hi); }
   .start:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--cta-shadow), 0 10px 24px -16px rgba(0, 0, 0, 0.6); }
-  .start:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+  .start:focus-visible { outline: 3px solid var(--focus-sky); outline-offset: 4px; }
   .label { font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; letter-spacing: 0.01em; }
   .counting { background: #2f4a22; cursor: default; box-shadow: 0 5px 0 #1e3016; }
   .cancel { height: 48px; padding: 0 20px; background: var(--paper-panel); }

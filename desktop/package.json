@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "svelte-check --tsconfig ./tsconfig.json && vite build",
     "tauri": "tauri",
+    "check:public": "node scripts/check-public.mjs",
     "test": "vitest run",
     "e2e": "playwright test"
   },
@@ -23,6 +24,7 @@
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@tauri-apps/cli": "2.12.6",
     "@tsconfig/svelte": "5.0.9",
+    "axe-core": "4.14.1",
     "svelte": "5.58.1",
     "svelte-check": "4.7.8",
     "typescript": "5.9.2",

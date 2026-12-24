@@ -54,6 +54,7 @@
   .bar { align-self: stretch; height: 6px; border-radius: 999px; background: rgba(12, 10, 8, 0.45); overflow: hidden; }
   .bar i { display: block; height: 100%; border-radius: 999px; background: #d9705a; transition: width 600ms ease-out; }
   .more { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; width: 260px; box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--paper-edge); border-radius: 14px; background: var(--grain), var(--paper-panel); font-size: var(--fs-small); line-height: 1.45; color: var(--ink-on-panel); }
+  div.note { color: var(--ink-on-panel); }
   p { margin: 0; }
   p + p { margin-top: 6px; }
   .late { animation: come 300ms 1400ms both; }

@@ -110,7 +110,7 @@
   {#if R.ending}<div class="col"><Ending E={R.ending} inplace={!!spot} {dark} align={S.align} ondone={() => A.endingDone()} /></div>{/if}
 
   {#if focus || onBreak}
-    <main class="col" class:rest={onBreak && !preview} class:over={picking} bind:this={middle} tabindex="-1">
+    <main class="col" aria-label={focus ? "Round" : "Break"} class:rest={onBreak && !preview} class:over={picking} bind:this={middle} tabindex="-1">
       {#if S.align === "center" || onBreak}{@render tags()}{:else}<p class={S.onSky ? "line rd-ink" : "tag"}><strong>{clock(R.now)}</strong> · {day}</p>{/if}
       {@render time()}
       {#if focus}
@@ -120,7 +120,7 @@
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14" fill="currentColor">{#if R.paused}<path d="M3.5 2 L12 7 L3.5 12 Z" />{:else}<rect x="2.5" y="2" width="3.4" height="10" rx="1.2" /><rect x="8.1" y="2" width="3.4" height="10" rx="1.2" />{/if}</svg>{R.paused ? "Resume" : "Pause"}</button>
           <HoldToEnd label={R.countUp ? "Hold to finish" : "Hold to end"} glass="var(--paper-panel)" onend={() => A.endEarly()} />
         </div>
-        {#if R.toast}<div class="card toast rv-in" role="status"><span>{R.toast.text}</span><button type="button" class="rv-btn main" onclick={() => A.dismissToast()}>{R.toast.kind === "phone" ? "I'm back" : "OK"}</button></div>{/if}
+        {#if R.toast}<div class="card toast rv-in"><span>{R.toast.text}</span><button type="button" class="rv-btn main" onclick={() => A.dismissToast()}>{R.toast.kind === "phone" ? "I'm back" : "OK"}</button></div>{/if}
       {:else}
         <!-- a break is three things: the clock, one line about the round, and what's next -->
         <div class="card result">
@@ -132,7 +132,7 @@
           <button type="button" class="rv-btn glass big main" onclick={() => A.startNext()}>Start round {R.nextRound}</button>
           {#if ending && !R.extended}<button type="button" class="rv-btn glass big" onclick={() => A.extend()}>2 more minutes</button>{/if}
           <span class="up">
-            <button type="button" class="rv-btn glass big" onclick={() => (picking = !picking)} aria-label="Next subject: {R.nextSubject}. Click to change" aria-haspopup="dialog" aria-expanded={picking}><i style="background: {R.nextColor}"></i><span class="nx">Next: {R.nextSubject}</span></button>
+            <button type="button" class="rv-btn glass big" onclick={() => (picking = !picking)} aria-label="Next: {R.nextSubject}. Change the next subject" aria-haspopup="dialog" aria-expanded={picking}><i style="background: {R.nextColor}"></i><span class="nx">Next: {R.nextSubject}</span></button>
             {#if picking}<SubjectList rows={R.subjects} value={R.nextSubject} label="Next subject" onpick={(name) => { A.pickSubject(name); picking = false; }} onclose={() => (picking = false)} />{/if}
           </span>
           <button type="button" class="rv-btn glass big" onclick={() => A.leave()}>Finish</button>
@@ -150,9 +150,9 @@
   {#if onBreak}<div class="side">{#if open}{@render details?.(shut)}{:else}{@render news?.()}{/if}</div>{/if}
 
   {#if R.phase === "ended"}
-    <div class="card ended rv-in" role="status" bind:this={card} tabindex="-1">
-      <h2>Round ended early</h2>
-      <p>{R.endedLine}</p>
+    <div class="card ended rv-in" role="group" aria-labelledby="ended-h" aria-describedby="ended-p" bind:this={card} tabindex="-1">
+      <h2 id="ended-h">Round ended early</h2>
+      <p id="ended-p">{R.endedLine}</p>
       <button type="button" class="rv-btn main big" onclick={() => A.leave()}>Back to the garden</button>
     </div>
   {/if}
@@ -170,6 +170,8 @@
   .rv :global(.rv-btn:active) { transform: translateY(1px); }
   .rv :global(.rv-btn:disabled) { opacity: 0.55; cursor: default; }
   .rv :global(.rv-btn:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .rv :global(.rv-btn.glass:focus-visible) { outline-color: var(--focus-sky); }
+  .sc-nook { --focus-sky: var(--focus); } /* its buttons are on a dark wall */
   .rv :global(.rv-btn.glass) { height: 40px; padding: 0 16px; font-size: var(--fs-body); background-color: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border-color: var(--paper-edge); }
   .rv :global(.rv-btn.big) { height: 44px; padding: 0 18px; font-size: var(--fs-body); }
   .rv :global(.rv-btn.main) { background-color: var(--cta); border-color: transparent; color: #fbf4e4; box-shadow: 0 3px 0 var(--cta-shadow); }

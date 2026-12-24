@@ -8,11 +8,13 @@ const START: &str = "# >>> Lock In (added during a focus round, removed automati
 const END: &str = "# <<< Lock In";
 
 fn path() -> PathBuf {
-    if let Some(p) = std::env::var_os("LOCKIN_HOSTS") {
-        return PathBuf::from(p);
+    if let Some(p) = crate::places::for_tests("LOCKIN_HOSTS") {
+        return p;
     }
-    let root = std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:\\Windows"));
-    root.join("System32").join("drivers").join("etc").join("hosts")
+    #[cfg(windows)]
+    return crate::places::system32().join("drivers").join("etc").join("hosts");
+    #[cfg(not(windows))]
+    PathBuf::from("/etc/hosts")
 }
 
 /// Other names the same sites answer to.
@@ -31,6 +33,14 @@ const MORE: &[(&str, &[&str])] = &[
     ("pinterest.com", &["za.pinterest.com", "uk.pinterest.com", "in.pinterest.com", "au.pinterest.com", "ca.pinterest.com", "pin.it"]),
 ];
 
+/// Where Windows gets its updates and virus protection. Never blocked, whoever asks and in either
+/// mode, so blocking can't be used to leave a PC unprotected.
+const NEVER_BLOCK: &[&str] = &["windowsupdate.com", "update.microsoft.com", "delivery.mp.microsoft.com", "wdcp.microsoft.com", "wd.microsoft.com", "wdcpalt.microsoft.com"];
+
+pub fn never_block(host: &str) -> bool {
+    NEVER_BLOCK.iter().any(|n| host == *n || host.strip_suffix(n).is_some_and(|rest| rest.ends_with('.')))
+}
+
 /// Turns what a person typed ("https://www.reddit.com/r/x", "Reddit.com") into clean host names,
 /// adding the www. and m. versions so the obvious ways in are all covered.
 pub fn expand(input: &[String]) -> Vec<String> {
@@ -48,7 +58,8 @@ pub fn expand(input: &[String]) -> Vec<String> {
             && base.contains('.')
             && !base.starts_with('.')
             && base.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
-            && base != "localhost";
+            && base != "localhost"
+            && !never_block(&base);
         if !ok {
             continue;
         }
@@ -159,9 +170,7 @@ pub fn clear_block() -> Result<(), String> {
 pub fn flush_dns() {
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let _ = std::process::Command::new("ipconfig").arg("/flushdns").creation_flags(CREATE_NO_WINDOW).status();
+        let _ = crate::places::tool("ipconfig.exe").arg("/flushdns").status();
     }
 }
 
@@ -176,6 +185,16 @@ pub mod tests {
     fn expands_and_cleans() {
         let got = expand(&["https://www.Example.com/r/x".into(), "bad name".into(), "news.ycombinator.com".into()]);
         assert_eq!(got, vec!["example.com", "www.example.com", "m.example.com", "news.ycombinator.com", "www.news.ycombinator.com"]);
+    }
+
+    #[test]
+    fn windows_updates_are_never_blocked() {
+        assert!(expand(&["windowsupdate.com".into(), "https://download.windowsupdate.com/x".into(), "fe2.update.microsoft.com".into()]).is_empty());
+        assert_eq!(expand(&["notwindowsupdate.com".into()]).len(), 3);
+        // strong mode stops a whole domain by name, but these still get through
+        let sites = vec!["microsoft.com".to_string()];
+        assert!(crate::divert::matches("www.microsoft.com", &sites));
+        assert!(!crate::divert::matches("fe2.update.microsoft.com", &sites));
     }
 
     #[test]

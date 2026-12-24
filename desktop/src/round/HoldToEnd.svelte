@@ -2,7 +2,9 @@
   // Hold to end the round. Holding builds up: an outline traces round the button, it fills and
   // grows, starts to tremble, and the edges of the screen dim. Let go early and it all eases back.
   // Hold to the end and it lets go of all that, quietly: ending early isn't something to celebrate.
+  // Not everyone can hold a button down, and a screen reader only clicks: a short press asks for a second one instead.
   import { onDestroy } from "svelte";
+  import { say } from "../ui/say.svelte";
 
   let { label = "Hold to end", glass = "rgba(30,26,20,0.32)", onend }: { label?: string; glass?: string; onend?: () => void } = $props();
 
@@ -15,6 +17,9 @@
   let raf = 0;
   let last = 0;
   let endT = 0;
+  let since = 0; // when this press began
+  let armed = $state(false); // pressed once
+  let armedAt = 0, armedT = 0;
 
   function frame(t: number) {
     const dt = last ? t - last : 16;
@@ -28,6 +33,7 @@
   function start() {
     if (done || holding) return;
     holding = true;
+    since = performance.now();
     cancelAnimationFrame(raf);
     last = 0;
     raf = requestAnimationFrame(frame);
@@ -39,7 +45,25 @@
     last = 0;
     raf = requestAnimationFrame(frame);
   }
+  /** Let go: a short press counts as the first or second of two. */
+  function release() {
+    const short = holding && performance.now() - since < 400;
+    stop();
+    if (short) tap();
+  }
+  function tap() {
+    if (done) return;
+    const now = performance.now();
+    if (!armed) {
+      armed = true;
+      armedAt = now;
+      armedT = window.setTimeout(() => (armed = false), 5000);
+      say("Press again to end the round.");
+    } else if (now - armedAt > 500) finish(); // a double click is still one slip
+  }
   function finish() {
+    armed = false;
+    clearTimeout(armedT);
     holding = false;
     done = true;
     p = 1;
@@ -49,15 +73,15 @@
     if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); start(); }
   }
   function keyUp(e: KeyboardEvent) {
-    if (e.key === " " || e.key === "Enter") { e.preventDefault(); stop(); }
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); release(); }
   }
-  onDestroy(() => { cancelAnimationFrame(raf); clearTimeout(endT); });
+  onDestroy(() => { cancelAnimationFrame(raf); clearTimeout(endT); clearTimeout(armedT); });
 
   // the build-up: eased so most of the drama comes near the end
   const e = $derived(p * p);
   const shake = $derived(reduced || done ? 0 : Math.sin(performance.now() / 18 + p * 40) * e * 2.2);
   const scale = $derived(reduced ? 1 : done ? 1 : 1 + e * 0.07);
-  const text = $derived(done ? "Round ended" : p > 0.72 ? "Almost..." : holding ? "Keep holding" : label);
+  const text = $derived(done ? "Round ended" : p > 0.72 ? "Almost..." : holding ? "Keep holding" : armed ? "Press again" : label);
   // outline of the pill, traced as it fills (the button is about 150 x 40)
   const PERIM = 2 * (150 - 40) + Math.PI * 40;
 </script>
@@ -66,23 +90,23 @@
 
 <span class="wrap">
   <button type="button" class="hold" class:done class:holding
-    onpointerdown={(ev) => { if (ev.button === 0) start(); }} onpointerup={stop} onpointerleave={stop} onpointercancel={stop}
-    onkeydown={key} onkeyup={keyUp} onblur={stop}
-    aria-label="{label}. Hold for about 2 seconds"
+    onpointerdown={(ev) => { if (ev.button === 0) start(); }} onpointerup={release} onpointerleave={stop} onpointercancel={stop}
+    onkeydown={key} onkeyup={keyUp} onblur={stop} onclick={(ev) => { if (ev.detail === 0) tap(); }}
+    aria-label="{armed ? 'Press again to end' : label}. Hold for about 2 seconds, or press twice"
     style="background: {glass}; transform: translateX({shake}px) scale({scale})">
     <span class="fill" style="transform: scaleX({e})"></span>
     <svg class="trace" viewBox="0 0 150 40" preserveAspectRatio="none" aria-hidden="true">
       <rect x="1" y="1" width="148" height="38" rx="19" pathLength={PERIM} style="stroke-dasharray: {PERIM}; stroke-dashoffset: {PERIM * (1 - p)}" />
     </svg>
     <svg class="icon" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2" fill="currentColor" /></svg>
-    <span class="label" aria-live="polite">{text}</span>
+    <span class="label">{text}</span>
   </button>
 </span>
 
 <style>
   .wrap { position: relative; display: inline-flex; }
   .hold { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; height: 40px; min-width: 150px; justify-content: center; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241, 231, 210, 0.22); backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); color: #f1e7d2; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; touch-action: none; user-select: none; will-change: transform; }
-  .hold:focus-visible { outline: 3px solid #e3b341; outline-offset: 3px; }
+  .hold:focus-visible { outline: 3px solid var(--focus-sky, #e3b341); outline-offset: 3px; }
   .fill { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(217, 138, 95, 0.45), rgba(232, 160, 180, 0.6)); transform-origin: left center; }
   .trace { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .trace rect { fill: none; stroke: #f4d2da; stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; }

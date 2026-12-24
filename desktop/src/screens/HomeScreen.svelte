@@ -18,6 +18,7 @@
   import { T } from "../game/tuning";
   import type { Light } from "../ui/daylight";
   import { mix } from "../ui/daylight";
+  import { say as announce } from "../ui/say.svelte";
   import MonthPanel from "./home/MonthPanel.svelte";
   import StartBlock from "./home/StartBlock.svelte";
   import PestNote from "./home/PestNote.svelte";
@@ -54,6 +55,8 @@
       return ["You're back! The garden waited.", g.wanderedOff ? `${cap(g.wanderedOff.the)} got bored and left.` : g.growing ? `Your ${speciesOf(g.growing.species).name.toLowerCase()} waited too.` : "Nothing was lost."];
     return null;
   });
+
+  $effect(() => { if (bubble && !tipped) announce(`${bubble[0]} ${bubble[1]}`); });
 
   // the one quiet line above Start. What's next is in today's plan and under the button, how far along you
   // are is on the ring, and a pest has its own sign, so none of that is said here again
@@ -177,9 +180,9 @@
 
     <!-- Start comes first, so it's the first stop for the Tab key -->
     <div class="cols">
-      <main class="mid">
+      <div class="mid">
         <StartBlock {line} {against} {cameras} {camId} {guard} {onstart} onpress={pressed} oncancel={cancelled} {onpickcam} {onsetupguard} />
-      </main>
+      </div>
       <aside class="left"><MonthPanel onstorm={(id) => onstrip?.("storm", id)} onplan={() => onstrip?.("plan")} /></aside>
     </div>
 
@@ -230,7 +233,7 @@
   .sign b { font-weight: 600; font-size: var(--fs-body); color: var(--ink-on-panel); }
   .bar { align-self: stretch; height: 6px; border-radius: 999px; background: rgba(12, 10, 8, 0.45); overflow: hidden; }
   .bar i { display: block; height: 100%; border-radius: 999px; background: var(--leaf); transition: width 600ms var(--ease-out); }
-  .plot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .plot:focus-visible { outline: 3px solid var(--focus-sky); outline-offset: 2px; }
   .pest { position: absolute; z-index: 2; transform: translateX(-50%); }
   .corner { position: absolute; z-index: 3; right: 28px; bottom: 22px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
   .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template: minmax(0, 1fr) / 320px minmax(0, 1fr) 320px; gap: 24px; align-items: start; pointer-events: none; }
