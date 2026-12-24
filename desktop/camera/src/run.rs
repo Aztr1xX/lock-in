@@ -19,6 +19,16 @@ use std::time::Instant;
 const LEFT_WRIST: usize = 9;
 const RIGHT_WRIST: usize = 10;
 
+/// Detector scores for a person: clear enough on its own, clear enough with a head or shoulder,
+/// and faint, which needs both shoulders.
+const CLEAR_PERSON: f32 = 0.55;
+const PERSON: f32 = 0.45;
+const FAINT_PERSON: f32 = 0.25;
+/// Share of a person box inside a bigger one from which it's the same person.
+const SAME_PERSON: f32 = 0.8;
+/// How much clearer than usual a phone must be to count without a wrist beside it.
+const SURE_PHONE: f32 = 0.05;
+
 pub struct Models {
     detector: (ModelInfo, ort::session::Session),
     hands: (ModelInfo, ort::session::Session),
@@ -133,22 +143,58 @@ impl Models {
     /// Looks at one frame.
     pub fn look(&mut self, frame: &RgbImage) -> Result<Value, String> {
         let t0 = Instant::now();
+        // In a dark room the models see far better in a brightened copy. The app still judges
+        // "covered" and "too dark" by the camera's own picture.
+        let bright = vision::brighten(frame);
+        let frame = bright.as_ref().unwrap_or(frame);
         let found = self.detect(Which::Frame, frame)?;
         let t_detect = t0.elapsed().as_secs_f64() * 1000.0;
 
-        let people: Vec<&Detection> = found
+        // Everyone in the picture. One person is sometimes boxed twice, whole and in part (a sleeve,
+        // a face above a guitar), so a box mostly inside a bigger one isn't somebody else.
+        let mut people: Vec<&Detection> = found
             .iter()
-            .filter(|d| d.cls == "person" && d.score >= 0.45)
+            .filter(|d| d.cls == "person" && d.score >= PERSON)
             .collect();
-        let biggest = people
-            .iter()
-            .max_by(|a, b| area(a.box_).total_cmp(&area(b.box_)))
-            .map(|d| d.box_);
+        people.sort_by(|a, b| area(b.box_).total_cmp(&area(a.box_)));
+        let mut apart: Vec<&Detection> = Vec::new();
+        for d in people {
+            if !apart.iter().any(|p| overlap(p.box_, d.box_) >= SAME_PERSON) {
+                apart.push(d);
+            }
+        }
 
+        // You: the biggest clear person. A less clear one (a hood, a blurry camera, a dark corner)
+        // is you only if the pose model finds a head or shoulders there, so an empty chair stays
+        // empty.
         let t1 = Instant::now();
-        let keypoints = match biggest {
-            Some(b) => self.pose(frame, b)?,
-            None => Vec::new(),
+        let you = apart.first().copied().or_else(|| {
+            found
+                .iter()
+                .filter(|d| d.cls == "person" && d.score >= FAINT_PERSON)
+                .max_by(|a, b| a.score.total_cmp(&b.score))
+        });
+        let mut biggest = None;
+        let mut keypoints = Vec::new();
+        if let Some(d) = you {
+            let k = self.pose(frame, d.box_)?;
+            let sure = |i: usize| k.get(i).map_or(0.0, |p| p.score);
+            let real = if d.score >= CLEAR_PERSON {
+                true
+            } else if d.score >= PERSON {
+                (0..=6).any(|i| sure(i) >= 0.3)
+            } else {
+                sure(5).min(sure(6)) >= 0.5
+            };
+            if real {
+                biggest = Some(d.box_);
+                keypoints = k;
+            }
+        }
+        let people = if biggest.is_some() {
+            apart.len().max(1)
+        } else {
+            0
         };
         let t_pose = t1.elapsed().as_secs_f64() * 1000.0;
 
@@ -191,10 +237,6 @@ impl Models {
                 .max_by(|a, b| a.score.total_cmp(&b.score))
         };
         let tablet = best(&["tablet"]);
-        // Lock In's own detector knows tablets: an iPad can score as both, and then the stronger
-        // tablet box wins, so reading your iPad never counts as your phone.
-        let phone = best(&["cell phone"])
-            .filter(|p| !tablet.is_some_and(|t| t.score > p.score && covers(t.box_, p.box_)));
         let drink = best(&["cup", "bottle", "wine glass"]);
         let shoulder_w = shoulder_width(&keypoints);
         let near_wrist = |b: [f32; 4]| {
@@ -207,11 +249,40 @@ impl Models {
             })
         };
 
+        // A phone is yours when it's at a wrist. Up close to a laptop your wrists are often below
+        // the picture or behind the phone: with a wrist missing, a clear phone in front of you
+        // counts too.
+        let sure = self.detector.0.phone_score.unwrap_or(0.4) + SURE_PHONE;
+        let yours = |d: &Detection| {
+            near_wrist(d.box_)
+                || (wrists.len() < 2
+                    && d.score >= sure
+                    && biggest.is_some_and(|p| centre_in(d.box_, p)))
+        };
+        // Lock In's own detector knows tablets: an iPad can score as both, and then the stronger
+        // tablet box wins, so reading your iPad never counts as your phone. The best phone at your
+        // hand comes before a clearer one elsewhere, such as someone else's or one on a shelf.
+        let phone = found
+            .iter()
+            .chain(close.iter())
+            .filter(|p| p.cls == "cell phone")
+            .filter(|p| {
+                !found
+                    .iter()
+                    .chain(close.iter())
+                    .any(|t| t.cls == "tablet" && t.score > p.score && covers(t.box_, p.box_))
+            })
+            .max_by(|a, b| {
+                (yours(a), a.score)
+                    .partial_cmp(&(yours(b), b.score))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+
         Ok(json!({
             "type": "frame",
-            "people": people.len(),
+            "people": people,
             "person": biggest,
-            "phone": phone.map(|d| json!({ "score": vision::phone_scale(d.score, self.detector.0.phone_score), "box": d.box_, "near_wrist": near_wrist(d.box_), "long_side_shoulders": shoulder_w.map(|s| long_side(d.box_) / s) })),
+            "phone": phone.map(|d| json!({ "score": vision::phone_scale(d.score, self.detector.0.phone_score), "box": d.box_, "near_wrist": yours(d), "long_side_shoulders": shoulder_w.map(|s| long_side(d.box_) / s) })),
             "tablet": tablet.map(|d| json!({ "score": d.score, "box": d.box_ })),
             "drink": drink.map(|d| json!({ "score": d.score, "box": d.box_, "near_wrist": near_wrist(d.box_) })),
             "keypoints": keypoints.iter().map(|k| [round1(k.x), round1(k.y), (k.score * 100.0).round() / 100.0]).collect::<Vec<_>>(),
@@ -337,12 +408,27 @@ pub fn serve(models: &mut Models, emit: &mut dyn FnMut(Value)) -> Result<(), Str
     }
 }
 
-/// Whether box `a` covers most of box `b` (the same object found twice, once by the closer look).
-fn covers(a: [f32; 4], b: [f32; 4]) -> bool {
+/// Whether the middle of box `a` is inside box `b`.
+fn centre_in(a: [f32; 4], b: [f32; 4]) -> bool {
+    let (x, y) = ((a[0] + a[2]) / 2.0, (a[1] + a[3]) / 2.0);
+    x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]
+}
+
+/// The share of box `b` that lies inside box `a`.
+fn overlap(a: [f32; 4], b: [f32; 4]) -> f32 {
     let inter =
         (a[2].min(b[2]) - a[0].max(b[0])).max(0.0) * (a[3].min(b[3]) - a[1].max(b[1])).max(0.0);
     let area = (b[2] - b[0]) * (b[3] - b[1]);
-    area > 0.0 && inter / area >= 0.6
+    if area > 0.0 {
+        inter / area
+    } else {
+        0.0
+    }
+}
+
+/// Whether box `a` covers most of box `b` (the same object found twice, once by the closer look).
+fn covers(a: [f32; 4], b: [f32; 4]) -> bool {
+    overlap(a, b) >= 0.6
 }
 
 #[cfg(test)]

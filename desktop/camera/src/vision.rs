@@ -131,6 +131,54 @@ const POSE_STD: [f32; 3] = [58.395, 57.12, 57.375];
 const NANODET_MEAN: [f32; 3] = [123.675, 116.28, 103.53];
 const NANODET_STD: [f32; 3] = [58.395, 57.12, 57.375];
 
+/// Average brightness (0 to 255) below which a picture is brightened for the models.
+const DIM: f32 = 75.0;
+
+/// A brighter copy of a dim picture, or None when it's bright enough. The brightest parts are
+/// stretched towards white first (at most 6 times, so a covered camera stays black), then the
+/// middle is lifted to an ordinary average.
+pub fn brighten(frame: &RgbImage) -> Option<RgbImage> {
+    let mut hist = [0u32; 256];
+    let raw = frame.as_raw();
+    for px in raw.chunks_exact(3) {
+        hist[((px[0] as u32 * 77 + px[1] as u32 * 150 + px[2] as u32 * 29) >> 8) as usize] += 1;
+    }
+    let n: u32 = hist.iter().sum();
+    if n == 0 {
+        return None;
+    }
+    let mean = |f: &dyn Fn(usize) -> f32| {
+        (0..256).map(|i| f(i) * hist[i] as f32).sum::<f32>() / n as f32
+    };
+    if mean(&|i| i as f32) >= DIM {
+        return None;
+    }
+    // The level only the brightest 2% are above.
+    let mut above = 0;
+    let top = (0..256)
+        .rev()
+        .find(|&i| {
+            above += hist[i];
+            above * 50 > n
+        })
+        .unwrap_or(255) as f32;
+    let gain = (225.0 / top.max(12.0)).clamp(1.0, 6.0);
+    let stretched = |i: usize| (i as f32 * gain).min(255.0);
+    let m = mean(&stretched);
+    let gamma = if m < DIM {
+        ((100.0f32 / 255.0).ln() / (m.max(2.0) / 255.0).ln()).max(0.35)
+    } else {
+        1.0
+    };
+    let lut: [u8; 256] =
+        std::array::from_fn(|i| (255.0 * (stretched(i) / 255.0).powf(gamma)).round() as u8);
+    let mut out = frame.clone();
+    for v in out.iter_mut() {
+        *v = lut[*v as usize];
+    }
+    Some(out)
+}
+
 /// Scales a picture with SIMD bilinear filtering that averages over the whole source area, the
 /// way the models' own (antialiased) resizing does. About ten times faster than `image`'s.
 fn resize(src: &RgbImage, w: u32, h: u32) -> RgbImage {
@@ -652,6 +700,25 @@ mod tests {
             classes: Vec::new(),
             phone_score: None,
         }
+    }
+
+    #[test]
+    fn only_dim_pictures_are_brightened() {
+        let flat = |v: u8| RgbImage::from_pixel(64, 48, image::Rgb([v, v, v]));
+        assert!(brighten(&flat(120)).is_none());
+        // A dark room with one brighter spot comes up to an ordinary average.
+        let mut dark = flat(12);
+        for x in 0..20 {
+            for y in 0..10 {
+                dark.put_pixel(x, y, image::Rgb([90, 90, 90]));
+            }
+        }
+        let up = brighten(&dark).unwrap();
+        let mean = up.as_raw().iter().map(|&v| v as f32).sum::<f32>() / up.as_raw().len() as f32;
+        assert!((85.0..125.0).contains(&mean), "{mean}");
+        assert!(up.get_pixel(0, 0).0[0] > up.get_pixel(40, 40).0[0]);
+        // A covered camera stays black: nothing to see, nothing made up.
+        assert_eq!(brighten(&flat(0)).unwrap().get_pixel(3, 3).0, [0, 0, 0]);
     }
 
     #[test]
