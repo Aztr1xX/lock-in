@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { spoken } from "../ui/say.svelte";
   // Settings, Backup: save the garden to a file you can keep anywhere, and open one again, on this
   // PC or another. The file is locked with a password only you know.
   import { store, inTauri } from "../game/store.svelte";
@@ -52,7 +53,7 @@
     <button type="submit" class="btn" disabled={!!busy || !pw}>{busy === "save" ? "Saving…" : "Save a backup"}</button>
   </form>
   <small>Write the password down. Nobody can open the file without it, not even us.</small>
-  {#if saveErr}<p class="msg err" role="alert">{saveErr}</p>{:else if saved}<p class="msg" role="status">{saved}</p>
+  {#if saveErr}<p class="msg err" role="alert">{saveErr}</p>{:else if saved}<p class="msg" use:spoken={saved}>{saved}</p>
   {:else if store.backedUpAt}<p class="msg">Last backup file: {when(store.backedUpAt).toLowerCase()}</p>{/if}
 </section>
 
@@ -72,7 +73,7 @@
       <button type="submit" class="btn" disabled={!!busy || !openPw}>{busy === "open" ? "Opening…" : "Choose the file"}</button>
     </form>
   {/if}
-  {#if openErr}<p class="msg err" role="alert">{openErr}</p>{:else if done}<p class="msg" role="status">{done}</p>{/if}
+  {#if openErr}<p class="msg err" role="alert">{openErr}</p>{:else if done}<p class="msg" use:spoken={done}>{done}</p>{/if}
 </section>
 
 <section class="card">

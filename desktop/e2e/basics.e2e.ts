@@ -131,7 +131,7 @@ test("looks can be changed in Gardener, and Stats says the week and shows a year
   await expect(page.getByRole("radio", { name: "2 weeks" })).toBeChecked();
   await expect(page.getByText(/^(You studied .* this week|A new week\.)/)).toBeVisible();
   await page.getByRole("radio", { name: "Year" }).click();
-  await expect(page.getByRole("img", { name: /Best month/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Best month/ })).toBeVisible();
 });
 
 test("Stats opens on the year for someone back after a break", async ({ page }) => {
@@ -140,5 +140,5 @@ test("Stats opens on the year for someone back after a break", async ({ page }) 
   await page.getByRole("navigation").getByRole("button", { name: /^Stats/ }).click();
   await expect(page.getByRole("radio", { name: "Year" })).toBeChecked();
   await page.getByRole("radio", { name: "2 weeks" }).click();
-  await expect(page.getByRole("img", { name: /Bar chart/ })).toBeVisible();
+  await expect(page.getByRole("group", { name: /The last two weeks, day by day/ })).toBeVisible();
 });

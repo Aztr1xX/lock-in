@@ -42,7 +42,7 @@
 </script>
 
 <div class="top">
-  <h3>Blocked during a round</h3>
+  <h2>Blocked during a round</h2>
   <span class="count">{onCount} of {sites.length} on</span>
 </div>
 {#if locked}<p class="msg">Changes apply from your next round.</p>{/if}
@@ -64,11 +64,11 @@
   <input bind:value={adding} placeholder="Add another site, like coolmathgames.com" aria-label="Add another site" />
   <button type="submit" class="ghost" disabled={!adding.trim()}>Add site</button>
 </form>
-{#if addError}<p class="msg" role="status">{addError}</p>{/if}
+{#if addError}<p class="msg" role="alert">{addError}</p>{/if}
 
 <style>
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  .top h3 { margin-top: 4px; }
+  .top h2 { margin-top: 4px; }
   .count { color: var(--muted); font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
   .sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; margin: 4px 0 6px; padding: 0; list-style: none; }
   .sites li { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); min-height: 40px; }

@@ -59,7 +59,7 @@ for (const countUp of [false, true]) {
     await app(page, new Function("x", `x.store.setSettings({ countUp: ${countUp} })`) as any);
     await startRound(page);
     await sleepFor(page, 170);
-    await expect(page.getByText("Your PC was asleep for 2 h 50 min. That time wasn't counted.")).toBeVisible();
+    await expect(page.getByText("Your PC was asleep for 2 h 50 min. That time wasn't counted.").first()).toBeVisible();
     expect(await phase(page)).toBe("focus");
     expect(await app(page, ({ run }) => run.focusedSecs)).toBeLessThan(30);
   });

@@ -5,6 +5,7 @@
   // their own instead (moments/moment.ts decides).
   import { onMount } from "svelte";
   import PlantPic from "../garden/PlantPic.svelte";
+  import { spoken } from "../ui/say.svelte";
   import type { Ending } from "./look";
 
   let { E, dark, align, inplace = false, ondone }: { inplace?: boolean; E: Ending; dark: boolean; align: "center" | "left"; ondone: () => void } = $props();
@@ -39,7 +40,7 @@
   </div>
 {/if}
 
-<div class="end {align}" class:dark role="status">
+<div class="end {align}" class:dark use:spoken={[E.title, ...E.parts, E.grew].filter(Boolean).join(". ")}>
   <h2>{E.title}</h2>
   <p>{E.parts.join(" · ")}</p>
   {#if E.plant}

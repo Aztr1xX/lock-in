@@ -56,7 +56,7 @@
 </script>
 
 <div class="top">
-  <h3>Closed during a round</h3>
+  <h2>Closed during a round</h2>
   <span class="count">{onCount} of {rows.length} on</span>
 </div>
 {#if locked}<p class="msg">Changes apply from your next round.</p>{/if}
@@ -89,7 +89,7 @@
   </datalist>
   <button type="submit" class="ghost" disabled={!adding.trim()}>Add app</button>
 </form>
-{#if addError}<p class="msg" role="status">{addError}</p>{/if}
+{#if addError}<p class="msg" role="alert">{addError}</p>{/if}
 
 <style>
   .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }

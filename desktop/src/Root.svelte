@@ -6,6 +6,7 @@
   let pw = $state("");
   let busy = $state(false);
   let wrong = $state(false);
+  let box = $state<HTMLInputElement>();
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -14,7 +15,7 @@
     unlocked = await tryPassword(pw);
     wrong = !unlocked;
     busy = false;
-    if (!unlocked) pw = "";
+    if (!unlocked) { pw = ""; box?.focus(); }
   }
 </script>
 
@@ -26,8 +27,8 @@
       <p class="eyebrow">Study Shrub</p>
       <h1>This build is private</h1>
       <label for="pw">Password</label>
-      <input id="pw" type="password" inputmode="numeric" autocomplete="current-password" bind:value={pw} disabled={busy} />
-      {#if wrong}<p class="err">That's not it. Try again.</p>{/if}
+      <input id="pw" type="password" inputmode="numeric" autocomplete="current-password" bind:value={pw} bind:this={box} readonly={busy} aria-invalid={wrong} />
+      {#if wrong}<p class="err" role="alert">That's not it. Try again.</p>{/if}
       <button type="submit" disabled={busy || !pw}>{busy ? "Checking..." : "Unlock"}</button>
     </form>
   </main>

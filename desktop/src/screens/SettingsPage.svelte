@@ -106,17 +106,17 @@
         <span class="sub">{section === "rounds" ? "Your focus time, breaks and subjects." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : section === "backup" ? "So a lost or broken PC never costs you your garden." : section === "updates" ? "Which version you're on, and anything newer." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
       </div>
 
-      <div class="body {section}">
+      <div class="body {section}" role="tabpanel" aria-label={TABS.find(([k]) => k === section)![1]}>
       {#if section === "backup"}<Backup />
       {:else if section === "rounds"}
         <div class="stack">
         <section class="card">
           <div class="line"><span><b>Round length</b></span>
-            <span class="stepper"><button type="button" aria-label="5 minutes less" onclick={() => step("roundMin", -5, T.minRoundMin, T.maxSetRoundMin)}>−</button><output aria-live="polite">{st.roundMin} min</output><button type="button" aria-label="5 minutes more" onclick={() => step("roundMin", 5, T.minRoundMin, T.maxSetRoundMin)}>+</button></span></div>
+            <span class="stepper"><button type="button" aria-label="Round length, 5 minutes less" onclick={() => step("roundMin", -5, T.minRoundMin, T.maxSetRoundMin)}>−</button><output aria-live="polite">{st.roundMin} min</output><button type="button" aria-label="Round length, 5 minutes more" onclick={() => step("roundMin", 5, T.minRoundMin, T.maxSetRoundMin)}>+</button></span></div>
           <div class="line"><span><b>Break length</b></span>
-            <span class="stepper"><button type="button" aria-label="1 minute less" onclick={() => step("breakMin", -1, 1, 30)}>−</button><output aria-live="polite">{st.breakMin} min</output><button type="button" aria-label="1 minute more" onclick={() => step("breakMin", 1, 1, 30)}>+</button></span></div>
+            <span class="stepper"><button type="button" aria-label="Break length, 1 minute less" onclick={() => step("breakMin", -1, 1, 30)}>−</button><output aria-live="polite">{st.breakMin} min</output><button type="button" aria-label="Break length, 1 minute more" onclick={() => step("breakMin", 1, 1, 30)}>+</button></span></div>
           <div class="line"><span><b>Daily goal</b><small>XP is doubled for the first 2 h each day.</small></span>
-            <span class="stepper"><button type="button" aria-label="15 minutes less" onclick={() => step("goalMin", -15, 15, 720)}>−</button><output aria-live="polite">{hm(st.goalMin)}</output><button type="button" aria-label="15 minutes more" onclick={() => step("goalMin", 15, 15, 720)}>+</button></span></div>
+            <span class="stepper"><button type="button" aria-label="Daily goal, 15 minutes less" onclick={() => step("goalMin", -15, 15, 720)}>−</button><output aria-live="polite">{hm(st.goalMin)}</output><button type="button" aria-label="Daily goal, 15 minutes more" onclick={() => step("goalMin", 15, 15, 720)}>+</button></span></div>
         </section>
         <section class="card">
           <b>When a round or break ends</b>

@@ -102,7 +102,7 @@
 <section class="sheet" aria-labelledby="fs-all">
   <h2 id="fs-all">The whole app</h2>
   <div class="two">
-    {@render toggle(st.bigText, "Bigger text", "Larger words on every screen.", () => store.setSettings({ bigText: !st.bigText }))}
+    {@render toggle(st.bigText, "Bigger text", "Larger words on every screen. Ctrl and + zooms in on everything.", () => store.setSettings({ bigText: !st.bigText }))}
     {@render toggle(st.tabNames, "Names under the tabs", "Shown all the time.", () => store.setSettings({ tabNames: !st.tabNames }))}
   </div>
 </section>

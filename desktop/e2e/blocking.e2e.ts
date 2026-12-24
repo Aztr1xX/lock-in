@@ -53,7 +53,7 @@ test("someone new gets normal blocking, and strong only by asking", async ({ pag
   await openInstalled(page, null);
   await blockingPage(page);
   await page.getByRole("button", { name: "Set up blocking" }).click();
-  await expect(page.getByText("Blocking is ready.")).toBeVisible();
+  await expect(page.getByText("Blocking is ready.").first()).toBeVisible();
   expect((await fake(page)).setup).toEqual(["install"]);
   await expect(page.getByText("YouTube is shut in rounds")).toBeVisible();
 
@@ -61,17 +61,17 @@ test("someone new gets normal blocking, and strong only by asking", async ({ pag
   await expect(page.getByText("A network driver called WinDivert.")).toBeVisible();
   await fake(page, { refuse: "The admin prompt was cancelled." });
   await page.getByRole("button", { name: "Turn on strong mode" }).click();
-  await expect(page.getByText("The admin prompt was cancelled.")).toBeVisible();
+  await expect(page.getByText("The admin prompt was cancelled.").first()).toBeVisible();
   await fake(page, { refuse: "" });
   await page.getByRole("button", { name: "Turn on strong mode" }).click();
-  await expect(page.getByText("Strong mode is on.")).toBeVisible();
+  await expect(page.getByText("Strong mode is on.").first()).toBeVisible();
   await page.getByRole("button", { name: "Switch to normal" }).click();
-  await expect(page.getByText("You're on normal blocking.")).toBeVisible();
+  await expect(page.getByText("You're on normal blocking.").first()).toBeVisible();
   expect((await fake(page)).setup).toEqual(["install", "strong", "strong", "normal"]);
 
   await page.getByRole("button", { name: "Remove blocking from this PC" }).click();
   await page.getByRole("button", { name: "Remove blocking", exact: true }).click();
-  await expect(page.getByText("Blocking is off this PC.")).toBeVisible();
+  await expect(page.getByText("Blocking is off this PC.").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Set up blocking" })).toBeVisible();
 });
 
@@ -81,7 +81,7 @@ test("a Guard from before there was a choice is strong, and updating keeps it", 
   await expect(page.getByRole("button", { name: "What it installs" })).toBeVisible();
   await expect(page.getByText("YouTube is shut in rounds")).toBeHidden();
   await page.getByRole("button", { name: "Update blocking" }).click();
-  await expect(page.getByText("Blocking is up to date.")).toBeVisible();
+  await expect(page.getByText("Blocking is up to date.").first()).toBeVisible();
   expect((await fake(page)).setup).toEqual(["install"]);
   expect((await fake(page)).mode).toBe("strong");
 });

@@ -97,7 +97,7 @@ test("a backup file opens the same garden on another PC", async ({ page, browser
   await expect(page.getByText("The two passwords aren't the same.")).toBeVisible();
   await page.getByLabel("Same again").fill("daisy chain");
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save a backup" }).click()]);
-  await expect(page.getByText(/^Saved as/)).toBeVisible();
+  await expect(page.getByText(/^Saved as/).first()).toBeVisible();
 
   const other = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await open(other, student(2));
@@ -111,7 +111,7 @@ test("a backup file opens the same garden on another PC", async ({ page, browser
   await expect(other.getByText("That password doesn't open this backup.")).toBeVisible();
   await choose("daisy chain");
   await other.getByRole("button", { name: "Use this backup" }).click();
-  await expect(other.getByText(/is open\. The one it replaced is kept/)).toBeVisible();
+  await expect(other.getByText(/is open\. The one it replaced is kept/).first()).toBeVisible();
   expect(await game(other)).toEqual(mine);
   await other.getByRole("button", { name: "Show them" }).click();
   await expect(other.getByText(/Kept when you restored a backup/)).toBeVisible();

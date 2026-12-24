@@ -29,7 +29,7 @@ test("the very first round gets an ending too", async ({ page }) => {
   await open(page, { ...student(0), rounds: [] });
   await startRound(page);
   await end(page);
-  await expect(page.getByText("Your first round, done.").or(page.locator(".moment"))).toBeVisible();
+  await expect(page.getByText("Your first round, done.").or(page.locator(".moment")).first()).toBeVisible();
 });
 
 for (const how of ["a key", "a click"]) {

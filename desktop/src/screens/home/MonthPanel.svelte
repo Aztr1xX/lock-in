@@ -275,9 +275,9 @@
   .pdots { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; }
   .pdots i { width: 4px; height: 4px; border-radius: 50%; }
   .plhead { display: flex; justify-content: space-between; align-items: baseline; }
-  .pdone { font-size: var(--fs-small); font-weight: 700; color: var(--leaf); }
+  .pdone { font-size: var(--fs-small); font-weight: 700; color: var(--leaf-ink); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .small.ms { color: var(--leaf); font-weight: 700; }
+  .small.ms { color: var(--leaf-ink); font-weight: 700; }
   .next { display: flex; gap: 10px; align-items: baseline; margin: 0 -8px; padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; text-align: left; }
   .next:hover { background: var(--hover-on-panel); }
   .links { display: flex; gap: 6px 16px; flex-wrap: wrap; }

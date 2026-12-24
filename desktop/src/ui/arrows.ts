@@ -6,6 +6,8 @@ export interface ArrowOptions {
   items: string;
   /** Tabs and radios pick as you move, a grid of cards only moves. */
   pick?: boolean;
+  /** Where Tab lands first, if not on the first of them. */
+  from?: string;
 }
 
 const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
@@ -37,7 +39,7 @@ export function arrows(node: HTMLElement, options: ArrowOptions) {
   const chosen = (el: HTMLElement) => ["aria-checked", "aria-selected", "aria-pressed"].some((a) => el.getAttribute(a) === "true");
   function refresh() {
     const all = items();
-    const stop = (o.pick ? all.find(chosen) : last && all.includes(last) ? last : all.find(chosen)) ?? all[0];
+    const stop = (o.pick ? all.find(chosen) : last && all.includes(last) ? last : all.find(chosen)) ?? all.find((el) => o.from && el.matches(o.from)) ?? all[0];
     for (const el of all) { const t = el === stop ? 0 : -1; if (el.tabIndex !== t) el.tabIndex = t; }
   }
   function onkeydown(e: KeyboardEvent) {

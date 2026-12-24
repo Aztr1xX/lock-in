@@ -6,6 +6,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import SiteList from "../lib/SiteList.svelte";
   import AppList from "../lib/AppList.svelte";
+  import { spoken } from "../ui/say.svelte";
   import { store, inTauri } from "../game/store.svelte";
   import { loadSites } from "../lib/sites";
   import { buildRows, type AppRow, type InstalledApp } from "../lib/apps";
@@ -88,7 +89,7 @@
       <div class="warn"><span>{inTauri ? "Blocking needs the Guard, a small helper Windows asks you to allow once." : "Blocking works in the installed app on Windows."}</span>
         {#if inTauri}<button type="button" class="btn" disabled={busy} onclick={() => change("install", "Blocking is ready.")}>Set up blocking</button>{/if}</div>
     {/if}
-    {#if note}<p class="msg" role="status">{note}</p>{/if}
+    {#if note}<p class="msg" use:spoken={note}>{note}</p>{/if}
   </section>
   {#if there && mode === "normal" && youtubeOn}
     <section class="card">
@@ -141,7 +142,7 @@
         <button type="button" class="btn" disabled={busy} onclick={() => change("strong", "Strong mode is on.")}>{busy ? "Waiting for Windows…" : "Turn on strong mode"}</button>
       {/if}
     </div>
-    {#if note}<p class="msg" role="status">{note}</p>{/if}
+    {#if note}<p class="msg" use:spoken={note}>{note}</p>{/if}
   </section>
 {:else}
   <section class="card wide plain">
@@ -156,7 +157,7 @@
     </ul>
     <p>Your garden, rounds and lists of sites and apps stay. You can set blocking up again whenever you like.</p>
     <div class="acts"><button type="button" class="btn" disabled={busy} onclick={() => change("uninstall", "Blocking is off this PC.")}>{busy ? "Waiting for Windows…" : "Remove blocking"}</button></div>
-    {#if note}<p class="msg" role="status">{note}</p>{/if}
+    {#if note}<p class="msg" use:spoken={note}>{note}</p>{/if}
   </section>
 {/if}
 
@@ -189,7 +190,7 @@
   .plain ul { margin: 0; padding: 0 0 0 20px; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }
   .plain li::marker { color: var(--leaf); }
   .acts:not(:empty) { display: flex; gap: 8px; margin-top: 8px; }
-  .lists :global(h3) { margin: 0; font-size: var(--fs-body); }
+  .lists :global(h2) { margin: 0; font: 700 var(--fs-body) var(--font-body); }
   .lists :global(button) { color: #c4e08a; background: transparent; border: 0; cursor: pointer; font: inherit; }
   .lists :global(input[type="text"]), .lists :global(input:not([type])) { height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: rgba(12,10,8,0.26); color: #F1E7D2; }
   button:focus-visible { outline: 3px solid #E3B341; outline-offset: 2px; }
