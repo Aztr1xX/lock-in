@@ -72,7 +72,7 @@ pub struct Stats {
     pub failed_checks: u64,
     /// Frames the camera sent (most are skipped; only the newest is checked).
     pub camera_frames: u64,
-    /// Median of the recent checks' time in the worker, ms.
+    /// Median of the recent checks' time in the worker without second opinions on phones, ms.
     pub check_ms: f64,
     /// The longest time between two finished checks, in seconds.
     pub longest_gap: f64,
@@ -444,7 +444,9 @@ fn run(
                 continue;
             }
         };
-        let took = began.elapsed().as_secs_f64() * 1000.0;
+        // The second opinion on a phone has its own limit (once a second), so it doesn't count
+        // towards the pace: checks mustn't slow down just when there may be a phone.
+        let took = (began.elapsed().as_secs_f64() * 1000.0 - second_ms(&seen)).max(0.0);
 
         let look = to_look(t, &seen, (frame.width, frame.height), brightness, change);
         let mut events = rules.update(&look);
@@ -579,6 +581,11 @@ fn cpu_split(w: &Live) -> (Option<f64>, Option<f64>) {
     (w.cpu_ms(), own)
 }
 
+/// How long the worker's stronger detector took in this check, in ms (0 when it wasn't asked).
+fn second_ms(seen: &Value) -> f64 {
+    seen["ms"]["second"].as_f64().unwrap_or(0.0)
+}
+
 fn median(v: &[f64]) -> f64 {
     let mut s = v.to_vec();
     s.sort_by(f64::total_cmp);
@@ -682,6 +689,12 @@ pub fn jpeg(f: &Frame) -> Option<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_second_opinion_is_left_out_of_the_pace() {
+        assert_eq!(second_ms(&json!({ "ms": { "detect": 24.0, "second": 275.5 } })), 275.5);
+        assert_eq!(second_ms(&json!({ "ms": { "detect": 24.0 } })), 0.0);
+    }
 
     #[test]
     fn reads_the_worker_answer() {
