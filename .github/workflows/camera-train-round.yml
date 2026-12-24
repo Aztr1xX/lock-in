@@ -24,12 +24,16 @@ env:
   COCO_CKPT: https://github.com/RangiLyu/nanodet/releases/download/v1.0.0-alpha-1/nanodet-plus-m_416_checkpoint.ckpt
   COCO_ONNX: https://github.com/RangiLyu/nanodet/releases/download/v1.0.0-alpha-1/nanodet-plus-m_416.onnx
   STATE_TAG: camera-train-state
-  MODELS_TAG: camera-models-lockin-1
-  # Round two builds on round one's detector (its saved progress, below) with phone look-alikes
-  # added, so it needs fewer epochs and a gentler learning rate. Empty BUILD_ON starts from COCO.
-  BUILD_ON: state-d2161bbdf06e0-e8.tar.gz
+  # Round three publishes beside round two's detector (PREV_TAG), which the app still ships, so
+  # nothing a build downloads changes until the new one has been checked.
+  MODELS_TAG: camera-models-lockin-2
+  PREV_TAG: camera-models-lockin-1
+  # Round three builds on round two's detector (its saved progress, below) with desk views added:
+  # people framed like a laptop camera sees them, and the closer look at their hands. Empty
+  # BUILD_ON starts from COCO.
+  BUILD_ON: state-d7cf186bd832f-e3.tar.gz
   EPOCHS: 3
-  LR: "0.0002"
+  LR: "0.0003"
   WARMUP: 100
   # Minutes from the start of the run until training must stop, leaving time to save and test.
   TRAIN_BUDGET_MIN: 290
@@ -142,7 +146,7 @@ jobs:
         run: |
           curl -sSLf -o coco.onnx "$COCO_ONNX"
           prev=""
-          if gh release download "$MODELS_TAG" -p lockin-det-416.onnx -O prev-det-416.onnx --repo "$GITHUB_REPOSITORY" 2>/dev/null; then prev="--prev prev-det-416.onnx"; fi
+          if gh release download "$PREV_TAG" -p lockin-det-416.onnx -O prev-det-416.onnx --repo "$GITHUB_REPOSITORY" 2>/dev/null; then prev="--prev prev-det-416.onnx"; fi
           python desktop/camera/train/evaluate.py --data data --new out/lockin-det-416.onnx --base coco.onnx --out report $prev || echo "VERDICT=worse" >> "$GITHUB_ENV"
           { echo "### Lock In detector vs NanoDet-Plus (COCO)"; echo; cat report/evaluation.md; echo; grep -h "mAP\|class" -m 20 run/logs-*/*.txt | tail -6 || true; } >> "$GITHUB_STEP_SUMMARY"
 
