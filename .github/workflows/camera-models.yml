@@ -34,7 +34,7 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install "rfdetr[onnx]" ultralytics onnx onnxslim onnxruntime rtmlib pillow
+          pip install "rfdetr[onnx]" transformers ultralytics onnx onnxslim onnxruntime rtmlib pillow
 
       - name: Export and check the models
         env:
