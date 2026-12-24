@@ -8,6 +8,7 @@
     "build": "svelte-check --tsconfig ./tsconfig.json && vite build",
     "tauri": "tauri",
     "check:public": "node scripts/check-public.mjs",
+    "pack:addon": "node scripts/pack-addon.mjs",
     "test": "vitest run",
     "e2e": "playwright test"
   },

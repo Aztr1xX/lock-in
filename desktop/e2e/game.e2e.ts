@@ -13,6 +13,7 @@ async function newUser(page: Page) {
   await open(page);
   await page.getByRole("button", { name: /Hi, Shrubert/ }).click();
   await page.getByRole("button", { name: "That's me" }).click();
+  await page.getByRole("button", { name: "No camera" }).click();
   await page.getByRole("button", { name: "Look around first" }).click();
 }
 

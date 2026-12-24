@@ -2,7 +2,7 @@
   // The one sign under a pest on Home: its name, how much of it is left and about how many rounds that is.
   // What it does to your plant opens when you click it. Once it's beaten, the sign says what it left.
   import type { Boss } from "../../game/types";
-  import { hm, ruleOf, tip } from "../../game/view";
+  import { hm, ruleOf, tip, withArticle } from "../../game/view";
 
   let { boss, rounds = 0, held = 0, won = null, late = false }: {
     boss: Pick<Boss, "name" | "kind" | "hp" | "max" | "mechanics"> & Boss; rounds?: number;
@@ -27,7 +27,7 @@
 <svelte:window onkeydown={(e) => { if (open && e.key === "Escape") open = false; }} />
 
 {#if won}
-  <div class="note" role="status"><b>{boss.name} is gone</b><span>+{won.nectar} Nectar{won.loot ? ` and ${/^[aeiou]/i.test(won.loot) ? "an" : "a"} ${won.loot.toLowerCase()}` : ""}</span></div>
+  <div class="note" role="status"><b>{boss.name} is gone</b><span>+{won.nectar} Nectar{won.loot ? ` and ${withArticle(won.loot.toLowerCase())}` : ""}</span></div>
 {:else}
   <div class="wrap" class:late use:outside>
     {#if open}

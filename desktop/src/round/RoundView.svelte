@@ -215,6 +215,8 @@
   .part { color: var(--ink-soft); }
   .dot { position: absolute; left: 0; width: 13px; text-align: center; }
   .next { margin-top: 4px; }
+  .rv .next :global(.rv-btn.big) { padding: 0 13px; } /* so Finish stays on the line once "2 more minutes" joins */
+  @media (min-width: 1200px) { .center .next { flex-wrap: nowrap; gap: 6px; max-width: calc(100% - 2 * (28px + var(--side) + 4px)); } .up > .rv-btn { min-width: 0; } }
   .up { position: relative; min-width: 0; }
   .up > .rv-btn { max-width: 100%; }
   .nx { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }

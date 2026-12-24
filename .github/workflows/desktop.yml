@@ -59,6 +59,10 @@ jobs:
             desktop/extension
             !desktop/extension/*.test.js
             !desktop/extension/judge-cases.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: youtube-add-on-pictures
+          path: desktop/target/addon-shots
       - name: Bundle the Guard with the app
         shell: pwsh
         run: Copy-Item target/release/lockin-guard.exe src-tauri/binaries/lockin-guard-x86_64-pc-windows-msvc.exe
