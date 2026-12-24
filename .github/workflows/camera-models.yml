@@ -2,7 +2,7 @@ name: Camera models
 
 # Exports the candidate camera models to ONNX (desktop/camera/models/export.py), checks each one
 # against its official pipeline, and publishes them with ONNX Runtime's DirectML build as the
-# "camera-models-1" pre-release. The app builds download them from there, so the models are fixed
+# "camera-models-2" pre-release. The app builds download them from there, so the models are fixed
 # files with known checksums, not something fetched on anyone's PC.
 #
 # The pre-release is never marked "latest", so the app's updater (which reads the latest
@@ -18,7 +18,7 @@ permissions:
   contents: write
 
 env:
-  MODELS_TAG: camera-models-1
+  MODELS_TAG: camera-models-2
   ORT_VERSION: 1.24.4
 
 jobs:

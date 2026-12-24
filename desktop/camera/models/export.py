@@ -120,13 +120,13 @@ def rfdetr():
         (COCO_CLASSES.get(int(c), str(c)), s, b) for c, s, b in zip(found.class_id, found.confidence, found.xyxy)
     )
 
-    # 8-bit weights for the matrix multiplies, quantised on the fly: a cheap way to see how much
-    # faster the transformer gets on a CPU before deciding whether proper int8 training is worth it.
+    # 8-bit weights for the matrix multiplies, quantised on the fly: a third of the size and nearly
+    # twice as fast on a CPU. This one ships, as the Lock In detector's second opinion on phones.
     from onnxruntime.quantization import QuantType, quantize_dynamic
 
     q = TMP / "rfdetr-n-384-int8.onnx"
     quantize_dynamic(OUT / "rfdetr-n-384.onnx", q, weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul"])
-    add("rfdetr-n-384-int8", q, "rfdetr", 384, "RF-DETR Nano, 8-bit", "Apache-2.0", cpu_only=True, timing_only=True)
+    add("rfdetr-n-384-int8", q, "rfdetr", 384, "RF-DETR Nano, 8-bit", "Apache-2.0", cpu_only=True)
 
 
 @step("D-FINE Nano")
@@ -413,6 +413,7 @@ for m in models:
         problems.append(f"{m['id']} doesn't run in ONNX Runtime")
 
 # A full check is the whole frame, a closer look at the hands, and the pose model on the person box.
+# "second" is asked only when those half-suspect a phone (camera/src/run.rs).
 checks = [
     dict(name="RF-DETR Nano", frame="rfdetr-n-384", hands="rfdetr-n-384", pose="rtmpose-s"),
     dict(name="RF-DETR Nano, 320 px hands", frame="rfdetr-n-384", hands="rfdetr-n-320", pose="rtmpose-s"),
@@ -423,10 +424,10 @@ checks = [
     dict(name="YOLOX Tiny", frame="yolox-tiny-416", hands="yolox-tiny-416", pose="rtmpose-s"),
     dict(name="NanoDet-Plus", frame="nanodet-m-416", hands="nanodet-m-320", pose="rtmpose-s"),
     dict(name="NanoDet-Plus 1.5x", frame="nanodet-m15-416", hands="nanodet-m15-320", pose="rtmpose-s"),
-    dict(name="Lock In detector", frame="lockin-det-416", hands="lockin-det-320", pose="rtmpose-s"),
+    dict(name="Lock In detector", frame="lockin-det-416", hands="lockin-det-320", pose="rtmpose-s", second="rfdetr-n-384-int8"),
 ]
 have = {m["id"] for m in models}
-checks = [c for c in checks if {c["frame"], c["hands"], c["pose"]} <= have]
+checks = [c for c in checks if {c["frame"], c["hands"], c["pose"], c.get("second", c["frame"])} <= have]
 
 (OUT / "manifest.json").write_text(json.dumps(dict(version=1, models=models, checks=checks, coco80=COCO80), indent=2))
 (OUT / "reference.json").write_text(json.dumps(reference, indent=2))
