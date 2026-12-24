@@ -11,7 +11,7 @@ because installed copies depend on them.
 - `camera/` the camera worker (`lockin-camera.exe`): runs the camera models with ONNX Runtime on frames it
   is handed and reports numbers only. No network code (CI checks its dependencies). `camera/models/export.py`
   makes the ONNX models in CI and publishes them, with ONNX Runtime's DirectML build, as the
-  `camera-models-1` pre-release; `scripts/camera-assets.ps1` fetches them for builds into `src-tauri/camera/`
+  `camera-models-2` pre-release; `scripts/camera-assets.ps1` fetches them for builds into `src-tauri/camera/`
 - `camera/train/` Lock In's own detector (person, phone, tablet, drink): `data.py` builds training and
   test pictures from Open Images and COCO (with webcam-style copies and phone look-alikes such as
   keyboards and books with no phone), `weights.py` starts from NanoDet-Plus's COCO weights (or

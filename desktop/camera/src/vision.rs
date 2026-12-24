@@ -75,6 +75,9 @@ pub struct Check {
     pub frame: String,
     pub hands: String,
     pub pose: String,
+    /// A slower, stronger detector asked only when the others half-suspect a phone (see run.rs).
+    #[serde(default)]
+    pub second: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -147,9 +150,8 @@ pub fn brighten(frame: &RgbImage) -> Option<RgbImage> {
     if n == 0 {
         return None;
     }
-    let mean = |f: &dyn Fn(usize) -> f32| {
-        (0..256).map(|i| f(i) * hist[i] as f32).sum::<f32>() / n as f32
-    };
+    let mean =
+        |f: &dyn Fn(usize) -> f32| (0..256).map(|i| f(i) * hist[i] as f32).sum::<f32>() / n as f32;
     if mean(&|i| i as f32) >= DIM {
         return None;
     }

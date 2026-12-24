@@ -6,6 +6,10 @@
 //! Each frame gets one detector pass over the whole picture, the pose model on the biggest
 //! person, and a second detector pass on a crop around the wrists (or the lower half of the
 //! person when the wrists aren't visible), which is where a phone actually is.
+//!
+//! The small detector is quick enough for every check but misses many phones that aren't close to
+//! the camera. So when it even half-suspects one, a stronger and slower detector looks at just that
+//! spot, at most once a second, and has the last word.
 
 use crate::runtime::{self, Engine};
 use crate::vision::{self, Detection, Keypoint, Manifest, ModelInfo};
@@ -28,6 +32,28 @@ const FAINT_PERSON: f32 = 0.25;
 /// score. An iPad in someone's hands often scores a little higher as a phone; a real phone hardly
 /// ever scores half as high as a tablet.
 const TABLET_SHARE: f32 = 0.5;
+/// Score from which something the small detector calls a phone is worth a second opinion.
+const SUSPECT: f32 = 0.3;
+/// The stronger detector agrees there may be a phone from this score; from 0.4 it's one by itself.
+const AGREES: f32 = 0.2;
+/// The highest score for a phone the stronger detector doesn't see at all: just under counting.
+const NOT_COUNTED: f32 = 0.39;
+/// Boxes overlapping more than this are the same suspected phone, moved a little.
+const SAME_SPOT: f32 = 0.2;
+/// How long an answer about one spot is good for, so checking faster never asks more often.
+const OPINION_SECS: f64 = 0.95;
+/// Each time it sees no phone at a spot again, that answer is good for twice as long, up to this:
+/// a mouse or a calculator that looks a bit like a phone shouldn't keep the processor busy.
+const NO_PHONE_SECS: f64 = 3.8;
+
+/// The stronger detector's last answer.
+struct Opinion {
+    at: Instant,
+    spot: [f32; 4],
+    phones: Vec<Detection>,
+    good_for: f64,
+}
+
 /// Share of a person box inside a bigger one from which it's the same person.
 const SAME_PERSON: f32 = 0.8;
 /// How much clearer than usual a phone must be to count without a wrist beside it.
@@ -37,6 +63,8 @@ pub struct Models {
     detector: (ModelInfo, ort::session::Session),
     hands: (ModelInfo, ort::session::Session),
     pose: (ModelInfo, ort::session::Session),
+    second: Option<(ModelInfo, ort::session::Session)>,
+    opinion: Option<Opinion>,
     coco80: Vec<String>,
     pub engine: Engine,
 }
@@ -88,12 +116,21 @@ impl Models {
             };
             match (|| Ok::<_, String>((open(&c.frame)?, open(&c.hands)?, open(&c.pose)?)))() {
                 Ok((detector, hands, pose)) => {
+                    // Without its file (or if it won't open) the check still works, just less well.
+                    let second = c.second.as_deref().and_then(|id| {
+                        let m = find(&manifest, id).ok()?.clone();
+                        let e = if m.cpu_only { Engine::Cpu1 } else { engine };
+                        let s = runtime::open(&env, &dir.join(&m.file), e).ok()?;
+                        Some((m, s))
+                    });
                     let coco80 = manifest.coco80.clone();
                     return Ok((
                         Models {
                             detector,
                             hands,
                             pose,
+                            second,
+                            opinion: None,
                             coco80,
                             engine,
                         },
@@ -128,6 +165,57 @@ impl Models {
             0.25,
             &self.coco80,
         ))
+    }
+
+    /// Asks the stronger detector about the phone suspected at `spot`: the phones it sees there, or
+    /// None when there's no stronger detector. An answer about one spot is good for a while (see above).
+    fn ask(
+        &mut self,
+        frame: &RgbImage,
+        spot: [f32; 4],
+        person: [f32; 4],
+    ) -> Result<Option<Vec<Detection>>, String> {
+        let Some((info, session)) = self.second.as_mut() else {
+            return Ok(None);
+        };
+        let mut good_for = OPINION_SECS;
+        if let Some(o) = &self.opinion {
+            if vision::iou(o.spot, spot) > SAME_SPOT {
+                if o.at.elapsed().as_secs_f64() < o.good_for {
+                    return Ok(Some(o.phones.clone()));
+                }
+                if o.phones.is_empty() {
+                    good_for = (o.good_for * 2.0).min(NO_PHONE_SECS);
+                }
+            }
+        }
+        let cb = spot_box(frame, spot, person);
+        let input = vision::prepare_detector(&cut(frame, cb), info);
+        let raw = infer(session, &input)?;
+        let outs: Vec<vision::Output> = raw
+            .iter()
+            .map(|(n, s, d)| vision::Output {
+                name: n,
+                shape: s.clone(),
+                data: d,
+            })
+            .collect();
+        let mut phones = vision::decode_detector(info, &outs, input.map, AGREES, &self.coco80);
+        phones.retain(|d| d.cls == "cell phone");
+        for d in &mut phones {
+            d.box_ = shifted(d.box_, cb);
+        }
+        self.opinion = Some(Opinion {
+            at: Instant::now(),
+            spot,
+            phones: phones.clone(),
+            good_for: if phones.is_empty() {
+                good_for
+            } else {
+                OPINION_SECS
+            },
+        });
+        Ok(Some(phones))
     }
 
     fn pose(&mut self, img: &RgbImage, person: [f32; 4]) -> Result<Vec<Keypoint>, String> {
@@ -213,22 +301,9 @@ impl Models {
         let crop_box = hands_box(frame, biggest, &wrists);
         let mut close: Vec<Detection> = Vec::new();
         if let Some(cb) = crop_box {
-            let crop = imageops::crop_imm(
-                frame,
-                cb[0] as u32,
-                cb[1] as u32,
-                (cb[2] - cb[0]) as u32,
-                (cb[3] - cb[1]) as u32,
-            )
-            .to_image();
-            close = self.detect(Which::Hands, &crop)?;
+            close = self.detect(Which::Hands, &cut(frame, cb))?;
             for d in &mut close {
-                d.box_ = [
-                    d.box_[0] + cb[0],
-                    d.box_[1] + cb[1],
-                    d.box_[2] + cb[0],
-                    d.box_[3] + cb[1],
-                ];
+                d.box_ = shifted(d.box_, cb);
             }
         }
         let t_hands = t2.elapsed().as_secs_f64() * 1000.0;
@@ -254,44 +329,74 @@ impl Models {
         };
 
         // A phone is yours when it's at a wrist. Up close to a laptop your wrists are often below
-        // the picture or behind the phone: with a wrist missing, a clear phone in front of you
-        // counts too.
-        let sure = self.detector.0.phone_score.unwrap_or(0.4) + SURE_PHONE;
-        let yours = |d: &Detection| {
-            near_wrist(d.box_)
-                || (wrists.len() < 2
-                    && d.score >= sure
-                    && biggest.is_some_and(|p| centre_in(d.box_, p)))
+        // the picture or behind the phone: with a wrist missing, one in front of you counts too.
+        let in_front = |b: [f32; 4]| {
+            near_wrist(b) || (wrists.len() < 2 && biggest.is_some_and(|p| centre_in(b, p)))
         };
         // Lock In's own detector knows tablets: an iPad often scores as both, and then it's an iPad
-        // (see TABLET_SHARE), so reading yours doesn't count as your phone. The best phone at your
-        // hand comes before a clearer one elsewhere, such as someone else's or one on a shelf.
-        let phone = found
+        // (see TABLET_SHARE), so reading yours doesn't count as your phone.
+        let tablets: Vec<&Detection> = found
             .iter()
             .chain(close.iter())
-            .filter(|p| p.cls == "cell phone")
-            .filter(|p| {
-                !found
-                    .iter()
-                    .chain(close.iter())
-                    .any(|t| tablet_wins(t, p))
+            .filter(|d| d.cls == "tablet")
+            .collect();
+        let is_phone =
+            |p: &Detection| p.cls == "cell phone" && !tablets.iter().any(|t| tablet_wins(t, p));
+        // Every phone seen, as (at your hand, score on the app's scale where 0.4 counts, box).
+        let small = &self.detector.0;
+        let sure = small.phone_score.unwrap_or(0.4) + SURE_PHONE;
+        let mut phones: Vec<(bool, f32, [f32; 4])> = found
+            .iter()
+            .chain(close.iter())
+            .filter(|p| is_phone(p))
+            .map(|p| {
+                let yours = near_wrist(p.box_) || (p.score >= sure && in_front(p.box_));
+                (
+                    yours,
+                    vision::phone_scale(p.score, small.phone_score),
+                    p.box_,
+                )
             })
-            .max_by(|a, b| {
-                (yours(a), a.score)
-                    .partial_cmp(&(yours(b), b.score))
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
+            .collect();
+        // The spot most worth a second opinion: something at your hands before something elsewhere.
+        let suspect = found
+            .iter()
+            .chain(close.iter())
+            .filter(|p| p.cls == "cell phone" && p.score >= SUSPECT)
+            .map(|p| (in_front(p.box_), p.score, p.box_))
+            .max_by(by_hand_then_score)
+            .map(|(_, _, b)| b);
+        let t3 = Instant::now();
+        if let (Some(spot), Some(person)) = (suspect, biggest) {
+            if let Some(seen) = self.ask(frame, spot, person)? {
+                if seen.is_empty() {
+                    // It sees no phone at all there, so neither does the app.
+                    for p in &mut phones {
+                        p.1 = p.1.min(NOT_COUNTED);
+                    }
+                }
+                phones.extend(
+                    seen.iter()
+                        .filter(|p| is_phone(p))
+                        .map(|p| (in_front(p.box_), p.score, p.box_)),
+                );
+            }
+        }
+        let t_second = t3.elapsed().as_secs_f64() * 1000.0;
+        // The best phone at your hand comes before a clearer one elsewhere, such as someone else's
+        // or one on a shelf.
+        let phone = phones.into_iter().max_by(by_hand_then_score);
 
         Ok(json!({
             "type": "frame",
             "people": people,
             "person": biggest,
-            "phone": phone.map(|d| json!({ "score": vision::phone_scale(d.score, self.detector.0.phone_score), "box": d.box_, "near_wrist": yours(d), "long_side_shoulders": shoulder_w.map(|s| long_side(d.box_) / s) })),
+            "phone": phone.map(|(yours, score, b)| json!({ "score": score, "box": b, "near_wrist": yours, "long_side_shoulders": shoulder_w.map(|s| long_side(b) / s) })),
             "tablet": tablet.map(|d| json!({ "score": d.score, "box": d.box_ })),
             "drink": drink.map(|d| json!({ "score": d.score, "box": d.box_, "near_wrist": near_wrist(d.box_) })),
             "keypoints": keypoints.iter().map(|k| [round1(k.x), round1(k.y), (k.score * 100.0).round() / 100.0]).collect::<Vec<_>>(),
             "hands_box": crop_box,
-            "ms": { "detect": round1(t_detect as f32), "pose": round1(t_pose as f32), "hands": round1(t_hands as f32) },
+            "ms": { "detect": round1(t_detect as f32), "pose": round1(t_pose as f32), "hands": round1(t_hands as f32), "second": round1(t_second as f32) },
         }))
     }
 }
@@ -412,6 +517,47 @@ pub fn serve(models: &mut Models, emit: &mut dyn FnMut(Value)) -> Result<(), Str
     }
 }
 
+/// Phones at your hand first, then the clearer ones.
+fn by_hand_then_score(a: &(bool, f32, [f32; 4]), b: &(bool, f32, [f32; 4])) -> std::cmp::Ordering {
+    a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+}
+
+/// The part of the frame inside a box.
+fn cut(frame: &RgbImage, b: [f32; 4]) -> RgbImage {
+    imageops::crop_imm(
+        frame,
+        b[0] as u32,
+        b[1] as u32,
+        (b[2] - b[0]) as u32,
+        (b[3] - b[1]) as u32,
+    )
+    .to_image()
+}
+
+/// A box found in a cut-out, back in the frame's own pixels.
+fn shifted(b: [f32; 4], cut: [f32; 4]) -> [f32; 4] {
+    [b[0] + cut[0], b[1] + cut[1], b[2] + cut[0], b[3] + cut[1]]
+}
+
+/// The square around a suspected phone for the stronger detector: three times its size, and at
+/// least 60% of the person's width, so it also sees the hands around it.
+fn spot_box(frame: &RgbImage, spot: [f32; 4], person: [f32; 4]) -> [f32; 4] {
+    let (fw, fh) = (frame.width() as f32, frame.height() as f32);
+    let side = (3.0 * long_side(spot))
+        .max(0.6 * (person[2] - person[0]))
+        .max(96.0)
+        .min(fw)
+        .min(fh)
+        .floor();
+    let x = ((spot[0] + spot[2] - side) / 2.0)
+        .clamp(0.0, fw - side)
+        .floor();
+    let y = ((spot[1] + spot[3] - side) / 2.0)
+        .clamp(0.0, fh - side)
+        .floor();
+    [x, y, x + side, y + side]
+}
+
 /// Whether the middle of box `a` is inside box `b`.
 fn centre_in(a: [f32; 4], b: [f32; 4]) -> bool {
     let (x, y) = ((a[0] + a[2]) / 2.0, (a[1] + a[3]) / 2.0);
@@ -454,7 +600,10 @@ mod tests {
         assert!(super::tablet_wins(&ipad, &d("cell phone", 0.7, 5.0)));
         // A phone beside the iPad is still a phone, and so is one that barely looks like a tablet.
         assert!(!super::tablet_wins(&ipad, &d("cell phone", 0.7, 90.0)));
-        assert!(!super::tablet_wins(&d("tablet", 0.26, 0.0), &d("cell phone", 0.8, 5.0)));
+        assert!(!super::tablet_wins(
+            &d("tablet", 0.26, 0.0),
+            &d("cell phone", 0.8, 5.0)
+        ));
     }
 
     #[test]
@@ -487,6 +636,32 @@ mod tests {
         let b = hands_box(&frame, Some([200.0, 50.0, 440.0, 480.0]), &[&w1, &w2]).unwrap();
         assert!(b[0] <= 300.0 && b[2] >= 360.0 && b[1] <= 400.0 && b[3] <= 480.0 && b[3] >= 410.0);
         assert!((b[2] - b[0] - (b[3] - b[1])).abs() <= 1.0, "square");
+    }
+
+    #[test]
+    fn the_second_look_is_a_square_inside_the_frame() {
+        let frame = RgbImage::new(640, 480);
+        let person = [200.0, 50.0, 440.0, 480.0];
+        // A small phone near the corner: at least 60% of the person's width, moved into the frame.
+        let b = spot_box(&frame, [600.0, 440.0, 630.0, 478.0], person);
+        assert_eq!((b[2] - b[0], b[3] - b[1]), (144.0, 144.0));
+        assert_eq!((b[2], b[3]), (640.0, 480.0));
+        // A phone filling the picture: never bigger than the frame.
+        let b = spot_box(&frame, [10.0, 10.0, 400.0, 470.0], person);
+        assert_eq!((b[2] - b[0], b[3] - b[1]), (480.0, 480.0));
+        assert_eq!(
+            shifted([1.0, 2.0, 3.0, 4.0], [10.0, 20.0, 0.0, 0.0]),
+            [11.0, 22.0, 13.0, 24.0]
+        );
+    }
+
+    #[test]
+    fn a_phone_at_your_hand_comes_before_a_clearer_one_elsewhere() {
+        let b = [0.0; 4];
+        let best = [(false, 0.9, b), (true, 0.5, b), (true, 0.6, b)]
+            .into_iter()
+            .max_by(by_hand_then_score);
+        assert_eq!(best, Some((true, 0.6, b)));
     }
 
     #[test]
