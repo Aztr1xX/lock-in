@@ -56,6 +56,9 @@ let ctx = await launch();
 check(!(await until(async () => (await guard({ cmd: "status" })).youtube.why !== "addon", 4)), "until the person agrees, the add-on doesn't reach the Guard");
 const welcome = await ctx.newPage();
 await welcome.goto(`chrome-extension://${ID}/welcome.html`);
+await welcome.setViewportSize({ width: 1280, height: 800 });
+mkdirSync(shots, { recursive: true });
+await welcome.screenshot({ path: join(shots, "welcome.png") });
 await welcome.getByRole("button", { name: "Agree and turn it on" }).click();
 check(await until(async () => (await guard({ cmd: "status" })).youtube.why === "private"), "the add-on reaches the Guard, and YouTube waits for the private windows switch");
 check(shut("www.youtube.com"), "YouTube is still shut until then");
@@ -82,7 +85,6 @@ if (!local) {
   const cover = () => p.locator("#study-shrub").count();
   check(await open("/") && await until(() => p.evaluate(() => document.documentElement.hasAttribute("data-study-shrub"))), "the real YouTube opens, filtered");
   await sleep(3000);
-  mkdirSync(shots, { recursive: true });
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.screenshot({ path: join(shots, "youtube-home.png") });
   await open("/watch?v=dQw4w9WgXcQ");
@@ -97,6 +99,14 @@ if (!local) {
   await open("/watch?v=WUvTyaaNkzM"); // 3Blue1Brown, The essence of calculus
   check(await until(async () => (await cover()) === 0, 20), `a lesson isn't held back (${await p.title()})`);
   console.log(`      YouTube says: ${await said()}`);
+  // the card and the welcome page as the store shows them: on Windows, large, and with a made-up video
+  await p.route(/v=madeupvideo/, (r) => r.fulfill({ contentType: "text/html", body: `<meta name="title" content="Funniest cat fails of the year"><meta itemprop="genre" content="Comedy">` }));
+  await p.goto("https://www.youtube.com/watch?v=madeupvideo");
+  check(await until(async () => (await cover()) === 1), "a video that doesn't teach anything is held back");
+  await sleep(1500);
+
+  await p.evaluate(() => (document.documentElement.style.zoom = 1.5));
+  await p.screenshot({ path: join(shots, "card.png") });
   await open("/results?search_query=minecraft+hardcore");
   check(await until(async () => (await cover()) === 1), "a search for fun is held back");
   await open("/results?search_query=organic+chemistry+lesson");
