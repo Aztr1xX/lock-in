@@ -23,6 +23,8 @@ export const ruleOf = (b: Pick<Boss, "mechanics">) => { const m = b.mechanics.fi
 export const traitName = (k: string) => RARE_TRAITS.find((t) => t.key === k)?.name ?? k;
 /** "Daisy", or its nickname with the kind after it: "Sunny (daisy)". */
 export const plantName = (p: { species: string; nickname?: string }) => (p.nickname ? `${p.nickname} (${speciesOf(p.species).name.toLowerCase()})` : speciesOf(p.species).name);
+/** "a copper trowel", "an heirloom hoe", and just "glass shears". */
+export const withArticle = (thing: string) => /shears$/i.test(thing) ? thing : `${/^([aeiou]|heirloom)/i.test(thing) ? "an" : "a"} ${thing}`;
 /** What a finished plant looks like in words: "Golden daisy, striped". */
 export const plantLook = (p: GardenPlant) => `${p.golden ? "Golden " + speciesOf(p.species).name.toLowerCase() : speciesOf(p.species).name}${p.trait ? `, ${traitName(p.trait).toLowerCase()}` : ""}`;
 /** How far off the next golden plant is, in one line. */
@@ -64,5 +66,8 @@ export function tip(boss: Boss): string {
   if (m === "restless") return "A subject you haven't touched for a week hits it twice as hard.";
   return "Clean rounds hit it hardest.";
 }
+
+/** Exams still to come, soonest first, also the ones whose goal is reached: the day itself still matters. */
+export const upcoming = (g: Pick<Game, "exams" | "jars">) => [...g.exams, ...g.jars.filter((x) => !x.passed)].sort((a, b) => a.exam.date - b.exam.date);
 
 export { regionAt, subjectColor, itemName, addDays };

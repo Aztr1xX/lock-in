@@ -27,6 +27,8 @@ test("the first run passes axe", async ({ page }) => {
   await page.getByRole("button", { name: "Hi, Shrubert" }).click();
   await check(page, "the maker");
   await page.getByRole("button", { name: "That's me" }).click();
+  await check(page, "the camera question");
+  await page.getByRole("button", { name: "No camera" }).click();
   await check(page, "the first round");
 });
 

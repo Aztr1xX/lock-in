@@ -200,15 +200,43 @@ export const SUBJECT_COLORS: Record<string, string> = {
   General: "#A79C86", Maths: "#7FA9C9", "Physical Sciences": "#D98A5F", "Life Sciences": "#8DAA5B", English: "#C58BB0", Geography: "#9C8BD1",
   History: "#C9A27E", Physics: "#D9C27A", Chemistry: "#6FB5A8", Biology: "#8DAA5B",
 };
-const EXTRA_COLORS = ["#D9C27A", "#6FB5A8", "#C9A27E", "#B58FD1", "#D98AA0", "#8FB8A0"];
+const EXTRA_COLORS = ["#D9C27A", "#6FB5A8", "#C9A27E", "#B58FD1", "#D98AA0", "#8FB8A0", "#C4685A", "#BFD36A", "#6C86D6", "#E3A93C", "#5FB87A", "#A9D3E6", "#B0708C", "#F0B8A0", "#8A7355", "#CC6FA9", "#4F9FC4", "#C9C9DD", "#A277C4", "#7F9A8C"];
+/** How far apart two colours look: 0 is the same, under about 15 is hard to tell apart in a small dot (CIE76). */
+export function colorGap(a: string, b: string): number {
+  const lab = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const x = f((0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * bl), z = f((0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.089);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  };
+  const p = lab(a), q = lab(b);
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+let dealt: { list: string; colors: Map<string, string> } = { list: "", colors: new Map() };
+/** Down your list, each subject of your own gets the colour that stands out most from the ones before it.
+ *  So adding a subject never changes the colours of the others. */
+function deal(all: string[]): Map<string, string> {
+  const list = all.join("\n");
+  if (dealt.list === list) return dealt.colors;
+  const colors = new Map<string, string>(), used: string[] = [];
+  for (const name of all) {
+    let c = SUBJECT_COLORS[name];
+    if (!c) {
+      const free = EXTRA_COLORS.filter((x) => !used.includes(x)), gap = (x: string) => Math.min(...used.map((u) => colorGap(x, u)));
+      c = free.length ? free.reduce((best, x) => (gap(x) > gap(best) ? x : best)) : EXTRA_COLORS[used.length % EXTRA_COLORS.length];
+    }
+    colors.set(name, c);
+    used.push(c);
+  }
+  dealt = { list, colors };
+  return colors;
+}
 export function subjectColor(name: string, all: string[] = []): string {
-  if (SUBJECT_COLORS[name]) return SUBJECT_COLORS[name];
-  const i = Math.max(0, all.indexOf(name));
-  let h = 0;
+  const known = SUBJECT_COLORS[name] ?? deal(all).get(name);
+  if (known) return known;
+  let h = 0; // one that's off your list keeps a colour of its own
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  // not one that a subject on your list already has
-  const used = new Set(all.map((s) => SUBJECT_COLORS[s])), free = EXTRA_COLORS.filter((c) => !used.has(c));
-  return free[(i || h) % free.length];
+  return EXTRA_COLORS[h % EXTRA_COLORS.length];
 }
 
 /** A region's name in a sentence: "the Orchard", but "Wild lands 3". */

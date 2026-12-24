@@ -7,7 +7,7 @@
   import { subjectColor } from "../game/content";
   import { addDays, weekKey, daysBetween, dayKey } from "../game/engine";
   import { T } from "../game/tuning";
-  import { dayKeyOfDate, examDate, hm } from "../game/view";
+  import { dayKeyOfDate, examDate, hm, upcoming } from "../game/view";
   import { sentence, week, year } from "../game/studied";
   import { jarSvg } from "../art/jars";
   import { arrows } from "../ui/arrows";
@@ -85,7 +85,8 @@
   function toggleAll() { room = room === null ? list!.clientHeight : null; }
 
   // ---------- exams and jars ----------
-  const exams = $derived(g.exams.slice(0, 3).map((x) => ({
+  const ahead = $derived(upcoming(g));
+  const exams = $derived(ahead.slice(0, 3).map((x) => ({
     id: x.exam.id, name: withSubject(x.exam), color: subjectColor(x.exam.subject, st.subjects),
     pct: Math.min(100, (100 * x.progress) / x.exam.goalMin), text: `${hm(x.progress)} of ${hm(x.exam.goalMin)}`,
     when: (x.exam.kind === "project" ? "due " : "") + (x.daysLeft === 0 ? "today" : x.daysLeft === 1 ? "tomorrow" : `in ${x.daysLeft} days`),
@@ -100,7 +101,7 @@
       id: e.id, name: e.title || `${e.subject} ${e.kind}`, subject: e.subject, kind: { test: "Test", exam: "Exam", project: "Project" }[e.kind], color,
       svg: jarSvg(x.progress / e.goalMin, color, x.beaten, "jr" + e.id.replace(/[^A-Za-z0-9]/g, "").slice(0, 12)),
       day: date(d.getFullYear() === new Date(store.now).getFullYear() ? {} : { year: "numeric" }), dateLong: date({ weekday: "short", year: "numeric" }),
-      done: x.progress, goal: e.goalMin, days,
+      done: x.progress, goal: e.goalMin, days: x.progress > 0 ? days : 0, // a round after the exam itself isn't revision for it
       result: x.beaten ? (early > 0 ? `Weathered ${early} ${early === 1 ? "day" : "days"} early` : "Weathered") : `${{ test: "Test over", exam: "Exam over", project: "Handed in" }[e.kind]}, ${hm(x.progress)} of ${hm(e.goalMin)}`,
       how: e.how ?? "", mark: e.mark ?? null,
     };
@@ -111,7 +112,7 @@
 </script>
 
 {#if view === "jars"}
-  <Jars {jars} next={exams[0]?.name ?? null} onback={leaveShed} onopen={(id) => onstorm?.(id)} />
+  <Jars {jars} next={g.exams[0] ? withSubject(g.exams[0].exam) : null} onback={leaveShed} onopen={(id) => onstorm?.(id)} />
 {:else}
 <div class="scroll"><div class="page">
   <section class="card lead">
@@ -120,7 +121,7 @@
       <div><dt>Today</dt><dd>{hm(g.todayMin)}</dd><dd class="s">of your {hm(st.goalMin)} goal</dd></div>
       <div title="Weeks in a row with {T.weekStreakDays} or more days of {T.streakDayMin}+ minutes. The daily run is days in a row like that."><dt>Streak<span class="sr">: weeks in a row with {T.weekStreakDays} or more days of {T.streakDayMin} minutes or more</span></dt><dd>{g.streak.weeks} {g.streak.weeks === 1 ? "week" : "weeks"}</dd><dd class="s">best {g.streak.bestWeeks}, longest daily run {g.streak.bestDays} {g.streak.bestDays === 1 ? "day" : "days"}</dd>
         {#if onaway}<dd class="s"><button type="button" class="link" onclick={onaway}>Going away?</button></dd>{/if}</div>
-      <div><dt>All time</dt><dd>{hm(g.totalMin)}</dd><dd class="s">{daysStudied} {daysStudied === 1 ? "day" : "days"} since {dateOf(firstDay).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(firstDay.slice(0, 4) === g.today.slice(0, 4) ? {} : { year: "numeric" }) })}</dd></div>
+      <div><dt>All time</dt><dd>{g.totalMin < 60_000 ? hm(g.totalMin) : `${Math.floor(g.totalMin / 60)} h`}</dd><dd class="s">{daysStudied} {daysStudied === 1 ? "day" : "days"} since {dateOf(firstDay).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(firstDay.slice(0, 4) === g.today.slice(0, 4) ? {} : { year: "numeric" }) })}</dd></div>
     </dl>
   </section>
 
@@ -195,7 +196,7 @@
     </section>
 
     <section class="card exams" aria-label="Exams">
-      <div class="head"><h2>{g.exams.some((x) => x.exam.kind === "project") ? "Exams and projects" : "Exams"}</h2></div>
+      <div class="head"><h2>{ahead.some((x) => x.exam.kind === "project") ? "Exams and projects" : "Exams"}</h2></div>
       {#if exams.length}
         <ul>
           {#each exams as e (e.id)}
@@ -246,6 +247,9 @@
   .days { grid-area: days; display: flex; flex-direction: column; }
   .subj { grid-area: subj; display: flex; flex-direction: column; }
   .subj ul { flex: 1; justify-content: space-evenly; }
+  .subj ul:not(:has(li:nth-child(3))) { justify-content: flex-start; } /* one or two sit under the heading, not adrift */
+  /* beside the year there's less height, so they stand two by two and the page still fits the window */
+  .wide .subj ul { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: 8px 22px; }
   .subj ul.all { flex: none; justify-content: flex-start; overflow-y: auto; box-sizing: border-box; margin-right: -12px; padding: 0 12px 14px 0; mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }
   ul:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
   .link { padding: 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
