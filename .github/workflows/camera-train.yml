@@ -7,14 +7,11 @@ name: Camera detector training
 # One training takes longer than a job may last (6 hours), so it runs as up to five jobs in a row
 # (camera-train-round.yml). Each stops in time, saves its progress to the "camera-train-state"
 # pre-release, and the next carries on. When training is done, the job exports the model, tests it
-# against the COCO model it started from, and publishes both to the "camera-models-lockin-1"
+# against the COCO model it started from, and publishes both to the "camera-models-lockin-2"
 # pre-release. Neither pre-release is ever "latest", so the app's updater ignores them. The app
 # only takes the model up in a later change, and only if the test says it's better.
 
 on:
-  push:
-    branches: [claude/project-thread-oj1hba]
-    paths: ["desktop/camera/train/**", ".github/workflows/camera-train*.yml"]
   workflow_dispatch:
     inputs:
       fresh:

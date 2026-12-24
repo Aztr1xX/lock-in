@@ -92,7 +92,7 @@ jobs:
         working-directory: desktop
         shell: pwsh
         run: Copy-Item target/release/lockin-guard.exe src-tauri/binaries/lockin-guard-x86_64-pc-windows-msvc.exe
-      - name: Camera models and ONNX Runtime (from the camera-models-1 pre-release)
+      - name: Camera models and ONNX Runtime (from the camera-models-2 pre-release)
         working-directory: desktop
         shell: pwsh
         env:
