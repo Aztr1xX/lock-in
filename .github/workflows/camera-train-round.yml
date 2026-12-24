@@ -155,8 +155,9 @@ jobs:
         run: |
           cp run/config.yml out/lockin-det-config.yml
           cp report/evaluation.md report/evaluation.json out/ 2>/dev/null || true
+          # No --target: GitHub refused (403) to put a new release on a branch commit after a long training.
           if ! gh release view "$MODELS_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release create "$MODELS_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false \
+            gh release create "$MODELS_TAG" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
               --title "Lock In detector (not an app release)" \
               --notes "Lock In's own camera detector (person, phone, tablet, drink), trained by .github/workflows/camera-train.yml on Open Images and COCO, with its test against the COCO model. Apache 2.0 (NanoDet-Plus)."
           fi
