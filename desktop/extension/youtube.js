@@ -107,11 +107,10 @@
     const root = host.attachShadow({ mode: "closed" });
     const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
     const style = el("style", `
-      :host { color-scheme: light dark; }
-      .page { --paper:#f3ead8; --ink:#2c3a2a; --muted:#5f6454; --moss:#4f6b3a; --line:#ddd2bb;
+      :host { color-scheme: dark; }
+      .page { --paper:#1b211a; --ink:#ece4d2; --muted:#b3b09d; --moss:#9cbb7a; --line:#36402f;
         position:absolute; inset:0; display:grid; place-items:center; padding:24px; box-sizing:border-box; overflow:auto;
         background:var(--paper); color:var(--ink); font:17px/1.55 "Segoe UI",system-ui,sans-serif; text-align:center; }
-      @media (prefers-color-scheme: dark) { .page { --paper:#1b211a; --ink:#ece4d2; --muted:#b3b09d; --moss:#9cbb7a; --line:#36402f; } }
       .card { width:min(480px,100%); }
       .mark { font-size:13px; font-weight:600; color:var(--moss); }
       h1 { margin:16px 0; font:600 clamp(26px,7vw,52px)/1.08 Georgia,"Times New Roman",serif; }
@@ -125,7 +124,7 @@
     box.append(el("div", "Study Shrub", "mark"), el("h1", heading), ...lines.map((l) => el("p", l)));
     if (link && !inFrame) { const p = el("p"), a = el("a", link); a.href = "https://www.youtube.com/"; p.append(a); box.append(p); }
     const mins = Math.ceil((state.until - Date.now()) / 60000);
-    box.append(el("p", `Your round ends at ${new Date(state.until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${mins > 1 ? `, in ${mins} minutes` : ""}.`, "when"));
+    box.append(el("p", `${state.trying ? "This try-out" : "Your round"} ends at ${new Date(state.until).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${mins > 1 ? `, in ${mins} minutes` : ""}.`, "when"));
     page.append(box);
     root.append(style, page);
     document.documentElement.append(host);

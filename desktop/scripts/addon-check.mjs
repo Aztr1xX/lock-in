@@ -15,6 +15,7 @@ const local = process.argv.includes("--local");
 const data = local ? process.env.LOCKIN_GUARD_DIR : join(process.env.ProgramFiles, "Lock In Guard", "data");
 const hostsFile = local ? process.env.LOCKIN_HOSTS : join(process.env.SystemRoot, "System32", "drivers", "etc", "hosts");
 const ext = resolve(import.meta.dirname, "../extension");
+const shots = resolve(import.meta.dirname, "../target/addon-shots"); // the real YouTube, filtered, to look at
 const ID = "bjbeikdmfcmgfdoopjdjoaoieebcjifo";
 
 let failed = false;
@@ -52,6 +53,10 @@ if (local) {
 }
 const launch = () => chromium.launchPersistentContext(profile, { channel: "chromium", args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--autoplay-policy=no-user-gesture-required", "--mute-audio"] });
 let ctx = await launch();
+check(!(await until(async () => (await guard({ cmd: "status" })).youtube.why !== "addon", 4)), "until the person agrees, the add-on doesn't reach the Guard");
+const welcome = await ctx.newPage();
+await welcome.goto(`chrome-extension://${ID}/welcome.html`);
+await welcome.getByRole("button", { name: "Agree and turn it on" }).click();
 check(await until(async () => (await guard({ cmd: "status" })).youtube.why === "private"), "the add-on reaches the Guard, and YouTube waits for the private windows switch");
 check(shut("www.youtube.com"), "YouTube is still shut until then");
 
@@ -76,6 +81,10 @@ if (!local) {
   };
   const cover = () => p.locator("#study-shrub").count();
   check(await open("/") && await until(() => p.evaluate(() => document.documentElement.hasAttribute("data-study-shrub"))), "the real YouTube opens, filtered");
+  await sleep(3000);
+  mkdirSync(shots, { recursive: true });
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.screenshot({ path: join(shots, "youtube-home.png") });
   await open("/watch?v=dQw4w9WgXcQ");
   await sleep(6000);
   check((await cover()) === 1 && await p.evaluate(() => [...document.querySelectorAll("video")].every((v) => v.paused)), "a music video is held back, and not playing");
@@ -90,6 +99,10 @@ if (!local) {
   console.log(`      YouTube says: ${await said()}`);
   await open("/results?search_query=minecraft+hardcore");
   check(await until(async () => (await cover()) === 1), "a search for fun is held back");
+  await open("/results?search_query=organic+chemistry+lesson");
+  await sleep(4000);
+  check((await cover()) === 0, "a search for a lesson isn't");
+  await p.screenshot({ path: join(shots, "youtube-search.png") });
   const other = await ctx.newPage();
   check(!(await other.goto("https://example.com/", { timeout: 15_000 }).then(() => true, () => false)), "a blocked site doesn't open");
 
