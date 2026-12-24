@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <title>Study Shrub</title>
 <style>
-:root { --paper: #f3ead8; --ink: #2c3a2a; --muted: #5f6454; --moss: #4f6b3a; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root { --paper: #1b211a; --ink: #ece4d2; --muted: #b3b09d; --moss: #9cbb7a; color-scheme: dark; } }
+:root { --paper:#1b211a; --ink:#ece4d2; --muted:#b3b09d; --moss:#9cbb7a; --line:#36402f; color-scheme: dark; }
 body { width: 280px; margin: 0; padding: 18px; box-sizing: border-box; background: var(--paper); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
 h1 { margin: 0 0 6px; font: 600 20px/1.2 Georgia, "Times New Roman", serif; }
 p { margin: 0; color: var(--muted); }
+button[hidden] { display: none; }
 button { margin-top: 14px; padding: 9px 16px; border: 0; border-radius: 999px; background: #4a7436; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--moss); outline-offset: 2px; }
 </style>
@@ -16,7 +16,7 @@ button:focus-visible { outline: 3px solid var(--moss); outline-offset: 2px; }
 <body>
 <h1 id="title">Study Shrub</h1>
 <p id="text" role="status">Asking Study Shrub…</p>
-<button id="private" type="button" hidden>Open the setting</button>
+<button id="go" type="button" hidden></button>
 <script src="popup.js"></script>
 </body>
 </html>

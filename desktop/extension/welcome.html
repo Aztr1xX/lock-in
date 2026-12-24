@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Study Shrub Companion</title>
+<link rel="icon" href="icons/32.png">
+<style>
+:root { --paper:#1b211a; --ink:#ece4d2; --muted:#b3b09d; --moss:#9cbb7a; --line:#36402f; color-scheme: dark; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 "Segoe UI", system-ui, sans-serif; }
+main { width: min(620px, 100%); margin: 0 auto; padding: 56px 24px; box-sizing: border-box; }
+h1 { margin: 16px 0 12px; font: 600 clamp(30px, 6vw, 44px)/1.12 Georgia, "Times New Roman", serif; }
+h2 { margin: 32px 0 8px; font-size: 18px; }
+p, ul { margin: 0 0 10px; }
+ul { padding-left: 20px; }
+li { margin-bottom: 6px; }
+.soft { color: var(--muted); }
+.step { padding: 18px 0; border-top: 1px solid var(--line); }
+.step h2 { margin: 0 0 4px; }
+.step p { color: var(--muted); }
+button { margin-top: 8px; padding: 11px 20px; border: 0; border-radius: 999px; background: #4a7436; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--moss); outline-offset: 2px; }
+[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+<img src="icons/128.png" width="96" height="96" alt="">
+<section id="before" hidden>
+  <h1>Keep YouTube to studying</h1>
+  <p>During a Study Shrub round, lessons play and everything else on YouTube waits. The rest of the time YouTube is left alone.</p>
+  <h2>What it reads</h2>
+  <ul>
+    <li>What you search for on YouTube.</li>
+    <li>The title, description, tags and category of a video you open.</li>
+  </ul>
+  <h2>What it does with that</h2>
+  <ul>
+    <li>It decides, on this PC, whether the search or video is for studying.</li>
+    <li>It doesn't save any of it, and doesn't send it to us or anyone else.</li>
+    <li>It reads only while a round or a try-out is on, and only on YouTube, including YouTube videos inside other sites.</li>
+  </ul>
+  <button id="agree" type="button">Agree and turn it on</button>
+  <p class="soft" style="margin-top:14px">If you don't agree, it stays off and you can remove it. In rounds that block YouTube, YouTube then stays shut.</p>
+</section>
+<section id="after" hidden>
+  <h1 id="on" tabindex="-1">It's on</h1>
+  <p>Two things make it work in rounds. You can close this page when both are done.</p>
+  <div class="step">
+    <h2>1. The Study Shrub app</h2>
+    <p id="app" role="status"></p>
+  </div>
+  <div class="step">
+    <h2>2. Private windows</h2>
+    <p id="private" role="status"></p>
+    <button id="setting" type="button">Open the setting</button>
+  </div>
+  <div class="step">
+    <h2>See it work</h2>
+    <p id="trying" role="status"></p>
+    <button id="try" type="button">Try it for 5 minutes</button>
+  </div>
+</section>
+</main>
+<script src="welcome.js"></script>
+</body>
+</html>
