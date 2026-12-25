@@ -127,8 +127,10 @@ jobs:
           LOCKIN_PUBLIC: "1"
         run: |
           function Has($word) { [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes("target/release/lock-in.exe")).Contains($word) }
-          if (-not (Has "timelapse_save")) { throw "This check is out of date: a test build has no timelapse_save either." }
+          # A sentence only the clip recorder says. Command names are no use here: the compiler folds short ones into numbers.
+          $test = "Wait for the recording or scoring to finish."
+          if (-not (Has $test)) { throw "This check is out of date: a test build doesn't have that sentence either." }
           cargo build -p lock-in --release --features tauri/custom-protocol
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          if (Has "timelapse_save") { throw "The version for sale still has the test tools' commands." }
-          if (-not (Has "licence_status")) { throw "The version for sale has no licence check." }
+          if (Has $test) { throw "The version for sale still has the test tools' commands." }
+          if (-not (Has "licences/ended.txt")) { throw "The version for sale has no licence check." }
