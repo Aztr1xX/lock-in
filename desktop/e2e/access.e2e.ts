@@ -29,6 +29,10 @@ test("the first run passes axe", async ({ page }) => {
   await page.getByRole("button", { name: "That's me" }).click();
   await check(page, "the camera question");
   await page.getByRole("button", { name: "No camera" }).click();
+  await check(page, "the YouTube question");
+  await page.getByRole("button", { name: "Yes, I do" }).click();
+  await check(page, "what strong blocking does");
+  await page.getByRole("button", { name: "Not now" }).click();
   await check(page, "the first round");
 });
 
