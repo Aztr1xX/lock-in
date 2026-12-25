@@ -194,6 +194,7 @@
   /** The first run is over: a daisy goes in, the tips start, and either a short round or Home. */
   function settled(tryRound: boolean) {
     store.setProfile({ onboarded: true });
+    void loadDevices(); // blocking may have been set up on the way
     firstSeed();
     store.startTips();
     screen = "home";

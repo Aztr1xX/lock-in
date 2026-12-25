@@ -1,11 +1,12 @@
 import type { Page } from "@playwright/test";
 import { app, expect, open, phase, startRound, student, test } from "./app";
 
-test("from first open to a running round takes four clicks", async ({ page }) => {
+test("from first open to a running round takes five clicks", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Hi, Shrubert" }).click();
   await page.getByRole("button", { name: "That's me" }).click();
   await page.getByRole("button", { name: "No camera" }).click();
+  await page.getByRole("button", { name: "No, keep it closed" }).click();
   await page.getByRole("button", { name: "Try a 10 minute round" }).click();
   expect(await phase(page)).toBe("focus");
   expect(await app(page, ({ run, store }) => [run.planned, store.game.growing?.species, store.data.settings.roundMin])).toEqual([10, "daisy", 25]);
@@ -18,6 +19,7 @@ test("the first run keeps your look, your subject and your exam", async ({ page 
   await page.getByRole("button", { name: "Curls", exact: true }).click();
   await page.getByRole("button", { name: "That's me" }).click();
   await page.getByRole("button", { name: "No camera" }).click();
+  await page.getByRole("button", { name: "No, keep it closed" }).click();
   await page.getByRole("button", { name: /Add an exam/ }).click();
   await page.getByRole("textbox", { name: "Next exam, test or project" }).fill("History test");
   await page.getByRole("button", { name: "Look around first" }).click();
@@ -41,6 +43,7 @@ test("the camera stays off unless you say yes, and people who had it on keep it"
   await page.keyboard.press("Enter"); // a second Enter by accident answers nothing
   await expect(page.getByRole("heading", { name: "Use your camera in rounds?" })).toBeVisible();
   await page.getByRole("button", { name: "Use my camera" }).click();
+  await page.getByRole("button", { name: "No, keep it closed" }).click();
   await expect(page.getByRole("heading", { name: "Your first round" })).toBeVisible();
   expect(await camera(page)).toBe(true);
   for (const [settings, on] of [[{ camera: true }, true], [{ camera: false }, false], [{}, true]] as const) {
@@ -56,6 +59,7 @@ test("each tab gives a new gardener one tip, once", async ({ page }) => {
   await page.getByRole("button", { name: "Hi, Shrubert" }).click();
   await page.getByRole("button", { name: "That's me" }).click();
   await page.getByRole("button", { name: "No camera" }).click();
+  await page.getByRole("button", { name: "No, keep it closed" }).click();
   await page.getByRole("button", { name: "Look around first" }).click();
   const tip = page.getByRole("region", { name: "A tip from Shrubert" }), tab = (n: string) => page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${n}\\b`) }).click();
   await expect(tip).toContainText("This starts a round");

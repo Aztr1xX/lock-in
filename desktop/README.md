@@ -42,6 +42,7 @@ because installed copies depend on them.
   `src-tauri/src/licence.rs` decides what a copy may do; `../licences/ended.txt` is the public list of refunded ones
 - `scripts/smoke-callers.ps1` checks that only the app can control the Guard (runs in CI)
 - `scripts/smoke.ps1` installs the Guard, blocks a site, closes Notepad and removes it again (runs in CI)
+- `scripts/browsers.mjs` tries strong mode in seven real browsers (runs in CI when the Guard changes)
 
 GitHub Actions builds the installer on every push that touches this folder
 (`.github/workflows/desktop.yml`); download it from the run's artifacts.

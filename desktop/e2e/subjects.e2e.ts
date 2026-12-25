@@ -120,6 +120,7 @@ test("the first run takes your own subjects, and an essay is a project", async (
   await page.getByRole("button", { name: "Hi, Shrubert" }).click();
   await page.getByRole("button", { name: "That's me" }).click();
   await page.getByRole("button", { name: "No camera" }).click();
+  await page.getByRole("button", { name: "No, keep it closed" }).click();
   for (const s of ["Physics", "Maths", "Maths", "English"]) await page.getByRole("button", { name: s, exact: true }).click(); // Maths on and off again
   await page.getByLabel("Another subject").fill("Welding");
   await page.keyboard.press("Enter");
