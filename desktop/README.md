@@ -40,6 +40,7 @@ because installed copies depend on them.
 - `peer/` tells which program is on the other end of a connection inside this PC, for the Guard and the app
 - `scripts/smoke-callers.ps1` checks that only the app can control the Guard (runs in CI)
 - `scripts/smoke.ps1` installs the Guard, blocks a site, closes Notepad and removes it again (runs in CI)
+- `scripts/browsers.mjs` tries strong mode in seven real browsers (runs in CI when the Guard changes)
 
 GitHub Actions builds the installer on every push that touches this folder
 (`.github/workflows/desktop.yml`); download it from the run's artifacts.

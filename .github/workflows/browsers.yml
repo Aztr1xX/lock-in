@@ -30,11 +30,11 @@ jobs:
         run: cargo build -p lockin-guard --release
       - name: Browsers that aren't on GitHub's machine
         continue-on-error: true
-        run: foreach ($b in "librewolf") { choco install $b -y --no-progress | Select-Object -Last 4 }
+        run: foreach ($b in "brave", "opera", "vivaldi", "librewolf") { choco install $b -y --no-progress | Select-Object -Last 4 }
       - name: Each browser, before, during and across rounds
         run: |
           Copy-Item guard/windivert/WinDivert.dll, guard/windivert/WinDivert64.sys target/release/
           & target/release/lockin-guard.exe install strong
           Start-Sleep -Seconds 6
-          $env:ONLY = "Chrome,Edge,Firefox,LibreWolf"; try { node scripts/browsers.mjs; $code = $LASTEXITCODE } finally { Get-Content "$env:ProgramFiles\Lock In Guard\data\guard.log" | Select-Object -Last 40; & target/release/lockin-guard.exe uninstall }
+          try { node scripts/browsers.mjs; $code = $LASTEXITCODE } finally { Get-Content "$env:ProgramFiles\Lock In Guard\data\guard.log" | Select-Object -Last 40; & target/release/lockin-guard.exe uninstall }
           exit $code

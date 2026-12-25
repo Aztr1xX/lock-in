@@ -199,6 +199,7 @@
           <li>It installs a network driver called WinDivert. Some antivirus programs, games with anti-cheat and school computers don't like it.</li>
           <li>In each round your browser trusts a temporary certificate, so Study Shrub can check YouTube on this PC. It's removed when the round ends.</li>
           <li>It goes by a video's title and description, so it sometimes gets one wrong.</li>
+          <li>Firefox has to be opened again after each round starts, or lessons won't load. Chrome, Edge, Brave, Opera and Vivaldi don't need that.</li>
         </ul>
         {#if wrong}<p class="err" use:spoken={wrong}>{wrong}</p>{/if}
         <div class="acts"><button type="button" class="ghost-btn grow" disabled={busy} onclick={turnOnStrong}>{busy ? "Waiting for Windows…" : "Turn on strong blocking"}</button><button type="button" class="ghost-btn grow" disabled={busy} onclick={() => (step = "ready")}>Not now</button></div>

@@ -134,6 +134,8 @@
       <li>Opera's built-in VPN, and browsers that look sites up their own way, are covered too.</li>
       <li>Blocked sites say "This can wait", and opening one counts against the round.</li>
     </ul>
+    <h3>Which browsers</h3>
+    <p>Blocked sites stay shut in every browser we tested. Lessons play in Chrome, Edge, Brave, Opera and Vivaldi. If YouTube shows an error just after a round starts, refresh it. Firefox has to be opened again after each round starts, and LibreWolf can't play lessons in rounds.</p>
     <h3>How to remove it</h3>
     <p>Choose Switch to normal on the Blocking page and the driver and certificate are taken off. Remove blocking takes off everything. If you uninstall Study Shrub, it offers to do the same.</p>
     <div class="acts">
