@@ -1,6 +1,6 @@
 <script lang="ts">
-  // The first run: meet Shrubert, make your gardener, say if the camera may be used, then straight into a
-  // short round. Nothing else is explained up front. Each tab introduces itself the first time it opens (ui/Tip.svelte).
+  // The first run: meet Shrubert, make your gardener, say if the camera may be used and if you study with YouTube,
+  // then straight into a short round. Nothing else is explained up front. Each tab introduces itself the first time it opens (ui/Tip.svelte).
   import "./Onboard.css";
   import { heroSvg, STARTER_GEAR, SKIN, HAIRC, HAIRS } from "../art/hero";
   import { BASE_SHIRTS } from "../game/extras";
@@ -12,6 +12,9 @@
   import { addDays } from "../game/engine";
   import { estimateGoalMin, type Size } from "../game/planner";
   import { TRY_MIN } from "../round/run.svelte";
+  import { guardSetup, guardStatus, modeOf } from "../round/guard";
+  import { loadSites, saveSites } from "../lib/sites";
+  import { spoken } from "../ui/say.svelte";
   import type { Exam, Look } from "../game/types";
   import LookPicker from "./LookPicker.svelte";
   import DateBox from "../ui/DateBox.svelte";
@@ -19,7 +22,7 @@
 
   let { ontry, onskip }: { /** Start the first, short round. */ ontry: () => void; /** Go to Home instead. */ onskip: () => void } = $props();
 
-  let step = $state<"welcome" | "maker" | "camera" | "ready">("welcome");
+  let step = $state<"welcome" | "maker" | "camera" | "youtube" | "strong" | "ready">("welcome");
   let look = $state<Look>({ ...store.data.profile.look });
   let name = $state(store.data.profile.name);
 
@@ -48,7 +51,31 @@
   function made() { store.setProfile({ name: who.slice(0, 24), look }); step = "camera"; }
 
   // ---------- the camera: off until you say yes, and neither answer is the easy one to press by accident ----------
-  function camera(on: boolean) { store.setSettings({ camera: on }); step = "ready"; }
+  function camera(on: boolean) { store.setSettings({ camera: on }); step = "youtube"; }
+
+  // ---------- YouTube: only strong blocking lets lessons play with nothing added to the browser. Either answer
+  // keeps YouTube on the list, so it's never simply open in a round ----------
+  let busy = $state(false), wrong = $state("");
+  async function youtube(studies: boolean) {
+    if (busy) return;
+    const sites = loadSites();
+    if (sites.some((s) => s.id === "youtube" && !s.on)) saveSites(sites.map((s) => (s.id === "youtube" ? { ...s, on: true } : s)));
+    if (!studies) { step = "ready"; return; }
+    busy = true;
+    const guard = await guardStatus(); // it can be here already, from before the app was installed again
+    busy = false;
+    step = guard && modeOf(guard) === "strong" ? "ready" : "strong";
+  }
+  async function turnOnStrong() {
+    busy = true; wrong = "";
+    const err = await guardSetup("strong");
+    // the service takes a moment to start, and Home would offer to set it up again
+    for (let i = 0; !err && i < 10 && !(await guardStatus()); i++) await new Promise((r) => setTimeout(r, 500));
+    busy = false;
+    if (err) { wrong = err; return; }
+    store.setSettings({ blocking: true });
+    step = "ready";
+  }
 
   // ---------- the first round: your subjects and an exam, all optional ----------
   const clean = (s: string, n: number) => s.replace(/[^\p{L}\p{N} &'().,+:-]/gu, "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -148,6 +175,40 @@
         <div class="shr-md">{@html shrubert()}</div>
       </div>
     </div>
+  {:else if step === "youtube"}
+    <div class="ob-step fill ready ask">
+      <section class="panel sheet" aria-labelledby="ob-yt" tabindex="-1" use:focus>
+        <h1 id="ob-yt">Do you use YouTube to study?</h1>
+        <p>Study Shrub can block distracting websites in rounds, and YouTube is one of them.</p>
+        <p>If you learn from it, lessons can keep playing while the rest of YouTube waits.</p>
+        <div class="acts"><button type="button" class="ghost-btn grow" disabled={busy} onclick={() => youtube(true)}>Yes, I do</button><button type="button" class="ghost-btn grow" disabled={busy} onclick={() => youtube(false)}>No, keep it closed</button></div>
+        <p class="note">Your first round doesn't block anything. After that, Home can set blocking up, and you can change this any time in Settings, Blocking.</p>
+      </section>
+      <div class="beside">
+        {@render says("Videos about plants count as studying. I checked.")}
+        <div class="shr-md">{@html shrubert()}</div>
+      </div>
+    </div>
+  {:else if step === "strong"}
+    <div class="ob-step fill ready ask">
+      <section class="panel sheet" aria-labelledby="ob-strong" tabindex="-1" use:focus>
+        <h1 id="ob-strong">Let lessons play</h1>
+        <p>This needs strong blocking. In rounds it closes the websites on your list, and YouTube only plays videos that look like studying. There's nothing to add to your browser.</p>
+        <h2>Before you say yes</h2>
+        <ul>
+          <li>It installs a network driver called WinDivert. Some antivirus programs, games with anti-cheat and school computers don't like it.</li>
+          <li>In each round your browser trusts a temporary certificate, so Study Shrub can check YouTube on this PC. It's removed when the round ends.</li>
+          <li>It goes by a video's title and description, so it sometimes gets one wrong.</li>
+        </ul>
+        {#if wrong}<p class="err" use:spoken={wrong}>{wrong}</p>{/if}
+        <div class="acts"><button type="button" class="ghost-btn grow" disabled={busy} onclick={turnOnStrong}>{busy ? "Waiting for Windows…" : "Turn on strong blocking"}</button><button type="button" class="ghost-btn grow" disabled={busy} onclick={() => (step = "ready")}>Not now</button></div>
+        <p class="note">Windows asks you to allow it. If you choose not now, YouTube stays closed whenever blocking is on. You can turn strong blocking on or off in Settings, Blocking.</p>
+      </section>
+      <div class="beside">
+        {@render says("Take your time. Your garden grows either way.")}
+        <div class="shr-md">{@html shrubert()}</div>
+      </div>
+    </div>
   {:else}
     <div class="ob-step fill ready">
       <div class="ob-walk stand"><div class="ob-bob"><svg aria-hidden="true" viewBox="0 0 176 200" width="230" height="262" style="overflow: visible"><g transform="translate(14 -6)"><g class="hi-cheer"><g class="hx-happy"><g class="hk-breathe">{@html hero}</g></g></g></g></svg></div></div>
@@ -212,6 +273,9 @@
   .ready { display: grid; place-items: center; padding-bottom: 40px; }
   .ready .sheet { width: 560px; max-height: 752px; overflow-y: auto; gap: 16px; }
   .ready .sheet > :global(*) { flex-shrink: 0; }
+  ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+  li::marker { color: var(--leaf); }
+  .ask h2 { margin: 0 0 -8px; }
   .ask .sheet { width: 520px; outline: none; }
   .stand { position: absolute; left: calc(50% - 540px); bottom: 50px; }
   .ready .beside { right: calc(50% - 570px); bottom: 64px; width: 260px; }

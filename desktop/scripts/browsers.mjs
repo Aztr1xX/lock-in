@@ -59,7 +59,7 @@ async function chromium(exe) {
 async function firefox(exe) {
   const at = port++;
   const driver = spawn(join(env.GECKOWEBDRIVER ?? "C:/SeleniumWebDrivers/GeckoDriver", "geckodriver.exe"), ["--port", String(at)], { stdio: "ignore" });
-  const ask = async (method, path, body) => (await fetch(`http://127.0.0.1:${at}${path}`, { method, body: body && JSON.stringify(body) })).json();
+  const ask = async (method, path, body) => (await fetch(`http://127.0.0.1:${at}${path}`, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) })).json();
   await sleep(1500);
   // geckodriver switches this check off. People have it on.
   const s = await ask("POST", "/session", { capabilities: { alwaysMatch: { "moz:firefoxOptions": { binary: exe, prefs: { "security.certerrors.mitm.priming.enabled": true } }, timeouts: { pageLoad: 30_000 } } } });
@@ -76,48 +76,57 @@ async function firefox(exe) {
 async function see(b, url) {
   const err = await b.go(url);
   let what = "nothing";
-  for (let i = 0; i < 12; i++) {
-    await sleep(1000);
+  for (let i = 0; i < 16; i++) {
     const h = await b.html();
-    what = /This video can wait/.test(h) ? "video held back" : /This can wait\./.test(h) && !/lockin-study/.test(h) ? "our page" : /lockin-study/.test(h) ? "study YouTube"
-      : /<title>([^<]*)/.exec(h)?.[1] || "nothing";
-    if (["video held back", "our page", "study YouTube"].includes(what)) return what;
+    if (/This video can wait/.test(h)) return "video held back";
+    if (/lockin-study/.test(h)) return "study YouTube";
+    if (/This can wait\./.test(h)) return "our page";
+    what = /<title>([^<]*)/.exec(h)?.[1] || "nothing";
+    if (err || /^Privacy error/.test(what)) break;
+    await sleep(250);
   }
   return `${what}${err ? ` (${err})` : ""}`;
 }
-const WANT = { "https://www.reddit.com/": "our page", [MUSIC]: "video held back", [LESSON]: "study YouTube" };
+const REDDIT = "https://www.reddit.com/";
+const WANT = [[LESSON, "study YouTube", "a lesson"], [MUSIC, "video held back", "a music video"], [REDDIT, "our page", "a blocked site"]];
 const block = () => guard({ cmd: "block", hosts: ["youtube.com", "reddit.com"], minutes: 10 });
-async function look(b) {
-  const out = {};
-  for (const url of Object.keys(WANT)) out[url] = await see(b, url);
-  return out;
-}
 
 let bad = 0;
+/** Refreshes each page until it is what it should be. More than `SOON` seconds after the round began is too long. */
+const SOON = 5, GIVE_UP = 45;
+async function look(b, name, when, since) {
+  for (const [url, want, label] of WANT) {
+    const t = Date.now(), first = await see(b, url);
+    let got = first;
+    while (got !== want && Date.now() - t < GIVE_UP * 1000) { await sleep(1000); got = await see(b, url); }
+    const secs = Math.round((Date.now() - since) / 1000), ok = got === want && (got === first || secs <= SOON);
+    if (!ok) bad++;
+    console.log(`${ok ? "PASS" : got === want ? "SLOW" : "FAIL"}  ${name}, ${when}: ${label} -> ${got}, ${secs} s into the round${got === first ? "" : `; first it was ${first}`}`);
+  }
+}
+
+const only = env.ONLY?.split(",");
 for (const [name, kind, places] of LIST) {
+  if (only && !only.includes(name)) continue;
   const exe = places.find(existsSync);
   if (!exe) { console.log(`SKIP  ${name} isn't on this machine`); continue; }
   const open = () => (kind === "firefox" ? firefox(exe) : chromium(exe));
-  const say = (when, got) => {
-    for (const [url, want] of Object.entries(WANT)) {
-      const ok = got[url] === want;
-      if (!ok) bad++;
-      console.log(`${ok ? "PASS" : "FAIL"}  ${name}, ${when}: ${want === "our page" ? "a blocked site" : want === "study YouTube" ? "a lesson" : "a music video"} -> ${got[url]}`);
-    }
-  };
   let b;
   try {
     b = await open();
-    await see(b, "https://example.com/");
+    // a tab on YouTube from before the round, as people have
+    console.log(`      ${name} before the round: ${await see(b, LESSON)}`);
     await block();
-    say("open before the round", await look(b));
+    await look(b, name, "open before the round", Date.now());
     await guard({ cmd: "unblock" });
     await sleep(3000);
+    console.log(`      ${name} between rounds: ${await see(b, LESSON)}`);
     await block();
-    say("still open in the next round", await look(b));
+    const since = Date.now();
+    await look(b, name, "still open in the next round", since);
     await b.close();
     b = await open();
-    say("opened during the round", await look(b));
+    await look(b, name, "opened during the round", since);
   } catch (e) { bad++; console.log(`FAIL  ${name}: ${e.message}`); }
   await b?.close().catch(() => {});
   await guard({ cmd: "unblock" });

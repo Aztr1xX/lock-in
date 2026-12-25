@@ -53,12 +53,12 @@
   const youtube = $derived.by((): [string, string] => {
     const add = "Until then it's shut in rounds, like any other site.";
     if (!cover || cover.why === "addon")
-      return ["YouTube is shut in rounds", "A browser add-on that lets lessons through is on its way."];
+      return ["YouTube is shut in rounds", "Strong blocking lets lessons play in it, with nothing to add to your browser."];
     if (cover.why === "private") return ["One more switch for YouTube", `In ${cover.browser}, open the add-on's details and allow it in private windows. ${add}`];
     if (cover.why === "browser") return [`${cover.browser} is open without the add-on`, `Close ${cover.browser} or add it there too. ${add}`];
     return ["YouTube is open for studying", `Lessons play in ${cover.browsers.join(" and ")}. The feed, Shorts and videos for fun wait.`];
   });
-  const notes = $derived<Record<string, string>>(mode === "strong" || (cover && cover.why === null) ? {} : { youtube: "Shut in rounds for now" });
+  const notes = $derived<Record<string, string>>(mode === "strong" || (cover && cover.why === null) ? {} : { youtube: "Shut in rounds" });
 
   let installed = $state<InstalledApp[]>([]);
   let appRows = $state<AppRow[]>(buildRows([]));
@@ -93,7 +93,8 @@
   </section>
   {#if there && mode === "normal" && youtubeOn}
     <section class="card">
-      <div role="status"><b>{youtube[0]}</b><small>{youtube[1]}</small></div>
+      <div class="line"><div role="status"><b>{youtube[0]}</b><small>{youtube[1]}</small></div>
+        {#if !cover || cover.why === "addon"}<button type="button" class="quiet" onclick={() => go("strong")}>Let lessons play</button>{/if}</div>
     </section>
   {/if}
   </div>
@@ -101,12 +102,12 @@
     <b>How it blocks</b>
     <div class="modes">
       <div class="mode" class:on={there && mode === "normal"}>
-        <span><b>Normal</b><small>Shuts your sites in every browser and closes your apps.</small></span>
+        <span><b>Normal</b><small>Shuts your sites in every browser, YouTube too, and closes your apps.</small></span>
         {#if there && mode === "normal"}<span class="now">In use</span>
         {:else if there && guard === "ok"}<button type="button" class="quiet" disabled={busy} onclick={() => change("normal", "You're on normal blocking. The driver and certificate are gone.")}>Switch to normal</button>{/if}
       </div>
       <div class="mode" class:on={there && mode === "strong"}>
-        <span><b>Strong</b><small>Harder to get around, but it installs a network driver.</small></span>
+        <span><b>Strong</b><small>Lets YouTube lessons play and is harder to get around, but it installs a network driver.</small></span>
         {#if there && mode === "strong"}<span class="now">In use</span>{/if}
         <button type="button" class="quiet" onclick={() => go("strong")}>{there && mode === "strong" ? "What it installs" : "Read about strong"}</button>
       </div>
@@ -120,7 +121,7 @@
   <section class="card wide plain">
     <button type="button" class="quiet back" onclick={() => go("main")}>Back to blocking</button>
     <h2>Strong mode</h2>
-    <p>Strong mode is harder to get around. To do that it puts two more things on this PC, and some antivirus programs, games with anti-cheat and school computers don't like them.</p>
+    <p>Strong mode lets YouTube lessons play in rounds and is harder to get around. To do that it puts two more things on this PC, and some antivirus programs, games with anti-cheat and school computers don't like them.</p>
     <h3>What it adds</h3>
     <ul>
       <li><b>A network driver called WinDivert.</b> While a round runs, it reads which site each new connection is for and stops the blocked ones. It's made by someone else and widely used, and Malwarebytes lists it as risky software because other programs have misused it.</li>
@@ -128,9 +129,9 @@
     </ul>
     <h3>What you get</h3>
     <ul>
+      <li>YouTube only plays videos that look like studying, with nothing to add to your browser. It goes by the title and description, so it sometimes gets one wrong.</li>
       <li>Every part of a blocked site is shut, even addresses that aren't on the list.</li>
       <li>Opera's built-in VPN, and browsers that look sites up their own way, are covered too.</li>
-      <li>YouTube lessons play in any browser with no add-on.</li>
       <li>Blocked sites say "This can wait", and opening one counts against the round.</li>
     </ul>
     <h3>How to remove it</h3>
@@ -152,7 +153,7 @@
     <ul>
       <li><b>Study Shrub Guard,</b> the Windows service that does the blocking, and its folder, C:\Program Files\Lock In Guard.</li>
       <li><b>Its changes to Windows.</b> During a round it adds your sites to the hosts file, turns off secure DNS in your browsers and adds a firewall rule. They already come off when each round ends.</li>
-      <li><b>Its link to the YouTube add-on.</b> The add-on itself is removed in your browser.</li>
+      <li><b>Its link to the YouTube add-on.</b> If you added that to a browser yourself, remove it there.</li>
       {#if mode === "strong"}<li><b>Strong mode's network driver</b> and any certificate from a round.</li>{/if}
     </ul>
     <p>Your garden, rounds and lists of sites and apps stay. You can set blocking up again whenever you like.</p>
@@ -177,6 +178,7 @@
   .knob span { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #F6EEDC; transition: transform 140ms; }
   .knob.on { background: #6E8E48; }
   .knob.on span { transform: translateX(16px); }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(217,138,95,0.18); font-size: var(--fs-body); }
   .modes { display: flex; flex-direction: column; }
   .mode { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
