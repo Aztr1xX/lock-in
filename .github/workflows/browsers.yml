@@ -1,0 +1,40 @@
+# Strong blocking in real browsers: does each one show our page, and let lessons through on YouTube?
+name: Browsers
+
+on:
+  push:
+    paths: ["desktop/guard/**", "desktop/scripts/browsers.mjs", ".github/workflows/browsers.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  strong:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: desktop
+      - name: Build the Guard
+        run: cargo build -p lockin-guard --release
+      - name: Browsers that aren't on GitHub's machine
+        continue-on-error: true
+        run: foreach ($b in "brave", "opera", "vivaldi", "librewolf") { choco install $b -y --no-progress | Select-Object -Last 4 }
+      - name: Each browser, before, during and across rounds
+        run: |
+          Copy-Item guard/windivert/WinDivert.dll, guard/windivert/WinDivert64.sys target/release/
+          & target/release/lockin-guard.exe install strong
+          Start-Sleep -Seconds 6
+          try { node scripts/browsers.mjs; $code = $LASTEXITCODE } finally { Get-Content "$env:ProgramFiles\Lock In Guard\data\guard.log" | Select-Object -Last 40; & target/release/lockin-guard.exe uninstall }
+          exit $code
