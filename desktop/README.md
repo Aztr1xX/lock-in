@@ -38,6 +38,8 @@ because installed copies depend on them.
   folder and deletes unkept ones after 30 days. Save video is the only way one leaves the app
 - `scripts/smoke-normal.ps1` does the same for normal mode, with the add-on and the real YouTube (runs in CI)
 - `peer/` tells which program is on the other end of a connection inside this PC, for the Guard and the app
+- `licence/` the free trial and licence keys, with no network code. Keys are signed, so the app checks them by itself.
+  `src-tauri/src/licence.rs` decides what a copy may do; `../licences/ended.txt` is the public list of refunded ones
 - `scripts/smoke-callers.ps1` checks that only the app can control the Guard (runs in CI)
 - `scripts/smoke.ps1` installs the Guard, blocks a site, closes Notepad and removes it again (runs in CI)
 
@@ -46,6 +48,16 @@ GitHub Actions builds the installer on every push that touches this folder
 
 Local development on Windows: `npm install`, build the Guard with `cargo build -p lockin-guard --release`,
 copy it to `src-tauri/binaries/lockin-guard-x86_64-pc-windows-msvc.exe`, then `npx tauri dev`.
+
+## Selling it
+
+- `LOCKIN_PUBLIC=1` builds the version for sale: no password, Dev panel or lab, and the trial and licence instead.
+  Releases use it when `edition.txt` says `sale`. `npm run check:sale` lists what still has to be filled in.
+- `shop.json`: the trial's length and the addresses of the shop, privacy, terms and help pages. No price: that's on
+  the website, so it can change without an update.
+- `node scripts/licence.mjs`: makes the key pair (once, on your own PC), licences to give away, and ends refunded ones.
+  `scripts/licence-core.mjs` is the part a shop's webhook can use, whoever takes the payments.
+- `npm run notices` after changing any package: renews the open-source notices in Settings, About.
 
 ## Tests
 

@@ -38,7 +38,7 @@ test("every tab passes axe", async ({ page }) => {
   await page.getByRole("radio", { name: "Year" }).click();
   await check(page, "the year");
   await goTo(page, "Settings");
-  for (const part of ["Focus screen", "Rounds", "Blocking", "Camera", "Backup", "Updates"]) { await page.getByRole("tab", { name: part }).click(); await check(page, part); }
+  for (const part of ["Focus screen", "Rounds", "Blocking", "Camera", "Backup", "Updates", "About"]) { await page.getByRole("tab", { name: part }).click(); await check(page, part); }
 });
 
 test("what opens on top passes axe", async ({ page }) => {
@@ -49,6 +49,21 @@ test("what opens on top passes axe", async ({ page }) => {
     await check(page, String(button));
     await page.keyboard.press("Escape");
   }
+});
+
+test("the end of the trial and the open-source notices pass axe", async ({ page }) => {
+  await open(page, student(12));
+  await page.evaluate(async () => { const p = "/src/lib/licenceFake.ts"; (await import(p)).fakeLicence("Over, offline"); });
+  await page.getByRole("button", { name: "Your free trial is over" }).click();
+  await check(page, "the trial is over");
+  await page.keyboard.press("Escape");
+  await goTo(page, "Settings");
+  await page.getByRole("tab", { name: "About" }).click();
+  await page.getByRole("button", { name: "I have a key" }).click();
+  await check(page, "a key in About");
+  await page.getByRole("button", { name: "See who and their licences" }).click();
+  await page.getByRole("button", { name: /^svelte 5/ }).click();
+  await check(page, "the notices");
 });
 
 test("a round and its break pass axe and say what happens", async ({ page }) => {

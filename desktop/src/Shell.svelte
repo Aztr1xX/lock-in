@@ -1,7 +1,7 @@
 <script lang="ts">
   // The app frame: loads the save, scales the 1280 x 800 design to the window, switches screens,
   // and hosts the Dev button. Screens are built from the approved mockups.
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { store, DEV_TOOLS, inTauri } from "./game/store.svelte";
   import { updater, startUpdater, announceIfUpdated } from "./lib/updater.svelte";
   import UpdatingCard from "./lib/UpdatingCard.svelte";
@@ -18,6 +18,9 @@
   import { said, say } from "./ui/say.svelte";
   import { savedZoom, saveZoom, zoomKey } from "./ui/zoom";
   import { dialog } from "./ui/dialog";
+  import { licence, mayStart, startLicence } from "./lib/licence.svelte";
+  import LicenceCard from "./ui/LicenceCard.svelte";
+  import Notices from "./ui/Notices.svelte";
   import HeroPage from "./screens/HeroPage.svelte";
   import MapPage from "./screens/MapPage.svelte";
   import StormPage from "./screens/StormPage.svelte";
@@ -115,11 +118,14 @@
   // ---------- updates (checked in the background, see lib/updater; shown on Home, the tab bar and Settings) ----------
   let announced = false;
   /** Which Settings section opens next ("updates" from Home's version tag and update card). */
-  let settingsSection = $state<"focus" | "updates">("focus");
-  function openUpdates() { go("settings"); settingsSection = "updates"; }
+  let settingsSection = $state<"focus" | "updates" | "about">("focus");
+  function openSettings(at: "updates" | "about") { go("settings"); settingsSection = at; }
   $effect(() => {
     if (store.loaded && !announced) { announced = true; announceIfUpdated(store.data.profile.onboarded || store.data.rounds.length > 0); }
   });
+
+  // the trial and the licence: looked at once the save is open, then now and then
+  $effect(() => { if (store.loaded) return untrack(startLicence); });
 
   onMount(() => {
     store.load();
@@ -198,7 +204,7 @@
   const inRound = $derived(run.phase !== "idle");
   /** The round began on Home, with Shrubert standing in the grass: he carries on from there. */
   let fromHome = $state(false);
-  function startRound() { fromHome = screen === "home" && !tip; closeTip(); clearPending(); run.start(); }
+  function startRound() { if (!mayStart()) return; fromHome = screen === "home" && !tip; closeTip(); clearPending(); run.start(); }
 
   // a pest that arrived or was beaten in the last rounds plays its moment on Home once
   const pending = $derived.by(() => {
@@ -307,7 +313,7 @@
           <World L={light} width={stageW} height={stageH} plants={screen === "garden" ? "none" : "home"} />
           {#key screen}
           <main class="screen tab" aria-label={NAMES[screen]} class:under={!!planOpen} in:tabIn={{ dir }} out:tabOut={{ dir }}>
-          {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={openUpdates} />
+          {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={() => openSettings("updates")} onabout={() => openSettings("about")} />
           {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage L={light} preview={devReveal} onpreviewdone={() => (devReveal = false)} />
@@ -323,6 +329,8 @@
         {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24; pointer-events: none"><PlanPage back={screen === "stats" ? "Stats" : "Home"} holidays={planOpen === "holidays"} onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if !inRound}<div class="nav-slot" out:hold><Nav current={screen as Tab} onnav={go} /></div>{/if}
+        {#if licence.asking}<LicenceCard onclose={() => (licence.asking = false)} />{/if}
+        {#if licence.notices}<Notices onclose={() => (licence.notices = false)} />{/if}
         {#if tip}{#key tip.key}<Tip {tip} {scale} {stageW} {stageH} onclose={closeTip} />{/key}{/if}
       {/if}
       {#if showControls}<div class="wc-slot"><WindowControls /></div>{/if}

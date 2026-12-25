@@ -9,6 +9,8 @@
 //! (`lockin-camera.exe`, see ../camera), which has no network code. Step 2 adds the live camera
 //! check (see ../live), read by this process so it keeps going while the window is minimised.
 
+mod licence;
+
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -77,16 +79,21 @@ fn guard_patience(cmd: &str) -> Duration {
     })
 }
 
+const NO_LICENCE: &str = "New rounds need a licence. You can put your key in under Settings, About.";
+
 /// Sends one request to the Guard and returns its reply. Off the main thread: that one draws and
 /// moves the window, so waiting there would freeze the app.
 #[tauri::command]
-async fn guard(req: Value) -> Result<Value, String> {
+async fn guard(app: tauri::AppHandle, req: Value) -> Result<Value, String> {
     let addr: SocketAddr = GUARD_ADDR.parse().unwrap();
     tauri::async_runtime::spawn_blocking(move || {
         // Something else answering in the Guard's place could say sites are blocked when they aren't, and
         // would be handed the control key. If Windows can't tell, the Guard gets the benefit of the doubt.
         if lockin_peer::is_service("LockInGuard", addr.port()) == Some(false) {
             return Err("not running".to_string());
+        }
+        if req["cmd"] == "block" && !licence::allowed(&app) {
+            return Err(NO_LICENCE.into());
         }
         ask_guard(addr, req)
     })
@@ -324,12 +331,16 @@ mod save {
     }
 }
 
+// ---------- the test tools: none of this is in the version for sale (see build.rs) ----------
+
 /// Only one speed test at a time: it uses every core it can get.
+#[cfg(not(sold))]
 static BENCH_RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Runs the camera speed test in the camera worker. The frame (PNG bytes) arrives in memory and
 /// is handed to the worker through a pipe, so it never touches the disk. Progress is sent to the
 /// window as "camera-bench" events; the result comes back as the reply.
+#[cfg(not(sold))]
 #[tauri::command]
 async fn camera_bench(
     app: tauri::AppHandle,
@@ -354,6 +365,7 @@ async fn camera_bench(
     result?
 }
 
+#[cfg(not(sold))]
 mod camera_worker {
     use lockin_live::worker::Process;
     use serde_json::{json, Value};
@@ -522,6 +534,7 @@ mod live {
         round_minutes: Option<f64>,
         /// Take time-lapse pictures during the round.
         #[serde(default)]
+        #[cfg_attr(sold, allow(dead_code))]
         timelapse: bool,
         /// Camera frames a second blended into the time-lapse (2, 10 or 30).
         #[serde(default)]
@@ -538,6 +551,9 @@ mod live {
     #[tauri::command]
     pub async fn camera_live_start(app: tauri::AppHandle, opts: Start) -> Result<(), String> {
         let (worker, models) = paths(&app)?;
+        if !crate::licence::allowed(&app) {
+            return Err(crate::NO_LICENCE.into());
+        }
         // One camera user at a time: the picker lets go first.
         PEEK.lock().unwrap().take();
         tauri::async_runtime::spawn_blocking(move || {
@@ -558,6 +574,10 @@ mod live {
                 posture_file: app.path().app_local_data_dir().ok().map(|d| d.join("posture.json")),
                 round: opts.round_minutes.filter(|m| *m > 0.0).map(|m| RoundPlan {
                     planned_secs: m * 60.0,
+                    // the version for sale never keeps a picture, whatever it's asked
+                    #[cfg(sold)]
+                    timelapse: None,
+                    #[cfg(not(sold))]
                     timelapse: opts.timelapse.then(|| {
                         // A new round's pictures replace any that were never made into a video.
                         crate::timelapse::PENDING.lock().unwrap().take();
@@ -697,6 +717,7 @@ mod live {
     }
 
     /// Stops the live check and the picker, so something else can open the camera.
+    #[cfg_attr(sold, allow(dead_code))]
     pub fn release_camera() {
         PEEK.lock().unwrap().take();
         SESSION.lock().unwrap().take();
@@ -715,6 +736,7 @@ mod live {
 /// and hands it back here, and it's saved in the app's own folder on this PC, encrypted with
 /// Windows (DPAPI) so only your Windows account can open it. Videos delete themselves after 30
 /// days unless you press Keep, and only leave the PC if you press Save video.
+#[cfg(not(sold))]
 mod timelapse {
     use base64::Engine;
     use lockin_live::session::SharedTimeLapse;
@@ -1011,6 +1033,7 @@ mod timelapse {
 /// Your own test clips (camera plan, step 3). Recorded by this process into the app's own data
 /// folder on this PC, and played back through the sandboxed worker to score each detector. The
 /// worker is only ever handed frames, never files, and nothing is uploaded.
+#[cfg(not(sold))]
 mod clips {
     use lockin_capture::Stream;
     use lockin_live::clips::{self, SPECS};
@@ -1367,6 +1390,9 @@ pub fn run() {
             _ => PermissionResponse::Default,
         })
         .invoke_handler(tauri::generate_handler![
+            licence::licence_status,
+            licence::licence_use,
+            licence::open_page,
             guard,
             guard_setup,
             save::save_read,
@@ -1383,6 +1409,7 @@ pub fn run() {
             hide_window,
             quit,
             bring_forward,
+            #[cfg(not(sold))]
             camera_bench,
             live::camera_list,
             live::camera_checks,
@@ -1392,23 +1419,36 @@ pub fn run() {
             live::camera_live_running,
             live::camera_live_posture_here,
             live::camera_live_pause,
+            #[cfg(not(sold))]
             timelapse::timelapse_meta,
+            #[cfg(not(sold))]
             timelapse::timelapse_pictures,
+            #[cfg(not(sold))]
             timelapse::timelapse_discard,
+            #[cfg(not(sold))]
             timelapse::timelapse_save,
+            #[cfg(not(sold))]
             timelapse::timelapse_list,
+            #[cfg(not(sold))]
             timelapse::timelapse_open,
+            #[cfg(not(sold))]
             timelapse::timelapse_keep,
+            #[cfg(not(sold))]
             timelapse::timelapse_delete,
             live::camera_peek_start,
             live::camera_peek_stop,
             live::camera_page_frame,
             live::camera_page_failed,
             live::camera_set_flip,
+            #[cfg(not(sold))]
             clips::clips_list,
+            #[cfg(not(sold))]
             clips::clip_record,
+            #[cfg(not(sold))]
             clips::clips_stop,
+            #[cfg(not(sold))]
             clips::clips_delete,
+            #[cfg(not(sold))]
             clips::clips_score
         ])
         .setup(|app| {

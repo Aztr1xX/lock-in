@@ -1,0 +1,11 @@
+[package]
+name = "lockin-licence"
+version = "0.0.1"
+edition = "2021"
+description = "The free trial and the licence key: reads keys, and remembers when the trial began"
+
+[dependencies]
+ring = "0.17"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Registry"] }

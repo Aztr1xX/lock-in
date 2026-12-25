@@ -133,7 +133,7 @@ test("every tab opens, in the app's own fonts and five text sizes", async ({ pag
       await page.getByRole("tab", { name: /^Abilities/ }).click();
       expect(await oddText(page), "abilities").toEqual([]);
     }
-    if (tab === "Settings") for (const part of ["Rounds", "Blocking", "Camera", "Backup", "Updates"]) {
+    if (tab === "Settings") for (const part of ["Rounds", "Blocking", "Camera", "Backup", "Updates", "About"]) {
       await page.getByRole("tab", { name: part }).click();
       expect(await oddText(page), part).toEqual([]);
     }
