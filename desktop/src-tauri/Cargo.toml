@@ -29,6 +29,7 @@ lockin-sandbox = { path = "../sandbox" }
 lockin-live = { path = "../live" }
 lockin-capture = { path = "../capture" }
 lockin-peer = { path = "../peer" }
+lockin-licence = { path = "../licence" }
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"

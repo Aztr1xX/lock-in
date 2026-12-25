@@ -3,6 +3,7 @@
   // section is one sheet as wide as the page, with its cards in two columns. Everything saves as it changes.
   import FocusSettings from "./FocusSettings.svelte";
   import type { Light } from "../ui/daylight";
+  import AboutSettings from "./AboutSettings.svelte";
   import Backup from "./Backup.svelte";
   import BlockingSettings from "./BlockingSettings.svelte";
   import { store, inTauri } from "../game/store.svelte";
@@ -16,7 +17,7 @@
   import { FULL_TEXT, cleanSubject, subjectsFull } from "../ui/subjects";
   import { onMount, tick } from "svelte";
 
-  type Section = "focus" | "rounds" | "blocking" | "camera" | "backup" | "updates";
+  type Section = "focus" | "rounds" | "blocking" | "camera" | "backup" | "updates" | "about";
   let { cameras = [], camId = "", guard = "ok", section: first = "focus", onpickcam, onguardchanged, ontips, L }:
     { L: Light; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; section?: Section; onpickcam?: (id: string) => void; onguardchanged?: () => void | Promise<void>; ontips?: () => void } = $props();
 
@@ -39,7 +40,7 @@
     : inTauri ? `Study Shrub looks by itself when it opens and every 15 minutes${updater.checkedAt ? `. Last checked ${ago(updater.checkedAt, now)}.` : "."}` : "");
 
   let section = $state<Section>(first);
-  const TABS: [Section, string][] = [["focus", "Focus screen"], ["rounds", "Rounds"], ["blocking", "Blocking"], ["camera", "Camera"], ["backup", "Backup"], ["updates", "Updates"]];
+  const TABS: [Section, string][] = [["focus", "Focus screen"], ["rounds", "Rounds"], ["blocking", "Blocking"], ["camera", "Camera"], ["backup", "Backup"], ["updates", "Updates"], ["about", "About"]];
   const st = $derived(store.data.settings);
   /** The Focus screen has a page of its own, so the tabs are drawn again on the way there and back: keep your place on them. */
   async function open(to: Section) {
@@ -102,12 +103,13 @@
   <div class="frame page">
     <div class="sheet">
       <div class="head">{@render tabs()}
-        <h1>{section === "rounds" ? "Rounds" : section === "blocking" ? "Blocking" : section === "updates" ? "Updates" : section === "backup" ? "Backup" : "Camera"}</h1>
-        <span class="sub">{section === "rounds" ? "Your focus time, breaks and subjects." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : section === "backup" ? "So a lost or broken PC never costs you your garden." : section === "updates" ? "Which version you're on, and anything newer." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
+        <h1>{TABS.find(([k]) => k === section)![1]}</h1>
+        <span class="sub">{section === "rounds" ? "Your focus time, breaks and subjects." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : section === "backup" ? "So a lost or broken PC never costs you your garden." : section === "about" ? "Your licence, your privacy and what Study Shrub is made with." : section === "updates" ? "Which version you're on, and anything newer." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
       </div>
 
       <div class="body {section}" role="tabpanel" aria-label={TABS.find(([k]) => k === section)![1]}>
       {#if section === "backup"}<Backup />
+      {:else if section === "about"}<AboutSettings />
       {:else if section === "rounds"}
         <div class="stack">
         <section class="card">

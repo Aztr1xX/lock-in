@@ -1,6 +1,7 @@
 # How blocking works
 
-Two modes. New people get normal. Strong is only turned on from its own page in Settings, Blocking.
+Two modes. New people get normal. Strong is only turned on by someone who has read what it installs: on its own
+page in Settings, Blocking, or in setup after a yes to "Do you use YouTube to study?".
 Someone who had blocking before there was a choice keeps strong until they change it.
 
 | | Normal | Strong |
@@ -24,6 +25,23 @@ Someone who had blocking before there was a choice keeps strong until they chang
 
 It also can't show "This can wait" on a blocked site, or notice that someone tried one: both need
 the certificate. So in normal mode a blocked site never counts against a round.
+
+## Strong mode, browser by browser
+
+Tested on Windows on 2026-12-25 with `scripts/browsers.mjs` (the Browsers workflow), on the real YouTube:
+
+| | Blocked sites shut | Lessons open, music videos held back |
+| --- | --- | --- |
+| Chrome, Edge, Brave, Opera, Vivaldi | yes | yes. One that was already open can need a refresh in the first 10 seconds or so |
+| Firefox | yes | only if it is opened after the round starts, so again for every round |
+| LibreWolf | yes | no, YouTube is shut |
+
+Firefox reads Windows' certificates as it opens and not again, and every round has a new one. LibreWolf
+doesn't read them. Without the certificate they show an error instead of "This can wait" or a lesson.
+Keeping one certificate for longer would fix Firefox, but the PC would then trust it outside rounds too.
+
+The test looks at pages, not at playback, which YouTube doesn't allow on GitHub's machines. Other
+browsers (Arc, Zen, Waterfox, DuckDuckGo, Tor) and private windows are not tested.
 
 ## What a round's start interrupts
 
@@ -83,6 +101,9 @@ Word lists for YouTube live in `extension/words.json` and are used by both modes
 
 ## The add-on
 
+An optional extra for normal mode. The app offers strong mode for lessons and only mentions the add-on
+once a browser has it.
+
 `../extension`, plain files with no build step. To try it: open `chrome://extensions`, turn on
 Developer mode, choose Load unpacked and pick the folder, agree on the page that opens, then turn on
 Allow in Incognito. Until the person agrees it reads nothing and doesn't talk to the Guard, so YouTube
@@ -94,8 +115,8 @@ without the manifest's `key`, which the store refuses. Raise `version` in its ma
 
 It isn't in a store yet. The store gives it its own id as soon as the zip is uploaded as a draft, before
 anything is sent for review. Add that id to `IDS` in `src/addon.rs` and release the app before sending
-the add-on for review, or it can't reach the Guard. Once it is public, say so in Settings, Blocking
-(`BlockingSettings.svelte`) with a link to its store page.
+the add-on for review, or it can't reach the Guard. Once it is public, Settings, Blocking
+(`BlockingSettings.svelte`) can link to its store page as another way.
 
 What it reads and stores is promised in the store's privacy answers and on the privacy page. Changing
 that in `extension/` means changing both, and asking people again.

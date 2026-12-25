@@ -7,7 +7,7 @@ type Fake = { version: string; mode?: string | null; blocking: boolean; holding?
 const fake = (page: Page, change: Partial<Fake> = {}) =>
   page.evaluate((c) => Object.assign((window as any).__guard, c), change) as Promise<Fake>;
 
-async function openInstalled(page: Page, first: Partial<Fake> | null) {
+async function openInstalled(page: Page, first: Partial<Fake> | null, save: object | null = student(3, { settings: { camera: false } })) {
   await page.addInitScript((g) => {
     const w = window as any;
     w.__guard = { version: "9.0.0", mode: "normal", blocking: false, holding: false, youtube: { why: "addon", browsers: [] }, setup: [], ...g, missing: g === null };
@@ -40,7 +40,7 @@ async function openInstalled(page: Page, first: Partial<Fake> | null) {
     };
     w.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
   }, first);
-  await open(page, student(3, { settings: { camera: false } }));
+  await open(page, save ?? undefined);
 }
 async function blockingPage(page: Page) {
   await page.getByRole("button", { name: "Settings" }).or(page.getByRole("tab", { name: "Settings" })).first().click();
@@ -110,3 +110,52 @@ for (const holds of [true, false]) {
     expect(await app(page, ({ run }) => !!run.record.guarded)).toBe(holds);
   });
 }
+
+/** The first run, up to the question about YouTube. */
+async function firstRun(page: Page, guard: Partial<Fake> | null) {
+  await openInstalled(page, guard, null);
+  await page.getByRole("button", { name: "Hi, Shrubert" }).click();
+  await page.getByRole("button", { name: "That's me" }).click();
+  await page.getByRole("button", { name: "No camera" }).click();
+  await expect(page.getByRole("heading", { name: "Do you use YouTube to study?" })).toBeVisible();
+}
+const ready = (page: Page) => expect(page.getByRole("heading", { name: "Your first round" })).toBeVisible();
+
+test("setup: yes to YouTube explains strong blocking, and only turns it on when asked", async ({ page }) => {
+  await firstRun(page, null);
+  await page.getByRole("button", { name: "Yes, I do" }).click();
+  await expect(page.getByText("a network driver called WinDivert")).toBeVisible();
+  expect((await fake(page)).setup).toEqual([]);
+  await fake(page, { refuse: "The admin prompt was cancelled." });
+  await page.getByRole("button", { name: "Turn on strong blocking" }).click();
+  await expect(page.getByText("The admin prompt was cancelled.").first()).toBeVisible();
+  await fake(page, { refuse: "" });
+  await page.getByRole("button", { name: "Turn on strong blocking" }).click();
+  await ready(page);
+  expect((await fake(page)).mode).toBe("strong");
+  await page.getByRole("button", { name: "Look around first" }).click();
+  await expect(page.getByRole("switch", { name: "Blocking on" })).toBeVisible(); // Home knows it's there
+});
+
+test("setup: no to YouTube, or not now, installs nothing and keeps YouTube on the list", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("lockin.sites", JSON.stringify({ on: { youtube: false }, custom: [] })));
+  await firstRun(page, null);
+  await page.getByRole("button", { name: "No, keep it closed" }).click();
+  await ready(page);
+  expect((await fake(page)).setup).toEqual([]);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("lockin.sites")!).on.youtube)).toBe(true);
+});
+
+test("setup: strong blocking that is already there isn't offered again", async ({ page }) => {
+  await firstRun(page, { mode: "strong" });
+  await page.getByRole("button", { name: "Yes, I do" }).click();
+  await ready(page);
+});
+
+test("Settings offers strong blocking for lessons, not the add-on", async ({ page }) => {
+  await openInstalled(page, {});
+  await blockingPage(page);
+  await expect(page.getByText("add-on")).toHaveCount(0);
+  await page.getByRole("button", { name: "Let lessons play" }).click();
+  await expect(page.getByRole("heading", { name: "Strong mode" })).toBeVisible();
+});

@@ -208,6 +208,11 @@ class Store {
   setPlanWeek(planWeek: (number | null)[]) { this.setSettings({ planWeek }); this.replan(); }
   markSeen(key: string) { if (!this.data.seen[key]) this.set({ ...this.data, seen: { ...this.data.seen, [key]: this.now } }); }
 
+  /** When the free trial began, so it stays with your garden (lib/licence.svelte.ts). The earliest counts. */
+  noteTrial(key: string, at: number) {
+    if (!(this.data.seen[key] <= at)) this.set({ ...this.data, seen: { ...this.data.seen, [key]: at } });
+  }
+
   /** Shrubert's tips, one a tab: on for a new gardener, and again from Settings. */
   startTips() {
     const seen = Object.fromEntries(Object.entries(this.data.seen).filter(([k]) => !k.startsWith("tip:")));

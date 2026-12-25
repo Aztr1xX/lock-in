@@ -23,11 +23,12 @@
   import StartBlock from "./home/StartBlock.svelte";
   import PestNote from "./home/PestNote.svelte";
   import MovedCard from "./home/MovedCard.svelte";
+  import TrialLine from "./home/TrialLine.svelte";
   import UpdateLine from "./home/UpdateLine.svelte";
 
-  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", tipped = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard, onupdates }:
+  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", tipped = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard, onupdates, onabout }:
     { L: Light; stageW: number; stageH: number; siegeAnim?: "arrive" | "win" | null; lastWin?: any; lastDrop?: any; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; /** One of Shrubert's tips is up, so Shrubert isn't also standing in the grass, and the gardener makes room. */ tipped?: boolean;
-      onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: () => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void; onupdates?: () => void } = $props();
+      onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: () => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void; onupdates?: () => void; onabout?: () => void } = $props();
 
   const g = $derived(store.game);
   const set = $derived(store.data.settings);
@@ -195,6 +196,7 @@
 
     <div class="corner">
       {#if g.moved && !store.data.seen.moved}<MovedCard moved={g.moved} onsee={() => { store.markSeen("moved"); onstrip?.("abilities"); }} onclose={() => store.markSeen("moved")} />{/if}
+      <TrialLine onopen={() => onabout?.()} />
       <UpdateLine onopen={() => onupdates?.()} />
     </div>
   </div>

@@ -12,6 +12,7 @@ import { announce, outOfView } from "../lib/alerts";
 import { fullScreen, steps, type Moment } from "../moments/moment";
 import { startBeat, stopBeat } from "../lib/beat";
 import { lane } from "../lib/lane";
+import { mayStart } from "../lib/licence.svelte";
 import {
   DEFAULT_CHECK, listCameras, liveOwner, onLive, pauseRound, preferred, savedSpeed, setPreview, startLive, stopLive,
   type RoundState, type RoundSummary, type State as CamState, type Update,
@@ -149,7 +150,7 @@ class Run {
    *  about them (blocking also needs setting up first). */
   async tryOne() { await this.begin(undefined, true); }
   private async begin(subject: string | undefined, short: boolean) {
-    if (this.phase === "focus" || store.leftover) return;
+    if (this.phase === "focus" || store.leftover || !mayStart()) return;
     const round = ++this.round;
     store.refreshNow();
     const breakEnd = this.breakStart + this.breakSecs * 1000;

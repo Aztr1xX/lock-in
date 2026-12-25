@@ -11,6 +11,7 @@
   import SubjectList from "../../ui/SubjectList.svelte";
   import { FULL_TEXT, cleanSubject, subjectRows, subjectsFull } from "../../ui/subjects";
   import { run } from "../../round/run.svelte";
+  import { mayStart } from "../../lib/licence.svelte";
 
   let { line, against = "", cameras = [], camId = "", guard = "ok", onstart, onpress, oncancel, onpickcam, onsetupguard }:
     { line: string; against?: string; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown";
@@ -37,7 +38,7 @@
   let count = $state(0);
   let timer = 0;
   function start() {
-    if (count > 0) return;
+    if (count > 0 || !mayStart()) return;
     open = null;
     onpress?.();
     count = 3;
