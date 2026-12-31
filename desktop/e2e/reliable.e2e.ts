@@ -291,3 +291,15 @@ test("a round that ends in a hidden window starts its break at once, and plays i
   if (waiting) { await expect(page.locator(".moment")).toBeVisible(); expect(await phase(page)).toBe("break"); }
   expect(waiting).toBe("bloom");
 });
+
+test("a round that ends a hair before its last second still counts as all of it", async ({ page }) => {
+  await open(page, student(3));
+  await startRound(page);
+  await app(page, ({ run }) => {
+    run.startAt -= 25 * 60_000; // the clock on the wall agrees
+    run.focusedSecs = run.plannedSecs - 0.0008;
+    run.lastWall = performance.now();
+    run.tick();
+  });
+  await expect.poll(() => app(page, ({ run }) => run.record?.focused)).toBe(25);
+});

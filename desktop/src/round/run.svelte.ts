@@ -411,7 +411,10 @@ class Run {
         this.warned = true;
         this.showToast("app", `This round stops at ${Math.round(T.maxRoundMin / 60)} hours, in ${T.countUpWarnMin} minutes. Start another after the break to keep going.`);
       }
-      if (this.focusedSecs >= this.plannedSecs - 1e-3) this.finish("done");
+      if (this.focusedSecs >= this.plannedSecs - 1e-3) {
+        this.focusedSecs = this.plannedSecs; // all of it: a hair under would be saved and paid as a minute less
+        this.finish("done");
+      }
       else {
         if (this.focusedSecs - this.noted >= NOTE_SECS) this.note();
         if (this.blockOn && t - this.polledWall >= POLL_MS) void this.pollGuard();

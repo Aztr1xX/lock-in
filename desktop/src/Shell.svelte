@@ -180,7 +180,8 @@
   // started with them (or asked for them again in Settings), so nobody is told what they know.
   // The one about unspent Nectar is for anyone who has never been in the shop.
   const tip = $derived.by(() => {
-    if (!store.loaded || !store.data.profile.onboarded || inRound || screen === "lab" || homeAnim || stormId || planOpen || devOutcome || store.leftover) return null;
+    if (!store.loaded || !store.data.profile.onboarded || inRound || screen === "lab" || homeAnim || stormId || planOpen || devOutcome || store.leftover || licence.asking) return null;
+    if (screen === "home" && licence.s.state === "ended") return null; // it's about the next round
     const seen = store.data.seen, tour = seen.tips ? tipFor(screen, store.data.rounds.length, store.game.garden.length) : null;
     const t = tour && !seen[tour.key] ? tour : nectarTip(screen, store.game);
     return t && !seen[t.key] ? t : null;

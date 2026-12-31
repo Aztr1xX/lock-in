@@ -52,6 +52,22 @@ describe("moments", () => {
     expect(outs.filter((o) => steps(o)[0] === "ending").length).toBeGreaterThan(100);
   });
 
+  it("says why the first ability waits, when its level comes before the first pest", () => {
+    const { g, outs } = play(27, 5); // 6 days of 2 h: level 10 and up, and no pest yet
+    const texts = outs.flatMap((o) => (o.levels.some((l) => l.level >= T.abilityLevel[0]) ? news(o, g).filter((c) => c.key === "level").map((c) => c.text) : []));
+    expect(g.opened.has("hero")).toBe(false);
+    expect(texts.length).toBeGreaterThan(0);
+    for (const t of texts) expect(t).toContain("beaten your first pest");
+  });
+
+  it("reminds you of an ability you haven't picked, instead of an empty card", () => {
+    const { g, outs } = play(60, 5); // well past the first pest, with nothing picked
+    expect(g.choice?.ready).toBe(true);
+    const cards = outs.flatMap((o) => news(o, g)).filter((c) => c.key === "level");
+    for (const c of cards) expect(c.text).not.toBe("");
+    expect(cards.at(-1)!.text).toBe("You have an ability to pick, under Gardener.");
+  });
+
   it("plays nothing after a round too short to count", () => {
     const r = { ...rounds(1, 1)[0], focused: 6, planned: 6, end: BASE + 6 * 60_000 };
     const g = replay({ rounds: [r], choices: [daisy], exams: [] }, r.end + 1000);

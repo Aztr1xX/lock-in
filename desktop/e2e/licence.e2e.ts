@@ -83,6 +83,21 @@ test("after the trial, everything opens but a new round, until a key goes in", a
   await startRound(page);
 });
 
+test("after the trial, Home doesn't talk about a next round", async ({ page }) => {
+  await installed(page, { state: "ended" }, { ...student(0), rounds: [], choices: [], seen: { tips: 1 } });
+  // 8 hours over the last 8 days, so the first pest is due, and Shrubert's tips are still to come
+  await app(page, ({ store }) => {
+    for (let i = 0; i < 20; i++) {
+      const start = Date.now() - (8 - Math.floor(i / 3)) * 86_400_000 + (i % 3) * 40 * 60_000;
+      store.addRound({ start, end: start + 25 * 60_000, planned: 25, focused: 25, subject: "Maths", camera: false, ended: "done", deductions: [] }, 0);
+    }
+  });
+  expect(await app(page, ({ store }) => store.game.pestDue)).toBe(true);
+  await expect(page.getByText("Your garden is still here.")).toBeVisible();
+  await expect(page.getByText("studied in all")).toBeVisible();
+  await expect(page.getByText(/next round|Ready when you are|to keep it|starts a streak/)).toHaveCount(0);
+});
+
 test("a trial that ends during a break lets the round before it finish and stops the next", async ({ page }) => {
   await installed(page, { state: "trial", left: 60 });
   await startRound(page);

@@ -6,6 +6,7 @@
   import { subjectColor, dayKeyOfDate, hm, upcoming } from "../../game/view";
   import { dayKey } from "../../game/engine";
   import { T } from "../../game/tuning";
+  import { licence } from "../../lib/licence.svelte";
   import { blockText, dayWord, examName, examsByDay, onDay, onHoliday, roundsText, withSubject } from "../plan/words";
   import AddExam from "./AddExam.svelte";
   import FixSubject from "../plan/FixSubject.svelte";
@@ -31,7 +32,7 @@
   const sk = $derived(g.streak);
   const need = $derived(Math.max(0, T.weekStreakDays - sk.weekDays));
   const wk = (n: number) => `${n} ${n === 1 ? "week" : "weeks"}`;
-  const streakText = $derived(sk.asleep ? (sk.weeks ? `${wk(sk.weeks)} in a row, asleep while you're away` : "On holiday this week") : sk.weeks === 0 ? (need === 0 ? "1 week in a row" : `${need} more ${need === 1 ? "day" : "days"} starts a streak`) : `${wk(sk.weeks)} in a row${need ? `, ${need} more ${need === 1 ? "day" : "days"} to keep it` : ""}`);
+  const streakText = $derived(licence.s.state === "ended" ? (g.totalMin >= 1 ? `${hm(g.totalMin)} studied in all` : "") : sk.asleep ? (sk.weeks ? `${wk(sk.weeks)} in a row, asleep while you're away` : "On holiday this week") : sk.weeks === 0 ? (need === 0 ? "1 week in a row" : `${need} more ${need === 1 ? "day" : "days"} starts a streak`) : `${wk(sk.weeks)} in a row${need ? `, ${need} more ${need === 1 ? "day" : "days"} to keep it` : ""}`);
   // a milestone (4, 12, 26, 52 weeks) stands out for the day it's reached
   const milestone = $derived([...sk.weekMilestones].reverse().find((m) => { if (sk.weeks < m) return false; const at = store.data.seen[`weekms:${m}`]; return !at || dayKey(at) === g.today; }) ?? null);
   $effect(() => { if (milestone && !store.data.seen[`weekms:${milestone}`]) store.markSeen(`weekms:${milestone}`); });
