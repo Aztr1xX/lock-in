@@ -3,7 +3,7 @@
   // gardener, and seeds that change the plant you are growing now. Abilities come first; this is where Nectar goes once they're owned.
   // Every purchase is a choice the engine checks (enough Nectar, owned once, a plant to seed).
   import { store } from "../game/store.svelte";
-  import { SHOP, GIFTS, BASE_SHIRTS, type ShopItem } from "../game/extras";
+  import { SHOP, GIFTS, ALL_GIFTS, FIRST_GIFT, BASE_SHIRTS, type ShopItem } from "../game/extras";
   import { RARE_TRAITS } from "../game/content";
   import { speciesOf } from "../game/engine";
   import { T } from "../game/tuning";
@@ -27,10 +27,10 @@
 
   const PICS = Object.fromEntries(ORNAMENTS.map((key) => [key, thing(key)]));
   const nectar = $derived(Math.floor(g.nectar + 1e-9));
-  const kindOf = (k: ShopItem["kind"]) => [...SHOP.filter((x) => x.kind === k), ...GIFTS.filter((x) => x.kind === k)];
-  const giftLevel = (key: string) => T.giftFrom + GIFTS.findIndex((x) => x.key === key) * T.giftEvery;
+  const kindOf = (k: ShopItem["kind"]) => [...SHOP.filter((x) => x.kind === k), ...ALL_GIFTS.filter((x) => x.kind === k)];
+  const giftLevel = (key: string) => key === FIRST_GIFT.key ? T.firstGiftLevel : T.giftFrom + GIFTS.findIndex((x) => x.key === key) * T.giftEvery;
   const owns = (it: ShopItem) => g.owned.has(it.key);
-  const isGift = (it: ShopItem) => GIFTS.some((x) => x.key === it.key);
+  const isGift = (it: ShopItem) => ALL_GIFTS.some((x) => x.key === it.key);
 
   function buy(it: ShopItem): boolean {
     // every purchase asks once, so a stray click never spends Nectar

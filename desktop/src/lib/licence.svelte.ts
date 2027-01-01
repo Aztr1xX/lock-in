@@ -93,6 +93,14 @@ export async function openPage(which: Page): Promise<string | null> {
   try { await invoke("open_page", { which }); return null; } catch (e) { return String(e); }
 }
 
+/** The one line a break says when the trial has about a day to go. Nothing at any other time. */
+export function endsLine(s: Pick<Licence, "state" | "left">, now: number): string {
+  if (s.state !== "trial") return "";
+  const t = new Date(now), end = new Date(now + s.left * 1000).toDateString();
+  const day = [0, 1].map((n) => new Date(t.getFullYear(), t.getMonth(), t.getDate() + n).toDateString()).indexOf(end);
+  return day < 0 ? "" : `Your free trial ends ${["today", "tomorrow"][day]}. Everything you've grown stays yours.`;
+}
+
 /** How much of the trial is left, in words. */
 export function leftWords(left: number): string {
   const days = Math.ceil(left / 86_400);

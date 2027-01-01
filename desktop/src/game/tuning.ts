@@ -38,6 +38,7 @@ export const T = {
   oldRivals: 0.2,
   giftEvery: 5, giftFrom: 35, // a gift every 5 levels from 35 (extras.ts GIFTS), then Nectar
   giftNectar: 25,
+  firstGiftLevel: 5, // one small gift on the way to the first ability (extras.ts FIRST_GIFT)
 
   // ---------- growing ----------
   growScale: 1.5, // every plant's grow time (content.ts hours) is multiplied by this
@@ -75,10 +76,11 @@ export const T = {
   guardianOdds: { uncommon: 0.6, rare: 0.32, heirloom: 0.08 }, // a guardian's tool
 
   // ---------- pests ----------
-  // The first one comes after 5 focused hours, but not before your 8th day unless you've done 12.
+  // The first one comes after 2 focused hours, but not before your 3rd day unless you've done 12: soon
+  // enough to meet one, and beat it, within a trial week.
   // After it there is one clock: focused hours along each region's path. A pest waits at every stop
   // and the guardian at the last one; the clock stands still while a pest is in the garden.
-  firstPest: { hours: 5, day: 8, orHours: 12 },
+  firstPest: { hours: 2, day: 3, orHours: 12 },
   firstPestHp: 700,
   pathStops: (region: number) => [[6], [6, 12], [8, 16], [7, 14, 20]][region] ?? [7, 14, 22], // hours
   pestHp: (region: number) => 1650 * Math.pow(1.15, Math.min(region, 60)),
@@ -117,7 +119,7 @@ export const T = {
   fullWeekDays: 4, maxFreezes: 3, // what the old daily run forgives: a rest day a week, and spare ones from full weeks
 
   // ---------- new tabs ----------
-  statsFromDay: 8, shopFromNectar: 40,
+  statsFromDay: 4, shopFromNectar: 40,
 
   // ---------- Ascending ----------
   ascendRegions: 8, ascendMax: 6, // after every 8th region, up to 6 times

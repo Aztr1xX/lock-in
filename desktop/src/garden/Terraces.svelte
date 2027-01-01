@@ -183,7 +183,7 @@
   // [how far along the lawn, how far down it, size]: tall ones along the wall, low ones in front of them
   const PLACES: Record<string, [number, number, number]> = {
     obelisk: [0.03, 84, 1.04], dovecote: [0.28, 84, 1.04], fountain: [0.51, 90, 1.08], sundial: [0.755, 82, 1], topiary: [0.985, 86, 1],
-    gnome: [0.175, 140, 0.92], skep: [0.385, 146, 0.94], gazing: [0.645, 146, 0.92], barrow: [0.865, 148, 0.96], rabbit: [1.09, 144, 0.92],
+    gnome: [0.175, 140, 0.92], skep: [0.385, 146, 0.94], gazing: [0.645, 146, 0.92], barrow: [0.865, 148, 0.96], rabbit: [1.09, 144, 0.92], pinwheel: [0.28, 186, 0.88],
   };
   // (with small plants they are a little smaller too, so they never hide the newest ones)
   const placed = $derived(ornaments.flatMap((key) => {

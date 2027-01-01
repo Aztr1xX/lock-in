@@ -12,7 +12,7 @@
   import PlantPic from "./PlantPic.svelte";
   import GrowingCard from "./GrowingCard.svelte";
   import PlantPicker from "./PlantPicker.svelte";
-  import { SHOP, GIFTS } from "../game/extras";
+  import { SHOP, ALL_GIFTS } from "../game/extras";
   import Shop from "./Shop.svelte";
   import SeedBook from "./SeedBook.svelte";
   import { FLORA } from "../art/floraData";
@@ -40,7 +40,7 @@
   const SIDE = 340, GAP = 20, PAD = 28, TOP = 88, BOTTOM = 18;
   const plotW = $derived(stageW - PAD * 2 - SIDE - GAP);
   const plotH = $derived(stageH - TOP - BOTTOM);
-  const owned = $derived([...SHOP, ...GIFTS].filter((x) => x.kind === "ornament" && g.owned.has(x.key)).map((x) => x.art));
+  const owned = $derived([...SHOP, ...ALL_GIFTS].filter((x) => x.kind === "ornament" && g.owned.has(x.key)).map((x) => x.art));
   let shopOpen = $state(false);
   let bookOpen = $state(false);
   const kindsFound = $derived(new Set(g.garden.map((p) => p.species)).size);

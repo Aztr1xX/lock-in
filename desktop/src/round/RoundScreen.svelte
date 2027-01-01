@@ -19,6 +19,7 @@
   import type { Light } from "../ui/daylight";
   import { subjectRows } from "../ui/subjects";
   import { postureHere } from "../lib/live";
+  import { endsLine, licence } from "../lib/licence.svelte";
   import { say } from "../ui/say.svelte";
 
   let { fromHome = false, onleave, onnews, L, stageW, stageH }: { /** Started from Home, where Shrubert was standing in the grass. */ fromHome?: boolean; onleave?: () => void; /** A break card wants to show something. */ onnews?: (to: NewsAction) => void; L: Light; stageW: number; stageH: number } = $props();
@@ -184,7 +185,16 @@
   const lastMinute = $derived(run.phase === "focus" && !run.countUp && run.remainSecs <= 60);
   $effect(() => { if (lastMinute) say("One minute left."); });
   const onBreak = $derived(run.phase === "break"), breakOver = $derived(run.phase === "break" && run.breakLeft <= 0);
-  $effect(() => { if (onBreak) untrack(() => say(`Break, ${minutes(run.breakSecs / 60)}. ${result.grade}. ${result.parts.join(". ")}`)); });
+  // the trial's last day is said once, for the length of one break
+  let trialLine = $state("");
+  $effect(() => {
+    const on = onBreak;
+    untrack(() => {
+      trialLine = on && !store.data.seen.trialends ? endsLine(licence.s, Date.now()) : "";
+      if (trialLine) store.markSeen("trialends");
+      if (on) say(`Break, ${minutes(run.breakSecs / 60)}. ${result.grade}. ${result.parts.join(". ")}${trialLine ? `. ${trialLine}` : ""}`);
+    });
+  });
   $effect(() => { if (breakOver) say("Break's over. Start the next round when you're ready."); });
 
   // Space pauses and resumes, unless it's meant for a control of its own
@@ -220,6 +230,7 @@
           {#each [["Shaky", 1], ["Okay", 2], ["Solid", 3]] as const as [word, v]}<button type="button" class="rv-btn" onclick={() => run.rateTopic(v)}>{word}</button>{/each}</div>
       {/if}
     {/if}
+    {#if trialLine}<p class="ask">{trialLine}</p>{/if}
   {/snippet}
   {#snippet news()}{#if run.outcome}<News outcome={run.outcome} onopen={(to) => onnews?.(to)} />{/if}{/snippet}
   {#snippet details(close: () => void)}<BreakDetails grade={result.grade} color={result.color} line={result.line} marks={result.marks} focused={result.focused} chips={result.chips} {note} {roundNo} onclose={close} />{/snippet}
