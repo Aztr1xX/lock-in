@@ -59,6 +59,8 @@ export function news(o: RoundOutcome, g: Game): NewsCard[] {
     const text = gift === "nectar" ? `A gift: ${T.giftNectar} Nectar.`
       : look ? `A gift: ${look.name.toLowerCase()}. ${look.kind === "shirt" ? "Wear it from the shop in your garden." : "It's standing in your garden."}`
       : g.choice && !g.choice.ready ? `Your next ability needs ${g.choice.nectar} Nectar. You have ${Math.floor(g.nectar + 1e-9)}.`
+      : g.choice?.ready ? "You have an ability to pick, under Gardener."
+      : !g.opened.has("hero") && lv >= T.abilityLevel[0] ? "Your first ability is waiting. You can pick it once you've beaten your first pest."
       : pair >= 0 && T.abilityLevel[pair] > lv ? `Next ability at level ${T.abilityLevel[pair]}.` : "";
     out.push({ key: "level", pic: { kind: "level", level: lv }, title: `Level ${lv}`, text });
   }

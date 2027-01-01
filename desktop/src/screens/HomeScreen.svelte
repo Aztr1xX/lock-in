@@ -15,6 +15,7 @@
   import { shrubAwake, shrubAsleep } from "../art/shrubert-home";
   import { BLIGHT } from "../art/blight-home";
   import * as V from "../game/view";
+  import { licence } from "../lib/licence.svelte";
   import { T } from "../game/tuning";
   import type { Light } from "../ui/daylight";
   import { mix } from "../ui/daylight";
@@ -35,7 +36,9 @@
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
   // ---------- what's going on: calm, a pest on its way, arriving, camped, or just beaten ----------
-  const mode = $derived(siegeAnim === "arrive" && g.pest ? "arrive" : g.pest ? "siege" : siegeAnim === "win" && lastWin ? "win" : g.pestDue ? "warn" : "calm");
+  // without a licence after the trial there is no next round, so nothing here talks about one
+  const over = $derived(licence.s.state === "ended");
+  const mode = $derived(siegeAnim === "arrive" && g.pest ? "arrive" : g.pest ? "siege" : siegeAnim === "win" && lastWin ? "win" : g.pestDue && !over ? "warn" : "calm");
   const boss = $derived(mode === "win" ? lastWin.boss : g.pest);
   const roundsLeft = $derived(boss ? V.goodRoundsLeft(g, boss, set.roundMin) : 0);
 
@@ -65,6 +68,7 @@
     const hr = new Date(store.now).getHours();
     const greet = { dawn: "Good morning.", day: L.oy < 0.3 && hr >= 12 ? "Good afternoon." : "Good morning.", golden: "Good afternoon.", dusk: "Good evening.", night: hr >= 23 || hr < 4 ? "Late one tonight." : "Good evening." }[L.phase];
     const today = g.days.get(g.today)?.min ?? 0, left = set.goalMin - today;
+    if (over) return `${greet} Your garden is still here.`;
     if (today === 0 && awayDays >= 7) return `${greet} Welcome back.`;
     if (store.plan && store.plan.today.length && !store.plan.next) return "Today's plan is done. Anything more is extra.";
     const toDo = store.plan?.next ? store.plan.roundsToday - store.plan.doneToday : 0;

@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { replay, dayKey, gradeOf, nectarRate, resultWord, itemPower, itemName, itemPerk, speciesOf, unlockedSpecies, HOUR, MIN, DAY } from "../engine";
+import { replay, settle, view, freshLedger, dayKey, gradeOf, nectarRate, resultWord, itemPower, itemName, itemPerk, speciesOf, unlockedSpecies, HOUR, MIN, DAY } from "../engine";
 import { T } from "../tuning";
 import { PAIRS, REGIONS } from "../content";
+import { FIRST_GIFT } from "../extras";
 import { colourFor, floraOf } from "../../art/floraData";
 import type { Choice, Deduction, Exam, RoundRecord } from "../types";
 
@@ -19,9 +20,9 @@ const run = (rounds: RoundRecord[], choices: Choice[] = [], exams: Exam[] = [], 
 const flags = (k: number, kind: Deduction["kind"] = "site"): Deduction[] => Array.from({ length: k }, (_, i) => ({ kind, at: BASE + i }));
 const grow = (at: number, species = "daisy", id = "g"): Choice => ({ id, at, kind: "grow", species });
 const after = (r: RoundRecord, ms = 1000) => r.end + ms;
-/** Gets the first pest out of the way: 12 focused hours, then the fight. */
+/** Gets the first pest out of the way: 2 long days, too early for it, then the fight. */
 const past = () => {
-  const rs = [...many(29), ...many(3, { grade: "clean" }, 5, 7)];
+  const rs = [...many(28, {}, 14), ...many(3, { grade: "clean" }, 5, 7)];
   return { rs, day: 9, end: rs[rs.length - 1] };
 };
 /** A Dev step along the path, or a pest for the next round. */
@@ -190,19 +191,24 @@ it("your very first plant starts half grown, later ones don't", () => {
 });
 
 describe("the first pest", () => {
-  it("comes after 5 focused hours once it's your second week", () => {
-    const rs = many(12, {}, 2); // 5 h over 6 days
+  it("comes after 2 focused hours, from your third day", () => {
+    const rs = many(5, {}, 3); // 2 h 5 min over 2 days
     expect(run(rs).pestDue).toBe(false);
-    const eighth = round(7, 0);
-    expect(run([...rs, eighth]).outcomes.get(eighth.id)!.arrived).toMatchObject({ kind: "tutorial", name: "Garden slug", max: 700 });
+    const third = round(2, 0);
+    expect(run([...rs, third]).outcomes.get(third.id)!.arrived).toMatchObject({ kind: "tutorial", name: "Garden slug", max: 700 });
   });
-  it("comes in the first week only after 12 hours", () => {
-    const rs = many(29, {}, 6); // 12 h 5 min over 5 days
+  it("waits for the 2 hours on light days", () => {
+    const rs = many(5, {}, 1); // 25 minutes a day
+    expect(run(rs.slice(0, 4)).pestDue).toBe(false);
+    expect(run(rs).pestDue).toBe(true);
+  });
+  it("comes before the third day only after 12 hours", () => {
+    const rs = many(29, {}, 15); // 12 h 5 min over 2 days
     expect(run(rs.slice(0, 28)).pestDue).toBe(false);
     expect(run(rs).pestDue).toBe(true);
   });
   it("drops a stronger trowel that goes straight into your hands, and opens Hero", () => {
-    const { rs, end } = past(), g = run(rs), o = g.outcomes.get(rs[30].id)!;
+    const { rs, end } = past(), g = run(rs), o = g.outcomes.get(rs[29].id)!;
     expect(o.win).toMatchObject({ nectar: 5 });
     expect(itemName(o.drop!)).toBe("Uncommon copper trowel");
     expect(o.equippedDrop).toBe(true);
@@ -402,7 +408,7 @@ describe("abilities", () => {
     expect(g.outcomes.get(r.id)!.rain).toBe(3 * 37.5); // Sunday, then two days the next week
   });
   it("Busy Bee gives every 4th plant a rare look", () => {
-    const g = learnt("a", [0], many(120, { grade: "clean" }, 8, DAY_AFTER)), from = [...g.garden.keys()].filter((i) => (i + 1) % 4 === 0 && g.garden[i].finished > BASE + DAY_AFTER * DAY);
+    const g = learnt("a", [0], many(160, { grade: "clean" }, 8, DAY_AFTER)), from = [...g.garden.keys()].filter((i) => (i + 1) % 4 === 0 && g.garden[i].finished > BASE + DAY_AFTER * DAY);
     expect(from.length).toBeGreaterThan(2);
     expect(from.every((i) => g.garden[i].trait)).toBe(true);
   });
@@ -435,10 +441,9 @@ describe("abilities", () => {
   });
   it("Golden Hour and Mixed Border grow the right round half as much again", () => {
     const day = [round(DAY_AFTER, 0, { subject: "Maths" }), round(DAY_AFTER, 1, { subject: "Maths" }), round(DAY_AFTER, 2, { subject: "Art" }), round(DAY_AFTER, 3, { subject: "English" })];
-    const added = (side: "a" | "b") => { const g = learnt(side, [4], day); return day.map((r) => g.outcomes.get(r.id)!.growth!.added); };
-    const x = 25 * 1.5 * 1.05;
-    added("a").forEach((v, i) => expect(v).toBeCloseTo([1.5, 1, 1, 1][i] * x));
-    added("b").forEach((v, i) => expect(v).toBeCloseTo([1, 1, 1.5, 1][i] * x));
+    const added = (side: "a" | "b") => { const g = learnt(side, [4], day); const apron = g.items.find((i) => i.id === g.equipped.outfit)!; return day.map((r) => g.outcomes.get(r.id)!.growth!.added / (25 * 1.5 * (1 + T.apronGrowth[apron.rarity]))); };
+    added("a").forEach((v, i) => expect(v).toBeCloseTo([1.5, 1, 1, 1][i]));
+    added("b").forEach((v, i) => expect(v).toBeCloseTo([1, 1, 1.5, 1][i]));
   });
   it("Rainbow Bloom turns the next bloom golden after a beaten storm, and only that one", () => {
     const e: Exam = { id: "e", subject: "Maths", kind: "test", title: "", date: BASE + (DAY_AFTER + 5) * DAY, goalMin: 120, created: BASE };
@@ -481,10 +486,27 @@ describe("Ascending", () => {
   });
 });
 
+describe("the small gift at level 5", () => {
+  const given = (g: ReturnType<typeof run>) => [...g.outcomes.values()].flatMap((o) => o.levels.filter((l) => l.gift === FIRST_GIFT.key));
+  it("comes once, with level 5, and is yours", () => {
+    const g = run(many(40));
+    expect(given(g).map((l) => l.level)).toEqual([5]);
+    expect(g.owned.has(FIRST_GIFT.key)).toBe(true);
+    expect(g.gifts).toEqual([]); // the gifts from level 35 on are counted on their own
+  });
+  it("comes with the next level for someone already past it", () => {
+    const rs = many(20), l = settle(freshLedger(), rs.map((r) => ({ round: r })), []).ledger;
+    const old = { ...l, owned: [] }; // as a version without the gift left it
+    const next = many(8, {}, 4, 6), g = view(settle(old, next.map((r) => ({ round: r })), []).ledger, [], after(next[7]));
+    expect(l.level).toBeGreaterThan(5);
+    expect(given(g).map((x) => x.level)).toEqual([l.level + 1]);
+  });
+});
+
 describe("tabs open as there is something in them", () => {
-  it("nothing extra in the first week, Stats in the second, the Shop at 40 Nectar", () => {
-    expect([...run(many(6, {}, 1)).opened]).toEqual([]);
-    expect([...run(many(8, {}, 1)).opened]).toEqual(["stats"]);
+  it("nothing extra at first, Stats on the 4th day, the Shop at 40 Nectar", () => {
+    expect([...run(many(3, {}, 1)).opened]).toEqual([]);
+    expect([...run(many(4, {}, 1)).opened]).toEqual(["stats"]);
     const rich = many(14, { grade: "clean" }, 7);
     expect(run(rich).opened.has("shop")).toBe(true);
     // and it stays open when the Nectar is spent

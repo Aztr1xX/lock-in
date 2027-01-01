@@ -246,7 +246,7 @@ export interface DamageReport {
 
 export interface LevelGain {
   level: number;
-  gift: string | null; // a shop key (extras.ts GIFTS) or "nectar"
+  gift: string | null; // a shop key (extras.ts ALL_GIFTS) or "nectar"
 }
 
 /** What a round did for the plant that was growing when it began. */

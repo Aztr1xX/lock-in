@@ -11,7 +11,7 @@
 import { T, RARITIES, type Grade, type Rarity } from "./tuning";
 import { REGIONS, BASES, PAIRS, RAIDERS, RARE_TRAITS, SLOT_BASES, region as regionAt, isPestRule, kindOf, type Family, type Mechanic, type Side, type Slot } from "./content";
 import { pick, rng } from "./rng";
-import { SHOP, GIFTS, RARE_TRAIT_KEYS, type LegacyKey } from "./extras";
+import { SHOP, GIFTS, FIRST_GIFT, RARE_TRAIT_KEYS, type LegacyKey } from "./extras";
 import { colourFor, floraOf } from "../art/floraData";
 import { canWear } from "../art/looks";
 import type { Boss, Chosen, Choice, DamageReport, DayRec, Exam, ExamHit, ExamState, GameLedger, GardenPlant, Growing, GrowthReport, Item, Ledger, Ledger2, LevelGain, OldLedger, Paid, PlanDayBlock, RoundOutcome, RoundRecord, StreakInfo, Tab } from "./types";
@@ -777,6 +777,8 @@ class Sim {
           g.gifts.push(gift);
         }
       }
+      // the small one from level 5: once, and never in place of another
+      if (!gift && g.level >= T.firstGiftLevel && !g.owned.has(FIRST_GIFT.key)) { gift = FIRST_GIFT.key; g.owned.add(gift); }
       gains.push({ level: g.level, gift });
     }
   }

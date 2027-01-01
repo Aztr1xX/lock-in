@@ -83,6 +83,51 @@ test("after the trial, everything opens but a new round, until a key goes in", a
   await startRound(page);
 });
 
+test("after the trial, Home doesn't talk about a next round", async ({ page }) => {
+  await installed(page, { state: "ended" }, { ...student(0), rounds: [], choices: [], seen: { tips: 1 } });
+  // 2 hours last week, so the first pest is due, and Shrubert's tips are still to come
+  await app(page, ({ store }) => {
+    for (let i = 0; i < 5; i++) {
+      const start = Date.now() - (8 - Math.floor(i / 3)) * 86_400_000 + (i % 3) * 40 * 60_000;
+      store.addRound({ start, end: start + 25 * 60_000, planned: 25, focused: 25, subject: "Maths", camera: false, ended: "done", deductions: [] }, 0);
+    }
+  });
+  expect(await app(page, ({ store }) => store.game.pestDue)).toBe(true);
+  await expect(page.getByText("Your garden is still here.")).toBeVisible();
+  await expect(page.getByText("studied in all")).toBeVisible();
+  await expect(page.getByText(/next round|Ready when you are|to keep it|starts a streak/)).toHaveCount(0);
+});
+
+test("the card says what the week came to, before what it takes to go on", async ({ page }) => {
+  await installed(page, { state: "ended" });
+  await start(page).click();
+  const [min, plants] = await app(page, ({ store }) => [Math.round(store.game.totalMin), store.game.garden.length]);
+  await expect(card(page)).toContainText(`You've studied ${Math.floor(min / 60)} h`);
+  await expect(card(page)).toContainText(`and grown ${plants} plant`);
+});
+
+test("a trial that never saw a round doesn't count up nothing", async ({ page }) => {
+  await installed(page, { state: "ended" }, { ...student(0), rounds: [], choices: [] });
+  await start(page).click();
+  await expect(card(page)).toBeVisible();
+  await expect(card(page).getByText("You've studied")).toHaveCount(0);
+});
+
+test("the trial's last day is said on one break, and not again", async ({ page }) => {
+  await installed(page, { state: "trial", left: 3600 });
+  const line = page.getByText(/^Your free trial ends (today|tomorrow)/);
+  for (const times of [1, 0]) {
+    await startRound(page);
+    await expect(line).toHaveCount(0);
+    await app(page, ({ run }) => { run.devFinish(); });
+    await expect.poll(() => phase(page), { timeout: 15_000 }).toMatch(/after|break/);
+    await app(page, ({ run }) => { if (run.phase === "after") run.startBreak(); });
+    await expect(page.getByRole("button", { name: /^Start round/ })).toBeVisible();
+    await expect(line).toHaveCount(times);
+    await app(page, ({ run }) => { run.leave(); });
+  }
+});
+
 test("a trial that ends during a break lets the round before it finish and stops the next", async ({ page }) => {
   await installed(page, { state: "trial", left: 60 });
   await startRound(page);
@@ -101,6 +146,7 @@ test("a refunded licence says so, and an unchecked clock can be checked again", 
   await installed(page, { state: "ended", stopped: true, key: "04HMASW9NF6YY", checked: false });
   await page.getByRole("button", { name: "Your licence has ended" }).click();
   await expect(card(page)).toContainText("refunded or cancelled");
+  await expect(card(page).getByText("You've studied")).toHaveCount(0);
   await page.evaluate((s) => { (window as any).__core.s = s; }, full({ state: "trial", left: 3 * DAY }));
   await page.getByRole("button", { name: "check again" }).click();
   await expect(card(page)).toHaveCount(0);
