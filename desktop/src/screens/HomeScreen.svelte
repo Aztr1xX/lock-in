@@ -10,10 +10,11 @@
   import { heroSvg } from "../art/hero";
   import { foeSvg, guardianSvg } from "../art/guardians";
   import { stormCloud, RAINBOW } from "../art/skystorm";
-  import { dayKey, daysBetween, speciesOf, growStage } from "../game/engine";
+  import { dayKey, daysBetween, monthOf, speciesOf, growStage } from "../game/engine";
   import { plantLight, potted } from "../round/scenes/room";
   import { shrubAwake, shrubAsleep } from "../art/shrubert-home";
   import { BLIGHT } from "../art/blight-home";
+  import { MONTH_PLANTS, MONTHS } from "../game/content";
   import * as V from "../game/view";
   import { licence } from "../lib/licence.svelte";
   import { T } from "../game/tuning";
@@ -25,11 +26,12 @@
   import PestNote from "./home/PestNote.svelte";
   import MovedCard from "./home/MovedCard.svelte";
   import TrialLine from "./home/TrialLine.svelte";
+  import BackupLine from "./home/BackupLine.svelte";
   import UpdateLine from "./home/UpdateLine.svelte";
 
-  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", tipped = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard, onupdates, onabout }:
+  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", tipped = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard, onupdates, onbackup, onabout }:
     { L: Light; stageW: number; stageH: number; siegeAnim?: "arrive" | "win" | null; lastWin?: any; lastDrop?: any; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; /** One of Shrubert's tips is up, so Shrubert isn't also standing in the grass, and the gardener makes room. */ tipped?: boolean;
-      onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: () => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void; onupdates?: () => void; onabout?: () => void } = $props();
+      onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: () => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void; onupdates?: () => void; onbackup?: () => void; onabout?: () => void } = $props();
 
   const g = $derived(store.game);
   const set = $derived(store.data.settings);
@@ -49,6 +51,11 @@
   const planCheer = $derived(!!store.plan?.kept && store.plan.next === null && (store.data.seen[`plankept:${g.today}`] ?? store.now) >= store.now - 8000 && !!g.planDays.get(g.today) && [...g.outcomes.values()].some((o) => o.planKept && dayKey(o.round.start) === g.today));
   $effect(() => { if (planCheer && !store.data.seen[`plankept:${g.today}`]) store.markSeen(`plankept:${g.today}`); });
 
+  // a new plant of the month: said once, the first time you're on Home in that month, until you start a round
+  const monthly = $derived(MONTH_PLANTS[monthOf(g.today) - 1]);
+  const monthSeen = $derived(`month:${g.today.slice(0, 7)}`);
+  const newMonth = $derived(g.garden.length > 0 && g.growing?.species !== monthly.key && !g.kindsFinished.has(monthly.key) && (store.data.seen[monthSeen] ?? store.now) >= store.now - 20_000);
+
   // Shrubert says something when something happens, and then leaves you to it
   const bubble = $derived.by(() => {
     if (mode === "warn") return [g.tutorialDone ? "Something's rustling by the fence." : "Something's sliding past the fence.", "It'll be here next round."];
@@ -57,8 +64,10 @@
     if (planCheer) return ["That's today's plan done!", `+${T.planKeptNectar} Nectar. Anything more is extra.`];
     if (awayDays >= 7 && (g.days.get(g.today)?.min ?? 0) === 0)
       return ["You're back! The garden waited.", g.wanderedOff ? `${cap(g.wanderedOff.the)} got bored and left.` : g.growing ? `Your ${speciesOf(g.growing.species).name.toLowerCase()} waited too.` : "Nothing was lost."];
+    if (newMonth) return [`${MONTHS[monthly.month - 1]}'s plant is here!`, `${monthly.name}. You can plant it all month, in your garden.`];
     return null;
   });
+  $effect(() => { if (newMonth && !tipped && !over && bubble?.[0].startsWith(MONTHS[monthly.month - 1]) && !store.data.seen[monthSeen]) store.markSeen(monthSeen); });
 
   $effect(() => { if (bubble && !tipped) announce(`${bubble[0]} ${bubble[1]}`); });
 
@@ -201,6 +210,7 @@
     <div class="corner">
       {#if g.moved && !store.data.seen.moved}<MovedCard moved={g.moved} onsee={() => { store.markSeen("moved"); onstrip?.("abilities"); }} onclose={() => store.markSeen("moved")} />{/if}
       <TrialLine onopen={() => onabout?.()} />
+      <BackupLine onopen={() => onbackup?.()} />
       <UpdateLine onopen={() => onupdates?.()} />
     </div>
   </div>

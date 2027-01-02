@@ -162,3 +162,16 @@ test.describe("in a Windows contrast theme", () => {
     expect(await bg('nav [aria-current="page"]')).not.toBe(await bg("nav .tab:not([aria-current])"));
   });
 });
+
+test("the bell passes axe", async ({ page }) => {
+  await open(page, student(3));
+  await startRound(page);
+  await app(page, ({ run }) => { run.focusedSecs = run.plannedSecs - 40; });
+  await page.getByRole("button", { name: /Keep going/ }).waitFor();
+  await check(page, "the last minute");
+  await app(page, ({ run }) => { run.focusedSecs = run.plannedSecs; });
+  await page.getByRole("button", { name: "Take your break" }).waitFor();
+  await check(page, "the bell");
+  await page.getByRole("button", { name: "Keep going" }).click();
+  await check(page, "still going");
+});

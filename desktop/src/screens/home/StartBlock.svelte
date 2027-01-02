@@ -34,6 +34,9 @@
   const label = $derived(rounds === 0 ? "Start focusing" : `Start round ${rounds + 1}`);
   const lenText = $derived(set.countUp ? "Count up" : `${set.roundMin} min`);
 
+  // a round's start cuts the browsers' connections once (guard/BLOCKING.md). Said before your first one
+  const heads = $derived(set.blocking && guard === "ok" && !store.data.seen.uploads);
+
   // 3, 2, 1
   let count = $state(0);
   let timer = 0;
@@ -44,7 +47,7 @@
     count = 3;
     timer = window.setInterval(() => {
       count--;
-      if (count <= 0) { clearInterval(timer); count = 0; onstart?.(); }
+      if (count <= 0) { clearInterval(timer); count = 0; if (heads) store.markSeen("uploads"); onstart?.(); }
     }, 1000);
   }
   function cancel() { clearInterval(timer); count = 0; oncancel?.(); }
@@ -140,6 +143,7 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path>{#if set.blocking}<path d="M8.5 12l2.5 2.5 4.5-5"></path>{/if}</svg>{set.blocking ? "Blocking on" : "Blocking off"}</button>
     {/if}
   </div>
+  {#if heads}<p class="heads"><b>Before your first round with blocking:</b> starting it cuts your browser's connections for a moment. Let uploads finish first, and open online tests after you've started.</p>{/if}
 </div>
 
 <style>
@@ -162,6 +166,8 @@
     .setup { flex-wrap: wrap; justify-content: center; border-radius: 22px; }
     .setup .sep { display: none; }
   }
+  .heads { box-sizing: border-box; max-width: 460px; margin: 0; padding: 10px 16px; border: 1px solid var(--paper-edge); border-radius: 16px; background: var(--paper-panel); color: var(--ink-soft); font: 500 var(--fs-small)/1.45 var(--font-body); }
+  .heads b { color: var(--ink-on-panel); }
   .seg { position: relative; flex: none; }
   /* a long subject is the part that gives way */
   .seg:first-child { flex: 0 1 auto; min-width: 0; }

@@ -8,6 +8,8 @@
   import Nav, { type Tab } from "./ui/Nav.svelte";
   import WindowControls from "./ui/WindowControls.svelte";
   import { windowDrag } from "./ui/drag";
+  import { rest, still } from "./ui/still.svelte";
+  import { hearMini, miniFace, showMini, tellMini } from "./round/mini.svelte";
   import { hold, tabIn, tabOut, veil } from "./ui/motion";
   import { devBus } from "./ui/devbus.svelte";
   import HomeScreen from "./screens/HomeScreen.svelte";
@@ -118,11 +120,20 @@
   // ---------- updates (checked in the background, see lib/updater; shown on Home, the tab bar and Settings) ----------
   let announced = false;
   /** Which Settings section opens next ("updates" from Home's version tag and update card). */
-  let settingsSection = $state<"focus" | "updates" | "about">("focus");
-  function openSettings(at: "updates" | "about") { go("settings"); settingsSection = at; }
+  let settingsSection = $state<"focus" | "backup" | "updates" | "about">("focus");
+  function openSettings(at: "backup" | "updates" | "about") { go("settings"); settingsSection = at; }
   $effect(() => {
     if (store.loaded && !announced) { announced = true; announceIfUpdated(store.data.profile.onboarded || store.data.rounds.length > 0); }
   });
+
+  onMount(() => still.watch());
+
+  // the small timer on top of other windows, while the app is behind them (it's off until you turn it on)
+  const face = $derived(store.data.settings.miniTimer && !still.front ? miniFace(run) : null);
+  const faceText = $derived(JSON.stringify(face)); // it's told once a second, not at every tick
+  $effect(() => { showMini(face !== null); });
+  $effect(() => { const f = JSON.parse(faceText); if (f) void tellMini(f); });
+  onMount(() => hearMini(() => { if (face) void tellMini(face); }, () => run.keepGoing()));
 
   // the trial and the licence: looked at once the save is open, then now and then
   $effect(() => { if (store.loaded) return untrack(startLicence); });
@@ -285,7 +296,7 @@
   <div class="lab-wc"><WindowControls light={!labDark} /></div>
 {:else}
   <div class="viewport" class:zoomed={zoom > 1} bind:this={viewport} use:windowDrag={dragBand} style={lightVars(light)}>
-    <div class="stage" style="width: {stageW}px; height: {stageH}px; transform: scale({scale})">
+    <div class="stage" use:rest={still.on} style="width: {stageW}px; height: {stageH}px; transform: scale({scale})">
       {#if store.broken}
         <World L={light} width={stageW} height={stageH} />
         <Recovery />
@@ -315,7 +326,7 @@
           <World L={light} width={stageW} height={stageH} plants={screen === "garden" ? "none" : "home"} />
           {#key screen}
           <main class="screen tab" aria-label={NAMES[screen]} class:under={!!planOpen} in:tabIn={{ dir }} out:tabOut={{ dir }}>
-          {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={() => openSettings("updates")} onabout={() => openSettings("about")} />
+          {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={() => openSettings("updates")} onbackup={() => openSettings("backup")} onabout={() => openSettings("about")} />
           {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage L={light} preview={devReveal} onpreviewdone={() => (devReveal = false)} />
