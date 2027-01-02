@@ -63,6 +63,9 @@ test("scenery holds still a minute into a round and behind other windows, and ca
 test("a big garden without a copy gets one quiet line, and Later puts it away", async ({ page }) => {
   await open(page, student(40));
   const line = page.getByRole("region", { name: "Backup" });
+  await expect(page.getByText("The garden got simpler")).toBeVisible();
+  await expect(line).toHaveCount(0); // one piece of news at a time
+  await page.getByRole("button", { name: "Close", exact: true }).first().click();
   await expect(line).toContainText("Your garden is only on this PC");
   await line.getByRole("button", { name: "Back it up" }).click();
   await expect(page.getByRole("tab", { name: "Backup" })).toHaveAttribute("aria-selected", "true");
