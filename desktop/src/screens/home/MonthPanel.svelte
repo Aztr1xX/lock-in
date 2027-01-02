@@ -239,7 +239,7 @@
   .mhead { display: flex; align-items: center; justify-content: space-between; }
   h2 { margin: 0; white-space: nowrap; font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
   .arrows { display: flex; align-items: center; gap: 2px; }
-  .now { margin-right: 6px; }
+  .arrows .now { margin-right: 6px; }
   .arr { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); cursor: pointer; }
   .arr:disabled { opacity: 0.3; cursor: default; }
   .arr:hover:not(:disabled) { background: var(--hover-on-panel); }
@@ -257,8 +257,9 @@
   .off { background-image: repeating-linear-gradient(135deg, rgba(244, 236, 218, 0.13) 0 4px, transparent 4px 8px); }
   .day.today { font-weight: 800; box-shadow: inset 0 0 0 2px #f4ead6; }
   .sel { box-shadow: inset 0 0 0 2px var(--leaf); }
-  .ex { position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: #f4ecda; }
-  .ex.more { box-shadow: -8px 0 0 #f4ecda; } /* two dots: more than one that day */
+  /* an exam is a little storm cloud, as it is over the hills; two of them for more than one that day */
+  .ex { position: absolute; left: calc(50% + 7px); top: 3px; width: 13px; height: 9px; background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 9'><path d='M3 8.2A2.4 2.4 0 0 1 2.800 3.500A3.200 3.200 0 0 1 8.600 2.600A2.800 2.800 0 0 1 10.200 8.200Z' fill='%23f4ecda'/></svg>") 0 0 / 13px 9px no-repeat; }
+  .ex.more { width: 21px; left: calc(50% + 3px); background-position: 0 0, 8px 0; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 9'><path d='M3 8.2A2.4 2.4 0 0 1 2.800 3.500A3.200 3.200 0 0 1 8.600 2.600A2.800 2.800 0 0 1 10.200 8.200Z' fill='%23f4ecda'/></svg>"), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 9'><path d='M3 8.2A2.4 2.4 0 0 1 2.800 3.500A3.200 3.200 0 0 1 8.600 2.600A2.800 2.800 0 0 1 10.200 8.200Z' fill='%23f4ecda'/></svg>"); }
   .day:focus-visible, .arr:focus-visible, .exam:focus-visible, .next:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
   /* a busy day scrolls by itself, so the links under it stay in view */
   .mp > :global(*) { flex: none; }

@@ -23,9 +23,10 @@ export function orbAt(k: number, place: Place, sky: boolean, width: number, heig
   const half = sky ? width * 0.11 : place === "round" ? width / 4 - 44 : Math.max(246, width / 2 - 392);
   const c = Math.cos(Math.PI * k), n = Math.sin(Math.PI * k);
   // a squared-off arch: up one side, quickly over the top, down the other
-  let x = -half * Math.sign(c) * Math.abs(c) ** 0.2;
-  // a moment has its picture in the middle, right up to the top of the window
-  if (place === "moment" && Math.abs(x) < 360) x = x < 0 ? -360 : 360;
+  // (Home's tab bar is in the middle up there, so it slips behind that quickly and never sits against its end)
+  let x = -half * Math.sign(c) * Math.abs(c) ** (place === "home" ? 0.08 : 0.2);
+  // a moment has its picture in the middle, right up to the top of the window, and its heading can start further left
+  if (place === "moment") x = x < 0 ? Math.min(x, -480) : Math.max(x, 360);
   return { x: cx + x, y: ridge - (ridge - top) * n ** 0.15 };
 }
 

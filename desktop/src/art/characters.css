@@ -60,8 +60,8 @@ svg path.t-glint.t-glint { transform-box: fill-box; transform-origin: center; an
 @keyframes hi-hop { 0%,52%,100%{transform:translateY(0) scale(1,1)}60%{transform:translateY(0) scale(1.05,0.93)}71%{transform:translateY(-13px) scale(0.98,1.03)}82%{transform:translateY(0) scale(1.05,0.94)}90%{transform:translateY(0) scale(1,1)} }
 @keyframes hi-shadow { 0%,60%,82%,100%{transform:scale(1)}71%{transform:scale(0.72)} }
 /* the arm goes up and the tool turns back in the hand, so a trowel stays upright and a can doesn't spill */
-@keyframes hi-wave { from { transform: rotate(-66deg); } to { transform: rotate(-88deg); } }
-@keyframes hi-hold { from { transform: rotate(46deg); } to { transform: rotate(60deg); } }
+@keyframes hi-wave { from { transform: rotate(-48deg); } to { transform: rotate(-64deg); } }
+@keyframes hi-hold { from { transform: rotate(74deg); } to { transform: rotate(92deg); } }
 @keyframes hi-free { from { transform: rotate(10deg); } to { transform: rotate(24deg); } }
 @keyframes hi-swing { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(3deg); } }
 @keyframes hi-tilt { from{transform:rotate(-3deg)}to{transform:rotate(3deg)} }

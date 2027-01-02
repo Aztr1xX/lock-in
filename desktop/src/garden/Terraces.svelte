@@ -527,7 +527,7 @@
       onpointerdown={(e) => { railDrag = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); railTo(e, e.currentTarget as HTMLElement); }}
       onpointermove={(e) => { if (railDrag) railTo(e, e.currentTarget as HTMLElement); }}
       onpointerup={() => (railDrag = false)}>
-      {#if totalH > height + 2}<span class="thumb" style="top: {thumb.y}px; height: {thumb.h}px"></span>{/if}
+      {#if totalH > height + 2}<span class="thumb" style="top: {thumb.y}px; height: {thumb.h - 8}px"></span>{/if}
       {#if nowLabel}<span class="now" class:show={moving || railDrag} style="top: {Math.min(railH - 14, Math.max(14, thumb.y + thumb.h / 2))}px">{nowLabel}</span>{/if}
       {#each railMarks as m}<span class="mark" class:year={m.year} style="top: {m.y}px">{m.text}</span>{/each}
     </div>
@@ -594,9 +594,10 @@
   @keyframes fly { 0% { transform: translate(0, 0); opacity: 0.2; } 50% { opacity: 1; } 100% { transform: translate(18px, -14px); opacity: 0.3; } }
   /* the date rail */
   .rail { position: absolute; right: 0; box-sizing: border-box; border-radius: 16px; cursor: pointer; touch-action: none; }
-  .thumb { position: absolute; right: 3px; width: 5px; border-radius: 999px; background: rgba(244, 236, 218, 0.75); }
-  .mark { position: absolute; right: 12px; translate: 0 -50%; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); white-space: nowrap; pointer-events: none; }
-  .now { position: absolute; right: 10px; translate: 0 -50%; padding: 2px 5px; border-radius: 6px; font: 700 var(--fs-small) var(--font-body); white-space: nowrap; background: var(--chip); color: var(--chip-ink); opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
+  /* the stretch of time you're looking at, lit behind its dates */
+  .thumb { position: absolute; left: 4px; right: 4px; margin: 4px 0; border-radius: 12px; background: rgba(157, 187, 106, 0.24); box-shadow: inset 0 0 0 1.5px rgba(157, 187, 106, 0.6); }
+  .mark { position: absolute; left: 0; right: 0; text-align: center; translate: 0 -50%; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); white-space: nowrap; pointer-events: none; }
+  .now { position: absolute; left: 50%; translate: -50% -50%; padding: 2px 5px; border-radius: 6px; font: 700 var(--fs-small) var(--font-body); white-space: nowrap; background: var(--chip); color: var(--chip-ink); opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
   .now.show { opacity: 1; }
   .mark.year { font-weight: 800; color: var(--ink-on-panel); }
   /* plants on screen */
