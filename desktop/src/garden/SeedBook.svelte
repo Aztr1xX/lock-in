@@ -155,7 +155,7 @@
             </button>
           {/each}
         </div>
-        <p class="fine hint">{sp.colours.length - (spFound?.colours.size ?? 0) === 0 ? "Every colour found. Lovely." : "Every plant you grow blooms in a colour picked at random, so keep growing this kind to find the rest."}</p>
+        <p class="fine hint">{sp.colours.length - (spFound?.colours.size ?? 0) === 0 ? "You have every colour of this one." : "Every plant you grow blooms in a colour picked at random, so keep growing this kind to find the rest."}</p>
       </section>
     {:else if page === "looks"}
       <section class="page left">

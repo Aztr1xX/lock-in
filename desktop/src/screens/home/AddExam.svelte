@@ -154,7 +154,7 @@
       <div class="f"><label for="ae-date">{project ? "Due" : "Date"}</label><DateBox id="ae-date" value={date} min={addDays(g.today, 1)} today={g.today} marks={taken} onpick={(k) => { date = k; err = ""; }} /></div>
       <div class="f subj"><label for="ae-subj">Subject</label>
         {#if realSubjects.length && !typing}
-          <Select id="ae-subj" value={subj} options={[...realSubjects.map((s) => ({ value: s, label: s, color: subjectColor(s, set.subjects) })), { value: OTHER, label: "Another subject..." }]} onpick={pickSubject} />
+          <Select id="ae-subj" value={subj} options={[...realSubjects.map((s) => ({ value: s, label: s, color: subjectColor(s, set.subjects) })), { value: OTHER, label: "Another subject…" }]} onpick={pickSubject} />
         {:else}
           <span class="own"><input id="ae-subj" value={subj} oninput={(e) => (subjPick = e.currentTarget.value)} maxlength="40" placeholder="Its name" autocomplete="off" />
             {#if realSubjects.length}<button type="button" aria-label="Back to your subjects" title="Back to your subjects" onclick={backToList}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"></path></svg></button>{/if}</span>

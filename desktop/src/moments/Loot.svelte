@@ -82,7 +82,7 @@
 
 <style>
   .loot { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 84px 24px 24px; box-sizing: border-box; background: rgba(20, 17, 12, 0.5); color: #f4ecda; font: var(--fs-body) var(--font-body); }
-  .from { margin: 0; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f2d98a; }
+  .from { margin: 0; font-size: var(--fs-small); font-weight: 700; color: #f2d98a; }
   h2 { margin: 4px 0 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums; }
   svg { overflow: visible; }
   .pal { position: absolute; }
@@ -100,9 +100,9 @@
   button:focus-visible:not(.pouch), .pouch:focus-visible .go { outline: 3px solid var(--focus); outline-offset: 4px; }
 
   .find { display: flex; align-items: center; justify-content: center; gap: 26px; margin-top: 30px; }
-  .gear { position: relative; flex: none; width: 260px; height: 330px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 16px; overflow: hidden; border-radius: 24px; border: 3px solid var(--r); background: #2e3524; box-shadow: 0 0 40px -6px var(--r); animation: flip 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.2) both; }
+  .gear { position: relative; flex: none; width: 260px; height: 330px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 16px; overflow: hidden; border-radius: 24px; border: 3px solid var(--r); background: #2e3524; box-shadow: 0 5px 0 rgba(12, 14, 10, 0.55); animation: flip 0.7s cubic-bezier(0.2, 0.8, 0.3, 1.2) both; }
   .gear > * { position: relative; }
-  .gear > .rays { position: absolute; left: 50%; top: 46%; width: 520px; height: 520px; margin: -260px 0 0 -260px; background: repeating-conic-gradient(var(--r) 0deg 8deg, transparent 8deg 24deg); animation: spin 14s linear infinite; }
+  .gear > .rays { position: absolute; left: 50%; top: 46%; width: 520px; height: 520px; margin: -260px 0 0 -260px; background: repeating-conic-gradient(var(--r) 0deg 8deg, transparent 8deg 24deg); }
   .tag { padding: 4px 12px; border-radius: 999px; background: var(--r); color: #1e1a14; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; }
   .slot { font-weight: 600; text-align: center; text-wrap: balance; }
   .info { width: 440px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-radius: 22px; border: 1px solid var(--paper-edge); background: var(--paper-panel); color: var(--ink-on-panel); animation: arrive 0.45s 0.35s ease-out both; }
@@ -122,7 +122,6 @@
 
   @keyframes wobble { 0%, 60%, 100% { transform: rotate(0); } 66% { transform: rotate(-6deg); } 72% { transform: rotate(5deg); } 78% { transform: rotate(-3deg); } 84% { transform: rotate(0); } }
   @keyframes flip { from { opacity: 0; transform: perspective(900px) rotateY(90deg) scale(0.8); } }
-  @keyframes spin { to { transform: rotate(360deg); } }
   @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
-  @media (prefers-reduced-motion: reduce) { .bag, .gear, .gear > .rays, .info { animation: none; } .pouch { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .bag, .gear, .info { animation: none; } .pouch { transition: none; } }
 </style>

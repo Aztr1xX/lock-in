@@ -154,7 +154,7 @@ test("a subject that isn't on the list yet, and a full list", async ({ page }) =
   await open(page, student(45));
   await openAdder(page);
   const d = adder(page);
-  const other = async () => { await d.getByRole("combobox", { name: "Subject" }).click(); await page.getByRole("option", { name: "Another subject..." }).click(); };
+  const other = async () => { await d.getByRole("combobox", { name: "Subject" }).click(); await page.getByRole("option", { name: "Another subject…" }).click(); };
   await other();
   await expect(d.getByRole("textbox", { name: "Subject" })).toBeFocused();
   await d.getByRole("button", { name: "Back to your subjects" }).click();

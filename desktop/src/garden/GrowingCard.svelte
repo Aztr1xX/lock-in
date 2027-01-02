@@ -43,7 +43,7 @@
   /* a little window on the plant, with the light of the hour in it, so it stands out from the dark card */
   .pic { flex: none; display: grid; place-items: center; width: 100px; height: 100px; border-radius: 16px; overflow: hidden; background: var(--window); box-shadow: inset 0 0 0 1.5px rgba(30, 26, 20, 0.28); }
   .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .lbl { font-size: var(--fs-small); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  .lbl { font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); }
   .nm { font-size: var(--fs-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub { text-wrap: balance; font-size: var(--fs-small); color: var(--ink-soft); }
   .bar { height: 7px; border-radius: 999px; background: rgba(20, 17, 12, 0.5); overflow: hidden; }

@@ -90,10 +90,8 @@
 
   <div class="words" aria-live="polite">
     {#if phase === "bud"}
-      <p class="kicker">Fully grown</p>
       <h2>Your {name.toLowerCase()} is opening</h2>
     {:else}
-      <p class="kicker">Fully grown</p>
       <h2>Your {name.toLowerCase()} bloomed</h2>
       {#if phase === "done"}
         <p class="colour"><span class="cw"><i class="sw" aria-hidden="true"></i>{rar.colour?.name}</span><span class="chip"><i class="s{rar.tier}"></i>{rar.name}{rar.odds ? `, ${rar.odds}` : rar.byLook ? " look" : ""}</span></p>
@@ -154,7 +152,6 @@
   .words { position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 420px; text-align: center; }
   /* a soft shade under the pale words, which the light behind the plant would wash out */
   .words::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -90px; width: 900px; height: 300px; translate: -50% 0; background: radial-gradient(closest-side, rgba(16, 13, 9, 0.5), rgba(16, 13, 9, 0.44) 35%, rgba(16, 13, 9, 0.2) 68%, transparent); pointer-events: none; }
-  .kicker { margin: 0; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f4ecda; }
   h2 { margin: 0; font: 600 var(--fs-display)/1.1 var(--font-display); font-variation-settings: "SOFT" 100; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
   .colour { margin: 4px 0 0; display: flex; align-items: center; gap: 10px; animation: rise 420ms var(--ease-out) both; }
   .cw { display: inline-flex; align-items: center; gap: 8px; font: italic 600 var(--fs-title) var(--font-display); color: #fff4e0; }

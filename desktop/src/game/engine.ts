@@ -111,7 +111,7 @@ export function itemPerk(it: Item): string {
   const pc = (x: number) => `${Math.round(x * 100)}%`;
   switch (b.key) {
     case "apron": return `Plants grow ${pc(T.apronGrowth[r])} faster`;
-    case "bee": return `+${pc(T.beeDamage[r])} damage to pests`;
+    case "bee": return `Hits pests ${pc(T.beeDamage[r])} harder`;
     case "cloak": return `${T.cloakSlow[r] ? `Pests slow your plants by ${pc(T.cloakSlow[r])}` : "Pests don't slow your plants"}, and a win still pays growth back`;
     case "acorn": return `Rare looks ${pc(T.acornLook[r])} more often`;
     case "stone": {

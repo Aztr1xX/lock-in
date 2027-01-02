@@ -1331,7 +1331,7 @@ function habitSvg(c: Ctx, r: Recipe, stage: number): string {
     case "pond": {
       // pads on the ground, the flower sitting on top
       const pads = [[-12, -1, 9], [11, 0, 8], [1, 2, 7]];
-      for (const [px, py, pr] of pads) { const ry = pr * 0.42; out.push(`<path d="M${px} ${py} L${f1(px + pr * 0.3)} ${f1(py - ry * 0.95)} A${pr} ${f1(ry)} 0 1 0 ${f1(px - pr * 0.3)} ${f1(py - ry * 0.95)}Z" fill="${c.leafFill(px < 0 ? "m" : "d")}" ${c.ln(0.9)}></path><path d="M${f1(px - pr * 0.5)} ${f1(py - ry * 0.2)} Q${px} ${f1(py + ry * 0.5)} ${f1(px + pr * 0.55)} ${f1(py - ry * 0.1)}" stroke="${shade(c.green, -0.3)}" stroke-width="0.7" fill="none" opacity="0.6"></path>`); }
+      for (const [px, py, pr] of pads) { const ry = pr * 0.42; out.push(`<path d="M${px} ${py} L${f1(px + pr * 0.3)} ${f1(py - ry * 0.95)} A${pr} ${f1(ry)} 0 1 1 ${f1(px - pr * 0.3)} ${f1(py - ry * 0.95)}Z" fill="${c.leafFill(px < 0 ? "m" : "d")}" ${c.ln(0.9)}></path><path d="M${f1(px - pr * 0.5)} ${f1(py - ry * 0.2)} Q${px} ${f1(py + ry * 0.5)} ${f1(px + pr * 0.55)} ${f1(py - ry * 0.1)}" stroke="${shade(c.green, -0.3)}" stroke-width="0.7" fill="none" opacity="0.6"></path>`); }
       if (r.head === "lotus") {
         out.push(stem(c, 3, 0, 2, -H * grow + s * 1.4, 2, 2));
         out.push(`<g transform="translate(14 ${f1(-H * 0.55 * grow)}) rotate(14) scale(1 0.5)"><circle r="9" fill="${c.leafFill("m")}" ${c.ln(2)}></circle><circle r="2" fill="${shade(c.green, -0.3)}"></circle></g>`, stem(c, 10, 0, 14, -H * 0.55 * grow, 2, 1.6));

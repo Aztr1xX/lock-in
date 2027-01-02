@@ -25,7 +25,7 @@
 <style>
   .veil { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: #232b25; animation: fade 0.18s ease-out; }
   .card { width: min(28rem, 100%); text-align: center; }
-  .mark { display: inline-block; font-size: var(--fs-small); letter-spacing: 0.14em; text-transform: uppercase; color: var(--leaf); margin-bottom: 24px; font-variant-numeric: tabular-nums; }
+  .mark { display: inline-block; font-size: var(--fs-small); color: var(--leaf); margin-bottom: 24px; font-variant-numeric: tabular-nums; }
   h1 { font: 600 var(--fs-display) / 1.1 var(--font-display); font-variation-settings: "SOFT" 100; margin: 0 0 22px; color: #f4ecda; }
   p { margin: 0 0 8px; color: #ddd5c2; font-size: var(--fs-body); line-height: 1.55; }
   .detail { font-size: var(--fs-small); overflow-wrap: anywhere; }

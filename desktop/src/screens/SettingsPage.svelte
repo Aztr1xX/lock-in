@@ -308,7 +308,7 @@
   .upd { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
   .now { display: flex; flex-direction: column; gap: 10px; }
   .ver { display: flex; flex-direction: column; gap: 2px; }
-  .ver-l { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+  .ver-l { font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
   .ver-n { font: 600 var(--fs-display)/1.15 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
   .dir { overflow-wrap: anywhere; }
   .state { display: flex; gap: 10px; align-items: flex-start; }

@@ -266,7 +266,7 @@
   .mp > .selday { flex: 0 1 auto; min-height: 96px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
   .selday > :global(*) { flex: none; }
   .selday, .coming { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--paper-edge); }
-  .lbl { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-soft); }
+  .lbl { font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
   .parts { display: flex; height: 8px; border-radius: 999px; overflow: hidden; gap: 2px; }
   .parts span { height: 100%; }
   .legend { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-small); }

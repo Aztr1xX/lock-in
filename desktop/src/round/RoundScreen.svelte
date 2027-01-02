@@ -91,7 +91,7 @@
     const chips = [
       xp && o?.xpDoubled ? `${xp} (double)` : xp,
       o && o.nectar > 0 ? `+${o.nectar} Nectar${perk ? ` · ${perk.replace(": ", " ").replace(" Nectar", "")}` : ""}` : "",
-      o?.damage ? `${o.damage.dmg} damage to ${o.damage.boss.the}${o.damage.beaten ? ", beaten" : ""}` : "",
+      o?.damage ? (o.damage.beaten ? `Beat ${o.damage.boss.the}` : `Hit ${o.damage.boss.the}`) : "",
       grew?.chip ?? "",
     ].filter(Boolean);
     const focused = run.keptFrom ? `Focused ${minutes(rec.focused)}, ${minutes(rec.focused - run.keptFrom)} more than planned` : run.countUp ? `Focused ${minutes(rec.focused)}, counted up` : `Focused ${Math.floor(rec.focused)} of ${rec.planned} min`;
@@ -241,7 +241,7 @@
   {#snippet details(close: () => void)}<BreakDetails grade={result.grade} color={result.color} line={result.line} marks={result.marks} focused={result.focused} chips={result.chips} {note} {roundNo} onclose={close} />{/snippet}
 </RoundView>
 {#if run.pip && run.camOn && run.phase === "focus"}
-  <CameraPip picture={camera?.picture ?? ""} note={run.camStatus === "starting" ? "Starting the camera..." : "Checking. No picture yet."} onclose={() => run.setPip(false)} />
+  <CameraPip picture={camera?.picture ?? ""} note={run.camStatus === "starting" ? "Starting the camera…" : "Checking. No picture yet."} onclose={() => run.setPip(false)} />
 {/if}
 
 <style>

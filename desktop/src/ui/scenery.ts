@@ -84,13 +84,23 @@ interface Place { x: number; y: number; k?: number; seed: number; far?: number }
 const at = (p: Place, body: string) => `<g transform="translate(${f1(p.x)} ${f1(p.y)}) scale(${p.k ?? 1})">${body}</g>`;
 const greens = (L: Light, far = 0) => ({ body: mix(L.tree, L.sky2, far), hi: mix(L.treeHi, L.sky2, far), bark: mix(L.trunk, L.sky2, far) });
 
-/** A round garden tree, about 82 tall. With `fruit` it's an orchard tree. */
+/** The ways a garden tree grows: masses of leaves as [x, y, width, height], from the crown's middle, the front one
+ *  last. Several shapes, so a row of trees never reads as one tree stamped out again and again. */
+const CROWNS: [number, number, number, number][][] = [
+  [[0, 0, 1, 1]], // round
+  [[-15, 9, 0.56, 0.5], [17, 6, 0.54, 0.54], [0, -4, 0.8, 0.86]], // broad, with low boughs either side
+  [[2, 7, 0.9, 0.66], [-2, -13, 0.62, 0.66]], // tall, in two tiers
+  [[16, 10, 0.5, 0.44], [-4, -1, 0.9, 0.92]], // leaning, one bough out to the right
+  [[-17, 5, 0.52, 0.5], [7, -3, 0.84, 0.94]], // leaning the other way
+];
+/** A garden tree, about 82 tall. With `fruit` it's an orchard tree, pruned round. */
 export function tree(p: Place, L: Light, fruit?: Fruit): string {
   const c = greens(L, p.far), r = rng(p.seed * 13 + 1), lean = (r() - 0.5) * 5, wide = 27 + r() * 5, tall = 24 + r() * 4;
+  const crown = CROWNS[fruit ? 0 : p.seed % CROWNS.length];
   return at(p, shadow(9, 31, 5)
     + `<path d="M-6 1 C-3 -8 -4 -20 -4 -29 L-14 -43 L-10 -45 L0 -34 L11 -45 L15 -42 L4.500 -28 C4 -18 3.500 -8 7.500 1 Q1 -2 -6 1 Z" fill="${c.bark}" stroke="${edgeOf(c.bark)}" stroke-width="1.200" stroke-linejoin="round"></path>`
     + `<path d="M2 -2 C1 -10 2 -20 1.500 -28" stroke="${deep(c.bark, 0.3)}" stroke-width="2.400" fill="none" stroke-linecap="round" opacity="0.6"></path>`
-    + `<g transform="translate(${f1(lean)} -55)">${leaves(wide, tall, p.seed, c.body, c.hi)}${fruit ? dots(wide, tall, p.seed, { ...fruit, c: mix(fruit.c, L.near, Math.min(0.5, L.stars * 0.55)) }, 2.6) : ""}</g>`);
+    + `<g transform="translate(${f1(lean)} -55)">${crown.map(([x, y, w, h], i) => `<g transform="translate(${x} ${y})">${leaves(wide * w, tall * h, p.seed + i * 7, c.body, c.hi, crown.length > 1 ? 0.7 : 1)}</g>`).join("")}${fruit ? dots(wide, tall, p.seed, { ...fruit, c: mix(fruit.c, L.near, Math.min(0.5, L.stars * 0.55)) }, 2.6) : ""}</g>`);
 }
 
 /** A tall thin tree, about 78 tall. */

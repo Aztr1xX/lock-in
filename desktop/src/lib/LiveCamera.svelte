@@ -221,7 +221,7 @@
           {@const open = c.auto || forced.includes(c.id)}
           <button class="tile" class:chosen={camera?.id === c.id} onclick={() => choose(c)} aria-pressed={camera?.id === c.id}>
             <div class="pic">
-              {#if open && t?.jpeg}<img src={t.jpeg} alt="" />{:else if open && t?.problem}<span class="note">{t.problem}</span>{:else if open}<span class="note">Opening...</span>{:else}<span class="note">Not opened, so NVIDIA Broadcast keeps your webcam.</span>{/if}
+              {#if open && t?.jpeg}<img src={t.jpeg} alt="" />{:else if open && t?.problem}<span class="note">{t.problem}</span>{:else if open}<span class="note">Opening…</span>{:else}<span class="note">Not opened, so NVIDIA Broadcast keeps your webcam.</span>{/if}
               {#if t?.sees}<span class="badge">Sees you</span>{/if}
             </div>
             <span class="name">{c.name}</span>
@@ -259,7 +259,7 @@
     {#if phase === "off"}
       <button onclick={start} disabled={!camera || !checks.length}>Start the live check</button>
     {:else}
-      <button class="ghost" onclick={stop} disabled={phase === "starting"}>{phase === "starting" ? "Starting..." : "Stop"}</button>
+      <button class="ghost" onclick={stop} disabled={phase === "starting"}>{phase === "starting" ? "Starting…" : "Stop"}</button>
     {/if}
     {#if problem}<span class="err" role="alert">{problem}</span>{/if}
   </div>
@@ -280,7 +280,7 @@
             {/if}
           </div>
         {:else}
-          <div class="veil">{phase === "starting" ? "Opening the camera and loading the models..." : phase === "running" ? "Running. The picture shows while this part of the window is on screen." : "Stopped"}</div>
+          <div class="veil">{phase === "starting" ? "Opening the camera and loading the models…" : phase === "running" ? "Running. The picture shows while this part of the window is on screen." : "Stopped"}</div>
         {/if}
         {#if phase === "running"}<span class="dot" title="Camera on"></span>{/if}
       </div>

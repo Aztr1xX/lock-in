@@ -54,7 +54,6 @@
   const frac = $derived(Math.max(0, Math.min(1, M.explored / Math.max(1, R[cur].min))));
   const here = $derived(along(cur, Math.max(0.05, (fighting ? 1 : frac) * REACH)));
   const been = $derived(Array.from({ length: cur }, (_, i) => lineOf(stretch(i))).join("") + lineOf(here.walked));
-  const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
   const mistClears = $derived(reveal ? mist(cur, true) : "");
 
   // ---------- the panel ----------
@@ -76,7 +75,7 @@
       visitor: r.visitor ? `New visitor: ${r.visitor.toLowerCase()}` : "",
       gSvg: met ? guardianSvg(r.guardianKey, "mapp") : "", gBox: GUARDIAN_HEAD_BOX[r.guardianKey],
       gName: locked && k > cur + 1 ? "Not met yet" : r.guardian,
-      gLine: done ? "Beaten" : isCur && M.fight ? `${fmt(M.fight.hp)} of ${fmt(M.fight.max)} health · about ${M.fight.rounds} Good ${M.fight.rounds === 1 ? "round" : "rounds"}` : "Every round hits it once it's here",
+      gLine: done ? "Beaten" : isCur && M.fight ? `About ${M.fight.rounds} more ${M.fight.rounds === 1 ? "round" : "rounds"} to go` : "Every round hits it once it's here",
       gMech: done ? "" : r.rule,
     };
   });
@@ -245,7 +244,7 @@
   header h1 { margin: 0; font: 600 var(--fs-display)/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
   header p { margin: 2px 0 0; font-size: var(--fs-small); color: var(--ink-soft); }
   .part { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; margin-top: 12px; border-top: 1px solid rgba(241, 231, 210, 0.12); }
-  .eyebrow { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
+  .eyebrow { font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
   .eyebrow.gold { color: #f2c46a; }
   h2 { margin: 0; font: 600 var(--fs-title)/1.15 var(--font-display); font-variation-settings: "SOFT" 100; }
   .status { margin: 0; font-size: var(--fs-body); line-height: 1.45; }

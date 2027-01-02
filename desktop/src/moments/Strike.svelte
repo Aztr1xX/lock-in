@@ -118,7 +118,7 @@
   .name { position: absolute; left: 304px; top: 12px; font: 600 var(--fs-lead) var(--font-display); line-height: 22px; font-variation-settings: "SOFT" 100; }
   .hp { position: absolute; left: 304px; top: 54px; font-size: var(--fs-small); line-height: 18px; color: var(--ink-soft); }
   .hp.won { color: #c4e08a; }
-  .num { position: absolute; left: 290px; width: 224px; bottom: 122px; display: flex; flex-direction: column; align-items: center; font: 700 var(--fs-display)/1.05 var(--font-display); font-variation-settings: "SOFT" 100; color: var(--c); -webkit-text-stroke: 5px #1e1a14; paint-order: stroke fill; }
+  .num { position: absolute; left: 290px; width: 224px; bottom: 134px; display: flex; flex-direction: column; align-items: center; font: 700 var(--fs-display)/1.05 var(--font-display); font-variation-settings: "SOFT" 100; color: var(--c); -webkit-text-stroke: 5px #1e1a14; paint-order: stroke fill; }
   .num small { font-size: var(--fs-lead); }
   .loot { position: absolute; left: 254px; width: 260px; top: 224px; display: flex; justify-content: center; }
   .loot > span { height: 26px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 13px; background: rgba(20, 16, 12, 0.62); border: 1px solid rgba(242, 207, 102, 0.55); font-size: var(--fs-small); line-height: 24px; }

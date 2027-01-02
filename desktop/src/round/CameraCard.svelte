@@ -52,7 +52,7 @@
   {#if open}
   {#if cam.view && !cam.floating}
     {#if cam.picture}<img src={cam.picture} alt="What the camera sees" />
-    {:else}<div class="none">{cam.status === "starting" ? "Starting the camera..." : "Checking. No picture yet."}</div>{/if}
+    {:else}<div class="none">{cam.status === "starting" ? "Starting the camera…" : "Checking. No picture yet."}</div>{/if}
   {/if}
   <div class="row">
     <Switch on={cam.view} label="View" onclick={() => A.setView(!cam.view)} />

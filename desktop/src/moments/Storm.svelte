@@ -53,16 +53,16 @@
   // ---------- words ----------
   const when = $derived(x.passed ? "Done" : x.daysLeft === 0 ? "Today" : x.daysLeft === 1 ? "Tomorrow" : `in ${x.daysLeft} days`);
   const line = $derived.by(() => {
-    if (today) return project ? "Nearly there! Tell me how it went once it's in." : "You have got this. Tell me how it went after!";
+    if (today) return project ? "Nearly there! Tell me how it went once it's in." : "Good luck! Tell me how it went after.";
     if (stage === "won") return "We did it! The rain gave your plant a big push.";
-    if (stage === "coming") return left <= x.roundMin ? `One more round of ${x.subject} and it is gone!` : `${per <= x.roundMin ? "A round" : hm(per)} of ${x.subject} a day and it is gone by ${by}.`;
+    if (stage === "coming") return left <= x.roundMin ? `One more round of ${x.subject} and it's gone!` : `${per <= x.roundMin ? "A round" : hm(per)} of ${x.subject} a day and it's gone by ${by}.`;
     if (x.how === "Rough") return done > 0 ? `Rough ones happen. You still put in ${hm(done)}, and that counts.` : "Rough ones happen. The next one starts fresh.";
-    return x.how === "Okay" ? "Okay is good! On to the next one." : x.how === "Went well" ? (done > 0 ? `Yes! All that ${project ? "work" : "revision"} paid off.` : "Yes! Well done.") : "It is done! However it went, you showed up for it.";
+    return x.how === "Okay" ? "Okay is good! On to the next one." : x.how === "Went well" ? (done > 0 ? `Yes! All that ${project ? "work" : "revision"} paid off.` : "Yes! Well done.") : "It's over! How did it go?";
   });
   const over = $derived(project ? "The project is handed in" : `The ${w.the} is done`);
-  const kept = $derived(done >= x.goalMin ? `${over}, and you ${project ? "did" : "revised"} your whole ${hm(x.goalMin)}. That is what the jar holds.`
-    : done > 0 ? `${over}. You put in ${hm(done)} of your ${hm(x.goalMin)}, and that is what the jar holds. No penalty for the rest.`
-      : `${over}. No rounds went towards this one, so there is no rain in its jar. No penalty for that.`);
+  const kept = $derived(done >= x.goalMin ? `${over}, and you ${project ? "did" : "revised"} your whole ${hm(x.goalMin)}. That's what the jar holds.`
+    : done > 0 ? `${over}. You put in ${hm(done)} of your ${hm(x.goalMin)}, and that's what the jar holds. No penalty for the rest.`
+      : `${over}. No rounds went towards this one, so there's no rain in its jar.`);
 
   // ---------- what you can change ----------
   let editing = $state(false), picked = $state(false);

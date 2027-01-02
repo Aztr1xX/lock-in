@@ -11,6 +11,7 @@
   import { SHIRTS } from "../art/hero";
   import { abilityWarning, goldenLine } from "../game/view";
   import PlantPic from "./PlantPic.svelte";
+  import Nectar from "../ui/Nectar.svelte";
   import YardShop from "./YardShop.svelte";
   import { looksFor } from "../game/engine";
   import { dialog } from "../ui/dialog";
@@ -51,7 +52,7 @@
       <h2 id="sh-title">Nectar shop</h2>
       <p>Looks for your garden and gardener. Your gardener's abilities come first; this is for what's left.</p>
     </div>
-    <span class="purse" aria-label="{nectar} Nectar to spend"><i aria-hidden="true"></i>{nectar}</span>
+    <span class="purse" aria-label="{nectar} Nectar to spend"><Nectar />{nectar}</span>
     <button class="x" type="button" aria-label="Close" onclick={onclose}>×</button>
   </header>
   <div class="chips" role="radiogroup" aria-label="Shop section" use:arrows={{ items: "button", pick: true }}>
@@ -132,7 +133,6 @@
   h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
   header p { margin: 4px 0 0; font-size: var(--fs-body); color: var(--ink-soft); }
   .purse { flex: none; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; background: rgba(241, 231, 210, 0.1); font: 700 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; }
-  .purse i { width: 12px; height: 15px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #E9C25A; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.18); }
   .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
   .x:hover { background: rgba(241, 231, 210, 0.12); }
   .chips, .traits { display: flex; flex-wrap: wrap; gap: 6px; }

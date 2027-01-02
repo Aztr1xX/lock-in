@@ -11,7 +11,7 @@ export const FAMILY_NAMES: Record<Family, string> = { rot: "rot", brambles: "bra
 export type Mechanic = "shielded" | "bark" | "restless" | "deep" | "shifting" | "splitting";
 export type PestRule = "shielded" | "bark" | "restless";
 export const PEST_RULES: Record<PestRule, { name: string; rule: string }> = {
-  shielded: { name: "Shielded", rule: "Your hits do half damage until a Clean round breaks the shield. Two Good rounds break it too." },
+  shielded: { name: "Shielded", rule: "You hit half as hard until a Clean round breaks the shield. Two Good rounds break it too." },
   bark: { name: "Thick bark", rule: "Rounds of 50 minutes or more hit twice as hard." },
   restless: { name: "Restless", rule: "A subject you haven't studied for 7 days hits twice as hard." },
 };

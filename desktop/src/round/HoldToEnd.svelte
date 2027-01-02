@@ -81,7 +81,7 @@
   const e = $derived(p * p);
   const shake = $derived(reduced || done ? 0 : Math.sin(performance.now() / 18 + p * 40) * e * 2.2);
   const scale = $derived(reduced ? 1 : done ? 1 : 1 + e * 0.07);
-  const text = $derived(done ? "Round ended" : p > 0.72 ? "Almost..." : holding ? "Keep holding" : armed ? "Press again" : label);
+  const text = $derived(done ? "Round ended" : p > 0.72 ? "Almost…" : holding ? "Keep holding" : armed ? "Press again" : label);
   // outline of the pill, traced as it fills (the button is about 150 x 40)
   const PERIM = 2 * (150 - 40) + Math.PI * 40;
 </script>
