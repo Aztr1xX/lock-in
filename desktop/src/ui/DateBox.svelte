@@ -79,12 +79,12 @@
   .box:hover, .box[aria-expanded="true"] { background: rgba(12, 10, 8, 0.45); }
   .none .v { color: var(--ink-soft); }
   svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .pop { position: absolute; z-index: 5; left: 0; top: calc(100% + 6px); width: 272px; box-sizing: border-box; padding: 10px 12px 12px; border-radius: 16px; border: 1px solid var(--paper-edge); background: var(--grain), var(--pop); color: var(--ink-on-panel); box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.6); outline: none; }
+  .pop { position: absolute; z-index: 5; left: 0; top: calc(100% + 6px); width: 272px; box-sizing: border-box; padding: 10px 12px 12px; border-radius: 16px; border: 1px solid var(--paper-edge); background: var(--pop); color: var(--ink-on-panel); box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.6); outline: none; }
   .pop:global([data-up]) { top: auto; bottom: calc(100% + 6px); }
   .pop:global([data-end]) { left: auto; right: 0; }
   .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-  b { font: 600 var(--fs-body) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums; }
-  .arrow { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+  b { font: 600 var(--fs-body) var(--font-display); font-variant-numeric: lining-nums; }
+  .arrow { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; cursor: pointer; }
   .arrow svg { stroke-width: 2.2; }
   .arrow:hover:not(:disabled), .day:hover:not(:disabled) { background: var(--hover-on-panel); }
   .arrow:disabled { opacity: 0.3; cursor: default; }

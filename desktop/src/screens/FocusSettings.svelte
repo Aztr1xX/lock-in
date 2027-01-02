@@ -37,7 +37,7 @@
   const R = $derived<RoundFace>({
     phase: half, now: store.now, timer: st.timer, numbers: st.numbers, shrubert: st.shrubert,
     subject: st.subject, subjectColor: subjectColor(st.subject, st.subjects),
-    secs, left: secs / total, countUp: false, paused: false, away: false, toast: null, endedLine: "", camera: null, cameraFailed: false,
+    secs, left: secs / total, countUp: false, bell: null, keptFrom: 0, mayKeep: false, paused: false, away: false, toast: null, endedLine: "", camera: null, cameraFailed: false,
     breakPassed: passed, extended: false, breakLabel: `Break until ${clock(store.now + secs * 1000)}`,
     nextRound: 2, nextSubject: st.subject, nextColor: subjectColor(st.subject, st.subjects), subjects: [],
     result: { grade: "Clean round", color: "#9DBB6A", parts: ["+100 XP"], flagged: 0 }, ending: null,
@@ -46,7 +46,7 @@
   const sprout = $derived(gw ? { species: gw.species, stage: Math.max(1, growStage(gw.grown, gw.need)) } : null);
   // the preview can't be pressed
   const nothing = () => {};
-  const A: RoundActions = { togglePause: nothing, endEarly: nothing, dismissToast: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, pickSubject: nothing, leave: nothing, endingDone: nothing };
+  const A: RoundActions = { togglePause: nothing, keepGoing: nothing, takeBreak: nothing, endEarly: nothing, dismissToast: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, pickSubject: nothing, leave: nothing, endingDone: nothing };
 </script>
 
 {#snippet icon(k: TimerStyle)}
@@ -57,7 +57,7 @@
     {:else if k === "ring"}<circle cx="14" cy="14" r="10" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="3" /><path d="M14 4 A10 10 0 1 1 4 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
     {:else if k === "sun"}<path d="M3 22 A11 9 0 0 1 25 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="1.5 3" stroke-linecap="round" /><circle cx="9" cy="14" r="3.6" fill="currentColor" />
     {:else if k === "bar"}<rect x="2" y="11" width="24" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.4" /><rect x="2" y="11" width="15" height="7" rx="3.5" fill="currentColor" />
-    {:else}<text x="14" y="18" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="11" fill="currentColor">1:23</text>{/if}
+    {:else}<text x="14" y="18" text-anchor="middle" font-family="Literata, Georgia, serif" font-weight="700" font-size="11" fill="currentColor">1:23</text>{/if}
   </svg>
 {/snippet}
 {#snippet toggle(on: boolean, name: string, note: string, onclick: () => void)}
@@ -101,29 +101,24 @@
 
 <section class="sheet" aria-labelledby="fs-all">
   <h2 id="fs-all">The whole app</h2>
-  <div class="two">
-    {@render toggle(st.bigText, "Bigger text", "Larger words on every screen. Ctrl and + zooms in on everything.", () => store.setSettings({ bigText: !st.bigText }))}
-    {@render toggle(st.tabNames, "Names under the tabs", "Shown all the time.", () => store.setSettings({ tabNames: !st.tabNames }))}
-  </div>
+  {@render toggle(st.bigText, "Bigger text", "Larger words on every screen. Ctrl and + zooms in on everything.", () => store.setSettings({ bigText: !st.bigText }))}
 </section>
 </div>
 
 <style>
-  .sheet { box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 22px 20px; border: 1px solid var(--paper-edge); border-radius: 22px; background: var(--grain), var(--paper-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--paper-lift); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
+  .sheet { box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 22px 20px; border: 1px solid var(--paper-edge); border-radius: var(--r-panel); background: var(--paper-panel); box-shadow: var(--paper-lift); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
   .picks { position: absolute; top: 88px; left: 28px; width: 572px; max-height: calc(100% - 104px); overflow-y: auto; }
-  .right { position: absolute; top: 88px; left: 616px; right: 28px; max-width: 640px; max-height: calc(100% - 104px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; border-radius: 22px; }
+  .right { position: absolute; top: 88px; left: 616px; right: 28px; max-width: 640px; max-height: calc(100% - 104px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; border-radius: var(--r-panel); }
   .right .sheet { flex: none; padding: 14px 19px 16px; gap: 12px; }
   .right h2 { margin: 0; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .two .sw + .sw { margin-top: 0; }
-  h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; }
+  h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); }
   h2 { margin: 16px 0 8px; font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .note { margin: 0; color: var(--ink-soft); }
   button { font: 600 var(--fs-body) var(--font-body); color: inherit; cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-  .opt { border: 1px solid var(--paper-edge); border-radius: 14px; background: rgba(12, 10, 8, 0.2); text-align: left; }
-  .opt:hover { background-color: rgba(12, 10, 8, 0.32); }
+  .opt { border: 0; border-radius: 12px; background: transparent; text-align: left; }
+  .opt:not(.sw):hover { background-color: var(--hover-on-panel); }
   .opt[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--leaf); }
   .scenes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .scene { padding: 6px; }
@@ -135,21 +130,21 @@
   :global(:root[data-big-text]) .timer { gap: 8px; padding: 0 6px 0 8px; white-space: nowrap; }
   .timer[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }
   .timer svg { flex: none; }
-  .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; }
-  .sw + :global(.sw) { margin-top: 8px; }
+  .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-radius: 0; }
+  .timers + :global(.sw), .sw + :global(.sw) { border-top: 1px solid var(--paper-edge); }
   .sw b { font-weight: 600; }
   .sw small { display: block; font: 500 var(--fs-small) var(--font-body); color: var(--ink-soft); }
-  .sw i { flex: none; position: relative; width: 40px; height: 24px; border-radius: 999px; background: #8f846e; transition: background-color var(--t-quick); }
+  .sw i { flex: none; position: relative; width: 40px; height: 24px; border-radius: var(--r-pill); background: #8f846e; transition: background-color var(--t-quick); }
   .sw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #f6eedc; transition: transform 140ms; }
   .sw i.on { background: #6e8e48; }
   .sw i.on::after { transform: translateX(16px); }
 
   .bar { display: flex; align-items: center; gap: 8px; }
   .bar h2 { margin: 0 auto 0 0; }
-  .halves { display: flex; padding: 4px; border-radius: 999px; background: rgba(12, 10, 8, 0.26); }
-  .halves button { height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; }
+  .halves { display: flex; gap: 2px; }
+  .halves button { height: 34px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; }
   .halves button[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }
-  .play { height: 42px; min-width: 118px; padding: 0 15px; border: 1px solid rgba(241, 231, 210, 0.35); border-radius: 999px; background: transparent; }
+  .play { height: 42px; min-width: 118px; padding: 0 15px; border: 1px solid rgba(241, 231, 210, 0.35); border-radius: var(--r-pill); background: transparent; }
   .play:hover { background: var(--hover-on-panel); }
   .stage { position: relative; aspect-ratio: 1280 / 800; border-radius: 16px; overflow: hidden; }
   .stage > div { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; }

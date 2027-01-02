@@ -27,9 +27,9 @@
 
 <style>
   .veil { position: absolute; inset: 0; z-index: 60; background: rgba(20, 16, 10, 0.45); }
-  .card { position: absolute; z-index: 61; left: 50%; top: 96px; bottom: 28px; translate: -50% 0; width: 820px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; border: 1px solid var(--paper-edge); border-radius: var(--r-panel); background: var(--grain), var(--bubble); color: var(--ink-on-panel); box-shadow: var(--paper-lift); font: var(--fs-body)/1.45 var(--font-body); }
+  .card { position: absolute; z-index: 61; left: 50%; top: 96px; bottom: 28px; translate: -50% 0; width: 820px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 20px 24px; border: 1px solid var(--paper-edge); border-radius: var(--r-panel); background: var(--bubble); color: var(--ink-on-panel); box-shadow: var(--paper-lift); font: var(--fs-body)/1.45 var(--font-body); }
   header { display: flex; align-items: center; justify-content: space-between; }
-  h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); }
   ul { flex: 1; min-height: 0; margin: 0; padding: 0 10px 0 0; list-style: none; overflow-y: auto; }
   li + li { border-top: 1px solid rgba(241, 231, 210, 0.12); }
   .who { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; width: 100%; padding: 10px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: 600 var(--fs-body)/1.4 var(--font-body); text-align: left; cursor: pointer; }

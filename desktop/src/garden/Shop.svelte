@@ -11,6 +11,7 @@
   import { SHIRTS } from "../art/hero";
   import { abilityWarning, goldenLine } from "../game/view";
   import PlantPic from "./PlantPic.svelte";
+  import Nectar from "../ui/Nectar.svelte";
   import YardShop from "./YardShop.svelte";
   import { looksFor } from "../game/engine";
   import { dialog } from "../ui/dialog";
@@ -45,13 +46,13 @@
 </script>
 
 <div class="veil" role="presentation" onclick={onclose}></div>
-<div class="sheet ui-glass" role="dialog" aria-modal="true" aria-labelledby="sh-title" in:riseIn use:dialog={{ onescape: onclose }}>
+<div class="sheet board" role="dialog" aria-modal="true" aria-labelledby="sh-title" in:riseIn use:dialog={{ onescape: onclose }}>
   <header>
     <div>
       <h2 id="sh-title">Nectar shop</h2>
       <p>Looks for your garden and gardener. Your gardener's abilities come first; this is for what's left.</p>
     </div>
-    <span class="purse" aria-label="{nectar} Nectar to spend"><i aria-hidden="true"></i>{nectar}</span>
+    <span class="purse" aria-label="{nectar} Nectar to spend"><Nectar />{nectar}</span>
     <button class="x" type="button" aria-label="Close" onclick={onclose}>×</button>
   </header>
   <div class="chips" role="radiogroup" aria-label="Shop section" use:arrows={{ items: "button", pick: true }}>
@@ -129,19 +130,18 @@
   .sheet { position: absolute; z-index: 31; left: 50%; top: 50%; translate: -50% -50%; width: min(900px, calc(100% - 64px)); max-height: 680px; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border-radius: var(--r-panel); background: var(--paper-panel); color: var(--cream); font-family: var(--font-body); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6); }
   header { display: flex; gap: 16px; align-items: flex-start; }
   header > div { flex: 1; }
-  h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); }
   header p { margin: 4px 0 0; font-size: var(--fs-body); color: var(--ink-soft); }
-  .purse { flex: none; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; background: rgba(241, 231, 210, 0.1); font: 700 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; }
-  .purse i { width: 12px; height: 15px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #E9C25A; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.18); }
-  .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
+  .purse { flex: none; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: var(--r-pill); background: rgba(241, 231, 210, 0.1); font: 700 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; }
+  .x { flex: none; width: 38px; height: 38px; border-radius: var(--r-pill); border: 1px solid var(--paper-edge); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
   .x:hover { background: rgba(241, 231, 210, 0.12); }
   .chips, .traits { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chips button, .traits button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
+  .chips button, .traits button { height: 32px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--paper-edge); background: transparent; color: var(--cream); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
   .traits button { height: 28px; padding: 0 10px; font-size: var(--fs-small); }
   .chips button:hover, .traits button:hover { background: rgba(241, 231, 210, 0.12); }
   .chips button.on, .traits button.on { background: var(--chip); color: var(--chip-ink); border-color: transparent; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; overflow-y: auto; padding: 2px 4px 4px 2px; margin-right: -8px; }
-  .card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 10px; border-radius: var(--r-card); border: 1px solid var(--glass-line); background: rgba(241, 231, 210, 0.06); text-align: center; }
+  .card { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 10px; border-radius: var(--r-card); border: 1px solid var(--paper-edge); background: rgba(241, 231, 210, 0.06); text-align: center; }
   .card.own { border-color: rgba(196, 224, 138, 0.5); }
   .card.locked { color: var(--ink-soft); }
   .card.locked .pic { opacity: 0.55; filter: grayscale(0.8); }
@@ -150,7 +150,7 @@
   .nm { font-size: var(--fs-body); font-weight: 700; }
   .meta { font-size: var(--fs-small); color: var(--ink-soft); min-height: 30px; }
   .have { margin-top: 4px; font-size: var(--fs-small); font-weight: 700; color: #C4E08A; }
-  .buy { margin-top: 4px; height: 32px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--chip); color: var(--chip-ink); font: 700 var(--fs-small) var(--font-body); cursor: pointer; white-space: nowrap; }
+  .buy { margin-top: 4px; height: 32px; padding: 0 14px; border-radius: var(--r-pill); border: 0; background: var(--chip); color: var(--chip-ink); font: 700 var(--fs-small) var(--font-body); cursor: pointer; white-space: nowrap; }
   .buy.ask { background: #E9C25A; color: var(--ink); }
   .buy:disabled { opacity: 0.45; cursor: default; }
   .seeds { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
@@ -159,7 +159,7 @@
   .now { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: var(--r-card); background: rgba(241, 231, 210, 0.06); }
   .now div { display: flex; flex-direction: column; }
   .now span, .txt span { font-size: var(--fs-small); color: var(--ink-soft); }
-  .row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-card); border: 1px solid var(--glass-line); }
+  .row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-card); border: 1px solid var(--paper-edge); }
   .txt { flex: 1; display: flex; flex-direction: column; gap: 4px; }
   .note { margin: 0; font-size: var(--fs-body); color: var(--ink-soft); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

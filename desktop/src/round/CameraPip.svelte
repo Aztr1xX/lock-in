@@ -64,13 +64,13 @@
 </div>
 
 <style>
-  .pip { position: absolute; z-index: 30; padding: 8px; border-radius: 18px; background: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-line); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28); cursor: grab; touch-action: none; user-select: none; animation: pop 260ms var(--ease-spring); }
+  .pip { position: absolute; z-index: 30; padding: 8px; border-radius: 18px; background: var(--paper-panel); border: 1px solid var(--paper-edge); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28); cursor: grab; touch-action: none; user-select: none; animation: pop 260ms var(--ease-spring); }
   .pip:active { cursor: grabbing; }
   .pip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   img, .empty { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; background: #221d17; pointer-events: none; }
   .empty { display: grid; place-items: center; font-size: var(--fs-small); color: var(--ink-soft); text-align: center; padding: 0 12px; }
   .bar { display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 0 6px 6px; font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); }
-  .bar button { width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--cream); cursor: pointer; }
+  .bar button { width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--cream); cursor: pointer; }
   .bar button:hover { background: rgba(241, 231, 210, 0.16); }
   .bar button:focus-visible { outline: 3px solid var(--focus); }
   .bar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }

@@ -195,12 +195,11 @@ for (const [width, height] of [[720, 560], [1180, 800], [1280, 800], [1920, 1080
       const seen = (e: Element) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!t && (e.contains(t) || t.contains(e)); };
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
       const prices = [...document.querySelectorAll(".pairs .price, .pairs .cost")];
-      return { prices: prices.length, hidden: prices.filter((e) => !seen(e)).length, gap: box(".page header .seg").left - box("nav.nav").right, clear: box("nav.nav").left - box(".page header .lv").right };
+      return { prices: prices.length, hidden: prices.filter((e) => !seen(e)).length, gap: box(".page header").top - box("nav.nav").bottom };
     });
     expect(m.prices).toBeGreaterThanOrEqual(6);
     expect(m.hidden).toBe(0);
     expect(m.gap).toBeGreaterThan(0);
-    expect(m.clear).toBeGreaterThan(0);
   });
 }
 

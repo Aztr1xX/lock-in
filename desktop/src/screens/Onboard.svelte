@@ -245,7 +245,7 @@
 <style>
   .ob-root { position: absolute; inset: 0; color: var(--ink-on-panel); }
   .fill { position: absolute; inset: 0; }
-  h1 { margin: 0; font: 600 var(--fs-display) / 1.15 var(--font-display); font-variation-settings: "SOFT" 100; }
+  h1 { margin: 0; font: 600 var(--fs-display) / 1.15 var(--font-display); }
   h2, label { font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   h2 { margin: 0 0 8px; }
   p { margin: 0; line-height: 1.45; }
@@ -281,7 +281,7 @@
   .stand { position: absolute; left: calc(50% - 540px); bottom: 50px; }
   .ready .beside { right: calc(50% - 570px); bottom: 64px; width: 260px; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .pick { max-width: 100%; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid rgba(241, 231, 210, 0.26); border-radius: 999px; background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
+  .pick { max-width: 100%; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid rgba(241, 231, 210, 0.26); border-radius: var(--r-pill); background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
   .pick:hover { background: var(--hover-on-panel); }
   .pick[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }
   .pick i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
@@ -296,7 +296,7 @@
   .exam > label { grid-column: 1 / -1; }
   .day { display: flex; flex-direction: column; gap: 6px; }
 
-  .go { height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 var(--fs-lead) var(--font-body); box-shadow: 0 3px 0 var(--cta-shadow); cursor: pointer; }
+  .go { height: 48px; padding: 0 28px; border: 0; border-radius: var(--r-pill); background: var(--cta); color: #fbf4e4; font: 600 var(--fs-lead) var(--font-body); cursor: pointer; }
   .go:hover { background: var(--cta-hi); }
   .link { align-self: center; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

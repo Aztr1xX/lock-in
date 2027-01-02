@@ -139,20 +139,16 @@ test("the first run takes your own subjects, and an essay is a project", async (
     .toEqual(["Welding", ["General", "Physics", "English", "Welding", "Maths", "History"], [["History essay", "History", "project", "medium"]]]);
 });
 
-test("bigger text and tab names stay on after a restart", async ({ page }) => {
+test("bigger text stays on after a restart", async ({ page }) => {
   await open(page, student(20));
   await tab(page, "Settings");
   await expect(page.locator(".picks h1")).toBeVisible();
   const size = () => page.evaluate(() => getComputedStyle(document.querySelector(".picks h1")!).fontSize);
   expect(await size()).toBe("34px");
   await page.getByRole("switch", { name: /^Bigger text/ }).click();
-  await page.getByRole("switch", { name: /^Names under the tabs/ }).click();
   expect(await size()).toBe("39px");
-  const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByText("Garden", { exact: true })).toBeVisible();
   await page.waitForTimeout(500); // the save is written a moment later
   await page.reload();
-  await expect(nav.getByText("Garden", { exact: true })).toBeVisible();
   await expect(page.locator("html[data-big-text]")).toHaveCount(1);
   await tab(page, "Settings");
   await page.getByRole("switch", { name: /^Bigger text/ }).click();

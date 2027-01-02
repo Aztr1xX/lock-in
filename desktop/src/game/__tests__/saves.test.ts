@@ -171,7 +171,7 @@ describe("golden plants after 0.8.0 changed their rule", () => {
     const l = from2();
     l.garden.forEach((p, i) => (p.golden = i % 2 === 0));
     expect(open(l).garden).toEqual(JSON.parse(JSON.stringify(l.garden)));
-    expect(open(l)).toMatchObject({ rules: 3, golden: { min: 0, owed: 0, first: false } });
+    expect(open(l)).toMatchObject({ rules: 4, golden: { min: 0, owed: 0, first: false } });
   });
   it("lets a plant that was on course finish by the old rule, and only that one", () => {
     const l = open(from2({ growing: growing() }));

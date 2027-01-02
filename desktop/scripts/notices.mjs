@@ -56,7 +56,7 @@ for (const n of [...deps, "svelte", "esm-env", "clsx"]) {
 const file = (p) => readFileSync(p, "utf8");
 found.push(
   { name: "Figtree (font)", licence: "OFL-1.1", text: file("src/assets/fonts/Figtree-OFL.txt") },
-  { name: "Fraunces (font)", licence: "OFL-1.1", text: file("src/assets/fonts/Fraunces-OFL.txt") },
+  { name: "Literata (font)", licence: "OFL-1.1", text: file("src/assets/fonts/Literata-OFL.txt") },
   { name: "WinDivert 2 (strong blocking's network driver, downloaded only if you turn that on)", licence: "LGPL-3.0", text: file("guard/windivert/LICENSE.txt") },
   { name: "NanoDet-Plus, RF-DETR Nano and RTMPose-s (the camera check's models, converted and in part trained further for Study Shrub)", licence: "Apache-2.0", text: APACHE },
   { name: "ONNX Runtime", licence: "MIT", text: mit("Microsoft Corporation") + "\nThe notices of what is inside ONNX Runtime are in ONNXRuntime-ThirdPartyNotices.txt, in the folder Study Shrub is installed in.\n" },

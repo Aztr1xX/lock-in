@@ -6,7 +6,7 @@
   import { onDestroy } from "svelte";
   import { say } from "../ui/say.svelte";
 
-  let { label = "Hold to end", glass = "rgba(30,26,20,0.32)", onend }: { label?: string; glass?: string; onend?: () => void } = $props();
+  let { label = "Hold to end", onend }: { label?: string; onend?: () => void } = $props();
 
   const HOLD_MS = 1600;
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -81,7 +81,7 @@
   const e = $derived(p * p);
   const shake = $derived(reduced || done ? 0 : Math.sin(performance.now() / 18 + p * 40) * e * 2.2);
   const scale = $derived(reduced ? 1 : done ? 1 : 1 + e * 0.07);
-  const text = $derived(done ? "Round ended" : p > 0.72 ? "Almost..." : holding ? "Keep holding" : armed ? "Press again" : label);
+  const text = $derived(done ? "Round ended" : p > 0.72 ? "Almost…" : holding ? "Keep holding" : armed ? "Press again" : label);
   // outline of the pill, traced as it fills (the button is about 150 x 40)
   const PERIM = 2 * (150 - 40) + Math.PI * 40;
 </script>
@@ -93,10 +93,10 @@
     onpointerdown={(ev) => { if (ev.button === 0) start(); }} onpointerup={release} onpointerleave={stop} onpointercancel={stop}
     onkeydown={key} onkeyup={keyUp} onblur={stop} onclick={(ev) => { if (ev.detail === 0) tap(); }}
     aria-label="{armed ? 'Press again to end' : label}. Hold for about 2 seconds, or press twice"
-    style="background: {glass}; transform: translateX({shake}px) scale({scale})">
+    style="transform: translateX({shake}px) scale({scale})">
     <span class="fill" style="transform: scaleX({e})"></span>
     <svg class="trace" viewBox="0 0 150 40" preserveAspectRatio="none" aria-hidden="true">
-      <rect x="1" y="1" width="148" height="38" rx="19" pathLength={PERIM} style="stroke-dasharray: {PERIM}; stroke-dashoffset: {PERIM * (1 - p)}" />
+      <rect x="1" y="1" width="148" height="38" rx="11" pathLength={PERIM} style="stroke-dasharray: {PERIM}; stroke-dashoffset: {PERIM * (1 - p)}" />
     </svg>
     <svg class="icon" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2" fill="currentColor" /></svg>
     <span class="label">{text}</span>
@@ -105,7 +105,9 @@
 
 <style>
   .wrap { position: relative; display: inline-flex; }
-  .hold { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; height: 40px; min-width: 150px; justify-content: center; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(241, 231, 210, 0.22); backdrop-filter: blur(14px) saturate(1.15); -webkit-backdrop-filter: blur(14px) saturate(1.15); color: #f1e7d2; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; touch-action: none; user-select: none; will-change: transform; }
+  .hold { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; height: 40px; min-width: 150px; justify-content: center; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid transparent; background: transparent; color: var(--sky-ink, #f1e7d2); text-shadow: 0 1px 2px rgb(var(--halo, 24 18 12) / 0.4), 0 0 18px rgb(var(--halo, 24 18 12) / 0.32), 0 0 4px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.5)), 0 0 10px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.45)); font: 600 var(--fs-body) var(--font-body); cursor: pointer; touch-action: none; user-select: none; will-change: transform; }
+  .hold:hover { background: rgb(var(--halo, 24 18 12) / 0.28); }
+  .hold.holding, .hold.done { background: var(--paper-panel); color: var(--ink-on-panel); text-shadow: none; }
   .hold:focus-visible { outline: 3px solid var(--focus-sky, #e3b341); outline-offset: 3px; }
   .fill { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(217, 138, 95, 0.45), rgba(232, 160, 180, 0.6)); transform-origin: left center; }
   .trace { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

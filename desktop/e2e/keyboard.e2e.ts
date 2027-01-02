@@ -125,15 +125,15 @@ test("a set of tabs is one Tab stop, and arrows go through it", async ({ page })
   expect(await page.evaluate(() => document.activeElement!.getAttribute("role"))).not.toBe("tab");
 });
 
-test("a tab's name never covers the page under it", async ({ page }) => {
+test("the tabs and the sprig under them never cover the page", async ({ page }) => {
   await open(page, student(42));
   for (const [tab, panel] of [["Garden", "aside.side"], ["Gardener", ".panel"], ["Settings", ".frame"]]) {
     await goTo(page, tab);
-    const tip = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${tab}\\b`) }).locator(".tip");
-    await expect(tip).toHaveCSS("opacity", "1");
+    const sprig = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: new RegExp(`^${tab}\\b`) }).locator("svg");
+    await expect(sprig).toBeVisible();
     await page.waitForTimeout(400); // the page has slid in
     const tops = await page.locator(panel).evaluateAll((all) => all.map((x) => x.getBoundingClientRect().top).filter((y) => y > 60));
-    const box = (await tip.boundingBox())!;
+    const box = (await sprig.boundingBox())!;
     expect(box.y + box.height, tab).toBeLessThanOrEqual(Math.min(...tops));
   }
 });

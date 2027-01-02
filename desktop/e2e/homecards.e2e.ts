@@ -33,7 +33,7 @@ for (const [width, height] of [[1280, 800], [720, 560], [1920, 700]])
     });
 
 test("a month that doesn't fit can be scrolled to its end", async ({ page }) => {
-  await open(page, student(12, { exams: true }));
+  await open(page, student(12, { exams: true, settings: { calendar: true } }));
   // how tall the month is depends on the date (up to six weeks, up to three subjects in a day), so make it tall
   await page.addStyleTag({ content: ".left .day { height: 90px !important; }" });
   await showCard(page, "ready");

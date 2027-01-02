@@ -19,6 +19,7 @@ export default defineConfig({
   plugins: [svelte(), withoutLabFiles],
   clearScreen: false,
   server: { port: 5173, strictPort: true },
-  build: { target: "chrome120", outDir: "dist" },
+  // two pages: the app, and the small timer that stays on top (src/mini.ts)
+  build: { target: "chrome120", outDir: "dist", rolldownOptions: { input: { main: "index.html", mini: "mini.html" } } },
   define: { __DEV_TOOLS__: JSON.stringify(!SOLD) },
 });

@@ -76,7 +76,7 @@ describe("a holiday marked ahead", () => {
   });
   it("is saved, checked, and missing from older saves without harm", () => {
     const g = settle(freshLedger(), [{ choice: holiday(0, 3, 6) }], []).ledger;
-    expect(checkLedger(JSON.parse(JSON.stringify(g))).rules).toBe(3);
+    expect(checkLedger(JSON.parse(JSON.stringify(g))).rules).toBe(4);
     expect(() => checkLedger({ ...g, away: [{ from: "2026-13-40", to: "x" }] })).toThrow();
     const { away: _, ...old } = g;
     expect(view(checkLedger(JSON.parse(JSON.stringify(old))) as typeof g, [], BASE).away).toEqual([]);

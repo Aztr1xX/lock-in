@@ -60,7 +60,7 @@
     </div>
     {#if phase === "error"}<p class="err" role="alert">{error}</p>{/if}
   {:else if phase === "camera"}
-    <p class="msg" aria-live="polite"><span class="dot" aria-hidden="true"></span>Taking one picture with your camera...</p>
+    <p class="msg" aria-live="polite"><span class="dot" aria-hidden="true"></span>Taking one picture with your camera…</p>
   {:else if phase === "running"}
     <div class="progress" aria-live="polite">
       <div class="bar"><span style:width={progress ? pct(progress.step / progress.total) : "2%"}></span></div>

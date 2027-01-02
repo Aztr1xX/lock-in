@@ -34,6 +34,9 @@
   const label = $derived(rounds === 0 ? "Start focusing" : `Start round ${rounds + 1}`);
   const lenText = $derived(set.countUp ? "Count up" : `${set.roundMin} min`);
 
+  // a round's start cuts the browsers' connections once (guard/BLOCKING.md). Said before your first one
+  const heads = $derived(set.blocking && guard === "ok" && !store.data.seen.uploads);
+
   // 3, 2, 1
   let count = $state(0);
   let timer = 0;
@@ -44,7 +47,7 @@
     count = 3;
     timer = window.setInterval(() => {
       count--;
-      if (count <= 0) { clearInterval(timer); count = 0; onstart?.(); }
+      if (count <= 0) { clearInterval(timer); count = 0; if (heads) store.markSeen("uploads"); onstart?.(); }
     }, 1000);
   }
   function cancel() { clearInterval(timer); count = 0; oncancel?.(); }
@@ -97,7 +100,7 @@
     {/if}
   </div>
 
-  <div class="setup" use:outside role="group" aria-label="This round">
+  <div class="setup rd-ink" use:outside role="group" aria-label="This round">
     <div class="seg">
       <button type="button" class="opt" aria-haspopup="dialog" aria-expanded={open === "subject"} aria-label="Subject: {set.subject}" onclick={() => toggle("subject")}><i class="dot" style="background: {subjectColor(set.subject, set.subjects)}"></i><span class="subj">{set.subject}</span></button>
       {#if open === "subject"}<SubjectList rows={subjectRows(g, set.subjects)} value={set.subject} onpick={pickSubject} onadd={addSubject} full={subjectsFull(set.subjects.length) ? FULL_TEXT : ""} onclose={() => (open = null)} />{/if}
@@ -140,43 +143,45 @@
         <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path>{#if set.blocking}<path d="M8.5 12l2.5 2.5 4.5-5"></path>{/if}</svg>{set.blocking ? "Blocking on" : "Blocking off"}</button>
     {/if}
   </div>
+  {#if heads}<p class="heads"><b>Before your first round with blocking:</b> starting it cuts your browser's connections for a moment. Let uploads finish first, and open online tests after you've started.</p>{/if}
 </div>
 
 <style>
   .sb { width: 100%; container-type: inline-size; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .sb.open { position: relative; z-index: 5; } /* what opens here lies over the panel, the signs and the speech bubble */
-  .line { margin: 0; font: 500 var(--fs-lead)/1.3 var(--font-display); font-variation-settings: "SOFT" 100; text-align: center; max-width: 560px; }
-  .go { display: flex; align-items: center; gap: 10px; height: 76px; }
-  .start { height: 72px; min-width: 300px; padding: 0 44px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; cursor: pointer;
-    box-shadow: 0 5px 0 var(--cta-shadow), 0 18px 34px -16px rgba(0, 0, 0, 0.6); transition: transform 120ms, box-shadow 120ms, background-color 140ms; display: grid; place-items: center; }
+  .line { margin: 0; font: 500 var(--fs-title)/1.3 var(--font-display); text-align: center; max-width: 560px; }
+  .go { display: flex; align-items: center; gap: 10px; height: 66px; }
+  .start { height: 66px; min-width: 264px; padding: 0 38px; border: 0; border-radius: 18px; background: var(--cta); color: #fbf4e4; cursor: pointer; transition: transform 120ms, background-color 140ms; display: grid; place-items: center; }
   .start:hover { background: var(--cta-hi); }
-  .start:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--cta-shadow), 0 10px 24px -16px rgba(0, 0, 0, 0.6); }
+  .start:active { transform: translateY(2px); }
   .start:focus-visible { outline: 3px solid var(--focus-sky); outline-offset: 4px; }
-  .label { font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; letter-spacing: 0.01em; }
-  .counting { background: #2f4a22; cursor: default; box-shadow: 0 5px 0 #1e3016; }
+  .label { font: 600 var(--fs-display) var(--font-display); letter-spacing: 0.01em; }
+  .counting { background: #2f4a22; cursor: default;  }
   .cancel { height: 48px; padding: 0 20px; background: var(--paper-panel); }
 
-  .setup { position: relative; display: flex; align-items: center; max-width: 100%; box-sizing: border-box; gap: 2px; padding: 4px; border-radius: 999px; background: var(--paper-panel); border: 1px solid var(--paper-edge); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .setup { --sky-ink: var(--sky-ink-low); --halo: var(--halo-low); --halo-k: var(--halo-k-low); position: relative; display: flex; align-items: center; max-width: 100%; box-sizing: border-box; gap: 2px; color: var(--sky-ink, var(--cream)); }
   /* a small window: the settings take two lines instead of running under the cards beside them */
   @container (max-width: 520px) {
-    .setup { flex-wrap: wrap; justify-content: center; border-radius: 22px; }
+    .setup { flex-wrap: wrap; justify-content: center; border-radius: var(--r-panel); }
     .setup .sep { display: none; }
   }
+  .heads { box-sizing: border-box; max-width: 460px; margin: 0; padding: 10px 16px; border: 1px solid var(--paper-edge); border-radius: 16px; background: var(--paper-panel); color: var(--ink-soft); font: 500 var(--fs-small)/1.45 var(--font-body); }
+  .heads b { color: var(--ink-on-panel); }
   .seg { position: relative; flex: none; }
   /* a long subject is the part that gives way */
   .seg:first-child { flex: 0 1 auto; min-width: 0; }
   .seg:first-child .opt { max-width: 100%; }
   .subj { min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
-  .sep { width: 1px; height: 18px; background: var(--paper-edge); }
-  .opt { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 9px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; white-space: nowrap; }
-  .opt:hover, .opt[aria-expanded="true"] { background: var(--hover-on-panel); }
-  .opt:focus-visible, .row:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  .sep { width: 1px; height: 16px; background: currentColor; opacity: 0.28; }
+  .opt { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 9px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; text-shadow: inherit; font: 600 var(--fs-body) var(--font-body); cursor: pointer; white-space: nowrap; }
+  .opt:hover, .opt[aria-expanded="true"] { background: rgb(var(--halo) / 0.28); }
+  .opt:focus-visible { outline: 3px solid var(--focus-sky); outline-offset: 0; }
+  .row:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
   .opt svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  .opt.warn { color: var(--warn-ink); }
   .cam { max-width: 128px; overflow: hidden; text-overflow: ellipsis; }
   .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
-  .pop { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 30; min-width: 240px; display: flex; flex-direction: column; gap: 2px; padding: 6px;
-    border-radius: 16px; background: var(--grain), #221f19; border: 1px solid var(--paper-edge); box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65); animation: pop-in 160ms var(--ease-out); }
+  .pop { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 30; min-width: 240px; display: flex; flex-direction: column; gap: 2px; padding: 6px; text-shadow: none;
+    border-radius: 16px; background: var(--pop); border: 1px solid var(--paper-edge); box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65); animation: pop-in 160ms var(--ease-out); }
   @keyframes pop-in { from { opacity: 0; transform: translate(-50%, -4px); } }
   .row { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); cursor: pointer; text-align: left; }
   .row:hover { background: var(--hover-on-panel); }

@@ -11,7 +11,7 @@
   import type { NewsAction } from "../moments/news";
   import type { RoundRecord } from "../game/types";
   import { devBus } from "../ui/devbus.svelte";
-  import { run, type Flag } from "./run.svelte";
+  import { BELL_SECS, run, type Flag } from "./run.svelte";
   import CameraPip from "./CameraPip.svelte";
   import RoundView from "./RoundView.svelte";
   import BreakDetails from "./BreakDetails.svelte";
@@ -91,10 +91,10 @@
     const chips = [
       xp && o?.xpDoubled ? `${xp} (double)` : xp,
       o && o.nectar > 0 ? `+${o.nectar} Nectar${perk ? ` · ${perk.replace(": ", " ").replace(" Nectar", "")}` : ""}` : "",
-      o?.damage ? `${o.damage.dmg} damage to ${o.damage.boss.the}${o.damage.beaten ? ", beaten" : ""}` : "",
+      o?.damage ? (o.damage.beaten ? `Beat ${o.damage.boss.the}` : `Hit ${o.damage.boss.the}`) : "",
       grew?.chip ?? "",
     ].filter(Boolean);
-    const focused = run.countUp ? `Focused ${minutes(rec.focused)}, counted up` : `Focused ${Math.floor(rec.focused)} of ${rec.planned} min`;
+    const focused = run.keptFrom ? `Focused ${minutes(rec.focused)}, ${minutes(rec.focused - run.keptFrom)} more than planned` : run.countUp ? `Focused ${minutes(rec.focused)}, counted up` : `Focused ${Math.floor(rec.focused)} of ${rec.planned} min`;
     if (!o?.counted) return { grade: "Short round", color: "#B9AE95", parts: ["Too short to earn anything"], line: "Under 10 minutes, so it doesn't earn anything. It still counts toward today.", marks, focused, chips };
     return { grade: word === T.grades.clean.label || word === T.grades.good.label ? `${word} round` : word, color: COLOR[rec.paid?.grade === "clean" ? "clean" : "good"], parts: [xp, grew?.line ?? ""].filter(Boolean), line: `${lineFor(run.flags, rec.camera)} ${whyFor(rec)}`, marks, focused, chips };
   });
@@ -131,7 +131,7 @@
     secs: run.phase === "break" ? run.breakLeft : run.countUp ? run.focusedSecs : run.remainSecs,
     // counting up, the shape fills toward each 25 minutes
     left: run.phase === "break" ? run.breakLeft / Math.max(1, run.breakSecs) : run.countUp ? 1 - (run.focusedSecs % 1500) / 1500 : run.remainSecs / Math.max(1, run.plannedSecs),
-    countUp: run.countUp, paused: run.paused, away: run.away, toast: run.toast,
+    countUp: run.countUp, bell: run.atBell ? Math.ceil(run.bellLeft) : null, keptFrom: run.keptFrom, mayKeep: run.mayKeep, paused: run.paused, away: run.away, toast: run.toast,
     camera, cameraFailed: run.camStatus === "problem",
     breakPassed: run.breakSecs - run.breakLeft, extended: run.extended,
     breakLabel: `${run.longBreak ? "Long break" : "Break"} until ${clock(now + run.breakLeft * 1000)}`,
@@ -157,7 +157,9 @@
 
   const A: RoundActions = {
     togglePause: () => run.togglePause(),
-    endEarly: () => run.finish("early"),
+    keepGoing: () => run.keepGoing(),
+    takeBreak: () => run.takeBreak(),
+    endEarly: () => run.finish(run.atBell ? "done" : "early"),
     dismissToast: () => run.dismissToast(),
     setView: (on) => run.setView(on),
     setFloating: (on) => run.setPip(on),
@@ -182,7 +184,10 @@
     was = h;
   });
   $effect(() => { if (run.toast) say(run.toast.text); });
-  const lastMinute = $derived(run.phase === "focus" && !run.countUp && run.remainSecs <= 60);
+  const atBell = $derived(run.phase === "focus" && run.atBell), kept = $derived(run.phase === "focus" && run.keptFrom > 0);
+  $effect(() => { if (atBell) say(`${minutes(run.plannedSecs / 60)} done. Take your break, or keep going. The break starts by itself in ${BELL_SECS} seconds.`); });
+  $effect(() => { if (kept) say("Carrying on. The clock counts up until you finish."); });
+  const lastMinute = $derived(run.phase === "focus" && !run.countUp && !run.atBell && run.remainSecs <= 60);
   $effect(() => { if (lastMinute) say("One minute left."); });
   const onBreak = $derived(run.phase === "break"), breakOver = $derived(run.phase === "break" && run.breakLeft <= 0);
   // the trial's last day is said once, for the length of one break
@@ -236,7 +241,7 @@
   {#snippet details(close: () => void)}<BreakDetails grade={result.grade} color={result.color} line={result.line} marks={result.marks} focused={result.focused} chips={result.chips} {note} {roundNo} onclose={close} />{/snippet}
 </RoundView>
 {#if run.pip && run.camOn && run.phase === "focus"}
-  <CameraPip picture={camera?.picture ?? ""} note={run.camStatus === "starting" ? "Starting the camera..." : "Checking. No picture yet."} onclose={() => run.setPip(false)} />
+  <CameraPip picture={camera?.picture ?? ""} note={run.camStatus === "starting" ? "Starting the camera…" : "Checking. No picture yet."} onclose={() => run.setPip(false)} />
 {/if}
 
 <style>

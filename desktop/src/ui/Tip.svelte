@@ -68,15 +68,15 @@
 
 <style>
   .tip-layer { position: absolute; inset: 0; z-index: 22; pointer-events: none; }
-  .ring { position: absolute; border: 2.5px dashed var(--leaf); border-radius: 26px; animation: in 320ms var(--ease-out) both; }
+  .ring { position: absolute; border: 2.5px dashed var(--leaf); border-radius: var(--r-panel); animation: in 320ms var(--ease-out) both; }
   .say { position: absolute; display: flex; align-items: flex-end; gap: 8px; pointer-events: auto; animation: in 320ms 120ms var(--ease-out) both; }
   @keyframes in { from { opacity: 0; translate: 0 8px; } }
   .shr { flex: none; width: 96px; height: 117px; }
-  .bubble { position: relative; flex: 1; padding: 14px 18px 16px; border: 1px solid var(--bubble-edge); border-radius: 20px; background: var(--bubble); color: var(--ink-on-panel); }
+  .bubble { position: relative; flex: 1; padding: 14px 18px 16px; border: 1px solid var(--bubble-edge); border-radius: var(--r-panel); background: var(--bubble); color: var(--ink-on-panel); }
   .bubble::before { content: ""; position: absolute; left: -10px; bottom: 28px; width: 18px; height: 18px; background: inherit; border: solid var(--bubble-edge); border-width: 0 0 1px 1px; transform: rotate(45deg); }
-  h2 { margin: 0 0 4px; font: 600 var(--fs-title) / 1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0 0 4px; font: 600 var(--fs-title) / 1.2 var(--font-display); }
   p { margin: 0; line-height: 1.45; }
-  button { height: 38px; margin-top: 10px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font-weight: 600; cursor: pointer; }
+  button { height: 38px; margin-top: 10px; padding: 0 20px; border: 0; border-radius: var(--r-pill); background: var(--cta); color: #fbf4e4; font-weight: 600; cursor: pointer; }
   button:hover { background: var(--cta-hi); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .ring, .say { animation: none; } }

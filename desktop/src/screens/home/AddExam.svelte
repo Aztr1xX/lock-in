@@ -154,7 +154,7 @@
       <div class="f"><label for="ae-date">{project ? "Due" : "Date"}</label><DateBox id="ae-date" value={date} min={addDays(g.today, 1)} today={g.today} marks={taken} onpick={(k) => { date = k; err = ""; }} /></div>
       <div class="f subj"><label for="ae-subj">Subject</label>
         {#if realSubjects.length && !typing}
-          <Select id="ae-subj" value={subj} options={[...realSubjects.map((s) => ({ value: s, label: s, color: subjectColor(s, set.subjects) })), { value: OTHER, label: "Another subject..." }]} onpick={pickSubject} />
+          <Select id="ae-subj" value={subj} options={[...realSubjects.map((s) => ({ value: s, label: s, color: subjectColor(s, set.subjects) })), { value: OTHER, label: "Another subject…" }]} onpick={pickSubject} />
         {:else}
           <span class="own"><input id="ae-subj" value={subj} oninput={(e) => (subjPick = e.currentTarget.value)} maxlength="40" placeholder="Its name" autocomplete="off" />
             {#if realSubjects.length}<button type="button" aria-label="Back to your subjects" title="Back to your subjects" onclick={backToList}><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"></path></svg></button>{/if}</span>
@@ -237,12 +237,12 @@
 
 <style>
   .veil { position: fixed; inset: 0; z-index: 40; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 24px; background: rgba(14, 12, 8, 0.42); }
-  .sheet { display: flex; width: min(620px, 100%); max-height: 100%; box-sizing: border-box; color: var(--ink-on-panel); background: rgba(28, 30, 26, 0.92); }
+  .sheet { display: flex; width: min(620px, 100%); max-height: 100%; box-sizing: border-box; color: var(--ink-on-panel); background: var(--paper-panel); }
   /* on a low window the middle scrolls and the buttons stay in reach */
   form { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .inner { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px 12px; mask-image: linear-gradient(#000 calc(100% - 12px), transparent); }
   .inner > * { flex: none; }
-  h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); }
   .row3 { display: flex; gap: 10px; }
   .f { display: flex; flex-direction: column; gap: 5px; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .grow { flex: 1; min-width: 0; }
@@ -263,7 +263,7 @@
   .three { grid-template-columns: repeat(3, 1fr); }
   .opt { position: relative; display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 10px; border-radius: 12px; background: rgba(244, 236, 218, 0.07); box-shadow: inset 0 0 0 1px var(--paper-edge); text-align: center; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .opt:hover { background: var(--hover-on-panel); }
-  .opt.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
+  .opt.on { background: var(--chip); color: var(--chip-ink); }
   .opt input { position: absolute; opacity: 0; pointer-events: none; }
   .opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
   .sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -277,12 +277,12 @@
   .step[aria-disabled="true"] { opacity: 0.4; background: transparent; cursor: default; }
   .opt-l { font-weight: 500; }
   .tchips { margin: 0; display: flex; flex-wrap: wrap; gap: 5px; }
-  .tchips span { padding: 3px 9px; border-radius: 999px; background: rgba(244, 236, 218, 0.1); font-size: var(--fs-small); }
+  .tchips span { padding: 3px 9px; border-radius: var(--r-pill); background: rgba(244, 236, 218, 0.1); font-size: var(--fs-small); }
   .link { align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(244, 236, 218, 0.4); cursor: pointer; }
   .says { display: flex; flex-direction: column; gap: 4px; }
   .est { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(244, 236, 218, 0.06); border: 1px solid var(--paper-edge); }
   .goal { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-  .big { font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
+  .big { font: 600 var(--fs-title) var(--font-display); }
   .sm { font-size: var(--fs-small); color: var(--ink-soft); margin: 0; }
   .fits, .warn { margin: 0; font-size: var(--fs-body); line-height: 1.4; }
   .fits .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
@@ -292,7 +292,7 @@
   .added { color: #c4e08a; }
   .added:not(:has(span)) { margin: 0; }
   .acts { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 6px 24px 20px; }
-  .go { height: 42px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf6ea; font: 700 var(--fs-body) var(--font-body); box-shadow: 0 3px 0 var(--cta-shadow); cursor: pointer; }
+  .go { height: 42px; padding: 0 22px; border: 0; border-radius: var(--r-pill); background: var(--cta); color: #fbf6ea; font: 700 var(--fs-body) var(--font-body); cursor: pointer; }
   .go:hover { background: var(--cta-hi); }
   .go:focus-visible, .link:focus-visible, .step:focus-visible, .own button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>

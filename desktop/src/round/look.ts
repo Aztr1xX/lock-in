@@ -63,6 +63,12 @@ export interface RoundFace {
   /** How much of the shape is left, 1 to 0. */
   left: number;
   countUp: boolean;
+  /** The bell has rung: the seconds left to choose between the break and keeping going. */
+  bell: number | null;
+  /** You kept going: how long the round was meant to be, in minutes. */
+  keptFrom: number;
+  /** The round's last minute, when you can already say you'll keep going. */
+  mayKeep: boolean;
   paused: boolean;
   away: boolean;
   toast: { kind: "phone" | "site" | "app"; text: string } | null;
@@ -121,6 +127,8 @@ export interface Result {
 
 export interface RoundActions {
   togglePause(): void;
+  keepGoing(): void;
+  takeBreak(): void;
   endEarly(): void;
   dismissToast(): void;
   setView(on: boolean): void;

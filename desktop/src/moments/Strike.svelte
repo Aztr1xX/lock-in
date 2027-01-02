@@ -106,19 +106,19 @@
 
 <style>
   .strike { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0; padding-bottom: 18px; box-sizing: border-box; font-family: var(--font-body); cursor: pointer; }
-  h2 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+  h2 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
   .card { position: relative; flex: none; width: 936px; height: 468px; }
   .foe { position: absolute; left: 292px; top: 0; width: 216px; height: 80px; border-radius: 16px; border: 1px solid var(--paper-edge); background: var(--paper-panel); }
   h2 { margin-bottom: 26px; }
-  .hint { margin-top: 14px; padding: 4px 12px; border-radius: 999px; background: var(--paper-panel); color: var(--ink-on-panel); font-size: var(--fs-body); }
+  .hint { margin-top: 14px; padding: 4px 12px; border-radius: var(--r-pill); background: var(--paper-panel); color: var(--ink-on-panel); font-size: var(--fs-body); }
 
   /* drawn 520 x 260 and shown half as big again */
   .art { position: absolute; left: 0; top: 0; width: 520px; height: 260px; transform: scale(1.8); transform-origin: 0 0; color: #f1e7d2; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .art :global(.sk-svg) { position: absolute; inset: 0; overflow: visible; }
-  .name { position: absolute; left: 304px; top: 12px; font: 600 var(--fs-lead) var(--font-display); line-height: 22px; font-variation-settings: "SOFT" 100; }
+  .name { position: absolute; left: 304px; top: 12px; font: 600 var(--fs-lead) var(--font-display); line-height: 22px; }
   .hp { position: absolute; left: 304px; top: 54px; font-size: var(--fs-small); line-height: 18px; color: var(--ink-soft); }
   .hp.won { color: #c4e08a; }
-  .num { position: absolute; left: 290px; width: 224px; bottom: 122px; display: flex; flex-direction: column; align-items: center; font: 700 var(--fs-display)/1.05 var(--font-display); font-variation-settings: "SOFT" 100; color: var(--c); -webkit-text-stroke: 5px #1e1a14; paint-order: stroke fill; }
+  .num { position: absolute; left: 290px; width: 224px; bottom: 134px; display: flex; flex-direction: column; align-items: center; font: 700 var(--fs-display)/1.05 var(--font-display); color: var(--c); -webkit-text-stroke: 5px #1e1a14; paint-order: stroke fill; }
   .num small { font-size: var(--fs-lead); }
   .loot { position: absolute; left: 254px; width: 260px; top: 224px; display: flex; justify-content: center; }
   .loot > span { height: 26px; padding: 0 12px 0 10px; box-sizing: border-box; border-radius: 13px; background: rgba(20, 16, 12, 0.62); border: 1px solid rgba(242, 207, 102, 0.55); font-size: var(--fs-small); line-height: 24px; }

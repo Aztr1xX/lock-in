@@ -53,16 +53,16 @@
   // ---------- words ----------
   const when = $derived(x.passed ? "Done" : x.daysLeft === 0 ? "Today" : x.daysLeft === 1 ? "Tomorrow" : `in ${x.daysLeft} days`);
   const line = $derived.by(() => {
-    if (today) return project ? "Nearly there! Tell me how it went once it's in." : "You have got this. Tell me how it went after!";
+    if (today) return project ? "Nearly there! Tell me how it went once it's in." : "Good luck! Tell me how it went after.";
     if (stage === "won") return "We did it! The rain gave your plant a big push.";
-    if (stage === "coming") return left <= x.roundMin ? `One more round of ${x.subject} and it is gone!` : `${per <= x.roundMin ? "A round" : hm(per)} of ${x.subject} a day and it is gone by ${by}.`;
+    if (stage === "coming") return left <= x.roundMin ? `One more round of ${x.subject} and it's gone!` : `${per <= x.roundMin ? "A round" : hm(per)} of ${x.subject} a day and it's gone by ${by}.`;
     if (x.how === "Rough") return done > 0 ? `Rough ones happen. You still put in ${hm(done)}, and that counts.` : "Rough ones happen. The next one starts fresh.";
-    return x.how === "Okay" ? "Okay is good! On to the next one." : x.how === "Went well" ? (done > 0 ? `Yes! All that ${project ? "work" : "revision"} paid off.` : "Yes! Well done.") : "It is done! However it went, you showed up for it.";
+    return x.how === "Okay" ? "Okay is good! On to the next one." : x.how === "Went well" ? (done > 0 ? `Yes! All that ${project ? "work" : "revision"} paid off.` : "Yes! Well done.") : "It's over! How did it go?";
   });
   const over = $derived(project ? "The project is handed in" : `The ${w.the} is done`);
-  const kept = $derived(done >= x.goalMin ? `${over}, and you ${project ? "did" : "revised"} your whole ${hm(x.goalMin)}. That is what the jar holds.`
-    : done > 0 ? `${over}. You put in ${hm(done)} of your ${hm(x.goalMin)}, and that is what the jar holds. No penalty for the rest.`
-      : `${over}. No rounds went towards this one, so there is no rain in its jar. No penalty for that.`);
+  const kept = $derived(done >= x.goalMin ? `${over}, and you ${project ? "did" : "revised"} your whole ${hm(x.goalMin)}. That's what the jar holds.`
+    : done > 0 ? `${over}. You put in ${hm(done)} of your ${hm(x.goalMin)}, and that's what the jar holds. No penalty for the rest.`
+      : `${over}. No rounds went towards this one, so there's no rain in its jar.`);
 
   // ---------- what you can change ----------
   let editing = $state(false), picked = $state(false);
@@ -190,29 +190,29 @@
   .says::after { content: ""; position: absolute; left: 110px; bottom: -10px; width: 18px; height: 18px; background: var(--bubble); border: solid var(--bubble-edge); border-width: 0 1px 1px 0; transform: rotate(45deg); }
 
   /* the card */
-  .card { position: relative; flex: none; align-self: flex-end; margin: 88px 28px 24px; width: 392px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; border-radius: var(--r-panel); background: var(--paper-panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--paper-edge); }
+  .card { position: relative; flex: none; align-self: flex-end; margin: 88px 28px 24px; width: 392px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; border-radius: var(--r-panel); background: var(--paper-panel); border: 1px solid var(--paper-edge); }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .row.base { align-items: baseline; }
   .row.mid { justify-content: flex-start; }
   header, .health { display: flex; flex-direction: column; gap: 6px; }
-  .tag { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
-  .tag.early { color: #c4e08a; }
-  h1, .big { font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+  .tag { font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); text-wrap: balance; }
+  .tag.early { color: #c4e08a; font-weight: 700; }
+  h1, .big { font: 600 var(--fs-title) var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
   h1 { min-width: 0; overflow-wrap: anywhere; }
-  .when { flex: none; padding: 5px 12px; border-radius: 999px; background: rgba(241, 231, 210, 0.16); font-size: var(--fs-small); font-weight: 700; }
+  .when { flex: none; padding: 5px 12px; border-radius: var(--r-pill); background: rgba(241, 231, 210, 0.16); font-size: var(--fs-small); font-weight: 700; }
   .when.now { background: var(--warn-ink); color: var(--ink); }
   .passed .when { background: rgba(241, 231, 210, 0.16); }
   .soft { font-size: var(--fs-small); line-height: 1.4; color: var(--ink-soft); }
   .soft.warn { color: var(--warn-ink); }
-  .bar { position: relative; height: 14px; border-radius: 999px; background: rgba(16, 14, 10, 0.55); overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6e7684, #8d96a4); transition: width 300ms; }
+  .bar { position: relative; height: 14px; border-radius: var(--r-pill); background: rgba(16, 14, 10, 0.55); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: var(--r-pill); background: linear-gradient(90deg, #6e7684, #8d96a4); transition: width 300ms; }
   .bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(241, 231, 210, 0.45) 0 0) 25% 0 / 2px 100% no-repeat, linear-gradient(rgba(241, 231, 210, 0.45) 0 0) 50% 0 / 2px 100% no-repeat; }
   .box { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-card); background: rgba(16, 14, 10, 0.32); line-height: 1.45; }
   .box.won { background: rgba(157, 187, 106, 0.22); }
   .box.pace { flex-direction: column; align-items: stretch; gap: 8px; line-height: 1.4; }
   .jar { flex: none; }
   .won.fresh .jar { animation: land 0.7s 2.8s cubic-bezier(0.3, 1.6, 0.5, 1) both; } /* opened again later, the jar is simply there */
-  .chip { flex: none; padding: 3px 10px; border-radius: 999px; background: rgba(241, 231, 210, 0.16); color: var(--ink-on-panel); font-size: var(--fs-small); font-weight: 700; }
+  .chip { flex: none; padding: 3px 10px; border-radius: var(--r-pill); background: rgba(241, 231, 210, 0.16); color: var(--ink-on-panel); font-size: var(--fs-small); font-weight: 700; }
   .chip.good { background: var(--chip); color: var(--chip-ink); }
   .chip.day { background: var(--warn-ink); color: var(--ink); }
   b { font-weight: 600; }
@@ -228,8 +228,8 @@
   .mark { flex-wrap: wrap; }
   .saved { font-size: var(--fs-small); color: #c4e08a; }
   .foot { position: relative; flex: none; align-self: center; margin: auto 0 16px; }
-  .card button { border-radius: 999px; font: 600 var(--fs-body) var(--font-body); white-space: nowrap; cursor: pointer; transition: background-color var(--t-quick), color var(--t-quick); }
-  .card .main { height: 46px; padding: 0 24px; border: 0; background: var(--cta); color: #f6eedc; box-shadow: 0 3px 0 var(--cta-shadow); }
+  .card button { border-radius: var(--r-pill); font: 600 var(--fs-body) var(--font-body); white-space: nowrap; cursor: pointer; transition: background-color var(--t-quick), color var(--t-quick); }
+  .card .main { height: 46px; padding: 0 24px; border: 0; background: var(--cta); color: #f6eedc; }
   .card .main:hover { background: var(--cta-hi); }
   .card .ghost, .card .pick { height: 46px; padding: 0 18px; border: 1px solid rgba(241, 231, 210, 0.3); background: transparent; color: var(--cream); }
   .card .ghost:hover, .card .pick:hover { background: rgba(241, 231, 210, 0.14); }
@@ -241,7 +241,8 @@
   input { width: 64px; height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 10px; border: 1.5px solid #8f846e; background: rgba(16, 14, 10, 0.4); color: var(--cream); font: 600 var(--fs-body) var(--font-body); }
   button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-  @keyframes away { 0%, 40% { transform: none; opacity: 1; } 100% { transform: translate(260px, -90px) scale(0.35); opacity: 0; } }
+  /* it starts a little lower and smaller than in the fight, so all of it is in the window, with the sun behind it */
+  @keyframes away { 0%, 40% { transform: translate(6px, 62px) scale(0.8); opacity: 1; } 100% { transform: translate(260px, -90px) scale(0.35); opacity: 0; } }
   @keyframes pour { 0% { opacity: 0; } 12%, 55% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes fall { to { stroke-dashoffset: -38; } }
   @keyframes show { from { opacity: 0; } }

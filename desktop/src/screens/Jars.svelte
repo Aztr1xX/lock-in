@@ -76,7 +76,7 @@
   <div class="shelves" style="width: {W + 14}px" use:arrows={{ items: ".jar" }}>
     {#each Array.from({ length: rows }, (_, r) => r) as r (r)}
       <div class="row" style="width: {W}px; grid-template-columns: repeat({across}, 1fr)">
-        <svg class="board" viewBox="0 0 {W} 50" width={W} height="50" aria-hidden="true">{@html board}</svg>
+        <svg class="plank" viewBox="0 0 {W} 50" width={W} height="50" aria-hidden="true">{@html board}</svg>
         {#each Array.from({ length: across }, (_, c) => r * across + c) as i (i)}
           {@const j = jars[i]}
           {#if j}
@@ -141,13 +141,13 @@
   .shrubert { right: 101px; bottom: 76px; width: 108px; height: 131px; }
 
   header { position: absolute; left: var(--pad); top: 30px; width: 660px; text-shadow: 0 1px 3px rgba(20, 12, 8, 0.6); }
-  h1 { margin: 16px 0 4px; font: 600 var(--fs-display)/1.1 var(--font-display); font-variation-settings: "SOFT" 100; }
+  h1 { margin: 16px 0 4px; font: 600 var(--fs-display)/1.1 var(--font-display); }
   header p { margin: 0; max-width: 560px; font-size: var(--fs-body); line-height: 1.4; }
   header .ghost-btn { background: rgba(28, 20, 14, 0.4); }
 
   .shelves { position: absolute; left: var(--pad); top: 186px; bottom: 98px; box-sizing: border-box; padding: 8px 0 12px; overflow-y: auto; overflow-x: hidden; mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 18px), transparent); }
   .row { position: relative; display: grid; height: 246px; }
-  .board { position: absolute; left: 0; top: 131px; overflow: visible; filter: drop-shadow(0 7px 0 rgba(20, 12, 8, 0.28)); }
+  .plank { position: absolute; left: 0; top: 131px; overflow: visible; filter: drop-shadow(0 7px 0 rgba(20, 12, 8, 0.28)); }
   .jar, .spare { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; }
   .spare { height: 134px; justify-content: flex-end; }
   .spare svg, .jar svg { flex: none; overflow: visible; }
@@ -169,12 +169,12 @@
   .about p, .about h2, dl, dd { margin: 0; }
   .what { display: flex; align-items: center; gap: 8px; font-size: var(--fs-small); font-weight: 600; }
   .what i { width: 10px; height: 10px; border-radius: 50%; }
-  h2 { font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; overflow-wrap: anywhere; }
+  h2 { font: 600 var(--fs-title)/1.2 var(--font-display); overflow-wrap: anywhere; }
   .about h2 + .soft { margin-top: -6px; }
   .soft { font-size: var(--fs-small); color: var(--ink-soft); }
   .did { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 10px; font-size: var(--fs-body); }
-  .bar { flex: 1 0 100%; height: 9px; border-radius: 999px; background: rgba(12, 10, 8, 0.4); overflow: hidden; }
-  .bar span { display: block; height: 100%; border-radius: 999px; }
+  .bar { flex: 1 0 100%; height: 9px; border-radius: var(--r-pill); background: rgba(12, 10, 8, 0.4); overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: var(--r-pill); }
   dl { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-small); }
   dl div { display: flex; justify-content: space-between; gap: 12px; }
   dt { color: var(--ink-soft); }

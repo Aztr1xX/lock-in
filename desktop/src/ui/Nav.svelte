@@ -3,11 +3,10 @@
 </script>
 
 <script lang="ts">
-  // The tab bar on every main screen: icons only, with the name in a small label on hover or
-  // keyboard focus, or always under the icon if that's how you like it (Settings > Focus screen). Stats, Hero and Map join it once there is something in them. The open tab sits on a green chip.
+  // The tabs on every main screen: their names, written straight on the sky. Stats, Gardener and Map join
+  // once there is something in them. The one you're on has a sprig under it.
   import { updater } from "../lib/updater.svelte";
   import { store } from "../game/store.svelte";
-  import { TAB_ICONS } from "./icons";
   let { current, onnav }: { current: Tab; onnav: (t: Tab) => void } = $props();
   const TABS: { key: Tab; label: string }[] = [
     { key: "home", label: "Home" },
@@ -18,40 +17,34 @@
     { key: "settings", label: "Settings" },
   ];
   const opened = $derived(store.game.opened);
-  const named = $derived(store.data.settings.tabNames);
   const tabs = $derived(TABS.filter((t) => !["hero", "map", "stats"].includes(t.key) || opened.has(t.key as "hero" | "map" | "stats") || t.key === current));
   // a dot says something is waiting in there
   const waiting = (t: Tab) => (t === "settings" && updater.s.kind === "ready" ? "update ready" : t === "hero" && store.game.choice?.ready ? "ability to choose" : "");
 </script>
 
-<nav aria-label="Main" class="nav" class:named>
+<nav aria-label="Main" class="nav">
   {#each tabs as t (t.key)}
     {@const dot = waiting(t.key)}
-    <button type="button" class="tab" class:on={current === t.key} aria-label={dot ? `${t.label}, ${dot}` : t.label} aria-current={current === t.key ? "page" : undefined} onclick={() => onnav(t.key)}>
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{@html TAB_ICONS[t.key]}</svg>
-      {#if dot}<i class="dot" aria-hidden="true"></i>{/if}
-      {#if named}<span class="name" aria-hidden="true">{t.label}</span>{/if}
-      {#if !named || dot}<span class="tip" aria-hidden="true">{named ? dot : dot ? `${t.label}: ${dot}` : t.label}</span>{/if}
+    <button type="button" class="tab rd-ink" class:on={current === t.key} aria-label={dot ? `${t.label}, ${dot}` : t.label} title={dot ? dot.charAt(0).toUpperCase() + dot.slice(1) : undefined} aria-current={current === t.key ? "page" : undefined} onclick={() => onnav(t.key)}>
+      {t.label}{#if dot}<i class="dot" aria-hidden="true"></i>{/if}
+      {#if current === t.key}<svg class="sprig" aria-hidden="true" viewBox="0 0 46 13" width="46" height="13"><path class="stem" d="M2 7C10 3.500 18 10 27 6.500S36 5 38 5.500" pathLength="1" /><path class="leaf" d="M29 6.200C31 0.500 38 -0.500 44 2.200C41.500 7.500 35 9 29 6.200Z" /><path class="leaf two" d="M14 7C12.500 11 8.500 12.500 5 11.800C6 8.500 10 6.500 14 7Z" /></svg>{/if}
     </button>
   {/each}
 </nav>
 
 <style>
-  .nav { display: flex; gap: 2px; padding: 4px; border-radius: var(--r-pill); background: var(--paper-panel); border: 1px solid var(--paper-edge); box-shadow: var(--paper-lift); }
-  .tab { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-on-panel); cursor: pointer; transition: background-color var(--t-quick), color var(--t-quick), transform var(--t-quick); }
-  .tab:hover { background: var(--hover-on-panel); }
-  .tab:active { transform: scale(0.92); }
-  .tab.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
-  /* the bar grows up as much as down, so it stays clear of the panels under it */
-  .named { margin-top: -8px; }
-  .named .tab { grid-auto-rows: auto; align-content: center; gap: 2px; width: auto; min-width: 58px; height: 50px; padding: 0 10px; border-radius: 22px; }
-  .named.nav { border-radius: 27px; }
-  .name { font: 600 var(--fs-small)/1.2 var(--font-body); }
-  .named .dot { right: calc(50% - 15px); }
-  .dot { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(28, 30, 26, 0.85); }
-  .tab:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  /* small enough to hang in the gap between the bar and the panels, which start 14 px below it */
-  .tip { position: absolute; top: calc(100% + 1px); left: 50%; transform: translate(-50%, -4px); padding: 0 8px; border-radius: 6px; background: var(--pop); color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); line-height: 16px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 120ms, transform 160ms var(--ease-out); z-index: 5; }
-  .tab:hover .tip, .tab:focus-visible .tip { opacity: 1; transform: translate(-50%, 0); transition-delay: 250ms; }
-  @media (prefers-reduced-motion: reduce) { .tab, .tip { transition: none; } }
+  .nav { display: flex; gap: 4px; }
+  .tab { position: relative; height: 36px; padding: 0 11px; border: 0; border-radius: var(--r-pill); background: transparent; font: 550 var(--fs-body) var(--font-body); white-space: nowrap; cursor: pointer; transition: background-color var(--t-quick); }
+  .tab:hover { background: rgb(var(--halo) / 0.28); }
+  .tab.on { font-weight: 700; }
+  /* the tab you're on has grown a sprig */
+  .sprig { position: absolute; left: 50%; bottom: -5px; margin-left: -23px; overflow: visible; pointer-events: none; }
+  .stem { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; animation: grow 320ms var(--ease-out) backwards; }
+  .leaf { fill: var(--leaf); stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; transform-box: fill-box; transform-origin: 0 80%; animation: open 260ms 220ms var(--ease-spring) backwards; }
+  .two { transform-origin: 100% 0; animation-delay: 140ms; }
+  @keyframes grow { from { stroke-dashoffset: 1; } }
+  @keyframes open { from { transform: scale(0); } }
+  .dot { position: absolute; top: 6px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 1.5px var(--ink); }
+  .tab:focus-visible { outline: 3px solid var(--focus-sky); outline-offset: 0; }
+  @media (prefers-reduced-motion: reduce) { .tab { transition: none; } .stem, .leaf { animation: none; } }
 </style>

@@ -293,7 +293,7 @@
     {#if timelapse}<p class="msg">Each frame of the time-lapse is a blend of everything the camera saw in that stretch, like a real time-lapse camera, so it plays smoothly. Suggested setting for this PC: {SMOOTHNESS.find((s) => s.fps === suggestion.fps)?.name} ({suggestion.why}).</p>{/if}
   {/if}
 
-  {#if phase === "starting"}<p class="msg">Opening the camera and loading the models...</p>{/if}
+  {#if phase === "starting"}<p class="msg">Opening the camera and loading the models…</p>{/if}
 
   {#if phase === "running" && round}
     <div class="timer" class:held={!!round.hold}>

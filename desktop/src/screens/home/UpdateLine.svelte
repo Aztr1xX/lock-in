@@ -29,7 +29,7 @@
 {/if}
 
 <style>
-  .line { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 6px 0 16px; border: 1px solid var(--paper-edge); border-radius: var(--r-pill); background: var(--grain), var(--paper-panel); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); white-space: nowrap; }
+  .line { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 6px 0 16px; border: 1px solid var(--paper-edge); border-radius: var(--r-pill); background: var(--paper-panel); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); white-space: nowrap; }
   .link, .v { padding: 0; border: 0; background: none; color: inherit; font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   .link { text-decoration: underline; text-decoration-color: rgba(244, 236, 218, 0.4); text-underline-offset: 3px; }
   .v { padding: 4px 6px; border-radius: 8px; font: 500 var(--fs-small) var(--font-body); font-variant-numeric: tabular-nums; color: #f4ecda; --halo: 24 18 12; }

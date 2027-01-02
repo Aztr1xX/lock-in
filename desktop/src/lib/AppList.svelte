@@ -62,7 +62,7 @@
 {#if locked}<p class="msg">Changes apply from your next round.</p>{/if}
 
 {#if loading}
-  <p class="msg">Looking for installed apps...</p>
+  <p class="msg">Looking for installed apps…</p>
 {:else if needGuard}
   <p class="msg">Set up blocking, and your games and launchers will show here.</p>
 {:else if !rows.length}

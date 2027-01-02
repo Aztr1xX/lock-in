@@ -42,15 +42,15 @@
 
 <style>
   .veil { position: absolute; inset: 0; z-index: 60; background: rgba(20, 16, 10, 0.45); }
-  .card { position: absolute; z-index: 61; left: 50%; top: 50%; translate: -50% -50%; width: 500px; box-sizing: border-box; padding: 24px 26px; border: 1px solid var(--paper-edge); border-radius: var(--r-panel); background: var(--grain), var(--bubble); color: var(--ink-on-panel); box-shadow: var(--paper-lift); font-family: var(--font-body); display: flex; flex-direction: column; gap: 14px; }
+  .card { position: absolute; z-index: 61; left: 50%; top: 50%; translate: -50% -50%; width: 500px; box-sizing: border-box; padding: 24px 26px; border: 1px solid var(--paper-edge); border-radius: var(--r-panel); background: var(--bubble); color: var(--ink-on-panel); box-shadow: var(--paper-lift); font-family: var(--font-body); display: flex; flex-direction: column; gap: 14px; }
   .shrub { position: absolute; right: 24px; bottom: 100%; width: 92px; margin-bottom: -10px; overflow: visible; }
-  h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); }
   p { margin: 0; font-size: var(--fs-body); line-height: 1.5; }
   .week { font-size: var(--fs-lead); font-weight: 600; }
   .small, .row span { font-size: var(--fs-small); color: var(--ink-soft); }
   .err { color: var(--warn-ink); font-weight: 600; }
   .row { display: flex; align-items: center; gap: 12px; }
-  .main { height: 44px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
+  .main { height: 44px; padding: 0 24px; border: 0; border-radius: var(--r-pill); background: var(--cta); color: #fbf4e4; font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   .main:hover { background: var(--cta-hi); }
   .link { padding: 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .later { align-self: flex-start; }

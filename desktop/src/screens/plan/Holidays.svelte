@@ -71,7 +71,7 @@
 
 <style>
   section { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
-  h2 { margin: 0; font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-lead) var(--font-display); }
   p { margin: 0; font-size: var(--fs-small); line-height: 1.45; color: var(--ink-soft); }
   .two { display: flex; flex-wrap: wrap; gap: 10px; }
   .f { flex: 1 1 148px; display: flex; flex-direction: column; gap: 5px; }

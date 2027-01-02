@@ -58,22 +58,27 @@ export function gardenLand(L: Light, style: WorldStyle, id: string): string {
   const haze = (c: string, t: number) => mix(c, L.sky2, t), day = L.stars < 0.2;
   const far = haze(L.far, 0.32), far2 = haze(L.far2, 0.18), mid = L.mid, near = L.near;
   const rim = (d: string, c: string, w: number, o: number) => (day ? `<path d="${d}" fill="none" stroke="${EDGE(c)}" stroke-width="${w}" opacity="${o}"></path>` : "");
-  return `<defs><clipPath id="${id}-f"><path d="${FAR2}"></path></clipPath><clipPath id="${id}-m"><path d="${MID}"></path></clipPath></defs>`
-    + `<path d="${FAR}" fill="${far}"></path>`
+  return `<defs><clipPath id="${id}-f"><path d="${FAR2}"></path></clipPath><clipPath id="${id}-m"><path d="${MID}"></path></clipPath>`
+    // each hill is lighter along its top and deepens towards its foot, so they stand one behind the other
+    + `<linearGradient id="${id}-far" x1="0" y1="386" x2="0" y2="490" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${day ? mix(far, "#fff3d6", 0.16) : far}"></stop><stop offset="1" stop-color="${mix(far, far2, 0.45)}"></stop></linearGradient>`
+    + `<linearGradient id="${id}-foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="${shade(mid)}" stop-opacity="0"></stop><stop offset="1" stop-color="${shade(mid)}" stop-opacity="0.34"></stop></linearGradient>`
+    + `<linearGradient id="${id}-lawn" x1="0" y1="590" x2="0" y2="800" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${mix(near, L.treeHi, 0.3)}"></stop><stop offset="0.45" stop-color="${near}"></stop><stop offset="1" stop-color="${mix(near, L.tree, 0.55)}"></stop></linearGradient></defs>`
+    + `<path d="${FAR}" fill="url(#${id}-far)"></path>`
+    + rim(FAR, far, 2.4, 0.55)
     + `<path d="${FAR2}" fill="${shade(far)}" opacity="0.22" transform="translate(0 -4)"></path>`
-    + `<g clip-path="url(#${id}-f)"><path d="${FAR2}" fill="${far2}"></path>${FIELDS_FAR.map((f) => `<path d="${f.d}" fill="${tint(far2, f.t)}"></path>`).join("")}${HEDGE_FAR.map((h, i) => hedge(h, 8.5, i + 1, L, 0.34)).join("")}</g>`
+    + `<g clip-path="url(#${id}-f)"><path d="${FAR2}" fill="${far2}"></path>${FIELDS_FAR.map((f) => `<path d="${f.d}" fill="${tint(far2, f.t)}"></path>`).join("")}${HEDGE_FAR.map((h, i) => hedge(h, 8.5, i + 1, L, 0.34)).join("")}<rect x="0" y="440" width="1280" height="124" fill="url(#${id}-foot)"></rect></g>`
     + rim(FAR2, far2, 2, 0.4)
     + tree({ x: 352, y: 474, k: 0.4, seed: 31, far: 0.36 }, L) + tree({ x: 374, y: 473, k: 0.3, seed: 32, far: 0.36 }, L) + tree({ x: 602, y: 452, k: 0.36, seed: 33, far: 0.38 }, L) + poplar({ x: 752, y: 458, k: 0.42, seed: 34, far: 0.36 }, L) + poplar({ x: 766, y: 459, k: 0.34, seed: 35, far: 0.36 }, L) + tree({ x: 1150, y: 462, k: 0.38, seed: 36, far: 0.38 }, L) + tree({ x: 140, y: 480, k: 0.38, seed: 37, far: 0.36 }, L)
     + `<path d="${MID}" fill="${shade(far2)}" opacity="0.28" transform="translate(0 -6)"></path>`
     + `<g clip-path="url(#${id}-m)"><path d="${MID}" fill="${mid}"></path>${FIELDS_MID.map((f) => `<path d="${f.d}" fill="${tint(mid, f.t)}"></path>`).join("")}`
     + `<path d="${ROWS}" fill="none" stroke="${mix(mid, "#141c1c", 0.2)}" stroke-width="5" stroke-linecap="round" stroke-dasharray="6 3.500" opacity="0.6"></path><path d="${ROWS}" fill="none" stroke="${mix(mid, L.treeHi, 0.6)}" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 5.500" transform="translate(-1 -1.500)" opacity="0.8"></path>`
-    + `${HEDGE_MID.map((h, i) => hedge(h, 13, i + 11, L)).join("")}</g>`
+    + `${HEDGE_MID.map((h, i) => hedge(h, 13, i + 11, L)).join("")}<rect x="0" y="508" width="1280" height="116" fill="url(#${id}-foot)"></rect></g>`
     + rim(MID, mid, 2, 0.38)
     + tree({ x: 58, y: 551, k: 1.06, seed: 3, far: 0.05 }, L) + tree({ x: 112, y: 548, k: 0.76, seed: 5, far: 0.05 }, L, { c: "#e58a80", n: 9 }) + poplar({ x: 226, y: 543, k: 0.95, seed: 6, far: 0.05 }, L) + poplar({ x: 248, y: 545, k: 0.76, seed: 7, far: 0.05 }, L)
     + tree({ x: 436, y: 538, k: 0.84, seed: 8, far: 0.05 }, L) + poplar({ x: 906, y: 543, k: 1.06, seed: 21, far: 0.03 }, L) + poplar({ x: 929, y: 545, k: 0.84, seed: 23, far: 0.03 }, L) + poplar({ x: 950, y: 542, k: 0.96, seed: 25, far: 0.03 }, L)
     + tree({ x: 1094, y: 534, k: 0.8, seed: 14, far: 0.03 }, L, { c: "#e58a80", n: 9 }) + tree({ x: 1040, y: 532, k: 1.16, seed: 11, far: 0.03 }, L) + tree({ x: 1226, y: 530, k: 1.04, seed: 17, far: 0.03 }, L)
     + bush({ x: 772, y: 560, w: 15, seed: 4 }, L, { c: "#f3b3bd", n: 8 }) + cottage({ x: 826, y: 558, k: 1.02, seed: 2 }, L, style) + bush({ x: 884, y: 561, w: 13, seed: 6 }, L)
-    + `<path d="${NEAR}" fill="${shade(mid)}" opacity="0.3" transform="translate(0 -6)"></path><path d="${NEAR}" fill="${near}"></path>` + rim(NEAR, near, 2.2, 0.35)
+    + `<path d="${NEAR}" fill="${shade(mid)}" opacity="0.3" transform="translate(0 -6)"></path><path d="${NEAR}" fill="url(#${id}-lawn)"></path>` + rim(NEAR, near, 2.2, 0.35)
     // light lying across the lawn, broad and soft
     + `<path d="M-10 640 C160 622 300 640 430 634 C330 660 120 672 -10 668 Z M700 726 C880 700 1100 706 1290 692 L1290 716 C1120 732 900 740 700 726 Z M90 752 C240 734 330 742 372 738 C330 764 180 776 90 752 Z" fill="${mix(near, L.treeHi, 0.42)}" opacity="0.4"></path>`
     + pathArt([TO_DOOR, LANE], 5, L, style)

@@ -23,7 +23,7 @@ export type { SaveData, Settings, Scene, TimerStyle } from "./save";
 
 // ---------- the store ----------
 const CLOCK_MAX = "clock.max";
-const BACKED_UP = "backup.at";
+const BACKED_UP = "backup.at", BACKUP_LATER = "backup.later";
 const uid = () => (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
 /** Saves from 0.4 (version 1) are worked out again from every round, which takes seconds for a year or more. */
 const slowToOpen = (raw: unknown) => { const s = raw as { v?: number; rounds?: unknown[] } | null; return s?.v === 1 && (s.rounds?.length ?? 0) > 300; };
@@ -140,6 +140,9 @@ class Store {
     catch (e) { throw e instanceof SaveError && e.why === "newer" ? "A newer Study Shrub made that backup. Update this one first." : "That backup is damaged, so it can't be opened."; }
   }
   get backedUpAt(): number { return this.data.seen[BACKED_UP] ?? 0; }
+  /** When you last said "Later" to making one. */
+  get backupLaterAt(): number { return this.data.seen[BACKUP_LATER] ?? 0; }
+  backupLater() { this.set({ ...this.data, seen: { ...this.data.seen, [BACKUP_LATER]: Date.now() } }); }
 
   private set(next: SaveData) {
     // remember the latest time this save has seen, so a clock moved back can't log rounds in the past

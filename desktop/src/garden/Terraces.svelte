@@ -527,7 +527,7 @@
       onpointerdown={(e) => { railDrag = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); railTo(e, e.currentTarget as HTMLElement); }}
       onpointermove={(e) => { if (railDrag) railTo(e, e.currentTarget as HTMLElement); }}
       onpointerup={() => (railDrag = false)}>
-      {#if totalH > height + 2}<span class="thumb" style="top: {thumb.y}px; height: {thumb.h}px"></span>{/if}
+      {#if totalH > height + 2}<span class="thumb" style="top: {thumb.y}px; height: {thumb.h - 8}px"></span>{/if}
       {#if nowLabel}<span class="now" class:show={moving || railDrag} style="top: {Math.min(railH - 14, Math.max(14, thumb.y + thumb.h / 2))}px">{nowLabel}</span>{/if}
       {#each railMarks as m}<span class="mark" class:year={m.year} style="top: {m.y}px">{m.text}</span>{/each}
     </div>
@@ -553,7 +553,7 @@
 
 <style>
   .terr { position: relative; }
-  .land { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 26px; }
+  .land { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: var(--r-panel); }
   .hedge { position: absolute; pointer-events: none; background-repeat: repeat-x; filter: var(--dim); }
   .hedge.down { background-repeat: repeat-y; }
   .scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; outline: none; }
@@ -562,7 +562,7 @@
   .world { position: relative; width: 100%; }
   .world.zooming { animation: settle 300ms var(--ease-out); }
   @keyframes settle { from { opacity: 0.35; transform: scale(0.985); } }
-  .lawn { position: absolute; left: 0; right: 0; border-radius: 26px 26px 0 0; filter: var(--dim); }
+  .lawn { position: absolute; left: 0; right: 0; border-radius: var(--r-panel) 26px 0 0; filter: var(--dim); }
   .seg, .deco { position: absolute; left: 0; overflow: visible; pointer-events: none; filter: var(--dim); }
   .deco { left: auto; filter: var(--dim); } /* what you bought stays as bright after dark as your plants */
   .tile { position: absolute; display: block; padding: 0; border: 0; border-radius: 14px; background: transparent; color: inherit; cursor: pointer; transition: opacity 240ms var(--ease-out); }
@@ -577,7 +577,7 @@
   .tile:focus-visible { outline: 3px solid var(--focus-sky); outline-offset: 2px; }
   .tile:hover :global(.pp) { animation: sway 1.6s ease-in-out; }
   @keyframes sway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-3deg); } 65% { transform: rotate(2deg); } }
-  .tag { position: absolute; top: 0; left: 50%; translate: -50% 0; max-width: 130%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: rgba(20, 17, 12, 0.6); font-size: var(--fs-small); font-weight: 600; color: #f4ecda; }
+  .tag { position: absolute; top: 0; left: 50%; translate: -50% 0; max-width: 130%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 8px; border-radius: var(--r-pill); background: rgba(20, 17, 12, 0.6); font-size: var(--fs-small); font-weight: 600; color: #f4ecda; }
   .growing { position: absolute; pointer-events: auto; }
   .growing :global(.pp) { position: absolute; left: 0; top: 0; filter: var(--pdim); }
   /* what is growing, on a little sign in front of it */
@@ -594,21 +594,22 @@
   @keyframes fly { 0% { transform: translate(0, 0); opacity: 0.2; } 50% { opacity: 1; } 100% { transform: translate(18px, -14px); opacity: 0.3; } }
   /* the date rail */
   .rail { position: absolute; right: 0; box-sizing: border-box; border-radius: 16px; cursor: pointer; touch-action: none; }
-  .thumb { position: absolute; right: 3px; width: 5px; border-radius: 999px; background: rgba(244, 236, 218, 0.75); }
-  .mark { position: absolute; right: 12px; translate: 0 -50%; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); white-space: nowrap; pointer-events: none; }
-  .now { position: absolute; right: 10px; translate: 0 -50%; padding: 2px 5px; border-radius: 6px; font: 700 var(--fs-small) var(--font-body); white-space: nowrap; background: var(--chip); color: var(--chip-ink); opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
+  /* the stretch of time you're looking at, lit behind its dates */
+  .thumb { position: absolute; left: 4px; right: 4px; margin: 4px 0; border-radius: 12px; background: rgba(157, 187, 106, 0.24); box-shadow: inset 0 0 0 1.5px rgba(157, 187, 106, 0.6); }
+  .mark { position: absolute; left: 0; right: 0; text-align: center; translate: 0 -50%; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); white-space: nowrap; pointer-events: none; }
+  .now { position: absolute; left: 50%; translate: -50% -50%; padding: 2px 5px; border-radius: 6px; font: 700 var(--fs-small) var(--font-body); white-space: nowrap; background: var(--chip); color: var(--chip-ink); opacity: 0; transition: opacity 200ms; pointer-events: none; z-index: 2; }
   .now.show { opacity: 1; }
   .mark.year { font-weight: 800; color: var(--ink-on-panel); }
   /* plants on screen */
   .view-bar { position: absolute; bottom: 14px; translate: -50% 0; display: flex; gap: 8px; align-items: center; }
   /* no frosted blur here: the garden scrolls underneath, and re-blurring it every frame is costly */
-  .view-bar .panel { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--grain), rgba(30, 32, 26, 0.86); }
-  .zoom { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
+  .view-bar .panel { background: rgba(30, 32, 26, 0.86); }
+  .zoom { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--r-pill); }
   .zl { padding: 0 10px 0 12px; font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); white-space: nowrap; }
-  .zoom button { min-width: 44px; height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); font: 700 var(--fs-small) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--t-quick); white-space: nowrap; }
+  .zoom button { min-width: 44px; height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-on-panel); font: 700 var(--fs-small) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--t-quick); white-space: nowrap; }
   .zoom button:hover:not(.on) { background: var(--hover-on-panel); }
-  .zoom button.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
-  .newest { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .zoom button.on { background: var(--chip); color: var(--chip-ink); }
+  .newest { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: var(--r-pill); font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .newest:hover { filter: brightness(1.1); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { .tile:hover :global(.pp) { animation: none; } .tile { transition: none; } .flies i { animation: none; } .world.zooming { animation: none; } }
