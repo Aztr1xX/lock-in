@@ -195,8 +195,8 @@
   .row.base { align-items: baseline; }
   .row.mid { justify-content: flex-start; }
   header, .health { display: flex; flex-direction: column; gap: 6px; }
-  .tag { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
-  .tag.early { color: #c4e08a; }
+  .tag { font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); text-wrap: balance; }
+  .tag.early { color: #c4e08a; font-weight: 700; }
   h1, .big { font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
   h1 { min-width: 0; overflow-wrap: anywhere; }
   .when { flex: none; padding: 5px 12px; border-radius: 999px; background: rgba(241, 231, 210, 0.16); font-size: var(--fs-small); font-weight: 700; }
@@ -241,7 +241,8 @@
   input { width: 64px; height: 36px; box-sizing: border-box; padding: 0 10px; border-radius: 10px; border: 1.5px solid #8f846e; background: rgba(16, 14, 10, 0.4); color: var(--cream); font: 600 var(--fs-body) var(--font-body); }
   button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-  @keyframes away { 0%, 40% { transform: none; opacity: 1; } 100% { transform: translate(260px, -90px) scale(0.35); opacity: 0; } }
+  /* it starts a little lower and smaller than in the fight, so all of it is in the window, with the sun behind it */
+  @keyframes away { 0%, 40% { transform: translate(6px, 62px) scale(0.8); opacity: 1; } 100% { transform: translate(260px, -90px) scale(0.35); opacity: 0; } }
   @keyframes pour { 0% { opacity: 0; } 12%, 55% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes fall { to { stroke-dashoffset: -38; } }
   @keyframes show { from { opacity: 0; } }

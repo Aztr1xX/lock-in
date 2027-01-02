@@ -200,7 +200,7 @@
   {@const show = fd ? [...fd.colours.entries()].sort((a, b) => b[1].first - a[1].first)[0] : null}
   <button type="button" class="spec" data-kind={f.key} class:sketch={!fd} style="--i: {i}; --tilt: {tilt(f.key)}deg" onclick={() => openKind(f.key)} aria-label="{f.name}: {f.month ? `${MONTHS[f.month - 1]}, ` : ''}{fd ? `${fd.colours.size} of ${f.colours.length} colours` : 'not found yet'}">
     <span class="tape" aria-hidden="true"></span>
-    <span class="pic"><PlantPic plant={{ species: f.key, id: show?.[1].id, cw: show ? show[0] : f.colours[0].key }} size={136} soil={false} /></span>
+    <span class="pic"><PlantPic plant={{ species: f.key, id: show?.[1].id, cw: show ? show[0] : f.colours[0].key }} size={172} soil={false} /></span>
     <span class="nm">{f.name}</span>
     {#if f.month}<span class="mon">{MONTHS[f.month - 1]}</span>{/if}
     <span class="dots" aria-hidden="true">
@@ -213,7 +213,7 @@
 {#snippet look(t: { key: string; name: string }, i: number)}
   {@const p = traitSeen.get(t.key)}
   <div class="spec lookcard" class:sketch={!p} style="--i: {i}; --tilt: {tilt(t.key)}deg">
-    <span class="pic"><PlantPic plant={p ? { species: p.species, id: p.id, trait: t.key } : { species: "daisy", cw: "white", trait: t.key }} size={120} soil={false} /></span>
+    <span class="pic"><PlantPic plant={p ? { species: p.species, id: p.id, trait: t.key } : { species: "daisy", cw: "white", trait: t.key }} size={144} soil={false} /></span>
     <span class="nm">{t.name}</span>
     <span class="fine">{p ? `Found on ${withArticle(speciesOf(p.species).name.toLowerCase())}` : "Not found yet"}</span>
   </div>

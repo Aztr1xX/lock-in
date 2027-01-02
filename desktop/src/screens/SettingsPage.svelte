@@ -252,7 +252,7 @@
   h1 { margin: 0; font: 600 var(--fs-display) Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
   .sub { font-size: var(--fs-body); color: var(--ink-soft); }
   .head { padding-bottom: 12px; }
-  .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 10px; align-self: flex-start; border-radius: 999px; background: rgba(12,10,8,0.26); }
+  .tabs { display: flex; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 4px; margin-bottom: 10px; align-self: flex-start; border-radius: 999px; background: rgba(12,10,8,0.26); }
   .tabs button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer; }
   .tabs button:hover { background: rgba(241,231,210,0.1); }
   .tabs button.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
@@ -300,7 +300,10 @@
   .cams button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.16); background: rgba(12,10,8,0.26); color: #F1E7D2; font: var(--fs-body) Figtree, sans-serif; text-align: left; cursor: pointer; }
   .cams button.on { border-color: var(--leaf); box-shadow: 0 0 0 2px var(--leaf); }
   .tabs button { position: relative; white-space: nowrap; }
-  :global(:root[data-big-text]) .tabs button { padding: 0 11px; }
+  /* seven tabs fit across the narrower Focus screen sheet too */
+  :global(.picks) .tabs button { padding: 0 10px; }
+  :global(:root[data-big-text]) .tabs button { padding: 0 8px; }
+  :global(:root[data-big-text] .picks) .tabs button { padding: 0 4px; }
   .tdot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #E3B341; vertical-align: 1px; }
   .upd { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
   .now { display: flex; flex-direction: column; gap: 10px; }
