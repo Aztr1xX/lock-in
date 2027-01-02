@@ -139,15 +139,15 @@
   .name input { display: block; width: 100%; max-width: 320px; height: 42px; margin-top: 8px; padding: 0 14px; border: 1px solid rgba(241, 231, 210, 0.3); border-radius: 12px; background: rgba(20, 17, 12, 0.35); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
   .name input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-  h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); }
   .items { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow-y: auto; padding: 2px; }
   .item { flex: none; display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 16px; border: 2px solid rgba(241, 231, 210, 0.14); background: rgba(20, 17, 12, 0.18); }
   .pic { flex: none; width: 64px; height: 64px; border-radius: 14px; background: rgba(20, 17, 12, 0.35); display: grid; place-items: center; overflow: hidden; }
   .q { font: 600 var(--fs-title) var(--font-display); color: var(--ink-soft); }
   .txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-small); color: var(--ink-soft); }
   .power { display: block; margin: 4px 0; }
-  .meter { display: block; width: 180px; max-width: 100%; height: 7px; border-radius: 999px; background: rgba(20, 17, 12, 0.5); overflow: hidden; }
-  .meter > span { display: block; height: 100%; border-radius: 999px; background: var(--leaf); }
+  .meter { display: block; width: 180px; max-width: 100%; height: 7px; border-radius: var(--r-pill); background: rgba(20, 17, 12, 0.5); overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--leaf); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .nm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink-on-panel); }
   .nm b { font-size: var(--fs-body); }
@@ -163,7 +163,7 @@
   .cmp > div span { color: var(--ink-soft); }
   .cmp .msg { flex-basis: 100%; font-size: var(--fs-small); font-weight: 600; color: #f2d98a; }
   .go, .ghost-btn { height: 44px; padding: 0 22px; border-radius: var(--r-pill); font: 600 var(--fs-body) var(--font-body); }
-  .go { border: 0; background: var(--cta); color: #fbf4e4; box-shadow: 0 3px 0 var(--cta-shadow); }
+  .go { border: 0; background: var(--cta); color: #fbf4e4; }
   .go:hover { background: var(--cta-hi); }
   .list > p { margin: auto 0 0; padding-top: 12px; border-top: 1px solid var(--paper-edge); font-size: var(--fs-small); line-height: 1.45; color: var(--ink-soft); }
 </style>

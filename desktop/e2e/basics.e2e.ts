@@ -110,7 +110,7 @@ test("a round can be paused and resumed", async ({ page }) => {
 
 // The app's look: its own two fonts and five text sizes on every tab. Pictures (svg), the round's
 // timer and the Dev panel have their own.
-const FONTS = ["Figtree", "Fraunces"], SIZES = ["13px", "15px", "18px", "22px", "34px"];
+const FONTS = ["Figtree", "Literata"], SIZES = ["13px", "15px", "18px", "22px", "34px"];
 const oddText = (page: Page) => page.evaluate(([fonts, sizes]) => {
   const odd = new Set<string>();
   for (const el of document.querySelectorAll<HTMLElement>("#app *")) {
@@ -125,7 +125,7 @@ const oddText = (page: Page) => page.evaluate(([fonts, sizes]) => {
 test("every tab opens, in the app's own fonts and five text sizes", async ({ page }) => {
   // the shop is no news to this one, so there's no tip about it
   await open(page, student(42, { exams: true, seen: { "tip:nectar": 1 } }));
-  for (const [tab, text] of [["Garden", "Your garden"], ["Gardener", "Tools"], ["Map", "Your map"], ["Stats", "Your stats"], ["Settings", "Settings"], ["Home", "+ Add an exam or project"]]) {
+  for (const [tab, text] of [["Garden", "Your garden"], ["Gardener", "Tools"], ["Map", "Your map"], ["Stats", "Your stats"], ["Settings", "Settings"], ["Home", "Full plan"]]) {
     await page.getByRole("navigation").getByRole("button", { name: new RegExp(`^${tab}\\b`) }).click();
     await expect(page.getByText(text, { exact: true }).first()).toBeVisible();
     await page.waitForTimeout(350); // the old tab has slid out

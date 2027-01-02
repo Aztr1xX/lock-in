@@ -304,7 +304,7 @@
         <div class="loading" aria-busy="true"></div>
         {#if store.updating}
           <World L={light} width={stageW} height={stageH} plants="none" calm />
-          <p class="updating ui-glass" role="status"><b>Updating your garden</b><span>This happens once and takes a few seconds.</span></p>
+          <p class="updating board" role="status"><b>Updating your garden</b><span>This happens once and takes a few seconds.</span></p>
         {/if}
       {:else if !store.data.profile.onboarded}
         <World L={light} width={stageW} height={stageH} place="moment" />
@@ -346,7 +346,7 @@
         {#if licence.notices}<Notices onclose={() => (licence.notices = false)} />{/if}
         {#if tip}{#key tip.key}<Tip {tip} {scale} {stageW} {stageH} onclose={closeTip} />{/key}{/if}
       {/if}
-      {#if showControls}<div class="wc-slot"><WindowControls /></div>{/if}
+      {#if showControls}<div class="wc-slot" class:indoors={inRound && store.data.settings.scene === "nook"} class:framed={inRound && store.data.settings.scene === "greenhouse"}><WindowControls /></div>{/if}
     </div>
   </div>
 {/if}
@@ -365,17 +365,20 @@
   .aloud { position: fixed; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
   .screen { position: absolute; inset: 0; overflow: hidden; }
+  .wc-slot, .nav-slot { --sky-ink: var(--sky-ink-top); --halo: var(--halo-top); }
   /* window buttons sit top-right on every screen; the nav sits just left of them */
   .wc-slot { position: absolute; top: 16px; right: 20px; z-index: 40; }
-  .nav-slot { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 20; }
+  .wc-slot.framed { border-radius: var(--r-pill); background: var(--paper-panel); } /* the greenhouse's beams cross behind them */
+  .wc-slot:is(.indoors, .framed), .stage:has(:global(.shed)) :is(.wc-slot, .nav-slot), .stage:has(:global(:is(.loot, .choice, .bloom, .strike))) .wc-slot { --sky-ink: #f4ecda; --halo: 24 18 12; } /* walls and the dimmed moments are dark up there, whatever the hour */
+  .nav-slot { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); z-index: 20; }
   .lab-scroll { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; }
   .lab-wc { position: fixed; top: 12px; right: 16px; z-index: 40; }
   .unsaved { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 90; display: flex; align-items: center; gap: 14px; max-width: min(640px, calc(100vw - 40px)); box-sizing: border-box; padding: 12px 14px 12px 18px; border-radius: 16px; background: #5a2c1e; color: #f8ead2; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6); font: var(--fs-body)/1.4 var(--font-body); }
-  .unsaved button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: #f1e7d2; color: #3a1e14; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .unsaved button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: #f1e7d2; color: #3a1e14; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .unsaved button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .round { z-index: 22; }
   .break-hero { z-index: 28; }
-  .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
+  .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: var(--r-pill); background: var(--cta); color: #fbf4e4; font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
   .back:hover { background: var(--cta-hi); }
   .back:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   .loading { position: absolute; inset: 0; background: #1e1a14; }

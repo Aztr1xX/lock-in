@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Home's only panel: today and your weeks in a row, the month (shaded by how long you studied, a
-  // dot on exam days), today's plan or the day you pick, and what's next on the calendar.
+  // Home's only board: today and your weeks in a row, today's plan, and what's next. The month (shaded by how
+  // long you studied, a cloud on exam days) unfolds from it, and then it can show any day you pick.
   import { tick } from "svelte";
   import { store } from "../../game/store.svelte";
   import { subjectColor, dayKeyOfDate, hm, upcoming } from "../../game/view";
@@ -51,8 +51,8 @@
     return { lo: Math.min(-12, monthOf(lo) - base), hi: Math.max(12, monthOf(hi) - base) };
   });
   const turn = (by: number) => (off = Math.min(ends.hi, Math.max(ends.lo, off + by)));
-  /** Puts a day on show, whichever month it's in. */
-  function show(key: string | null) { off = key ? monthOf(key) - base : 0; picked = key; at = null; }
+  /** Puts a day on show, whichever month it's in, with the calendar open so there's a way back to today. */
+  function show(key: string | null) { if (key && !month) store.setSettings({ calendar: true }); off = key ? monthOf(key) - base : 0; picked = key; at = null; }
   async function backToToday() { show(null); await tick(); grid?.querySelector<HTMLElement>('[tabindex="0"]')?.focus(); }
   const level = (m: number) => (m <= 0 ? 0 : m < 25 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4);
   const cells = $derived.by(() => {
@@ -96,6 +96,8 @@
     await tick();
     grid?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
   }
+  const month = $derived(set.calendar);
+  function fold() { store.setSettings({ calendar: !month }); show(null); }
   const monthName = $derived(first.toLocaleDateString("en-GB", { month: "long", year: "numeric" }));
   // the picked day (today unless you pick another)
   const sel = $derived(picked ?? g.today);
@@ -133,6 +135,7 @@
     </div>
   </header>
 
+  {#if month}
   <div class="mhead">
     <h2>{monthName}</h2>
     <div class="arrows">
@@ -149,6 +152,8 @@
         onclick={() => (picked = picked === c.key ? null : c.key)}>{c.d}{#if c.ex}<i class="ex" class:more={c.ex > 1}></i>{/if}{#if c.dots.length}<span class="pdots" aria-hidden="true">{#each c.dots as col}<i style="background: {col}"></i>{/each}</span>{/if}</button>{/if}
     {/each}
   </div>
+
+  {/if}
 
   <div class="selday">
     {#if sel === g.today}
@@ -221,7 +226,8 @@
     {/if}
     <div class="links">
       {#if pn}<button type="button" class="mini" onclick={() => onplan?.()}>Full plan</button>{/if}
-      <button type="button" class="mini" onclick={() => (adding = true)}>+ Add an exam or project</button>
+      <button type="button" class="mini" aria-expanded={month} onclick={fold}>{month ? "Hide calendar" : "Calendar"}</button>
+      <button type="button" class="mini" aria-label="+ Add an exam or project" onclick={() => (adding = true)}>+ Add an exam{pn && !month ? "" : " or project"}</button>
     </div>
   </div>
 </section>
@@ -230,17 +236,17 @@
 {#if fixing}<FixSubject day={sel} title={selTitle} onclose={() => (fixing = false)} />{/if}
 
 <style>
-  .mp { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 14px; }
-  header { display: flex; gap: 12px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--paper-edge); }
+  .mp { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px; }
+  header { display: flex; gap: 12px; align-items: center; }
   .tday { display: flex; flex-direction: column; gap: 1px; }
   .big { font-size: var(--fs-lead); font-weight: 700; font-variant-numeric: tabular-nums; }
   .of { font-weight: 500; color: var(--ink-soft); font-size: var(--fs-body); }
   .small { font-size: var(--fs-small); color: var(--ink-soft); }
   .mhead { display: flex; align-items: center; justify-content: space-between; }
-  h2 { margin: 0; white-space: nowrap; font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; white-space: nowrap; font: 600 var(--fs-lead) var(--font-display); }
   .arrows { display: flex; align-items: center; gap: 2px; }
   .arrows .now { margin-right: 6px; }
-  .arr { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--ink-on-panel); cursor: pointer; }
+  .arr { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-on-panel); cursor: pointer; }
   .arr:disabled { opacity: 0.3; cursor: default; }
   .arr:hover:not(:disabled) { background: var(--hover-on-panel); }
   .arr svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -263,11 +269,11 @@
   .day:focus-visible, .arr:focus-visible, .exam:focus-visible, .next:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
   /* a busy day scrolls by itself, so the links under it stay in view */
   .mp > :global(*) { flex: none; }
-  .mp > .selday { flex: 0 1 auto; min-height: 96px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
+  .mp > .selday { flex: 0 1 auto; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
   .selday > :global(*) { flex: none; }
-  .selday, .coming { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--paper-edge); }
+  .selday, .coming { display: flex; flex-direction: column; gap: 6px; }
   .lbl { font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
-  .parts { display: flex; height: 8px; border-radius: 999px; overflow: hidden; gap: 2px; }
+  .parts { display: flex; height: 8px; border-radius: var(--r-pill); overflow: hidden; gap: 2px; }
   .parts span { height: 100%; }
   .legend { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-small); }
   .legend i, .exam i { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; }
@@ -292,15 +298,15 @@
   .mini:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .pcount { font-size: var(--fs-small); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   .plan { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-  .plan li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; background: rgba(244, 236, 218, 0.07); }
-  .plan li.now { box-shadow: inset 0 0 0 1.5px rgba(244, 236, 218, 0.45); }
+  .plan li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
   .plan li.done .ps { text-decoration: line-through; text-decoration-color: rgba(244, 236, 218, 0.5); color: var(--ink-soft); }
   .plan .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
   .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
   .ps { font: 600 var(--fs-body) var(--font-body); }
   .pk { font-size: var(--fs-small); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pr { font-size: var(--fs-small); color: var(--ink-soft); }
-  .pips { display: flex; gap: 3px; }
-  .pips i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--c); }
+  /* a round is a leaf: an outline until it's done */
+  .pips { display: flex; gap: 4px; }
+  .pips i { width: 10px; height: 10px; border-radius: 0 70% 0 70%; box-shadow: inset 0 0 0 1.5px var(--c); }
   .pips i.on { background: var(--c); }
 </style>

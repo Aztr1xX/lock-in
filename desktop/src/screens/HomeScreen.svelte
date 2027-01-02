@@ -1,6 +1,6 @@
 <script lang="ts">
   // Home. The paper garden (drawn behind every tab) with Shrubert, your gardener and the plant
-  // you're growing standing in it; the Start button in the middle; today and your month on the left.
+  // you're growing standing in it; the Start button in the middle; one small board for today in the corner.
   // Each thing is said once and where it is: the plant's name is under the plant, the pest's under
   // the pest, and the rest is quiet, so nothing competes with Start. Pest, storm and win moments
   // play in the scene (HomeSiege.css moves them).
@@ -71,6 +71,13 @@
 
   $effect(() => { if (bubble && !tipped) announce(`${bubble[0]} ${bubble[1]}`); });
 
+  // the day's first hello is about your plant when there's something to say about it
+  const hello = $derived.by(() => {
+    if (!g.growing) return g.garden.length ? "There's an empty pot waiting." : "Ready when you are.";
+    const k = g.growing.grown / g.growing.need, name = speciesOf(g.growing.species).name.toLowerCase();
+    return g.pest ? "Ready when you are." : k >= 0.75 ? `Your ${name} is nearly there.` : k > 0 && k < 0.15 ? `Your ${name} is settling in.` : "Ready when you are.";
+  });
+
   // the one quiet line above Start. What's next is in today's plan and under the button, how far along you
   // are is on the ring, and a pest has its own sign, so none of that is said here again
   const line = $derived.by(() => {
@@ -81,7 +88,7 @@
     if (today === 0 && awayDays >= 7) return `${greet} Welcome back.`;
     if (store.plan && store.plan.today.length && !store.plan.next) return "Today's plan is done. Anything more is extra.";
     const toDo = store.plan?.next ? store.plan.roundsToday - store.plan.doneToday : 0;
-    return today === 0 ? `${greet} Ready when you are.` : left > 0 ? `${greet} Ready for another?` : `${greet} Goal met. ${toDo ? `${toDo} ${toDo === 1 ? "round" : "rounds"} left in today's plan.` : "Anything more is extra."}`;
+    return today === 0 ? `${greet} ${hello}` : left > 0 ? `${greet} Ready for another?` : `${greet} Goal met. ${toDo ? `${toDo} ${toDo === 1 ? "round" : "rounds"} left in today's plan.` : "Anything more is extra."}`;
   });
 
   // what the round will hit, said on the Start button for screen readers
@@ -239,23 +246,23 @@
   @keyframes walk-off { to { transform: translate(574px, -44px) scale(0.92); } }
   @keyframes walk-back { from { transform: translate(var(--x), var(--y)) scale(var(--s)); } }
   @keyframes step { 0%, 50%, 100% { transform: rotate(1.5deg); } 25%, 75% { transform: translateY(-4px) rotate(1.5deg); } }
-  .bubble { position: absolute; z-index: 1; width: max-content; box-sizing: border-box; padding: 9px 14px; border: 1px solid var(--bubble-edge); border-radius: 14px; background: var(--bubble); color: var(--ink-soft); font-size: var(--fs-body); line-height: 1.35; text-wrap: balance; pointer-events: none; }
+  .bubble { position: absolute; z-index: 1; width: max-content; box-sizing: border-box; padding: 10px 14px; border-radius: 14px; background: var(--bubble); color: var(--ink-soft); font-size: var(--fs-body); line-height: 1.35; text-wrap: balance; pointer-events: none; }
   .bubble strong { display: block; font-weight: 600; color: var(--ink-on-panel); }
-  .bubble::after { content: ""; position: absolute; right: 34px; bottom: -8px; width: 14px; height: 14px; border: solid var(--bubble-edge); border-width: 0 1px 1px 0; background: inherit; transform: rotate(45deg) skew(8deg, 8deg); }
+  .bubble::after { content: ""; position: absolute; right: 34px; bottom: -6px; width: 14px; height: 14px; background: inherit; transform: rotate(45deg) skew(8deg, 8deg); }
   /* the plant is the button: its pot in the scene, and the sign under it */
   .plot { position: absolute; z-index: 2; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--ink-soft); font: 500 var(--fs-small)/1.3 var(--font-body); white-space: nowrap; cursor: pointer; }
-  .sign { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 96px; box-sizing: border-box; padding: 6px 14px 8px; border: 1px solid var(--paper-edge); border-radius: 14px; background: var(--paper-panel); }
+  .sign { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 96px; box-sizing: border-box; padding: 6px 14px 8px; border-radius: 12px; background: var(--paper-panel); }
   .plot:hover .sign { background-image: linear-gradient(var(--hover-on-panel), var(--hover-on-panel)); }
   .sign b { font-weight: 600; font-size: var(--fs-body); color: var(--ink-on-panel); }
-  .bar { align-self: stretch; height: 6px; border-radius: 999px; background: rgba(12, 10, 8, 0.45); overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: 999px; background: var(--leaf); transition: width 600ms var(--ease-out); }
+  .bar { align-self: stretch; height: 6px; border-radius: var(--r-pill); background: rgba(12, 10, 8, 0.45); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--leaf); transition: width 600ms var(--ease-out); }
   .plot:focus-visible { outline: 3px solid var(--focus-sky); outline-offset: 2px; }
   .pest { position: absolute; z-index: 2; transform: translateX(-50%); }
   .corner { position: absolute; z-index: 3; right: 28px; bottom: 22px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-  .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template: minmax(0, 1fr) / 320px minmax(0, 1fr) 320px; gap: 24px; align-items: start; pointer-events: none; }
+  .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template: minmax(0, 1fr) / 284px minmax(0, 1fr) 284px; gap: 24px; align-items: start; pointer-events: none; }
   .cols > * { pointer-events: auto; }
   /* Home never scrolls as a whole, so the panel scrolls by itself when it runs out of room */
-  .left { grid-area: 1 / 1; display: flex; max-height: 100%; }
+  .left { grid-area: 1 / 1; align-self: end; display: flex; max-height: 100%; }
   .left > :global(*) { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
   .mid { grid-area: 1 / 2; padding-top: 56px; display: flex; justify-content: center; pointer-events: none; }
   .mid > :global(*) { pointer-events: auto; }

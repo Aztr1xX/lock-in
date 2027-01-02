@@ -36,7 +36,7 @@
 {/if}
 
 <style>
-  .gc { display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px 14px 8px 8px; border-radius: var(--r-card); border: 1px solid var(--glass-line); background: rgba(241, 231, 210, 0.06); color: var(--cream); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--t-quick); }
+  .gc { display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px 14px 8px 8px; border-radius: var(--r-card); border: 1px solid var(--paper-edge); background: rgba(241, 231, 210, 0.06); color: var(--cream); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--t-quick); }
   .gc:disabled { cursor: default; }
   .gc:not(:disabled):hover { background: rgba(241, 231, 210, 0.12); }
   .gc:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -46,7 +46,7 @@
   .lbl { font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); }
   .nm { font-size: var(--fs-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub { text-wrap: balance; font-size: var(--fs-small); color: var(--ink-soft); }
-  .bar { height: 7px; border-radius: 999px; background: rgba(20, 17, 12, 0.5); overflow: hidden; }
-  .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--leaf); transition: width 600ms var(--ease-out); }
+  .bar { height: 7px; border-radius: var(--r-pill); background: rgba(20, 17, 12, 0.5); overflow: hidden; }
+  .bar > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--leaf); transition: width 600ms var(--ease-out); }
   @media (prefers-reduced-motion: reduce) { .bar > span { transition: none; } }
 </style>

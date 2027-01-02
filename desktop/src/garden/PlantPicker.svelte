@@ -31,7 +31,7 @@
 </script>
 
 <div class="veil" role="presentation" onclick={onclose}></div>
-<div class="sheet ui-glass" role="dialog" aria-modal="true" aria-labelledby="pk-title" in:riseIn use:dialog={{ onescape: onclose }}>
+<div class="sheet board" role="dialog" aria-modal="true" aria-labelledby="pk-title" in:riseIn use:dialog={{ onescape: onclose }}>
   <header>
     <div>
       <h2 id="pk-title">{g.growing ? "Grow something else" : "Pick a plant to grow"}</h2>
@@ -63,18 +63,18 @@
   .sheet { position: absolute; z-index: 31; left: 50%; top: 50%; translate: -50% -50%; width: min(900px, calc(100% - 64px)); max-height: 680px; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border-radius: var(--r-panel); background: var(--paper-panel); color: var(--cream); font-family: var(--font-body); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6); }
   header { display: flex; gap: 16px; align-items: flex-start; }
   header > div { flex: 1; }
-  h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); }
   header p { margin: 4px 0 0; font-size: var(--fs-body); color: var(--ink-soft); }
   header .golden { display: flex; align-items: center; gap: 8px; font-size: var(--fs-small); }
   .golden i { flex: none; width: 9px; height: 9px; border-radius: 3px; rotate: 45deg; background: #E9C25A; color: var(--ink); }
-  .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
+  .x { flex: none; width: 38px; height: 38px; border-radius: var(--r-pill); border: 1px solid var(--paper-edge); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
   .x:hover { background: rgba(241, 231, 210, 0.12); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chips button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
+  .chips button { height: 32px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--paper-edge); background: transparent; color: var(--cream); font: 600 var(--fs-small) var(--font-body); cursor: pointer; transition: background-color var(--t-quick); }
   .chips button:hover { background: rgba(241, 231, 210, 0.12); }
   .chips button.on { background: var(--chip); color: var(--chip-ink); border-color: transparent; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; overflow-y: auto; padding: 2px 4px 4px 2px; margin-right: -8px; }
-  .card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px 12px; border-radius: var(--r-card); border: 1px solid var(--glass-line); background: rgba(241, 231, 210, 0.06); color: var(--cream); font: inherit; cursor: pointer; transition: background-color var(--t-quick), transform var(--t-quick) var(--ease-spring); }
+  .card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px 12px; border-radius: var(--r-card); border: 1px solid var(--paper-edge); background: rgba(241, 231, 210, 0.06); color: var(--cream); font: inherit; cursor: pointer; transition: background-color var(--t-quick), transform var(--t-quick) var(--ease-spring); }
   .card:not(:disabled):hover { background: rgba(241, 231, 210, 0.14); transform: translateY(-2px); }
   .card:active:not(:disabled) { transform: translateY(0) scale(0.98); }
   .card.locked { opacity: 0.5; cursor: default; }
@@ -83,7 +83,7 @@
   .nm { font-size: var(--fs-body); font-weight: 700; text-align: center; }
   .meta { font-size: var(--fs-small); color: var(--ink-soft); text-align: center; }
   .count { position: absolute; top: 8px; right: 10px; font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
-  .now { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--leaf); color: var(--ink); font-size: var(--fs-small); font-weight: 700; }
+  .now { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--leaf); color: var(--ink); font-size: var(--fs-small); font-weight: 700; }
   .now.month { background: var(--gold); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .msg { margin: 0; font-size: var(--fs-body); color: #f4c3cc; }

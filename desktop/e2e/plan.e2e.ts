@@ -72,7 +72,7 @@ test("today's plan follows a second and a third exam, a day off and the week's h
 });
 
 test("the months go back past the first study day and on to the last exam, and Today comes back", async ({ page }) => {
-  await open(page, student(430));
+  await open(page, student(430, { settings: { calendar: true } }));
   await exams(page, [{ ...maths, days: 500 }]);
   const month = page.getByRole("region", { name: "Your month" }), title = month.getByRole("heading");
   const now = await title.textContent(), back = month.getByRole("button", { name: "Previous month" }), next = month.getByRole("button", { name: "Next month" });
@@ -128,7 +128,7 @@ test("your usual week is offered, and Not now puts it away for four weeks", asyn
 });
 
 test("a holiday from Stats, without an exam: added, refused, shown and cancelled", async ({ page }) => {
-  await open(page, student(40));
+  await open(page, student(40, { settings: { calendar: true } }));
   await app(page, ({ store }) => store.markSeen("moved"));
   await stats(page);
   await page.getByRole("button", { name: "Going away?" }).click();
@@ -165,7 +165,7 @@ test("a holiday from Stats, without an exam: added, refused, shown and cancelled
 });
 
 test("a round under the wrong subject is put right from its day", async ({ page }) => {
-  await open(page, student(3));
+  await open(page, student(3, { settings: { calendar: true } }));
   await app(page, ({ store }) => { store.markSeen("moved"); store.devRounds([{ grade: "clean", minutes: 30, subject: "Maths" }]); });
   const before = await app(page, ({ store }) => ({ nectar: store.game.nectar, maths: store.game.subjects.Maths, english: store.game.subjects.English ?? 0 }));
   await expect(page.getByRole("button", { name: "Fix a subject" })).toHaveCount(0); // not until you pick the day

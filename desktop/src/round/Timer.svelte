@@ -96,9 +96,9 @@
   .timer.k-ring { display: grid; place-items: center; }
   .timer.k-ring > :global(*) { grid-area: 1 / 1; }
   svg { display: block; overflow: visible; }
-  .num { font-family: var(--font-display); font-weight: 440; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; line-height: 1; letter-spacing: -0.0165em; white-space: nowrap; }
+  .num { font-family: var(--font-display); font-weight: 440; font-variant-numeric: lining-nums tabular-nums; line-height: 1; letter-spacing: -0.0165em; white-space: nowrap; }
   /* numbers off: only the shape is seen, but the time can still be read out */
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bar { height: 24px; border-radius: 999px; border: 3px solid #2A2418 !important; overflow: hidden; }
-  .bar > div { height: 100%; border-radius: 999px; box-shadow: inset 0 5px 0 -1px rgba(255, 255, 255, 0.3), inset 0 -6px 0 rgba(42, 36, 24, 0.14); }
+  .bar { height: 24px; border-radius: var(--r-pill); border: 3px solid #2A2418 !important; overflow: hidden; }
+  .bar > div { height: 100%; border-radius: var(--r-pill); box-shadow: inset 0 5px 0 -1px rgba(255, 255, 255, 0.3), inset 0 -6px 0 rgba(42, 36, 24, 0.14); }
 </style>

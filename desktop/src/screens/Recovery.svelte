@@ -35,7 +35,7 @@
 </script>
 
 <main class="wrap">
-  <section class="ui-glass card" aria-labelledby="rec-title">
+  <section class="board card" aria-labelledby="rec-title">
     <h1 id="rec-title">{title}</h1>
     <p>{text}</p>
 
@@ -87,15 +87,15 @@
 
 <style>
   .wrap { position: absolute; inset: 0; display: grid; place-items: center; padding: 88px 28px 28px; box-sizing: border-box; }
-  .card { width: 560px; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 28px 30px; border-radius: var(--r-panel); background: var(--grain), var(--paper-panel); color: var(--ink-on-panel); font-family: var(--font-body); display: flex; flex-direction: column; gap: 14px; box-shadow: var(--paper-lift); }
-  h1 { margin: 0; font: 600 var(--fs-display)/1.15 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
+  .card { width: 560px; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 28px 30px; border-radius: var(--r-panel); background: var(--paper-panel); color: var(--ink-on-panel); font-family: var(--font-body); display: flex; flex-direction: column; gap: 14px; box-shadow: var(--paper-lift); }
+  h1 { margin: 0; font: 600 var(--fs-display)/1.15 var(--font-display); }
   p { margin: 0; font-size: var(--fs-body); line-height: 1.5; }
   .soft { color: var(--ink-soft); }
   small { display: block; margin-top: 2px; font-size: var(--fs-small); color: var(--ink-soft); font-weight: 400; }
   .best, li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
   .best { padding: 14px 16px; border-radius: 16px; background: rgba(12, 10, 8, 0.26); border: 1px solid rgba(241, 231, 210, 0.14); }
   .best b { font-size: var(--fs-body); }
-  .main { flex: none; align-self: flex-start; height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
+  .main { flex: none; align-self: flex-start; height: 44px; padding: 0 20px; border: 0; border-radius: var(--r-pill); background: var(--cta); color: #fbf4e4; font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   .best .main { align-self: center; }
   .main:hover:not(:disabled) { background: var(--cta-hi); }
   button:disabled { opacity: 0.55; cursor: default; }

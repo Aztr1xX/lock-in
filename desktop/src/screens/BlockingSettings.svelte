@@ -169,14 +169,14 @@
   .card { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid rgba(241,231,210,0.12); }
   .card b { font-size: var(--fs-body); }
   small { display: block; font-size: var(--fs-small); color: var(--ink-soft); }
-  .btn { flex: none; height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; }
+  .btn { flex: none; height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; }
   .btn:disabled, .quiet:disabled { opacity: 0.55; cursor: default; }
-  .quiet { flex: none; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer; }
+  .quiet { flex: none; min-height: 32px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer; }
   .quiet:hover:not(:disabled) { background: rgba(241,231,210,0.1); }
   .out, .back { align-self: flex-start; margin-top: 4px; }
   .msg { margin: 4px 0 0; font-size: var(--fs-small); color: #E9DCBC; }
   .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .knob { flex: none; width: 40px; height: 24px; border-radius: 999px; background: #8F846E; position: relative; transition: background-color 140ms; }
+  .knob { flex: none; width: 40px; height: 24px; border-radius: var(--r-pill); background: #8F846E; position: relative; transition: background-color 140ms; }
   .knob span { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #F6EEDC; transition: transform 140ms; }
   .knob.on { background: #6E8E48; }
   .knob.on span { transform: translateX(16px); }
@@ -188,7 +188,7 @@
   .mode > span:first-child { flex: 1; min-width: 0; }
   .now { flex: none; font-size: var(--fs-small); font-weight: 700; color: var(--leaf); }
   .plain { gap: 8px; font-size: var(--fs-body); line-height: 1.5; }
-  .plain h2 { margin: 8px 0 0; font: 600 var(--fs-title)/1.2 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
+  .plain h2 { margin: 8px 0 0; font: 600 var(--fs-title)/1.2 var(--font-display); }
   .plain h3 { margin: 10px 0 0; font-size: var(--fs-lead); font-weight: 600; }
   .plain p { margin: 0; max-width: 68ch; }
   .plain ul { margin: 0; padding: 0 0 0 20px; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }

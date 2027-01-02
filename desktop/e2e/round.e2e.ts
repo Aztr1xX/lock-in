@@ -63,7 +63,7 @@ test("Space pauses and resumes a round, but not from a button", async ({ page })
 });
 
 test("Start is the first Tab stop on Home, and the calendar is one stop with arrow keys", async ({ page }) => {
-  await open(page, student(20));
+  await open(page, student(20, { settings: { calendar: true } }));
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: /^Start (focusing|round)/ })).toBeFocused();
   expect(await page.locator(".grid .day[tabindex='0']").count()).toBe(1);

@@ -57,7 +57,7 @@
     {:else if k === "ring"}<circle cx="14" cy="14" r="10" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="3" /><path d="M14 4 A10 10 0 1 1 4 14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
     {:else if k === "sun"}<path d="M3 22 A11 9 0 0 1 25 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="1.5 3" stroke-linecap="round" /><circle cx="9" cy="14" r="3.6" fill="currentColor" />
     {:else if k === "bar"}<rect x="2" y="11" width="24" height="7" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.4" /><rect x="2" y="11" width="15" height="7" rx="3.5" fill="currentColor" />
-    {:else}<text x="14" y="18" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="11" fill="currentColor">1:23</text>{/if}
+    {:else}<text x="14" y="18" text-anchor="middle" font-family="Literata, Georgia, serif" font-weight="700" font-size="11" fill="currentColor">1:23</text>{/if}
   </svg>
 {/snippet}
 {#snippet toggle(on: boolean, name: string, note: string, onclick: () => void)}
@@ -101,22 +101,17 @@
 
 <section class="sheet" aria-labelledby="fs-all">
   <h2 id="fs-all">The whole app</h2>
-  <div class="two">
-    {@render toggle(st.bigText, "Bigger text", "Larger words on every screen. Ctrl and + zooms in on everything.", () => store.setSettings({ bigText: !st.bigText }))}
-    {@render toggle(st.tabNames, "Names under the tabs", "Shown all the time.", () => store.setSettings({ tabNames: !st.tabNames }))}
-  </div>
+  {@render toggle(st.bigText, "Bigger text", "Larger words on every screen. Ctrl and + zooms in on everything.", () => store.setSettings({ bigText: !st.bigText }))}
 </section>
 </div>
 
 <style>
-  .sheet { box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 22px 20px; border: 1px solid var(--paper-edge); border-radius: 22px; background: var(--grain), var(--paper-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: var(--paper-lift); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
+  .sheet { box-sizing: border-box; display: flex; flex-direction: column; padding: 16px 22px 20px; border: 1px solid var(--paper-edge); border-radius: var(--r-panel); background: var(--paper-panel); box-shadow: var(--paper-lift); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
   .picks { position: absolute; top: 88px; left: 28px; width: 572px; max-height: calc(100% - 104px); overflow-y: auto; }
-  .right { position: absolute; top: 88px; left: 616px; right: 28px; max-width: 640px; max-height: calc(100% - 104px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; border-radius: 22px; }
+  .right { position: absolute; top: 88px; left: 616px; right: 28px; max-width: 640px; max-height: calc(100% - 104px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; border-radius: var(--r-panel); }
   .right .sheet { flex: none; padding: 14px 19px 16px; gap: 12px; }
   .right h2 { margin: 0; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .two .sw + .sw { margin-top: 0; }
-  h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; }
+  h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); }
   h2 { margin: 16px 0 8px; font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .note { margin: 0; color: var(--ink-soft); }
   button { font: 600 var(--fs-body) var(--font-body); color: inherit; cursor: pointer; }
@@ -139,17 +134,17 @@
   .sw + :global(.sw) { margin-top: 8px; }
   .sw b { font-weight: 600; }
   .sw small { display: block; font: 500 var(--fs-small) var(--font-body); color: var(--ink-soft); }
-  .sw i { flex: none; position: relative; width: 40px; height: 24px; border-radius: 999px; background: #8f846e; transition: background-color var(--t-quick); }
+  .sw i { flex: none; position: relative; width: 40px; height: 24px; border-radius: var(--r-pill); background: #8f846e; transition: background-color var(--t-quick); }
   .sw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #f6eedc; transition: transform 140ms; }
   .sw i.on { background: #6e8e48; }
   .sw i.on::after { transform: translateX(16px); }
 
   .bar { display: flex; align-items: center; gap: 8px; }
   .bar h2 { margin: 0 auto 0 0; }
-  .halves { display: flex; padding: 4px; border-radius: 999px; background: rgba(12, 10, 8, 0.26); }
-  .halves button { height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; }
+  .halves { display: flex; padding: 4px; border-radius: var(--r-pill); background: rgba(12, 10, 8, 0.26); }
+  .halves button { height: 34px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; }
   .halves button[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }
-  .play { height: 42px; min-width: 118px; padding: 0 15px; border: 1px solid rgba(241, 231, 210, 0.35); border-radius: 999px; background: transparent; }
+  .play { height: 42px; min-width: 118px; padding: 0 15px; border: 1px solid rgba(241, 231, 210, 0.35); border-radius: var(--r-pill); background: transparent; }
   .play:hover { background: var(--hover-on-panel); }
   .stage { position: relative; aspect-ratio: 1280 / 800; border-radius: 16px; overflow: hidden; }
   .stage > div { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; }

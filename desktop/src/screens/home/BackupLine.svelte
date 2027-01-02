@@ -18,7 +18,7 @@
 {/if}
 
 <style>
-  .line { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 6px 0 16px; border: 1px solid var(--paper-edge); border-radius: var(--r-pill); background: var(--grain), var(--paper-panel); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); white-space: nowrap; }
+  .line { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 6px 0 16px; border: 1px solid var(--paper-edge); border-radius: var(--r-pill); background: var(--paper-panel); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); white-space: nowrap; }
   .link { padding: 0; border: 0; background: none; color: inherit; font: 600 var(--fs-body) var(--font-body); cursor: pointer; text-decoration: underline; text-decoration-color: rgba(244, 236, 218, 0.4); text-underline-offset: 3px; }
   .x { display: grid; place-items: center; width: 28px; height: 28px; margin-left: -6px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); cursor: pointer; }
   .x:hover { background: var(--hover-on-panel); color: var(--ink-on-panel); }

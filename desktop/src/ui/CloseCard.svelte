@@ -30,11 +30,11 @@
 </div>
 
 <style>
-  .card { position: absolute; top: calc(100% + 14px); right: -10px; width: 348px; box-sizing: border-box; padding: 16px 20px 18px; border: 1px solid var(--bubble-edge); border-radius: 20px; background: var(--bubble); color: var(--ink-on-panel); font: var(--fs-body)/1.45 var(--font-body); text-align: left; cursor: default; animation: in 220ms var(--ease-out) both; }
+  .card { position: absolute; top: calc(100% + 14px); right: -10px; width: 348px; box-sizing: border-box; padding: 16px 20px 18px; border: 1px solid var(--bubble-edge); border-radius: var(--r-panel); background: var(--bubble); color: var(--ink-on-panel); font: var(--fs-body)/1.45 var(--font-body); text-align: left; cursor: default; animation: in 220ms var(--ease-out) both; }
   /* points at the X */
   .card::before { content: ""; position: absolute; top: -10px; right: 21px; width: 18px; height: 18px; background: inherit; border: solid var(--bubble-edge); border-width: 1px 0 0 1px; transform: rotate(45deg); }
   @keyframes in { from { opacity: 0; translate: 0 -6px; } }
-  h2 { margin: 0 0 6px; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0 0 6px; font: 600 var(--fs-title)/1.2 var(--font-display); }
   p { margin: 0; }
   .tray { display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: 40px; margin: 10px 0; padding: 0 14px; border-radius: 10px; background: rgba(12, 10, 8, 0.45); color: inherit; font-size: var(--fs-small); font-variant-numeric: tabular-nums; }
   .tray svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

@@ -30,7 +30,7 @@
 </script>
 
 <div class="veil" role="presentation" onclick={onclose}></div>
-<div class="sheet ui-glass" role="dialog" aria-modal="true" aria-labelledby="as-title" in:riseIn use:dialog={{ onescape: onclose }}>
+<div class="sheet board" role="dialog" aria-modal="true" aria-labelledby="as-title" in:riseIn use:dialog={{ onescape: onclose }}>
   <header>
     <div>
       <h2 id="as-title">{ready ? "Ascend" : `Ascended ${g.ascensions} ${g.ascensions === 1 ? "time" : "times"}`}</h2>
@@ -80,16 +80,16 @@
   .sheet { position: absolute; z-index: 31; left: 50%; top: 50%; translate: -50% -50%; width: min(880px, calc(100% - 64px)); max-height: 700px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border-radius: var(--r-panel); background: var(--paper-panel); color: var(--cream); font-family: var(--font-body); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6); }
   header { display: flex; gap: 16px; align-items: flex-start; }
   header > div { flex: 1; }
-  h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); }
   header p { margin: 4px 0 0; font-size: var(--fs-body); color: var(--ink-soft); max-width: 640px; }
   h3 { margin: 0 0 4px; font-size: var(--fs-body); font-weight: 700; }
   .sub { margin: 4px 0 0; }
   .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .cols > div { padding: 12px 14px; border-radius: var(--r-card); background: rgba(241, 231, 210, 0.06); }
   .cols p { margin: 0; font-size: var(--fs-small); color: var(--ink-soft); line-height: 1.4; }
-  .x { flex: none; width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--glass-line); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
+  .x { flex: none; width: 38px; height: 38px; border-radius: var(--r-pill); border: 1px solid var(--paper-edge); background: transparent; color: var(--cream); font-size: var(--fs-title); line-height: 1; cursor: pointer; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
-  .perk { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: var(--r-card); border: 1px solid var(--glass-line); background: rgba(241, 231, 210, 0.05); color: var(--cream); font: inherit; text-align: left; }
+  .perk { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: var(--r-card); border: 1px solid var(--paper-edge); background: rgba(241, 231, 210, 0.05); color: var(--cream); font: inherit; text-align: left; }
   button.perk { cursor: pointer; transition: background-color var(--t-quick); }
   button.perk:hover { background: rgba(241, 231, 210, 0.12); }
   .perk.on { border-color: #E9C25A; background: rgba(233, 194, 90, 0.16); }
@@ -97,8 +97,8 @@
   .perk span { font-size: var(--fs-small); color: var(--ink-soft); }
   footer { display: flex; align-items: center; gap: 10px; }
   .note { flex: 1; margin: 0; font-size: var(--fs-small); color: var(--ink-soft); }
-  .ghost, .go { height: 40px; padding: 0 18px; border-radius: 999px; font: 700 var(--fs-body) var(--font-body); cursor: pointer; }
-  .ghost { border: 1px solid var(--glass-line); background: transparent; color: var(--cream); }
+  .ghost, .go { height: 40px; padding: 0 18px; border-radius: var(--r-pill); font: 700 var(--fs-body) var(--font-body); cursor: pointer; }
+  .ghost { border: 1px solid var(--paper-edge); background: transparent; color: var(--cream); }
   .go { border: 0; background: var(--chip); color: var(--chip-ink); }
   .go.ask { background: #E9C25A; color: var(--ink); }
   .go:disabled { opacity: 0.45; cursor: default; }

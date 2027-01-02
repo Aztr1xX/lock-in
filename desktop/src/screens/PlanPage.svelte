@@ -140,7 +140,7 @@
   </header>
 
   {#if !pn}
-    <section class="panel empty"><p>Add an exam, test or project from Home's calendar and your plan appears here.</p></section>
+    <section class="panel empty"><p>Add an exam, test or project from the card on Home and your plan appears here.</p></section>
     <div class="alone"><Holidays focus={holidays} /></div>
   {:else}
     {#if pn.plan.shortMin > 0}
@@ -278,9 +278,9 @@
 <style>
   .page { pointer-events: auto; position: absolute; inset: 78px 0 0 0; overflow-y: auto; padding: 2px 28px 24px; display: flex; flex-direction: column; gap: 14px; color: var(--ink-on-panel); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); font-variation-settings: "SOFT" 100; }
+  h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); }
   .sub { margin: 2px 0 0; font-size: var(--fs-body); color: var(--ink-soft); }
-  h2 { margin: 0; font: 600 var(--fs-lead) var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 0; font: 600 var(--fs-lead) var(--font-display); }
   .panel { padding: 16px 18px; }
   .empty p { margin: 0; }
   .hint { font-size: var(--fs-small); color: var(--ink-soft); }
@@ -308,7 +308,7 @@
   .dow { font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
   .num { font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; }
   .exms { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; min-height: calc(var(--tags) * 21px); margin-top: 3px; }
-  .exm { display: flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; box-sizing: border-box; white-space: nowrap; border-radius: 999px; background: color-mix(in srgb, var(--c, #f4ecda) 22%, transparent); font-size: var(--fs-small); font-weight: 700; max-width: 100%; overflow: hidden; }
+  .exm { display: flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; box-sizing: border-box; white-space: nowrap; border-radius: var(--r-pill); background: color-mix(in srgb, var(--c, #f4ecda) 22%, transparent); font-size: var(--fs-small); font-weight: 700; max-width: 100%; overflow: hidden; }
   .exm span { overflow: hidden; text-overflow: ellipsis; }
   .exm svg { flex: none; fill: #e9e4da; }
   .col.sel { background-color: rgba(244, 236, 218, 0.14); }
@@ -346,15 +346,15 @@
   .ext { flex: 1; min-width: 0; overflow-wrap: anywhere; text-align: left; padding: 0; border: 0; background: none; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   .ext:hover { text-decoration: underline; text-underline-offset: 3px; }
   .when { flex: none; font-size: var(--fs-small); color: var(--ink-soft); }
-  .bar { height: 6px; border-radius: 999px; background: rgba(244, 236, 218, 0.12); overflow: hidden; }
-  .bar span { display: block; height: 100%; border-radius: 999px; }
+  .bar { height: 6px; border-radius: var(--r-pill); background: rgba(244, 236, 218, 0.12); overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: var(--r-pill); }
   .pace { margin: 0; font-size: var(--fs-small); color: var(--ink-soft); }
   .pace.bad { color: #f2c38a; }
   .knobs { display: flex; gap: 12px; flex-wrap: wrap; }
   .knob { display: flex; align-items: center; gap: 8px; }
   .knobs label { font: 600 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .topics { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
-  .tp { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--paper-edge); background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .tp { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: var(--r-pill); border: 1px solid var(--paper-edge); background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .tp span { font-weight: 500; font-size: var(--fs-small); color: var(--ink-soft); }
   .tp.c1 { border-color: rgba(242, 160, 120, 0.7); }
   .tp.c2 { border-color: rgba(227, 179, 65, 0.7); }
@@ -366,7 +366,7 @@
   .wd { font-weight: 600; font-size: var(--fs-body); }
   .wv { text-align: center; font-variant-numeric: tabular-nums; font-size: var(--fs-body); }
   .wv.zero { color: var(--ink-soft); }
-  .stp { width: 30px; height: 30px; border-radius: 999px; border: 1px solid var(--paper-edge); background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
+  .stp { width: 30px; height: 30px; border-radius: var(--r-pill); border: 1px solid var(--paper-edge); background: transparent; color: var(--ink-on-panel); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   .stp:hover:not(:disabled) { background: var(--hover-on-panel); }
   .stp:disabled { opacity: 0.35; cursor: default; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

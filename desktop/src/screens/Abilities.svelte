@@ -57,14 +57,14 @@
     </section>
   {/each}
 </div>
-<p class="foot ui-glass" role="status">{msg || (pairs.some((p) => p.state !== "locked") ? "Swapping is free. It starts tomorrow." : `Your first choice opens at level ${T.abilityLevel[0]}.`)}</p>
+<p class="foot board" role="status">{msg || (pairs.some((p) => p.state !== "locked") ? "Swapping is free. It starts tomorrow." : `Your first choice opens at level ${T.abilityLevel[0]}.`)}</p>
 
 <style>
   .pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start; }
   .later { margin: 0; padding: 0 4px; color: var(--ink-soft); }
   .pair { padding: 11px 14px 12px; }
   header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 9px; }
-  h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; font-variation-settings: "SOFT" 100; }
+  h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 600; }
   h2 { font-size: var(--fs-lead); line-height: 1.2; }
   .tag { flex: none; display: inline-flex; gap: 10px; font-size: var(--fs-small); font-weight: 700; color: #cfe3a4; font-variant-numeric: tabular-nums; }
   .locked .tag, .short .tag, .open .tag { color: #f6dc92; }
@@ -82,7 +82,7 @@
   .price { margin-top: auto; padding-top: 6px; font-size: var(--fs-small); font-weight: 700; color: #fae7ae; }
   .swap { position: absolute; top: 8px; right: 11px; font-size: var(--fs-small); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
   i { position: absolute; left: 50%; top: 42%; translate: -50% -50%; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #2c342e; color: #f4ecda; font: italic 600 var(--fs-body) var(--font-display); box-shadow: 0 0 0 2px rgba(244, 236, 218, 0.35); pointer-events: none; }
-  .foot { width: fit-content; margin: 12px auto 0; padding: 7px 18px; border-radius: 999px; color: var(--ink-on-panel); text-align: center; font-weight: 600; font-size: var(--fs-body); }
+  .foot { width: fit-content; margin: 12px auto 0; padding: 7px 18px; border-radius: var(--r-pill); color: var(--ink-on-panel); text-align: center; font-weight: 600; font-size: var(--fs-body); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (prefers-reduced-motion: reduce) { .act { transition: none; } }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Minimise, maximise and close, in the app's own pill style. The Windows title bar is hidden
+  // Minimise, maximise and close, drawn straight on the sky. The Windows title bar is hidden
   // (decorations off in tauri.conf.json), so these are the only window buttons. They are on every
   // screen, so this is also where the page hears that the window is closing or the app is quitting.
   import { onMount } from "svelte";
@@ -66,9 +66,9 @@
 </div>
 
 <style>
-  .wc { position: relative; display: flex; gap: 1px; padding: 3px; border-radius: var(--r-pill); background: var(--paper-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--paper-edge); }
-  .wc > button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-on-panel); cursor: pointer; transition: background-color var(--t-quick), color var(--t-quick), transform var(--t-quick); }
-  .wc > button:hover { background: var(--hover-on-panel); }
+  .wc { position: relative; display: flex; gap: 1px; padding: 3px; border-radius: var(--r-pill); }
+  .wc > button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--sky-ink, var(--cream)); cursor: pointer; transition: background-color var(--t-quick), color var(--t-quick), transform var(--t-quick); }
+  .wc > button:hover { background: rgb(var(--halo, 24 18 12) / 0.28); }
   .wc > button:active { transform: scale(0.92); }
   .wc > button.close:hover { background: var(--berry); color: #fff; }
   .wc > button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

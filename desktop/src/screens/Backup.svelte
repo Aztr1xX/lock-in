@@ -93,7 +93,7 @@
   .two { display: flex; align-items: flex-end; gap: 10px; margin: 4px 0; }
   label { flex: 1; min-width: 0; font-size: var(--fs-small); font-weight: 600; }
   input { display: block; width: 100%; box-sizing: border-box; height: 38px; margin-top: 4px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241, 231, 210, 0.3); background: rgba(12, 10, 8, 0.26); color: #f1e7d2; font: var(--fs-body) var(--font-body); }
-  .btn { flex: none; height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--cta); color: #f6eedc; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
+  .btn { flex: none; height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 0; background: var(--cta); color: #f6eedc; font: 600 var(--fs-body) var(--font-body); cursor: pointer; }
   button:disabled { opacity: 0.55; cursor: default; }
   .acts { display: flex; gap: 10px; margin-top: 4px; }
   .swap { display: flex; align-items: center; gap: 16px; padding: 12px 14px; border-radius: 12px; background: rgba(12, 10, 8, 0.26); font-size: var(--fs-body); font-weight: 600; }

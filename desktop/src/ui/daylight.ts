@@ -18,15 +18,16 @@ export interface Light {
   stars: number; lamp: number;
   /** the sun (or moon) position, 0 to 1 across and down the scene */
   ox: number; oy: number; moon: boolean;
-  /** the sky is light enough that words on it are written in dark ink */
-  paleSky: boolean;
-  /** the panel tint (vellum) and the words on it */
+  /** the sky is light enough that words on it are written in dark ink: in the middle (the greeting, the timer),
+   *  at the top (the tabs) and lower down (the line under Start, a round's buttons). At dusk they differ. */
+  paleSky: boolean; paleTop: boolean; paleLow: boolean;
+  /** the boards and the words on them */
   panel: string; panelEdge: string; ink: string; inkSoft: string;
   /** "dawn" | "day" | "golden" | "dusk" | "night": for wording and small details */
   phase: "dawn" | "day" | "golden" | "dusk" | "night";
 }
 
-type Key = Omit<Light, "paleSky" | "ox" | "oy" | "moon" | "panel" | "panelEdge" | "ink" | "inkSoft" | "phase">;
+type Key = Omit<Light, "paleSky" | "paleTop" | "paleLow" | "ox" | "oy" | "moon" | "panel" | "panelEdge" | "ink" | "inkSoft" | "phase">;
 
 // hour of the day -> palette. Values were checked in greyscale first so the near layers always
 // read darker than the far ones (atmospheric depth), then tuned for mood. The daytime ones are kept a little
@@ -52,6 +53,9 @@ export function mix(a: string, b: string, t: number): string {
   return toHex(x.map((v, i) => v + (y[i] - v) * t));
 }
 const luminance = (h: string) => { const [r, g, b] = hex(h).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+/** Which of the two inks can be read best on a colour: true for the dark one. */
+const pale = (bg: string) => luminance(bg) > 0.18;
+const words = (dark: boolean, at = "") => `--sky-ink${at}: ${dark ? "#17130d" : "#fbf4e4"}; --halo${at}: ${dark ? "246 238 220" : "24 18 12"}`;
 const rgba = (h: string, a: number) => { const [r, g, b] = hex(h); return `rgba(${r}, ${g}, ${b}, ${a})`; };
 // smooth in-and-out between keys, so a change never looks like a jump
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -78,13 +82,13 @@ export function lightAt(ms: number, hourOverride?: number): Light {
   const ox = 0.1 + 0.8 * p;
   const oy = 0.6 - Math.sin(Math.PI * p) * (moon ? 0.44 : 0.48);
 
-  // the vellum panels: the sky's own hue, deepened, so they always belong to the scene.
-  // Deep and solid enough that small text keeps 4.5 to 1 at any hour, over a cloud or the sun.
-  const base = mix(mix(k.sky0, k.tree, 0.45), "#0d0c0a", 0.66);
+  // the boards: the hour's leaves and sky, warmed with wood and deepened. Mossy by day, brown and lamplit
+  // after dark. Solid, so small text keeps 4.5 to 1 whatever is behind them.
+  const base = mix(mix(mix(k.sky0, k.tree, 0.6), "#7a6240", 0.38), "#1a1712", 0.57);
   const phase: Light["phase"] = h < 5.4 || h >= 20.2 ? "night" : h < 8 ? "dawn" : h < 16 ? "day" : h < 18.6 ? "golden" : "dusk";
   return {
-    ...k, ox, oy, moon, phase, paleSky: luminance(mix(k.sky0, k.sky1, 0.5)) > 0.2,
-    panel: rgba(base, 0.88), panelEdge: rgba(mix(k.sky2, "#f1e7d2", 0.5), 0.22),
+    ...k, ox, oy, moon, phase, paleSky: pale(mix(k.sky0, k.sky1, 0.55)), paleTop: pale(mix(k.sky0, k.sky1, 0.08)), paleLow: pale(mix(k.sky1, k.sky2, 0.1)),
+    panel: base, panelEdge: rgba(mix(k.sky2, "#f1e7d2", 0.5), 0.14),
     ink: "#f4ecda", inkSoft: mix("#f4ecda", base, 0.12),
   };
 }
@@ -92,13 +96,13 @@ export function lightAt(ms: number, hourOverride?: number): Light {
 /** CSS variables for the shared look, set on the app frame so every panel and button uses them. */
 export function lightVars(L: Light): string {
   return [
-    `--paper-panel: ${L.panel}`,
+    `--paper-panel: ${L.panel}`, `--bubble: ${mix(L.panel, "#14110c", 0.22)}`, `--pop: ${mix(L.panel, "#14110c", 0.3)}`,
     `--paper-edge: ${L.panelEdge}`,
     `--ink-on-panel: ${L.ink}`,
     `--ink-soft: ${L.inkSoft}`,
     `--hover-on-panel: rgba(244, 236, 218, 0.13)`,
     // words written straight on the sky (.rd-ink): dark by day, cream by night, with a halo to match
-    `--sky-ink: ${L.paleSky ? "#1e1a14" : "#f4ecda"}`, `--halo: ${L.paleSky ? "246 238 220" : "24 18 12"}`,
+    words(L.paleSky), words(L.paleTop, "-top"), words(L.paleLow, "-low"),
     // the keyboard's ring on something that stands on the scenery: gold can't be seen on a pale sky or on grass
     `--focus-sky: ${luminance(mix(L.sky0, L.sky1, 0.5)) > 0.13 ? "#1e1a14" : "#e3b341"}`,
     `--sky0: ${L.sky0}`, `--sky2: ${L.sky2}`, `--world-ground: ${L.ground}`, `--world-tuft: ${L.tuft}`,

@@ -7,7 +7,7 @@ i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(-
 [data-tone="held"] i { background: #b9ae95; }
 [data-tone="break"] i { background: #9ccbdd; }
 [data-tone="bell"] i { background: var(--gold); }
-strong { flex: none; min-width: 62px; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+strong { flex: none; min-width: 62px; font: 600 var(--fs-title) var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
 span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); }
 /* at the bell the time and the button say it all */
 [data-tone="bell"] span { visibility: hidden; }

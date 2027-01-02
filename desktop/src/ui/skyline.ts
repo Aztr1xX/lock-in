@@ -16,14 +16,15 @@ export function orbAt(k: number, place: Place, sky: boolean, width: number, heig
     const c = Math.cos(Math.PI * k), n = Math.sin(Math.PI * k);
     return { x: width / 2 + (-250 - 150 * Math.sign(c) * Math.abs(c) ** 0.2) * s, y: height - 800 * s + (440 - 270 * n ** 0.15) * s };
   }
-  const ridge = height - 800 * s + (sky ? 660 : RIDGE + 14) * s, top = 46;
+  const ridge = height - 800 * s + (sky ? 660 : RIDGE + 14) * s;
+  // over the top it slips between the tabs and the greeting; a round has no tabs up there
+  const top = place === "home" ? 98 : 46;
   // the Quiet sky scene has its timer on the left, so the sun keeps between it and the card on the right
-  // Home: the gap between the calendar and the greeting. A round: between the cards and the timer.
+  // Home: to the side of the tabs, whose names are written on the sky. A round: between the cards and the timer.
   const cx = sky ? width * 0.62 : width / 2;
-  const half = sky ? width * 0.11 : place === "round" ? width / 4 - 44 : Math.max(246, width / 2 - 392);
+  const half = sky ? width * 0.11 : place === "round" ? width / 4 - 10 : Math.max(262, width / 2 - 292);
   const c = Math.cos(Math.PI * k), n = Math.sin(Math.PI * k);
   // a squared-off arch: up one side, quickly over the top, down the other
-  // (Home's tab bar is in the middle up there, so it slips behind that quickly and never sits against its end)
   let x = -half * Math.sign(c) * Math.abs(c) ** (place === "home" ? 0.08 : 0.2);
   // a moment has its picture in the middle, right up to the top of the window, and its heading can start further left
   if (place === "moment") x = x < 0 ? Math.min(x, -480) : Math.max(x, 360);

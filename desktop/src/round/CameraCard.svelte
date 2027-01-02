@@ -71,7 +71,7 @@
 </section>
 
 <style>
-  .card { flex: none; width: 300px; padding: 12px; border-radius: 20px; display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-small); }
+  .card { flex: none; width: 300px; padding: 12px; border-radius: var(--r-panel); display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-small); }
   .folded { width: auto; align-self: flex-end; padding: 0; border-radius: var(--r-pill); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .fold { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border: 0; border-radius: var(--r-pill); background: none; color: inherit; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
