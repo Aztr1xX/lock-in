@@ -1,7 +1,8 @@
-- The camera notices your phone much more often, also in a dim room, and mistakes an iPad for a phone less often.
-- Study Shrub now works with screen readers, with the keyboard alone and with Windows contrast themes.
-- Make everything bigger with Ctrl and +, up to twice the size. Ctrl and 0 puts it back.
-- Hold to end also works as two short presses.
-- Blocking now only listens to Study Shrub, so other programs can't switch it off. Home asks you to update blocking once.
-- New gardeners are asked before the camera is used. If you already use Study Shrub, your setting stays as it was.
-- Fixed: streak weeks and busy days on Home, exam lists and the Year view in Stats, and storm jars that lost their rainbow.
+- A calmer look: words sit right on the sky, panels are fewer, and Home has one small card for today. The calendar opens with a click.
+- Not ready to stop? When the bell rings you have 30 seconds to press Keep going, and your sites stay shut meanwhile.
+- A new plant for every month. Grow your first plant, then each one can be planted in its own month.
+- The scenery holds still a minute into a round and behind other windows, so there's less to distract you and less work for your PC.
+- New in Settings, under Rounds: a small timer that stays on top of your other windows. It's off until you turn it on.
+- The window opens where you left it. Once you've studied a while, Home reminds you to make a backup.
+- Settings, under Blocking, says what to do before an online test or upload, and which browsers strong blocking works in.
+- Clearer pictures of plants, pots and gear, a gift with an early level, and a fix for rounds that could very rarely lose a minute.
