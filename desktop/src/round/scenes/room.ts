@@ -23,12 +23,30 @@ export function pottedPlants<P extends { finished: number }>(garden: readonly P[
 }
 
 export interface Pot { x: number; y: number; /** How wide the rim is. */ w: number; /** How tall the plant is drawn. */ h: number; colour: string }
+// the plants in them are drawn in ink, and so is Shrubert's pot, so these are too
+const POT_INK = "#2A2418";
 const potShade = (x: number, y: number, w: number) => `<path d="M${n1(x - w * 0.42)} ${n1(y + 1)}Q${n1(x)} ${n1(y - 4)} ${n1(x + w * 0.8)} ${n1(y + 1)}Q${n1(x + w * 0.5)} ${n1(y + 6)} ${n1(x - w * 0.1)} ${n1(y + 5)}T${n1(x - w * 0.42)} ${n1(y + 1)}Z" fill="#0e0a08" opacity="0.24"></path>`;
+
+/** An empty clay pot with its foot at (x, y), in two halves, so whatever grows in it can stand between them. */
+export function clayPot(x: number, y: number, w: number, colour: string, tone: (c: string, k?: number) => string): { back: string; front: string; /** Where the soil is. */ top: number } {
+  const tall = w * 0.74, rim = w * 0.24, c = tone(colour), line = POT_INK, pen = n1(Math.max(1.5, w * 0.036)), t = y - tall, r = w / 2, b = w * 0.34;
+  const body = `M${n1(x - r * 0.88)} ${n1(t + rim * 0.7)}L${n1(x - b)} ${n1(y - 2)}Q${n1(x)} ${n1(y + 3)} ${n1(x + b)} ${n1(y - 2)}L${n1(x + r * 0.88)} ${n1(t + rim * 0.7)}Z`;
+  const lip = `M${n1(x - r)} ${n1(t)}Q${n1(x)} ${n1(t + w * 0.13)} ${n1(x + r)} ${n1(t)}L${n1(x + r * 0.95)} ${n1(t + rim)}Q${n1(x)} ${n1(t + rim + w * 0.13)} ${n1(x - r * 0.95)} ${n1(t + rim)}Z`;
+  const ink = (d: string) => `<path d="${d}" fill="none" stroke="${line}" stroke-width="${pen}" stroke-linejoin="round"></path>`;
+  return { top: t,
+    back: potShade(x, y, w) + `<path d="M${n1(x - r)} ${n1(t)}Q${n1(x)} ${n1(t - w * 0.1)} ${n1(x + r)} ${n1(t)}Q${n1(x)} ${n1(t + w * 0.13)} ${n1(x - r)} ${n1(t)}Z" fill="${tone("#5b4230")}" stroke="${line}" stroke-width="${pen}" stroke-linejoin="round"></path>`,
+    front: `<path d="${body}" fill="${c}"></path>`
+      // shade down the right, and the band of shadow the rim throws on the pot
+      + `<path d="M${n1(x + r * 0.34)} ${n1(t + rim)}L${n1(x + r * 0.84)} ${n1(t + rim * 0.9)}L${n1(x + b - 1)} ${n1(y - 2.5)}L${n1(x + b * 0.4)} ${n1(y - 0.5)}Z" fill="${deep(c, 0.2)}"></path>`
+      + `<path d="M${n1(x - r * 0.86)} ${n1(t + rim * 0.9)}Q${n1(x)} ${n1(t + rim + w * 0.15)} ${n1(x + r * 0.86)} ${n1(t + rim * 0.9)}L${n1(x + r * 0.78)} ${n1(t + rim * 1.34)}Q${n1(x)} ${n1(t + rim * 1.34 + w * 0.13)} ${n1(x - r * 0.78)} ${n1(t + rim * 1.34)}Z" fill="${deep(c, 0.3)}" opacity="0.6"></path>`
+      + `<path d="M${n1(x - r * 0.6)} ${n1(t + rim * 1.85)}L${n1(x - b * 0.8)} ${n1(y - w * 0.1)}" stroke="${lit(c, 0.4)}" stroke-width="${n1(w * 0.055)}" stroke-linecap="round" opacity="0.8"></path>` + ink(body)
+      + `<path d="${lip}" fill="${lit(c, 0.12)}"></path><path d="M${n1(x + r * 0.4)} ${n1(t + w * 0.06)}Q${n1(x + r * 0.8)} ${n1(t + w * 0.03)} ${n1(x + r * 0.96)} ${n1(t + 1.5)}L${n1(x + r * 0.92)} ${n1(t + rim - 0.5)}Q${n1(x + r * 0.7)} ${n1(t + rim + w * 0.06)} ${n1(x + r * 0.38)} ${n1(t + rim + w * 0.08)}Z" fill="${deep(c, 0.16)}"></path>`
+      + `<path d="M${n1(x - r * 0.84)} ${n1(t + w * 0.085)}Q${n1(x - r * 0.5)} ${n1(t + w * 0.125)} ${n1(x - r * 0.1)} ${n1(t + w * 0.13)}" stroke="${lit(c, 0.45)}" stroke-width="${n1(w * 0.04)}" stroke-linecap="round" fill="none" opacity="0.75"></path>` + ink(lip) };
+}
 
 /** A clay pot with a plant of yours in it, or a seedling while you have none to show. Its foot is at (x, y). */
 export function potted(p: Pot, plant: PlantLook | null, tone: (c: string, k?: number) => string, dim: string, /** How far grown it is, 1 to 4. */ stage = 4): string {
-  const { x, y, w } = p, tall = w * 0.74, rim = w * 0.24, c = tone(p.colour), line = edge(c), t = y - tall, r = w / 2, b = w * 0.34;
-  const soil = tone("#5b4230");
+  const { x, y, w } = p, pot = clayPot(x, y, w, p.colour, tone), t = pot.top;
   let green: string;
   if (plant) {
     const box = p.h * (1 + 2 * PIC_PAD);
@@ -38,13 +56,7 @@ export function potted(p: Pot, plant: PlantLook | null, tone: (c: string, k?: nu
     green = `<path d="M${n1(x)} ${n1(t + 2)}Q${n1(x - 1)} ${n1(t - w * 0.3)} ${n1(x + 1)} ${n1(t - w * 0.42)}" stroke="${edge(g)}" stroke-width="${n1(s * 2.6)}" fill="none" stroke-linecap="round"></path>`
       + `<path d="M${n1(x + 1)} ${n1(t - w * 0.4)}C${n1(x + w * 0.1)} ${n1(t - w * 0.72)} ${n1(x + w * 0.34)} ${n1(t - w * 0.7)} ${n1(x + w * 0.42)} ${n1(t - w * 0.62)}C${n1(x + w * 0.36)} ${n1(t - w * 0.44)} ${n1(x + w * 0.16)} ${n1(t - w * 0.34)} ${n1(x + 1)} ${n1(t - w * 0.4)}ZM${n1(x)} ${n1(t - w * 0.32)}C${n1(x - w * 0.08)} ${n1(t - w * 0.6)} ${n1(x - w * 0.28)} ${n1(t - w * 0.6)} ${n1(x - w * 0.36)} ${n1(t - w * 0.52)}C${n1(x - w * 0.3)} ${n1(t - w * 0.36)} ${n1(x - w * 0.14)} ${n1(t - w * 0.28)} ${n1(x)} ${n1(t - w * 0.32)}Z" fill="${g}" stroke="${edge(g)}" stroke-width="1.200" stroke-linejoin="round"></path>`;
   }
-  return potShade(x, y, w)
-    + `<path d="M${n1(x - r)} ${n1(t)}Q${n1(x)} ${n1(t - w * 0.1)} ${n1(x + r)} ${n1(t)}Q${n1(x)} ${n1(t + w * 0.13)} ${n1(x - r)} ${n1(t)}Z" fill="${soil}" stroke="${line}" stroke-width="1.100"></path>`
-    + green
-    + `<path d="M${n1(x - r * 0.88)} ${n1(t + rim * 0.7)}L${n1(x - b)} ${n1(y - 2)}Q${n1(x)} ${n1(y + 3)} ${n1(x + b)} ${n1(y - 2)}L${n1(x + r * 0.88)} ${n1(t + rim * 0.7)}Z" fill="${c}" stroke="${line}" stroke-width="1.300" stroke-linejoin="round"></path>`
-    + `<path d="M${n1(x + r * 0.34)} ${n1(t + rim)}L${n1(x + r * 0.8)} ${n1(t + rim * 0.9)}L${n1(x + b - 1)} ${n1(y - 2.5)}L${n1(x + b * 0.4)} ${n1(y - 0.5)}Z" fill="${deep(c, 0.2)}"></path><path d="M${n1(x - r * 0.66)} ${n1(t + rim * 1.5)}L${n1(x - b * 0.82)} ${n1(y - 6)}" stroke="${lit(c, 0.4)}" stroke-width="${n1(w * 0.055)}" stroke-linecap="round" opacity="0.8"></path>`
-    + `<path d="M${n1(x - r)} ${n1(t)}Q${n1(x)} ${n1(t + w * 0.13)} ${n1(x + r)} ${n1(t)}L${n1(x + r * 0.95)} ${n1(t + rim)}Q${n1(x)} ${n1(t + rim + w * 0.13)} ${n1(x - r * 0.95)} ${n1(t + rim)}Z" fill="${lit(c, 0.12)}" stroke="${line}" stroke-width="1.300" stroke-linejoin="round"></path>`
-    + `<path d="M${n1(x + r * 0.4)} ${n1(t + w * 0.06)}Q${n1(x + r * 0.8)} ${n1(t + w * 0.03)} ${n1(x + r * 0.96)} ${n1(t + 1.5)}L${n1(x + r * 0.92)} ${n1(t + rim - 0.5)}Q${n1(x + r * 0.7)} ${n1(t + rim + w * 0.06)} ${n1(x + r * 0.38)} ${n1(t + rim + w * 0.08)}Z" fill="${deep(c, 0.16)}"></path>`;
+  return pot.back + green + pot.front;
 }
 
 /** How a plant looks under the hour's light, as in the Garden tab. */

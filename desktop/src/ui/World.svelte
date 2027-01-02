@@ -9,8 +9,8 @@
   // smoke, stars, fireflies, a butterfly) is a small layer of its own that slides over them.
   import type { Light } from "./daylight";
   import { mix } from "./daylight";
-    import { store } from "../game/store.svelte";
-  import { cloud, frontGrass, GLOW, type WorldStyle } from "./scenery";
+  import { store } from "../game/store.svelte";
+  import { cloud, frontGrass, GLOW, highCloud, type WorldStyle } from "./scenery";
   import { yardStyle } from "./yard";
   import { cornerFlowers, gardenLand, meadowLand, stoneStep } from "./land";
   import { plantLight, potted } from "../round/scenes/room";
@@ -46,6 +46,11 @@
   const ox = $derived((width - 1280 * s) / 2), oy = $derived(height - 800 * s);
   const tf = $derived(`translate(${ox} ${oy}) scale(${s})`);
 
+  // the warm band low in the sky ends where the hills begin, or nobody would ever see it
+  const glow = $derived(sky ? [50, 76] : [34, 57]);
+  // high cloud keeps to the sides: the words are in the middle
+  const WISPS: [number, number, number, number][] = [[0.7, 0.25, 250, 1.3], [0.86, 0.36, 220, 1], [0.02, 0.3, 240, 1.3], [0.68, 0.42, 150, 0.8]];
+
   const day = $derived(L.stars < 0.2);
   // how far the sun (or moon) is along its way: daylight.ts moves it from 0.1 to 0.9 across the sky
   const orb = $derived(orbAt(Math.max(0, Math.min(1, (now.ox - 0.1) / 0.8)), place, sky, width, height));
@@ -54,7 +59,7 @@
   // `h` is their foot: px from the top of the window, or px over the hills.
   const hills = $derived(oy + (sky ? 640 : RIDGE + 18) * s);
   const CLOUDS = [
-    { w: 128, seed: 1, top: 80, dur: 420, at: 0.17 }, { w: 92, seed: 4, top: 62, dur: 520, at: 0.8 },
+    { w: 128, seed: 1, top: 80, dur: 420, at: 0.13 }, { w: 92, seed: 4, top: 66, dur: 520, at: 0.7 },
     { w: 190, seed: 2, over: 0, dur: 460, at: 0.3 }, { w: 132, seed: 6, over: 4, dur: 560, at: 0.72 }, { w: 158, seed: 9, over: -4, dur: 500, at: 0.93 },
   ];
   const BIG = [{ w: 300, seed: 3, over: 66, dur: 600, at: 0.62 }, { w: 220, seed: 8, over: 120, dur: 700, at: 0.9 }];
@@ -81,7 +86,7 @@
 {/snippet}
 
 <div class="world" aria-hidden="true" class:calm data-plants={plants}>
-  <div class="layer skyfill" style="background: linear-gradient({L.sky0}, {L.sky1} 50%, {L.sky2} 72%)"><div class="grain"></div></div>
+  <div class="layer skyfill" style="background: linear-gradient({L.sky0}, {L.sky1} {glow[0]}%, {L.sky2} {glow[1]}%)"><div class="grain"></div></div>
   {#if L.stars > 0.01}
     {#each STARS as [x, y], i}
       <svg class="star" class:twinkle={i % 3 === 0} viewBox="-5 -5 10 10" width="10" height="10" style="left: {x * width - 5}px; top: {y - 5}px; --o: {L.stars * (i % 3 ? 0.7 : 1)}; animation-delay: {-i * 0.9 - born}s"><path d={star(i % 3 ? 2.2 : 4)} fill="#f4ecd4"></path></svg>
@@ -99,6 +104,7 @@
       <path d="M-26 -14C-20 -26 -6 -31 6 -28C-6 -24 -16 -16 -20 -4C-24 -4 -28 -8 -26 -14Z" fill="#fffdf0" opacity="0.4"></path>
     {/if}
   </svg>
+  {#if day}<svg class="layer" viewBox="0 0 {width} {height}" {width} {height}>{@html highCloud(width, height, L, WISPS)}</svg>{/if}
   {#each CLOUDS as c}{@render puff(c, c.top ?? hills + (c.over ?? 0))}{/each}
   {#if sky}{#each BIG as c}{@render puff(c, hills - c.over)}{/each}{/if}
 
@@ -120,6 +126,11 @@
   {#if !sky && place === "home"}
     <!-- a thread of smoke from the cottage chimney (not in a round: nothing new moves while you study) -->
     <svg class="smoke" viewBox="-14 -46 28 48" width={28 * s} height={48 * s} style="left: {ox + 837 * s}px; top: {oy + 428 * s}px; animation-delay: {-born}s"><g fill="none" stroke={L.cloud} stroke-linecap="round" opacity="0.55"><path d="M0 0C-7 -9 6 -14 0 -24S4 -38 -2 -44" stroke-width="4.500"></path></g></svg>
+  {/if}
+
+  {#if day && !sky && place === "home"}
+    <!-- a cloud's shadow now and then, sliding over the hills (not in a round: nothing new moves while you study) -->
+    <div class="shade-lane" style="top: {oy + 408 * s}px; height: {236 * s}px"><i style="width: {560 * s}px; --go: {width + 1120 * s}px; left: {-560 * s}px; animation-delay: {-22 - born}s"></i></div>
   {/if}
 
   {#if pots}<svg class="layer" viewBox="0 0 {width} {height}" {width} {height}><g transform={tf}>{@html pots}</g></svg>{/if}
@@ -151,6 +162,8 @@
   .cloud { animation: drift linear infinite; will-change: transform; }
   .cloud svg { display: block; }
   @keyframes drift { to { transform: translateX(var(--go)); } }
+  .shade-lane { left: 0; right: 0; overflow: hidden; mask-image: linear-gradient(transparent, #000 30%, #000 72%, transparent); }
+  .shade-lane i { position: absolute; top: 6%; height: 88%; border-radius: 50%; background: radial-gradient(closest-side, rgba(28, 48, 44, 0.3), rgba(28, 48, 44, 0.2) 45%, transparent); animation: drift 84s linear infinite; will-change: transform; }
   .sway { transform-origin: 50% 100%; animation: sway 7s ease-in-out infinite alternate; will-change: transform; }
   @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
   .smoke { transform-origin: 50% 100%; animation: smoke 8s ease-in-out infinite alternate; will-change: transform; }

@@ -69,7 +69,7 @@
       {#each SLOTS as [k, label] (k)}
         {@const it = on(k)}
         <button type="button" class="slot {k}" aria-pressed={!looks && slot === k} onclick={() => show(k)}>
-          <span class="box" class:off={k === "hat" && !hatOn} style="--r: {RARITY_COLORS[it.rarity]}" aria-hidden="true"><svg use:fit width="60" height="60" style="overflow: visible">{@html gearSvg(k, BASES[it.base].art, it.rarity, look, "slot" + k, it.region)}</svg></span>
+          <span class="box" class:off={k === "hat" && !hatOn} style="--r: {RARITY_COLORS[it.rarity]}" aria-hidden="true"><svg use:fit width="68" height="68" style="overflow: visible">{@html gearSvg(k, BASES[it.base].art, it.rarity, look, "slot" + k, it.region)}</svg></span>
           <span class="lbl">{label}{k === "hat" && !hatOn ? " (off)" : ""}</span><b>{itemName(it)}</b>
         </button>
       {/each}
@@ -93,8 +93,8 @@
       {#each owned as it (it.id)}
         {@const fresh = isNew(it)}
         <button type="button" class="item" aria-pressed={!locked && sel.id === it.id} onclick={() => pick(it.id, fresh)}>
-          <span class="pic" aria-hidden="true"><svg use:fit width="46" height="46" style="overflow: visible">{@html gearSvg(it.slot, BASES[it.base].art, it.rarity, look, "hi" + it.id.replace(/[^A-Za-z0-9]/g, ""), it.region)}</svg></span>
-          <span class="txt"><span class="nm"><b>{bareName(it)}</b><i style="background: {RARITY_COLORS[it.rarity]}">{RARITY_NAMES[it.rarity]}</i>{#if fresh}<i class="new">New</i>{/if}{#if it.id === eq.id}<em>Equipped</em>{/if}</span><span>{#if it.slot === "tool"}<span class="power"><span class="sr">Strength {strength(it, g.items)} of 100</span><span class="meter" aria-hidden="true"><span style="width: {strength(it, g.items)}%"></span></span></span>{/if}{itemPerk(it)}</span></span>
+          <span class="pic" aria-hidden="true"><svg use:fit width="58" height="58" style="overflow: visible">{@html gearSvg(it.slot, BASES[it.base].art, it.rarity, look, "hi" + it.id.replace(/[^A-Za-z0-9]/g, ""), it.region)}</svg></span>
+          <span class="txt"><span class="nm"><b>{bareName(it)}</b><i class="rar" style="--r: {RARITY_COLORS[it.rarity]}">{RARITY_NAMES[it.rarity]}</i>{#if fresh}<i class="new">New</i>{/if}{#if it.id === eq.id}<em>Equipped</em>{/if}</span><span>{#if it.slot === "tool"}<span class="power"><span class="sr">Strength {strength(it, g.items)} of 100</span><span class="meter" aria-hidden="true"><span style="width: {strength(it, g.items)}%"></span></span></span>{/if}{itemPerk(it)}</span></span>
         </button>
       {/each}
       {#each missing as b (b)}
@@ -142,7 +142,7 @@
   h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
   .items { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow-y: auto; padding: 2px; }
   .item { flex: none; display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 16px; border: 2px solid rgba(241, 231, 210, 0.14); background: rgba(20, 17, 12, 0.18); }
-  .pic { flex: none; width: 50px; height: 50px; border-radius: 12px; background: rgba(20, 17, 12, 0.35); display: grid; place-items: center; overflow: hidden; }
+  .pic { flex: none; width: 64px; height: 64px; border-radius: 14px; background: rgba(20, 17, 12, 0.35); display: grid; place-items: center; overflow: hidden; }
   .q { font: 600 var(--fs-title) var(--font-display); color: var(--ink-soft); }
   .txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-small); color: var(--ink-soft); }
   .power { display: block; margin: 4px 0; }
@@ -152,6 +152,9 @@
   .nm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink-on-panel); }
   .nm b { font-size: var(--fs-body); }
   .nm i { padding: 1px 8px; border-radius: var(--r-pill); color: #1e1a14; font: 700 var(--fs-small) var(--font-body); }
+  /* a quiet word with its colour beside it: most of a list is the same rarity, and the pictures come first */
+  .nm .rar { display: inline-flex; align-items: center; gap: 6px; padding: 0; color: var(--ink-soft); font-weight: 600; }
+  .nm .rar::before { content: ""; width: 9px; height: 9px; border-radius: 2px; rotate: 45deg; background: var(--r); }
   .nm .new { background: var(--gold); }
   .nm .none { background: rgba(241, 231, 210, 0.16); color: var(--ink-on-panel); }
   .nm em { font-style: normal; font-weight: 700; color: #d8efa8; }
