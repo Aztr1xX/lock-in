@@ -69,7 +69,7 @@
       {#each SLOTS as [k, label] (k)}
         {@const it = on(k)}
         <button type="button" class="slot {k}" aria-pressed={!looks && slot === k} onclick={() => show(k)}>
-          <span class="box" class:off={k === "hat" && !hatOn} style="--r: {RARITY_COLORS[it.rarity]}" aria-hidden="true"><svg use:fit width="60" height="60" style="overflow: visible">{@html gearSvg(k, BASES[it.base].art, it.rarity, look, "slot" + k, it.region)}</svg></span>
+          <span class="box" class:off={k === "hat" && !hatOn} aria-hidden="true"><svg use:fit width="76" height="76" style="overflow: visible">{@html gearSvg(k, BASES[it.base].art, it.rarity, look, "slot" + k, it.region)}</svg></span>
           <span class="lbl">{label}{k === "hat" && !hatOn ? " (off)" : ""}</span><b>{itemName(it)}</b>
         </button>
       {/each}
@@ -93,8 +93,8 @@
       {#each owned as it (it.id)}
         {@const fresh = isNew(it)}
         <button type="button" class="item" aria-pressed={!locked && sel.id === it.id} onclick={() => pick(it.id, fresh)}>
-          <span class="pic" aria-hidden="true"><svg use:fit width="46" height="46" style="overflow: visible">{@html gearSvg(it.slot, BASES[it.base].art, it.rarity, look, "hi" + it.id.replace(/[^A-Za-z0-9]/g, ""), it.region)}</svg></span>
-          <span class="txt"><span class="nm"><b>{bareName(it)}</b><i style="background: {RARITY_COLORS[it.rarity]}">{RARITY_NAMES[it.rarity]}</i>{#if fresh}<i class="new">New</i>{/if}{#if it.id === eq.id}<em>Equipped</em>{/if}</span><span>{#if it.slot === "tool"}<span class="power"><span class="sr">Strength {strength(it, g.items)} of 100</span><span class="meter" aria-hidden="true"><span style="width: {strength(it, g.items)}%"></span></span></span>{/if}{itemPerk(it)}</span></span>
+          <span class="pic" aria-hidden="true"><svg use:fit width="58" height="58" style="overflow: visible">{@html gearSvg(it.slot, BASES[it.base].art, it.rarity, look, "hi" + it.id.replace(/[^A-Za-z0-9]/g, ""), it.region)}</svg></span>
+          <span class="txt"><span class="nm"><b>{bareName(it)}</b><i class="rar" style="--r: {RARITY_COLORS[it.rarity]}">{RARITY_NAMES[it.rarity]}</i>{#if fresh}<i class="new">New</i>{/if}{#if it.id === eq.id}<em>Equipped</em>{/if}</span><span>{#if it.slot === "tool"}<span class="power"><span class="sr">Strength {strength(it, g.items)} of 100</span><span class="meter" aria-hidden="true"><span style="width: {strength(it, g.items)}%"></span></span></span>{/if}{itemPerk(it)}</span></span>
         </button>
       {/each}
       {#each missing as b (b)}
@@ -127,7 +127,7 @@
   .slot.outfit { left: 0; bottom: 0; }
   .slot.charm { right: 0; top: 0; }
   .slot.tool { right: 0; bottom: 0; }
-  .box { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 6px; border: 2px solid var(--r); border-radius: 18px; background: rgba(20, 17, 12, 0.35); }
+  .box { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 2px; }
   .box.off { opacity: 0.45; }
   .lbl { color: var(--ink-soft); }
   .slot[aria-pressed="true"] .lbl { color: var(--ink-on-panel); }
@@ -139,28 +139,34 @@
   .name input { display: block; width: 100%; max-width: 320px; height: 42px; margin-top: 8px; padding: 0 14px; border: 1px solid rgba(241, 231, 210, 0.3); border-radius: 12px; background: rgba(20, 17, 12, 0.35); color: var(--ink-on-panel); font: 500 var(--fs-body) var(--font-body); }
   .name input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-  h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
-  .items { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow-y: auto; padding: 2px; }
-  .item { flex: none; display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 16px; border: 2px solid rgba(241, 231, 210, 0.14); background: rgba(20, 17, 12, 0.18); }
-  .pic { flex: none; width: 50px; height: 50px; border-radius: 12px; background: rgba(20, 17, 12, 0.35); display: grid; place-items: center; overflow: hidden; }
+  h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); }
+  .items { display: flex; flex-direction: column; max-height: 452px; overflow-y: auto; margin: 0 -12px; padding: 2px; }
+  .item { position: relative; flex: none; display: flex; gap: 14px; align-items: center; padding: 8px 10px; border-radius: var(--r-card); border: 2px solid transparent; background: transparent; }
+  /* a line between the rows, and a box only around the one you picked */
+  .item + .item::before { content: ""; position: absolute; left: 10px; right: 10px; top: -2px; height: 1px; background: var(--paper-edge); }
+  .item[aria-pressed="true"]::before, .item[aria-pressed="true"] + .item::before { opacity: 0; }
+  .pic { flex: none; width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden; }
   .q { font: 600 var(--fs-title) var(--font-display); color: var(--ink-soft); }
   .txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-small); color: var(--ink-soft); }
   .power { display: block; margin: 4px 0; }
-  .meter { display: block; width: 180px; max-width: 100%; height: 7px; border-radius: 999px; background: rgba(20, 17, 12, 0.5); overflow: hidden; }
-  .meter > span { display: block; height: 100%; border-radius: 999px; background: var(--leaf); }
+  .meter { display: block; width: 180px; max-width: 100%; height: 7px; border-radius: var(--r-pill); background: rgba(20, 17, 12, 0.5); overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--leaf); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .nm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink-on-panel); }
   .nm b { font-size: var(--fs-body); }
   .nm i { padding: 1px 8px; border-radius: var(--r-pill); color: #1e1a14; font: 700 var(--fs-small) var(--font-body); }
+  /* a quiet word with its colour beside it: most of a list is the same rarity, and the pictures come first */
+  .nm .rar { display: inline-flex; align-items: center; gap: 6px; padding: 0; color: var(--ink-soft); font-weight: 600; }
+  .nm .rar::before { content: ""; width: 9px; height: 9px; border-radius: 2px; rotate: 45deg; background: var(--r); }
   .nm .new { background: var(--gold); }
   .nm .none { background: rgba(241, 231, 210, 0.16); color: var(--ink-on-panel); }
   .nm em { font-style: normal; font-weight: 700; color: #d8efa8; }
-  .cmp { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(20, 17, 12, 0.3); font-size: var(--fs-body); }
+  .cmp { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 0 0; border-top: 1px solid var(--paper-edge); font-size: var(--fs-body); }
   .cmp > div { flex: 1 1 220px; display: flex; flex-direction: column; gap: 3px; }
   .cmp > div span { color: var(--ink-soft); }
   .cmp .msg { flex-basis: 100%; font-size: var(--fs-small); font-weight: 600; color: #f2d98a; }
   .go, .ghost-btn { height: 44px; padding: 0 22px; border-radius: var(--r-pill); font: 600 var(--fs-body) var(--font-body); }
-  .go { border: 0; background: var(--cta); color: #fbf4e4; box-shadow: 0 3px 0 var(--cta-shadow); }
+  .go { border: 0; background: var(--cta); color: #fbf4e4; }
   .go:hover { background: var(--cta-hi); }
   .list > p { margin: auto 0 0; padding-top: 12px; border-top: 1px solid var(--paper-edge); font-size: var(--fs-small); line-height: 1.45; color: var(--ink-soft); }
 </style>

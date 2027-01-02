@@ -5,6 +5,7 @@
   import { T } from "../game/tuning";
   import { region } from "../game/content";
   import { devBus } from "./devbus.svelte";
+  import { FAKES, fakeLicence } from "../lib/licenceFake";
   import { devFake } from "../lib/updater.svelte";
 
   let open = $state(false);
@@ -115,6 +116,15 @@
         <button onclick={() => devFake("error")}>Offline</button>
       </div>
       <p class="note">Test cards only; the real check runs again within the hour.</p>
+    </section>
+
+    <section>
+      <h3>Trial and licence</h3>
+      <div class="chips">
+        {#each Object.keys(FAKES) as k}<button onclick={() => fakeLicence(k as keyof typeof FAKES)}>{k}</button>{/each}
+        <button onclick={() => fakeLicence(null)}>Back to real</button>
+      </div>
+      <p class="note">Pretend only. With the trial over, press Start to see the card; any key with SHRUB in it works.</p>
     </section>
 
     <section>

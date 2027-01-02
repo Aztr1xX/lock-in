@@ -4,11 +4,11 @@
   // Open a kind to see all its colours, which ones you have and how rare the rest are.
   // Everything here comes from your finished plants, so the book can't say more than you grew.
   import { onMount, tick, untrack } from "svelte";
-  import { FLORA, type FloraSpecies } from "../art/floraData";
+  import { FLORA, MONTHLY, type FloraSpecies } from "../art/floraData";
   import { RARITY, plantColour } from "../art/plants";
-  import { REGIONS, RARE_TRAITS } from "../game/content";
+  import { MONTHS, REGIONS, RARE_TRAITS } from "../game/content";
   import type { GardenPlant } from "../game/types";
-  import { speciesOf } from "../game/engine";
+  import { monthOf, speciesOf } from "../game/engine";
   import { store } from "../game/store.svelte";
   import { T } from "../game/tuning";
   import { goldenLine, hm, withArticle } from "../game/view";
@@ -18,7 +18,10 @@
 
   let { plants, reached, onclose }: { plants: GardenPlant[]; reached: number; onclose: () => void } = $props();
 
-  const TAB = ["#A9C46E", "#E6A3AE", "#86B6DB", "#7FA05E", "#93C3C6", "#B79E6A", "#C6D2DE", "#B79BD3"];
+  const TAB = ["#A9C46E", "#E6A3AE", "#86B6DB", "#7FA05E", "#93C3C6", "#B79E6A", "#C6D2DE", "#B79BD3", "#E0B08A"];
+  // a page each, and one more for the plants of the month
+  const PAGES = [...REGIONS.map((r) => r.name), "Plants of the month"];
+  const thisMonth = $derived(monthOf(store.game.today));
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- what you've found ----------
@@ -78,7 +81,7 @@
     setTimeout(next, 230); // swap what's on the pages while the leaf is upright
     setTimeout(() => (turning = 0), 520);
   }
-  const order = $derived([...REGIONS.map((_, i) => i), "looks" as const]);
+  const order = $derived([...PAGES.map((_, i) => i), "looks" as const]);
   function toPage(p: number | "looks") {
     if (p === page && !open) return;
     const dir = order.indexOf(p) >= order.indexOf(page) ? 1 : -1;
@@ -106,9 +109,9 @@
   <div class="cover"></div>
   <!-- index tabs along the top edge: one per region, then the looks -->
   <div class="tabs" role="tablist" aria-label="Book sections" use:arrows={{ items: "button", pick: true }}>
-    {#each REGIONS as r, i}
-      <button type="button" role="tab" aria-selected={page === i} class:on={page === i} style="--tab: {TAB[i]}" onclick={() => toPage(i)} title="{r.name}: {regionHave(i)} of 12">
-        <span>{r.name.split(" ")[0]}</span>{#if regionHave(i) === 12}<i class="star" aria-label="complete"></i>{/if}
+    {#each PAGES as name, i}
+      <button type="button" role="tab" aria-selected={page === i} class:on={page === i} style="--tab: {TAB[i]}" onclick={() => toPage(i)} title="{name}: {regionHave(i)} of 12">
+        <span>{i === MONTHLY ? "Months" : name.split(" ")[0]}</span>{#if regionHave(i) === 12}<i class="star" aria-label="complete"></i>{/if}
       </button>
     {/each}
     <button type="button" role="tab" aria-selected={page === "looks"} class:on={page === "looks"} style="--tab: #E9C25A" onclick={() => toPage("looks")}><span>Looks</span></button>
@@ -120,7 +123,7 @@
     {#if open && sp && pickCw}
       <!-- one kind, opened -->
       <section class="page left detail">
-        <button type="button" class="back" onclick={back}>‹ {REGIONS[sp.region].name}</button>
+        <button type="button" class="back" onclick={back}>‹ {PAGES[sp.region]}</button>
         <div class="big" class:sketch={!pickGot}>
           <PlantPic plant={{ species: sp.key, cw: pickCw.key, id: pickGot?.id }} size={270} />
           {#if !pickGot}<span class="q" aria-hidden="true">?</span>{/if}
@@ -128,14 +131,14 @@
         <h2>{sp.name}</h2>
         <p class="cwname">{pickGot ? pickCw.name : "Not found yet"} <span class="chip" style="--r: {RARITY[pickCw.tier].color}">{RARITY[pickCw.tier].name}</span></p>
         <ul class="notes">
-          <li><span>Grows in</span>{REGIONS[sp.region].name}</li>
+          {#if sp.month}<li><span>Planted in</span>{MONTHS[sp.month - 1]}, every year</li>{:else}<li><span>Grows in</span>{PAGES[sp.region]}</li>{/if}
           <li><span>Blooms after</span>about {hrs(sp.key)} of focus</li>
           {#if spFound}
             <li><span>You've grown</span>{spFound.n}{spFound.golden ? `, ${spFound.golden} golden` : ""}</li>
             <li><span>First one</span>{fmt(spFound.first)}</li>
             {#if spFound.traits.size}<li><span>Rare looks</span>{[...spFound.traits].map((t) => RARE_TRAITS.find((x) => x.key === t)?.name ?? t).join(", ")}</li>{/if}
           {:else}
-            <li><span>Not grown yet</span>{sp.region > reached ? `its seeds turn up once you reach ${REGIONS[sp.region].name}` : "pick it next time you plant"}</li>
+            <li><span>Not grown yet</span>{sp.month ? (sp.month === thisMonth ? "pick it this month" : `its seeds are back in ${MONTHS[sp.month - 1]}`) : sp.region > reached ? `its seeds turn up once you reach ${PAGES[sp.region]}` : "pick it next time you plant"}</li>
           {/if}
         </ul>
       </section>
@@ -152,7 +155,7 @@
             </button>
           {/each}
         </div>
-        <p class="fine hint">{sp.colours.length - (spFound?.colours.size ?? 0) === 0 ? "Every colour found. Lovely." : "Every plant you grow blooms in a colour picked at random, so keep growing this kind to find the rest."}</p>
+        <p class="fine hint">{sp.colours.length - (spFound?.colours.size ?? 0) === 0 ? "You have every colour of this one." : "Every plant you grow blooms in a colour picked at random, so keep growing this kind to find the rest."}</p>
       </section>
     {:else if page === "looks"}
       <section class="page left">
@@ -174,8 +177,8 @@
     {:else if typeof page === "number"}
       {@const n = regionHave(page)}
       <section class="page left">
-        <h2 class="title">{REGIONS[page].name}</h2>
-        <p class="sub">{n} of 12 kinds found{#if page > reached} · opens when you reach it on the map{/if}</p>
+        <h2 class="title">{PAGES[page]}</h2>
+        <p class="sub">{n} of 12 kinds found{#if page === MONTHLY}{" "}· once grown, yours to plant any time{:else if page > reached}{" "}· opens when you reach it on the map{/if}</p>
         {#if n === 12}<span class="seal" aria-label="Page complete">Complete</span>{/if}
         <div class="grid">{#each kinds.slice(0, 6) as f, i (f.key)}{@render specimen(f, i)}{/each}</div>
       </section>
@@ -195,10 +198,11 @@
 {#snippet specimen(f: FloraSpecies, i: number)}
   {@const fd = found.get(f.key)}
   {@const show = fd ? [...fd.colours.entries()].sort((a, b) => b[1].first - a[1].first)[0] : null}
-  <button type="button" class="spec" data-kind={f.key} class:sketch={!fd} style="--i: {i}; --tilt: {tilt(f.key)}deg" onclick={() => openKind(f.key)} aria-label="{f.name}: {fd ? `${fd.colours.size} of ${f.colours.length} colours` : 'not found yet'}">
+  <button type="button" class="spec" data-kind={f.key} class:sketch={!fd} style="--i: {i}; --tilt: {tilt(f.key)}deg" onclick={() => openKind(f.key)} aria-label="{f.name}: {f.month ? `${MONTHS[f.month - 1]}, ` : ''}{fd ? `${fd.colours.size} of ${f.colours.length} colours` : 'not found yet'}">
     <span class="tape" aria-hidden="true"></span>
-    <span class="pic"><PlantPic plant={{ species: f.key, id: show?.[1].id, cw: show ? show[0] : f.colours[0].key }} size={136} soil={false} /></span>
+    <span class="pic"><PlantPic plant={{ species: f.key, id: show?.[1].id, cw: show ? show[0] : f.colours[0].key }} size={172} soil={false} /></span>
     <span class="nm">{f.name}</span>
+    {#if f.month}<span class="mon">{MONTHS[f.month - 1]}</span>{/if}
     <span class="dots" aria-hidden="true">
       {#each byTier(f) as cw, k}{#if k && cw.tier !== byTier(f)[k - 1].tier}<i class="sep"></i>{/if}<i class="t{cw.tier}" class:got={fd?.colours.has(cw.key)} style="--c: {cw.p}"></i>{/each}
     </span>
@@ -209,7 +213,7 @@
 {#snippet look(t: { key: string; name: string }, i: number)}
   {@const p = traitSeen.get(t.key)}
   <div class="spec lookcard" class:sketch={!p} style="--i: {i}; --tilt: {tilt(t.key)}deg">
-    <span class="pic"><PlantPic plant={p ? { species: p.species, id: p.id, trait: t.key } : { species: "daisy", cw: "white", trait: t.key }} size={120} soil={false} /></span>
+    <span class="pic"><PlantPic plant={p ? { species: p.species, id: p.id, trait: t.key } : { species: "daisy", cw: "white", trait: t.key }} size={144} soil={false} /></span>
     <span class="nm">{t.name}</span>
     <span class="fine">{p ? `Found on ${withArticle(speciesOf(p.species).name.toLowerCase())}` : "Not found yet"}</span>
   </div>
@@ -243,7 +247,7 @@
   .tally { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0; text-align: center; font: 600 var(--fs-small) var(--font-body); color: #d9e2c6; letter-spacing: 0.02em; }
 
   /* page headings: a field-journal title in ink */
-  .title { margin: 0; font: italic 600 var(--fs-display)/1 var(--font-display); font-variation-settings: "SOFT" 100; color: var(--title); }
+  .title { margin: 0; font: italic 600 var(--fs-display)/1 var(--font-display); color: var(--title); }
   .sub { margin: 6px 0 0; font-size: var(--fs-small); color: var(--pencil); }
   .seal { position: absolute; top: 18px; right: 22px; padding: 18px 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f6dc8a, #d9a93a 60%, #b8862a); color: #5a3f0c; font: 800 var(--fs-small) var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(10deg); box-shadow: 0 0 0 3px #f1d27a, 0 0 0 5px #b8862a, 0 6px 10px -4px rgba(0, 0, 0, 0.4); animation: stamp 700ms 500ms var(--ease-spring) both; overflow: hidden; }
   .seal::after { content: ""; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.7) 50%, transparent 60%); animation: sheen 3.6s 1.4s ease-in-out infinite; }
@@ -257,6 +261,7 @@
   .tape { position: absolute; top: -7px; left: 50%; width: 42px; height: 14px; translate: -50% 0; rotate: calc(var(--tilt) * -2); background: rgba(205, 190, 140, 0.55); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08); }
   .pic { flex: 1; display: grid; place-items: center; min-height: 84px; transform-origin: 50% 92%; }
   .nm { font: 700 var(--fs-body) var(--font-body); }
+  .mon { font-size: var(--fs-small); color: var(--pencil); }
   .dots { display: flex; gap: 4px; margin-top: 2px; }
   .dots { align-items: center; }
   .dots i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px dashed var(--pencil); box-sizing: border-box; opacity: 0.7; }
@@ -285,9 +290,9 @@
   .detail { display: flex; flex-direction: column; }
   .big { position: relative; display: grid; place-items: center; height: min(300px, 40vh); margin-top: 6px; background: radial-gradient(closest-side, rgba(176, 190, 152, 0.75), transparent); animation: place 420ms 120ms var(--ease-out) both; }
   .big .q { position: absolute; font: italic 600 var(--fs-display) var(--font-display); color: rgba(207, 198, 176, 0.6); }
-  .detail h2 { margin: 0; font: italic 600 var(--fs-display)/1 var(--font-display); font-variation-settings: "SOFT" 100; color: var(--title); }
+  .detail h2 { margin: 0; font: italic 600 var(--fs-display)/1 var(--font-display); color: var(--title); }
   .cwname { margin: 8px 0 0; font-size: var(--fs-body); font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .chip { padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--r) 45%, white); box-shadow: inset 0 0 0 1.5px var(--r); font-size: var(--fs-small); font-weight: 700; color: #2c241a; }
+  .chip { padding: 2px 9px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--r) 45%, white); box-shadow: inset 0 0 0 1.5px var(--r); font-size: var(--fs-small); font-weight: 700; color: #2c241a; }
   .fine { margin: 6px 0 0; font-size: var(--fs-small); color: var(--pencil); }
   h3 { margin: 0; font: italic 600 var(--fs-title) var(--font-display); color: var(--title); }
   h3 small { font: 600 var(--fs-small) var(--font-body); color: var(--pencil); margin-left: 6px; }

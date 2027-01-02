@@ -4,14 +4,14 @@ import type { Page } from "@playwright/test";
 import { app, expect, open, phase, startRound, student, test } from "./app";
 
 type Slow = Partial<Record<string, number>>;
-type Win = { log: string[]; slow: Slow; blocking: boolean; minutes: number; camera: number | null; saves: string[]; alerts: number; asking: number; most: number; beat: boolean; hidden: boolean; cameraFails: boolean; quits: number };
+type Win = { log: string[]; slow: Slow; blocking: boolean; minutes: number; camera: number | null; saves: string[]; alerts: number; asking: number; most: number; beat: boolean; hidden: boolean; cameraFails: boolean; quits: number; told: any[] };
 const win = (page: Page, change: Partial<Win> = {}) => page.evaluate((c) => { const { slow, ...rest } = c; const w = (window as any).__win; Object.assign(w, rest); Object.assign(w.slow, slow); return { ...w }; }, change) as Promise<Win>;
 const emit = (page: Page, event: string) => page.evaluate((e) => (window as any).__emit(e), event);
 
 async function installed(page: Page, slow: Slow = {}, settings: object = {}) {
   await page.addInitScript((slow) => {
     const w = window as any;
-    const win = (w.__win = { log: [] as string[], slow, blocking: false, minutes: 0, camera: null as number | null, saves: [] as string[], alerts: 0, asking: 0, most: 0, beat: false, hidden: false, cameraFails: false, quits: 0 });
+    const win = (w.__win = { log: [] as string[], slow, blocking: false, minutes: 0, camera: null as number | null, saves: [] as string[], alerts: 0, asking: 0, most: 0, beat: false, hidden: false, cameraFails: false, quits: 0, told: [] as object[] });
     let n = 0, cams = 0;
     const cbs = new Map<number, (e: unknown) => void>(), ears = new Map<number, { event: string; f: number }>();
     const send = (w.__emit = (event: string, payload: unknown = null) => { for (const [id, x] of [...ears]) if (x.event === event) cbs.get(x.f)?.({ event, id, payload }); });
@@ -33,6 +33,8 @@ async function installed(page: Page, slow: Slow = {}, settings: object = {}) {
       },
       camera_live_stop: async () => { await wait("stop"); win.log.push("camera off"); stopCam(); },
       round_beat: ({ on }) => { win.beat = on; },
+      mini_timer: ({ on }) => { win.log.push(`mini ${on}`); if (on) w.__later(() => send("mini-hello"), 50); },
+      "plugin:event|emit_to": (a) => { win.told.push(a); },
       hide_window: () => { win.hidden = true; },
       explain_close: ({ on }) => { win.log.push(`explain ${on}`); },
       quit: () => { win.quits++; win.log.push(`quit after ${win.saves.length} saves`); },
@@ -173,8 +175,15 @@ test("a hidden window ends the round and the break on time, and says so once eac
   expect(await phase(page)).toBe("focus");
   await emit(page, "round-beat");
   await emit(page, "round-beat");
-  await expect.poll(() => phase(page)).not.toBe("focus");
+  // the bell says it, once, and waits a moment for "Keep going"
   await expect.poll(async () => (await win(page)).alerts).toBe(1);
+  expect(await app(page, ({ run }) => run.atBell)).toBe(true);
+  await app(page, ({ run }) => void (run.bellLeft = 0.1));
+  await page.waitForTimeout(300);
+  await emit(page, "round-beat");
+  await expect.poll(() => phase(page)).not.toBe("focus");
+  await page.waitForTimeout(200);
+  expect((await win(page)).alerts).toBe(1);
 
   await app(page, ({ run }) => { if (run.phase === "after") run.startBreak(); });
   await nearly(0.2);
@@ -290,4 +299,97 @@ test("a round that ends in a hidden window starts its break at once, and plays i
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   if (waiting) { await expect(page.locator(".moment")).toBeVisible(); expect(await phase(page)).toBe("break"); }
   expect(waiting).toBe("bloom");
+});
+
+test("a round that ends a hair before its last second still counts as all of it", async ({ page }) => {
+  await open(page, student(3));
+  await startRound(page);
+  await app(page, ({ run }) => {
+    run.startAt -= 25 * 60_000; // the clock on the wall agrees
+    run.focusedSecs = run.plannedSecs - 0.0008;
+    run.lastWall = performance.now();
+    run.tick();
+    run.takeBreak();
+  });
+  await expect.poll(() => app(page, ({ run }) => run.record?.focused)).toBe(25);
+});
+
+test("keeping going keeps the sites shut, and asks again before the block runs out", async ({ page }) => {
+  await installed(page);
+  await startRound(page);
+  await settled(page, ["block"]);
+  expect((await win(page)).minutes).toBe(40); // 25, and 15 spare
+  await app(page, ({ run }) => { run.focusedSecs = run.plannedSecs; });
+  await page.getByRole("button", { name: "Keep going" }).click();
+  await page.waitForTimeout(600);
+  await settled(page, ["block"]); // the one it has lasts a while yet, and asking cuts connections
+  await app(page, ({ run }) => { run.blockedTill = Date.now() + 60_000; });
+  await settled(page, ["block", "block"]);
+  expect((await win(page)).minutes).toBeGreaterThan(60);
+  await finish(page);
+  await settled(page, ["block", "block", "unblock"]);
+});
+
+test("the small timer is there only while the app is behind something, and can say keep going", async ({ page }) => {
+  await installed(page, {}, { blocking: false, miniTimer: true });
+  const behind = (on: boolean) => page.evaluate((e) => void window.dispatchEvent(new Event(e)), on ? "blur" : "focus");
+  const minis = async () => (await win(page)).log.filter((x) => x.startsWith("mini"));
+  const shows = async () => (await win(page)).told.at(-1)?.payload;
+  await behind(true);
+  await page.waitForTimeout(200);
+  expect(await minis()).toEqual([]); // nothing to time on Home
+  await behind(false);
+  await startRound(page);
+  expect(await minis()).toEqual([]);
+  await behind(true);
+  await expect.poll(minis).toEqual(["mini true"]);
+  await expect.poll(shows).toMatchObject({ tone: "focus", time: expect.stringMatching(/^2[45]:\d\d$/) });
+  expect((await win(page)).told.at(-1).target).toMatchObject({ label: "mini" });
+  await app(page, ({ run }) => { run.focusedSecs = run.plannedSecs; });
+  await expect.poll(shows).toMatchObject({ line: "Time's up", tone: "bell" });
+  await emit(page, "mini-keep");
+  await expect.poll(() => app(page, ({ run }) => run.keptFrom)).toBe(25);
+  await expect.poll(shows).toMatchObject({ tone: "focus" });
+  await behind(false);
+  await expect.poll(minis).toEqual(["mini true", "mini false"]);
+});
+
+test("the small timer's own page shows what it's told and asks the app to keep going", async ({ page }) => {
+  await page.setViewportSize({ width: 268, height: 60 });
+  await page.addInitScript(() => {
+    const w = window as any, cbs = new Map<number, (e: unknown) => void>(), ears: { event: string; f: number }[] = [];
+    let n = 0;
+    w.__calls = [];
+    w.__emit = (event: string, payload: unknown) => ears.filter((x) => x.event === event).forEach((x) => cbs.get(x.f)?.({ event, id: 1, payload }));
+    w.__TAURI_INTERNALS__ = {
+      metadata: { currentWindow: { label: "mini" }, currentWebview: { label: "mini", windowLabel: "mini" } },
+      transformCallback: (f: (e: unknown) => void) => { cbs.set(++n, f); return n; }, unregisterCallback: () => {},
+      invoke: async (cmd: string, a: any) => { if (cmd === "plugin:event|listen") { ears.push({ event: a.event, f: a.handler }); return ++n; } w.__calls.push(cmd === "plugin:event|emit_to" ? a.event : cmd); return null; },
+    };
+  });
+  await page.goto("/mini.html");
+  const calls = () => page.evaluate(() => (window as any).__calls as string[]);
+  await expect.poll(calls).toEqual(["mini-hello"]);
+  const tell = (f: object) => page.evaluate((f) => (window as any).__emit("mini-face", f), f);
+  await tell({ time: "24:10", line: "Physical Sciences", tone: "focus" });
+  await expect(page.getByRole("timer")).toHaveText("24:10");
+  const keep = page.getByRole("button", { name: "Keep going" });
+  await expect(keep).toBeHidden();
+  await tell({ time: "0:00", line: "Time's up", tone: "bell" });
+  await keep.click();
+  await page.getByRole("button", { name: "Open Study Shrub" }).click();
+  await page.mouse.click(30, 30);
+  await expect.poll(calls).toEqual(["mini-hello", "mini-keep", "mini_open", "plugin:window|start_dragging"]);
+});
+
+test("before the first blocked round there's a word about uploads and online tests, once", async ({ page }) => {
+  await installed(page);
+  const word = page.getByText("Before your first round with blocking:");
+  await expect(word).toBeVisible();
+  await page.screenshot({ path: "test-results/uploads.png" });
+  await startRound(page);
+  await finish(page);
+  await app(page, ({ run }) => run.leave());
+  await expect(page.locator(".home").getByRole("button", { name: /^Start (focusing|round)/ })).toBeVisible();
+  await expect(word).toHaveCount(0);
 });

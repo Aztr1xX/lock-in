@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mini",
+  "description": "What the small timer that stays on top may use: hearing what the time is, answering the bell, and being dragged. Nothing else.",
+  "windows": [
+    "mini"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-emit-to",
+    "core:window:allow-start-dragging"
+  ]
+}

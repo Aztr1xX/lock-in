@@ -73,7 +73,7 @@
 <style>
   .details { width: 340px; max-height: 100%; overflow-y: auto; padding: 18px 20px; border-radius: var(--r-panel); display: flex; flex-direction: column; gap: 14px; font-size: var(--fs-body); }
   header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  h2 { margin: 2px 0 0; display: flex; align-items: center; gap: 9px; font: 600 var(--fs-title) / 1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
+  h2 { margin: 2px 0 0; display: flex; align-items: center; gap: 9px; font: 600 var(--fs-title) / 1.2 var(--font-display); }
   .leaf { width: 13px; height: 13px; border-radius: 0 60% 60% 60%; transform: rotate(45deg); }
   p { margin: 0; line-height: 1.45; }
   .col, .part { display: flex; flex-direction: column; gap: 8px; }

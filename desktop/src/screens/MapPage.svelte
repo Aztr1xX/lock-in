@@ -52,7 +52,7 @@
   const dropLine = $derived.by(() => {
     for (const r of [...store.data.rounds].reverse()) {
       const o = g.outcomes.get(r.id);
-      if (o?.regionOpened === g.region && o.drop) return `It dropped the ${itemName(o.drop).toLowerCase()}. ${Object.values(g.equipped).includes(o.drop.id) ? "You're already using it." : "It's in your gear, under Hero."}`;
+      if (o?.regionOpened === g.region && o.drop) return `It dropped the ${itemName(o.drop).toLowerCase()}. ${Object.values(g.equipped).includes(o.drop.id) ? "You're already using it." : "It's in your gear, under Gardener."}`;
     }
     return "";
   });

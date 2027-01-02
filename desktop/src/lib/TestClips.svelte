@@ -141,14 +141,14 @@
     <div class="recording">
       <div class="frame">
         {#if rec.preview}<img src={rec.preview} alt="What's being recorded" />{/if}
-        {#if !rec.preview}<div class="veil">Opening the camera...</div>{:else if rec.count > 0}<div class="veil count">{rec.count}</div>{/if}
+        {#if !rec.preview}<div class="veil">Opening the camera…</div>{:else if rec.count > 0}<div class="veil count">{rec.count}</div>{/if}
         {#if rec.count === 0 && rec.preview}<span class="dot" title="Recording"></span>{/if}
       </div>
       <div class="side">
         <h3>{title(rec.id)}</h3>
         <p>{clips.find((c) => c.spec.id === rec?.id)?.spec.how}</p>
         <div class="bar" role="progressbar" aria-valuemin={0} aria-valuemax={rec.total} aria-valuenow={rec.done}><span style="width: {(rec.done / rec.total) * 100}%"></span></div>
-        <p class="msg">{!rec.preview ? "" : rec.count > 0 ? "Get in place..." : `Recording, ${duration((rec.total - rec.done) / 2)} left`}</p>
+        <p class="msg">{!rec.preview ? "" : rec.count > 0 ? "Get in place…" : `Recording, ${duration((rec.total - rec.done) / 2)} left`}</p>
         <div class="row"><button class="ghost" onclick={stop}>Stop (keeps nothing)</button></div>
       </div>
     </div>
@@ -179,7 +179,7 @@
   <div class="row">
     {#if scoring}
       <button class="ghost" onclick={stop}>Stop</button>
-      <span class="msg">{scoring.check}: {scoring.clip ? `${scoring.done} of ${scoring.total} clips` : "loading..."}</span>
+      <span class="msg">{scoring.check}: {scoring.clip ? `${scoring.done} of ${scoring.total} clips` : "loading…"}</span>
     {:else}
       <button onclick={score} disabled={busy || !recordedCount || !picked.length}>Score {recordedCount} {recordedCount === 1 ? "clip" : "clips"}</button>
     {/if}

@@ -54,12 +54,12 @@
   .end { --ink: #f1e7d2; --halo: 24 18 12; display: flex; flex-direction: column; align-items: center; color: var(--ink); text-shadow: 0 1px 2px rgb(var(--halo) / 0.4), 0 0 18px rgb(var(--halo) / 0.32), 0 0 44px rgb(var(--halo) / 0.24); animation: arrive 420ms var(--ease-spring) both; }
   .end.dark { --ink: #1e1a14; --halo: 246 238 220; }
   .end.left { align-items: flex-start; }
-  h2 { margin: 22px 0 0; font: 600 var(--fs-display)/1.1 var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums; letter-spacing: -0.01em; text-wrap: balance; }
+  h2 { margin: 22px 0 0; font: 600 var(--fs-display)/1.1 var(--font-display); font-variant-numeric: lining-nums; letter-spacing: -0.01em; text-wrap: balance; }
   p { margin: 10px 0 0; font: 600 var(--fs-title) var(--font-body); }
   .plant { margin-top: 10px; transform-origin: 50% 90%; }
   .plant.grown { animation: hop 620ms 2 both; }
-  .bar { width: 280px; height: 14px; margin-top: 12px; border-radius: 999px; border: 2px solid var(--ink); background: rgb(var(--halo) / 0.4); overflow: hidden; }
-  .bar > span { display: block; height: 100%; border-radius: 999px; background: #6f9f45; transform-origin: 0 50%; animation: fill 1000ms 500ms cubic-bezier(0.3, 0, 0.2, 1) backwards; }
+  .bar { width: 280px; height: 14px; margin-top: 12px; border-radius: var(--r-pill); border: 2px solid var(--ink); background: rgb(var(--halo) / 0.4); overflow: hidden; }
+  .bar > span { display: block; height: 100%; border-radius: var(--r-pill); background: #6f9f45; transform-origin: 0 50%; animation: fill 1000ms 500ms cubic-bezier(0.3, 0, 0.2, 1) backwards; }
   p.grew { margin-top: 8px; font-size: var(--fs-lead); }
 
   .petals { position: fixed; inset: 0; pointer-events: none; }

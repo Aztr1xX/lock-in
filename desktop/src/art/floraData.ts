@@ -1,10 +1,14 @@
-// Every plant in the garden: how it is drawn and the colours it can bloom in. Each region has 12.
+// Every plant in the garden: how it is drawn and the colours it can bloom in. Each region has 12,
+// and each month has one that can only be planted then.
 // A plant's colour is picked when it is planted, from its id: commons are the usual colours,
 // uncommons turn up about 1 time in 5, and each species has a rare colour about 1 time in 16.
 
 import { hashStr, type Colourway, type Recipe } from "./flora";
 
-export interface FloraSpecies { key: string; name: string; region: number; recipe: Recipe; colours: Colourway[] }
+/** `month` (1 to 12) is set for the plants of the month, which belong to no region. */
+export interface FloraSpecies { key: string; name: string; region: number; month?: number; recipe: Recipe; colours: Colourway[] }
+/** Where the plants of the month stand in the list, after the eight regions. */
+export const MONTHLY = 8;
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, "");
 // C(name, tier, petal, tip?, eye?, centre?)
@@ -12,6 +16,7 @@ const C = (name: string, tier: 0 | 1 | 2, p: string, t?: string, e?: string, c?:
 // the same, for a colour that changes the leaves as well
 const withLeaf = (leaf: string, c: Colourway): Colourway => ({ ...c, leaf });
 const S = (key: string, name: string, region: number, recipe: Recipe, colours: Colourway[]): FloraSpecies => ({ key, name, region, recipe: { ...recipe, key }, colours });
+const M = (month: number, key: string, name: string, recipe: Recipe, colours: Colourway[]): FloraSpecies => ({ ...S(key, name, MONTHLY, recipe, colours), month });
 
 const BLUEGREEN = "#7FA88A", DARK = "#5E7E43", LIME = "#9DBB5A", SILVERG = "#A8B8A0", GREY = "#8FA3A0";
 
@@ -223,6 +228,32 @@ export const FLORA: FloraSpecies[] = [
     C("Red", 0, "#D8283A", "#EE5A5E", "#7A0A1A", "#F6E07A"), C("Pink", 0, "#F0A0BE", "#FBD4E2", "#B0305E", "#F6E07A"), C("Sunset", 1, "#F6A04A", "#FBD07A", "#C8283A", "#F6E07A"), C("Yellow", 1, "#F6D84A", "#FFF0A0", "#C8401E", "#F6E07A"), C("Blue moon", 2, "#8A8AE0", "#C4C4F6", "#4A2A8A", "#F6E07A")]),
   S("bluepoppy", "Himalayan poppy", 7, { head: "poppy", habit: "spray", leaf: "lance", h: 58, heads: 3, s: 10.5, green: "#8A9A6A" }, [
     C("Sky blue", 0, "#7EA8EC", "#B8D0F8", "#4A6AC0", "#E8C24A"), C("Lilac", 0, "#B8A0E0", "#E0D6F6", "#7A5AB8", "#E8C24A"), C("White", 1, "#FAF8FA", "#FFFFFF", "#D8D4E4", "#E8C24A"), C("Deep blue", 2, "#3E52C0", "#6E84E8", "#1E2E80", "#E8C24A")]),
+
+  // ---------- Plants of the month (region 8, not a place on the map): one for each month of the year ----------
+  M(1, "hyacinth", "Hyacinth", { head: "star", habit: "spike", leaf: "strap", h: 48, heads: 2, s: 5.6, n: 6, shape: "point", green: "#6E9A5A" }, [
+    C("Blue", 0, "#5E7CD8", "#A4B8F4", "#34489E", "#DCE4FA"), C("Pink", 0, "#EE8FB2", "#FBD0DE", "#B8507A", "#FBE4EC"), C("White", 1, "#FAF7F0", "#FFFFFF", "#DAD4C6", "#F2E7B8"), C("Apricot", 2, "#F5B184", "#FCDCC2", "#C8703E", "#FBEBD8")]),
+  M(2, "ranunculus", "Ranunculus", { head: "camellia", habit: "spray", leaf: "lobed", h: 52, heads: 4, s: 10, green: "#86A85A" }, [
+    C("Coral", 0, "#F0836A", "#F9B8A4", "#B8452F", "#7E9A4A"), C("Lemon", 0, "#F5DC6A", "#FFF2B0", "#CFA22E", "#7E9A4A"), C("Burgundy", 1, "#8A2442", "#B8506C", "#4E0E22", "#5E7A3A"), C("Picotee", 2, "#FCF4F2", "#E06A92", "#E8D2D6", "#7E9A4A")]),
+  M(3, "freesia", "Freesia", { head: "lily", habit: "arch", leaf: "blade", h: 52, heads: 6, s: 7.5, green: "#86A85A" }, [
+    C("Yellow", 0, "#F5CB3E", "#FFE88E", "#D0921E", "#F5A623"), C("Mauve", 0, "#A57FD0", "#D8C2F0", "#6C489C", "#F2DC7A"), C("Red", 1, "#D2433C", "#F08A72", "#861E1E", "#F6D45A"), C("Lagoon", 2, "#5E9CD6", "#C4E2F6", "#2E5E9E", "#F6E27A")]),
+  M(4, "grapehyacinth", "Grape hyacinth", { head: "tiny", habit: "spike", leaf: "blade", h: 38, heads: 6, s: 4.2, green: "#7C9E52" }, [
+    C("Cobalt", 0, "#4457C4", "#8496EC", "#26337E"), C("Sky", 0, "#8CB4EC", "#CCE0FA", "#4E78BC"), C("White", 1, "#F8F7F2", "#FFFFFF", "#CFD2CC"), C("Pink sunrise", 2, "#F2A9C0", "#FCDCE6", "#C0688A")]),
+  M(5, "lilyofthevalley", "Lily of the valley", { head: "bell", habit: "arch", leaf: "lance", h: 46, heads: 12, s: 4.4, green: "#5E8F4A" }, [
+    C("White", 0, "#FBFAF4", "#FFFFFF", "#D6DCCB"), C("Cream", 0, "#F6EDCB", "#FFFBEA", "#D8C78E"), C("Rosy", 1, "#F1B4C6", "#FBDFE7", "#C47792"), C("Striped leaf", 2, "#E9F2DF", "#FFFFFF", "#B4CA9C")]),
+  M(6, "delphinium", "Delphinium", { head: "blossom", habit: "spike", leaf: "lobed", h: 84, heads: 3, s: 6, n: 5, shape: "round", green: "#7FA06A" }, [
+    C("Deep blue", 0, "#3F57C8", "#7E96F0", "#22307E", "#FBF8F0"), C("Sky", 0, "#86B2EE", "#C8DEFA", "#4A76C0", "#FBF8F0"), C("White", 1, "#FAF9F6", "#FFFFFF", "#D8D8E0", "#3A2E36"), C("Black knight", 2, "#3B2A70", "#6C58B0", "#1C1240", "#F2E6CF")]),
+  M(7, "dahlia", "Dahlia", { head: "zinnia", habit: "spray", leaf: "lance", h: 66, heads: 3, s: 13, green: "#5E8A44" }, [
+    C("Crimson", 0, "#C42E42", "#EA6E74", "#741422", "#E9A93A"), C("Tangerine", 0, "#F08A3C", "#FBC088", "#B4521A", "#F2C94C"), C("Cafe au lait", 1, "#EBC9AE", "#FAE9DA", "#BE8E70", "#E3B341"), C("Plum tip", 2, "#6E2A5E", "#F6E6F0", "#3E1034", "#E3B341")]),
+  M(8, "gladiolus", "Gladiolus", { head: "hibiscus", habit: "spike", leaf: "strap", h: 84, heads: 1, s: 9.5, green: "#7C9E52" }, [
+    C("Salmon", 0, "#F2907A", "#FBC9BA", "#BE4A3C", "#F8E8B0"), C("Yellow", 0, "#F5D452", "#FFF0A4", "#CE9A22", "#F2A63A"), C("Violet", 1, "#7E55BE", "#B896E6", "#452878", "#F6EFD8"), C("Green star", 2, "#BFD76C", "#E8F2B8", "#7E9A32", "#F6EFD8")]),
+  M(9, "chrysanthemum", "Chrysanthemum", { head: "pompom", habit: "mound", leaf: "lobed", h: 46, heads: 7, s: 9, w: 17, green: "#6A8A4A" }, [
+    C("Bronze", 0, "#CF7A34", "#F0B270", "#86441A", "#9A5A22"), C("Yellow", 0, "#F2C436", "#FFE58A", "#C08A1C", "#D89A22"), C("Lilac", 1, "#C29ADA", "#E8D4F2", "#8460A2", "#D8B8E8"), C("Green button", 2, "#B4CF62", "#DDEB9E", "#748E2C", "#94AE42")]),
+  M(10, "chineselantern", "Chinese lantern", { head: "lantern", habit: "arch", leaf: "heart", h: 60, heads: 7, s: 8, green: "#8FA24E" }, [
+    C("Orange", 0, "#EE7A2E", "#FAB070", "#AE441A"), C("Amber", 0, "#F2AC3A", "#FCDC8C", "#B87218"), C("Scarlet", 1, "#D0382C", "#F07C60", "#7C1814"), C("Paper white", 2, "#F8F1DF", "#FFFFFF", "#D2C29C")]),
+  M(11, "carnation", "Carnation", { head: "peony", habit: "spray", leaf: "strap", h: 58, heads: 5, s: 7.5, green: BLUEGREEN }, [
+    C("Pink", 0, "#F08CB0", "#FBD0E0", "#B84E7A"), C("Red", 0, "#C92A3C", "#EC6A68", "#761220"), C("White", 1, "#FBF9F6", "#FFFFFF", "#DAD6D2"), C("Candy stripe", 2, "#FBEFF0", "#D83A5A", "#E6C6CC")]),
+  M(12, "poinsettia", "Poinsettia", { head: "star", habit: "bush", leaf: "lance", h: 54, heads: 5, s: 13, n: 8, shape: "point", green: "#3F7040" }, [
+    C("Red", 0, "#CE2C34", "#EE665C", "#7E1018", "#E9C23A"), C("Cream", 0, "#F7EFCF", "#FFFCEC", "#D2C48C", "#E3B341"), C("Pink", 1, "#F098AC", "#FBD2DA", "#B8566E", "#E9C23A"), C("Marble", 2, "#F4A6AE", "#FFF6EC", "#D4606E", "#E9C23A")]),
 ];
 
 export const floraOf = (key: string) => FLORA.find((f) => f.key === key);

@@ -9,6 +9,8 @@
 //! (`lockin-camera.exe`, see ../camera), which has no network code. Step 2 adds the live camera
 //! check (see ../live), read by this process so it keeps going while the window is minimised.
 
+mod licence;
+
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -77,16 +79,21 @@ fn guard_patience(cmd: &str) -> Duration {
     })
 }
 
+const NO_LICENCE: &str = "New rounds need a licence. You can put your key in under Settings, About.";
+
 /// Sends one request to the Guard and returns its reply. Off the main thread: that one draws and
 /// moves the window, so waiting there would freeze the app.
 #[tauri::command]
-async fn guard(req: Value) -> Result<Value, String> {
+async fn guard(app: tauri::AppHandle, req: Value) -> Result<Value, String> {
     let addr: SocketAddr = GUARD_ADDR.parse().unwrap();
     tauri::async_runtime::spawn_blocking(move || {
         // Something else answering in the Guard's place could say sites are blocked when they aren't, and
         // would be handed the control key. If Windows can't tell, the Guard gets the benefit of the doubt.
         if lockin_peer::is_service("LockInGuard", addr.port()) == Some(false) {
             return Err("not running".to_string());
+        }
+        if req["cmd"] == "block" && !licence::allowed(&app) {
+            return Err(NO_LICENCE.into());
         }
         ask_guard(addr, req)
     })
@@ -324,12 +331,16 @@ mod save {
     }
 }
 
+// ---------- the test tools: none of this is in the version for sale (see build.rs) ----------
+
 /// Only one speed test at a time: it uses every core it can get.
+#[cfg(not(sold))]
 static BENCH_RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Runs the camera speed test in the camera worker. The frame (PNG bytes) arrives in memory and
 /// is handed to the worker through a pipe, so it never touches the disk. Progress is sent to the
 /// window as "camera-bench" events; the result comes back as the reply.
+#[cfg(not(sold))]
 #[tauri::command]
 async fn camera_bench(
     app: tauri::AppHandle,
@@ -354,6 +365,7 @@ async fn camera_bench(
     result?
 }
 
+#[cfg(not(sold))]
 mod camera_worker {
     use lockin_live::worker::Process;
     use serde_json::{json, Value};
@@ -522,6 +534,7 @@ mod live {
         round_minutes: Option<f64>,
         /// Take time-lapse pictures during the round.
         #[serde(default)]
+        #[cfg_attr(sold, allow(dead_code))]
         timelapse: bool,
         /// Camera frames a second blended into the time-lapse (2, 10 or 30).
         #[serde(default)]
@@ -538,6 +551,9 @@ mod live {
     #[tauri::command]
     pub async fn camera_live_start(app: tauri::AppHandle, opts: Start) -> Result<(), String> {
         let (worker, models) = paths(&app)?;
+        if !crate::licence::allowed(&app) {
+            return Err(crate::NO_LICENCE.into());
+        }
         // One camera user at a time: the picker lets go first.
         PEEK.lock().unwrap().take();
         tauri::async_runtime::spawn_blocking(move || {
@@ -558,6 +574,10 @@ mod live {
                 posture_file: app.path().app_local_data_dir().ok().map(|d| d.join("posture.json")),
                 round: opts.round_minutes.filter(|m| *m > 0.0).map(|m| RoundPlan {
                     planned_secs: m * 60.0,
+                    // the version for sale never keeps a picture, whatever it's asked
+                    #[cfg(sold)]
+                    timelapse: None,
+                    #[cfg(not(sold))]
                     timelapse: opts.timelapse.then(|| {
                         // A new round's pictures replace any that were never made into a video.
                         crate::timelapse::PENDING.lock().unwrap().take();
@@ -697,6 +717,7 @@ mod live {
     }
 
     /// Stops the live check and the picker, so something else can open the camera.
+    #[cfg_attr(sold, allow(dead_code))]
     pub fn release_camera() {
         PEEK.lock().unwrap().take();
         SESSION.lock().unwrap().take();
@@ -715,6 +736,7 @@ mod live {
 /// and hands it back here, and it's saved in the app's own folder on this PC, encrypted with
 /// Windows (DPAPI) so only your Windows account can open it. Videos delete themselves after 30
 /// days unless you press Keep, and only leave the PC if you press Save video.
+#[cfg(not(sold))]
 mod timelapse {
     use base64::Engine;
     use lockin_live::session::SharedTimeLapse;
@@ -1011,6 +1033,7 @@ mod timelapse {
 /// Your own test clips (camera plan, step 3). Recorded by this process into the app's own data
 /// folder on this PC, and played back through the sandboxed worker to score each detector. The
 /// worker is only ever handed frames, never files, and nothing is uploaded.
+#[cfg(not(sold))]
 mod clips {
     use lockin_capture::Stream;
     use lockin_live::clips::{self, SPECS};
@@ -1286,7 +1309,61 @@ fn hide_window(app: tauri::AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.hide();
         live::HIDDEN.store(true, Ordering::Relaxed);
+        remember_windows(&app);
     }
+}
+
+/// What is remembered about a window: where it was, how big, and whether it filled the screen. Never
+/// whether it was hidden, or the app would open in the tray after being quit from there.
+fn kept_about_windows() -> tauri_plugin_window_state::StateFlags {
+    use tauri_plugin_window_state::StateFlags as F;
+    F::SIZE | F::POSITION | F::MAXIMIZED
+}
+/// It's written when the app closes too. This is for an update or a crash that ends it another way.
+fn remember_windows(app: &tauri::AppHandle) {
+    use tauri_plugin_window_state::AppHandleExt;
+    let _ = app.save_window_state(kept_about_windows());
+}
+
+/// The small timer that stays on top of other windows while a round or break runs (src/mini.ts). Its page
+/// shows what the main window tells it, and may only listen, answer and be dragged (capabilities/mini.json).
+/// Async, because making a window inside a plain command can freeze Windows' web view.
+#[tauri::command]
+async fn mini_timer(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    const SIZE: tauri::LogicalSize<f64> = tauri::LogicalSize { width: 268.0, height: 60.0 };
+    if !on {
+        if let Some(w) = app.get_webview_window("mini") {
+            remember_windows(&app);
+            let _ = w.destroy();
+        }
+        return Ok(());
+    }
+    if app.get_webview_window("mini").is_some() {
+        return Ok(());
+    }
+    let w = tauri::WebviewWindowBuilder::new(&app, "mini", tauri::WebviewUrl::App("mini.html".into()))
+        .title("Study Shrub timer")
+        .inner_size(SIZE.width, SIZE.height)
+        .position(24.0, 24.0)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .decorations(false)
+        .shadow(true)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(false)
+        .build()
+        .map_err(|e| e.to_string())?;
+    // it comes back where you left it, but always this big: a screen's scaling can have changed since
+    let _ = w.set_size(SIZE);
+    Ok(())
+}
+
+/// The small timer was pressed: back to the app.
+#[tauri::command]
+fn mini_open(app: tauri::AppHandle) {
+    show_main(&app);
 }
 
 /// Quit from the tray: the page notes the round, saves and unblocks, then calls `quit`. If it can't (it is
@@ -1357,6 +1434,8 @@ pub fn run() {
         .plugin(updater_plugin())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_notification::init())
+        // The window opens where you left it, at the size you left it. Only used from Rust.
+        .plugin(tauri_plugin_window_state::Builder::new().with_state_flags(kept_about_windows()).build())
         // Only used from Rust, for backup files: the page has no permission to open file windows.
         .plugin(tauri_plugin_dialog::init())
         // The camera is allowed for the app's own window without asking every time.
@@ -1367,6 +1446,9 @@ pub fn run() {
             _ => PermissionResponse::Default,
         })
         .invoke_handler(tauri::generate_handler![
+            licence::licence_status,
+            licence::licence_use,
+            licence::open_page,
             guard,
             guard_setup,
             save::save_read,
@@ -1381,8 +1463,11 @@ pub fn run() {
             round_beat,
             explain_close,
             hide_window,
+            mini_timer,
+            mini_open,
             quit,
             bring_forward,
+            #[cfg(not(sold))]
             camera_bench,
             live::camera_list,
             live::camera_checks,
@@ -1392,23 +1477,36 @@ pub fn run() {
             live::camera_live_running,
             live::camera_live_posture_here,
             live::camera_live_pause,
+            #[cfg(not(sold))]
             timelapse::timelapse_meta,
+            #[cfg(not(sold))]
             timelapse::timelapse_pictures,
+            #[cfg(not(sold))]
             timelapse::timelapse_discard,
+            #[cfg(not(sold))]
             timelapse::timelapse_save,
+            #[cfg(not(sold))]
             timelapse::timelapse_list,
+            #[cfg(not(sold))]
             timelapse::timelapse_open,
+            #[cfg(not(sold))]
             timelapse::timelapse_keep,
+            #[cfg(not(sold))]
             timelapse::timelapse_delete,
             live::camera_peek_start,
             live::camera_peek_stop,
             live::camera_page_frame,
             live::camera_page_failed,
             live::camera_set_flip,
+            #[cfg(not(sold))]
             clips::clips_list,
+            #[cfg(not(sold))]
             clips::clip_record,
+            #[cfg(not(sold))]
             clips::clips_stop,
+            #[cfg(not(sold))]
             clips::clips_delete,
+            #[cfg(not(sold))]
             clips::clips_score
         ])
         .setup(|app| {
@@ -1445,8 +1543,9 @@ pub fn run() {
             tray.build(app)?;
             Ok(())
         })
-        // Closing the window (the X, Alt+F4, the taskbar) hides it to the tray.
+        // Closing the window (the X, Alt+F4, the taskbar) hides it to the tray. The small timer just closes.
         .on_window_event(|window, ev| match ev {
+            _ if window.label() != "main" => {}
             WindowEvent::CloseRequested { api, .. } => {
                 use tauri::Emitter;
                 api.prevent_close();

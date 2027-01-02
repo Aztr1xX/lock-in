@@ -34,8 +34,8 @@
 
 <style>
   .veil { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(14, 12, 8, 0.42); }
-  .sheet { display: flex; flex-direction: column; gap: 14px; width: 440px; box-sizing: border-box; padding: 22px 24px 20px; background: rgba(28, 30, 26, 0.94); }
-  h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
+  .sheet { display: flex; flex-direction: column; gap: 14px; width: 440px; box-sizing: border-box; padding: 22px 24px 20px; background: var(--paper-panel); }
+  h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); }
   p { margin: -8px 0 0; font-size: var(--fs-body); line-height: 1.4; color: var(--ink-soft); }
   ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
   .many { max-height: 380px; margin-right: -12px; padding: 4px 12px 4px 4px; margin-left: -4px; overflow-y: auto; }

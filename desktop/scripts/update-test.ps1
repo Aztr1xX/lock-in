@@ -89,6 +89,15 @@ foreach ($f in "lockin-guard.exe", "lockin-camera.exe") {
   Check ($vi.FileDescription -like "Study Shrub*") "$f is named '$($vi.FileDescription)'"
 }
 Check ((Ver $default) -eq (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Study Shrub").DisplayVersion) "Installed apps shows $newVersion"
+# Until desktop/edition.txt says "sale", every installed copy is the maker's own: free for good, with no trial.
+# The sentence is one only a test build says (desktop.yml checks that the version for sale doesn't have it).
+if ((Get-Content edition.txt -Raw).Trim() -eq "test") {
+  $says = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($exe)).Contains("Wait for the recording or scoring to finish.")
+  Check $says "the installed app is the free test version"
+  $notes = @(Get-ChildItem "$env:ProgramData\Study Shrub", "$env:LOCALAPPDATA\app.lockin.desktop", "$env:APPDATA\app.lockin.desktop" -Filter trial.txt -Recurse -ErrorAction SilentlyContinue)
+  $reg = (Get-ItemProperty "HKCU:\Software\Study Shrub" -ErrorAction SilentlyContinue).Trial
+  Check ($notes.Count -eq 0 -and -not $reg) "it has run and begun no trial"
+}
 StopAll
 
 # ---------- 2. two copies ----------

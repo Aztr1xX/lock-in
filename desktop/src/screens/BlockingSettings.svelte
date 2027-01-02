@@ -53,12 +53,12 @@
   const youtube = $derived.by((): [string, string] => {
     const add = "Until then it's shut in rounds, like any other site.";
     if (!cover || cover.why === "addon")
-      return ["YouTube is shut in rounds", "A browser add-on that lets lessons through is on its way."];
+      return ["YouTube is shut in rounds", "Strong blocking lets lessons play in it, with nothing to add to your browser."];
     if (cover.why === "private") return ["One more switch for YouTube", `In ${cover.browser}, open the add-on's details and allow it in private windows. ${add}`];
     if (cover.why === "browser") return [`${cover.browser} is open without the add-on`, `Close ${cover.browser} or add it there too. ${add}`];
     return ["YouTube is open for studying", `Lessons play in ${cover.browsers.join(" and ")}. The feed, Shorts and videos for fun wait.`];
   });
-  const notes = $derived<Record<string, string>>(mode === "strong" || (cover && cover.why === null) ? {} : { youtube: "Shut in rounds for now" });
+  const notes = $derived<Record<string, string>>(mode === "strong" || (cover && cover.why === null) ? {} : { youtube: "Shut in rounds" });
 
   let installed = $state<InstalledApp[]>([]);
   let appRows = $state<AppRow[]>(buildRows([]));
@@ -81,7 +81,7 @@
   <div class="stack">
   <section class="card">
     <button type="button" class="sw" role="switch" aria-checked={st.blocking} onclick={() => store.setSettings({ blocking: !st.blocking })}>
-      <span><b>Block during rounds</b><small>Distracting sites and apps stay closed until the break.</small></span><span class="knob" class:on={st.blocking}><span></span></span></button>
+      <span><b>Block during rounds</b><small>Distracting sites and apps stay closed until the break. Starting a round cuts your browser's connections once, so let uploads finish first and open online tests after.</small></span><span class="knob" class:on={st.blocking}><span></span></span></button>
     {#if guard === "outdated"}
       <div class="warn"><span>Blocking has an update too. It keeps working meanwhile, and stays in the mode you have. Windows asks you to allow it once.</span>
         <button type="button" class="btn" disabled={busy} onclick={() => change("install", "Blocking is up to date.")}>Update blocking</button></div>
@@ -93,7 +93,8 @@
   </section>
   {#if there && mode === "normal" && youtubeOn}
     <section class="card">
-      <div role="status"><b>{youtube[0]}</b><small>{youtube[1]}</small></div>
+      <div class="line"><div role="status"><b>{youtube[0]}</b><small>{youtube[1]}</small></div>
+        {#if !cover || cover.why === "addon"}<button type="button" class="quiet" onclick={() => go("strong")}>Let lessons play</button>{/if}</div>
     </section>
   {/if}
   </div>
@@ -101,12 +102,12 @@
     <b>How it blocks</b>
     <div class="modes">
       <div class="mode" class:on={there && mode === "normal"}>
-        <span><b>Normal</b><small>Shuts your sites in every browser and closes your apps.</small></span>
+        <span><b>Normal</b><small>Shuts your sites in every browser, YouTube too, and closes your apps.</small></span>
         {#if there && mode === "normal"}<span class="now">In use</span>
         {:else if there && guard === "ok"}<button type="button" class="quiet" disabled={busy} onclick={() => change("normal", "You're on normal blocking. The driver and certificate are gone.")}>Switch to normal</button>{/if}
       </div>
       <div class="mode" class:on={there && mode === "strong"}>
-        <span><b>Strong</b><small>Harder to get around, but it installs a network driver.</small></span>
+        <span><b>Strong</b><small>Lets YouTube lessons play and is harder to get around, but it installs a network driver.</small></span>
         {#if there && mode === "strong"}<span class="now">In use</span>{/if}
         <button type="button" class="quiet" onclick={() => go("strong")}>{there && mode === "strong" ? "What it installs" : "Read about strong"}</button>
       </div>
@@ -120,7 +121,7 @@
   <section class="card wide plain">
     <button type="button" class="quiet back" onclick={() => go("main")}>Back to blocking</button>
     <h2>Strong mode</h2>
-    <p>Strong mode is harder to get around. To do that it puts two more things on this PC, and some antivirus programs, games with anti-cheat and school computers don't like them.</p>
+    <p>Strong mode lets YouTube lessons play in rounds and is harder to get around. To do that it puts two more things on this PC, and some antivirus programs, games with anti-cheat and school computers don't like them.</p>
     <h3>What it adds</h3>
     <ul>
       <li><b>A network driver called WinDivert.</b> While a round runs, it reads which site each new connection is for and stops the blocked ones. It's made by someone else and widely used, and Malwarebytes lists it as risky software because other programs have misused it.</li>
@@ -128,11 +129,13 @@
     </ul>
     <h3>What you get</h3>
     <ul>
+      <li>YouTube only plays videos that look like studying, with nothing to add to your browser. It goes by the title and description, so it sometimes gets one wrong.</li>
       <li>Every part of a blocked site is shut, even addresses that aren't on the list.</li>
       <li>Opera's built-in VPN, and browsers that look sites up their own way, are covered too.</li>
-      <li>YouTube lessons play in any browser with no add-on.</li>
       <li>Blocked sites say "This can wait", and opening one counts against the round.</li>
     </ul>
+    <h3>Which browsers</h3>
+    <p>Blocked sites stay shut in every browser we tested. Lessons play in Chrome, Edge, Brave, Opera and Vivaldi. If YouTube shows an error just after a round starts, refresh it. Firefox has to be opened again after each round starts, and LibreWolf can't play lessons in rounds.</p>
     <h3>How to remove it</h3>
     <p>Choose Switch to normal on the Blocking page and the driver and certificate are taken off. Remove blocking takes off everything. If you uninstall Study Shrub, it offers to do the same.</p>
     <div class="acts">
@@ -152,7 +155,7 @@
     <ul>
       <li><b>Study Shrub Guard,</b> the Windows service that does the blocking, and its folder, C:\Program Files\Lock In Guard.</li>
       <li><b>Its changes to Windows.</b> During a round it adds your sites to the hosts file, turns off secure DNS in your browsers and adds a firewall rule. They already come off when each round ends.</li>
-      <li><b>Its link to the YouTube add-on.</b> The add-on itself is removed in your browser.</li>
+      <li><b>Its link to the YouTube add-on.</b> If you added that to a browser yourself, remove it there.</li>
       {#if mode === "strong"}<li><b>Strong mode's network driver</b> and any certificate from a round.</li>{/if}
     </ul>
     <p>Your garden, rounds and lists of sites and apps stay. You can set blocking up again whenever you like.</p>
@@ -166,17 +169,18 @@
   .card { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid rgba(241,231,210,0.12); }
   .card b { font-size: var(--fs-body); }
   small { display: block; font-size: var(--fs-small); color: var(--ink-soft); }
-  .btn { flex: none; height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; }
+  .btn { flex: none; height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; }
   .btn:disabled, .quiet:disabled { opacity: 0.55; cursor: default; }
-  .quiet { flex: none; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer; }
+  .quiet { flex: none; min-height: 32px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer; }
   .quiet:hover:not(:disabled) { background: rgba(241,231,210,0.1); }
   .out, .back { align-self: flex-start; margin-top: 4px; }
   .msg { margin: 4px 0 0; font-size: var(--fs-small); color: #E9DCBC; }
   .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .knob { flex: none; width: 40px; height: 24px; border-radius: 999px; background: #8F846E; position: relative; transition: background-color 140ms; }
+  .knob { flex: none; width: 40px; height: 24px; border-radius: var(--r-pill); background: #8F846E; position: relative; transition: background-color 140ms; }
   .knob span { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #F6EEDC; transition: transform 140ms; }
   .knob.on { background: #6E8E48; }
   .knob.on span { transform: translateX(16px); }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(217,138,95,0.18); font-size: var(--fs-body); }
   .modes { display: flex; flex-direction: column; }
   .mode { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
@@ -184,7 +188,7 @@
   .mode > span:first-child { flex: 1; min-width: 0; }
   .now { flex: none; font-size: var(--fs-small); font-weight: 700; color: var(--leaf); }
   .plain { gap: 8px; font-size: var(--fs-body); line-height: 1.5; }
-  .plain h2 { margin: 8px 0 0; font: 600 var(--fs-title)/1.2 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
+  .plain h2 { margin: 8px 0 0; font: 600 var(--fs-title)/1.2 var(--font-display); }
   .plain h3 { margin: 10px 0 0; font-size: var(--fs-lead); font-weight: 600; }
   .plain p { margin: 0; max-width: 68ch; }
   .plain ul { margin: 0; padding: 0 0 0 20px; max-width: 68ch; display: flex; flex-direction: column; gap: 6px; }

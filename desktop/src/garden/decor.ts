@@ -47,6 +47,8 @@ const coils = [25, 26.5, 25.5, 22.5, 17.5, 10].map((w, i) => {
     + fillP(`M${w * 0.35} ${y - 4}H${w - 3}Q${w + 1} ${y} ${w - 3} ${y + 4}H${w * 0.25}Z`, "#b98b3c", 'opacity="0.55"') + line(twist, 1.1, "#a87a30");
 }).join("");
 
+const SAILS = [["#dd6a50", "#a83a2e"], ["#f4d489", "#d9a63f"], ["#8db5c9", "#5f8ba3"]] as const;
+
 const DRAW: Record<string, string> = {
   gnome: under(20)
     + lit("b1", "M-16 0Q-18 -7 -10 -8H-2V0ZM16 0Q18 -7 10 -8H2V0Z", "#6d4c36", "#4d3425")
@@ -153,6 +155,13 @@ const DRAW: Record<string, string> = {
       inside: fillP("M-30 -56Q-14 -66 2 -58T30 -58V-30H-30Z", "#5f8f7e", 'opacity="0.85"') + fillP("M-30 -49Q0 -56 30 -47V-30H-30Z", "#3f6f62", 'opacity="0.8"') + fillP(bumps([[2, -60], [3, -67], [9, -70], [15, -66], [15, -59], [2, -60]], 0.55), "#3f6f62") + fillP("M-22 -44Q0 -30 22 -44L20 -34H-20Z", "#2f4f86", 'opacity="0.45"') })
     + gleam("M-17 -65Q-14 -75 -4 -78.500", 4, "#ffffff", 0.9) + gleam("M1 -79q2 0 3 0.800", 3, "#ffffff", 0.8) + gleam("M13 -43Q18 -47 20 -54", 1.8, "#cfe2ff", 0.6),
 
+  pinwheel: under(12)
+    + line("M0 1V-60", 5.4) + line("M0 1V-60", 2.6, "#efe4c9") + leaf(-3, 1, -35, 0.9) + leaf(3, 1, 30, 1, GREENS[1]) + leaf(1, 1, -4, 0.8, GREENS[0])
+    // six sails, each folded over from the back to the middle
+    + [0, 1, 2, 0, 1, 2].map((c, i) => [...SAILS[c], i] as const).map(([c, d, i]) =>
+      at(0, -62, shape("M0 0L-3 -27Q8 -33 17 -24Z", d, 1.8) + shape("M0 0L-3 -27Q11 -23 0 0Z", c, 1.8), i * 60)).join("")
+    + shape("M-4.500 -62C-4.500 -68 4.500 -68 4.500 -62C4.500 -56 -4.500 -56 -4.500 -62Z", "#e9bf5e", 1.8) + fillP("M-2.500 -63.500q1.500 -2 3 -1q-1 1.500 -3 1Z", CREAM),
+
   // ---------- the small things that come with the garden ----------
   bench: under(36)
     + line("M-25 -13V1M25 -13V1M-22 -13V-3M22 -13V-3", 5) + line("M-25 -13V0M25 -13V0", 2, "#6b675a")
@@ -180,6 +189,6 @@ export function thing(key: string): string {
   return (DRAW[key] ?? "").replaceAll("FIDX", id);
 }
 /** The things you can own, and so what the Nectar shop has pictures of. */
-export const ORNAMENTS = ["gnome", "skep", "barrow", "sundial", "rabbit", "arch", "dovecote", "fountain", "topiary", "obelisk", "gazing"] as const;
+export const ORNAMENTS = ["gnome", "skep", "barrow", "sundial", "rabbit", "arch", "dovecote", "fountain", "topiary", "obelisk", "gazing", "pinwheel"] as const;
 /** The small things that stand at the end of a terrace here and there. */
 export const LITTLE = ["birdbath", "mushrooms", "stones", "can", "lantern", "rocks"] as const;

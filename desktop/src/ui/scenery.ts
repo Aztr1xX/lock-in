@@ -84,13 +84,23 @@ interface Place { x: number; y: number; k?: number; seed: number; far?: number }
 const at = (p: Place, body: string) => `<g transform="translate(${f1(p.x)} ${f1(p.y)}) scale(${p.k ?? 1})">${body}</g>`;
 const greens = (L: Light, far = 0) => ({ body: mix(L.tree, L.sky2, far), hi: mix(L.treeHi, L.sky2, far), bark: mix(L.trunk, L.sky2, far) });
 
-/** A round garden tree, about 82 tall. With `fruit` it's an orchard tree. */
+/** The ways a garden tree grows: masses of leaves as [x, y, width, height], from the crown's middle, the front one
+ *  last. Several shapes, so a row of trees never reads as one tree stamped out again and again. */
+const CROWNS: [number, number, number, number][][] = [
+  [[0, 0, 1, 1]], // round
+  [[-15, 9, 0.56, 0.5], [17, 6, 0.54, 0.54], [0, -4, 0.8, 0.86]], // broad, with low boughs either side
+  [[2, 7, 0.9, 0.66], [-2, -13, 0.62, 0.66]], // tall, in two tiers
+  [[16, 10, 0.5, 0.44], [-4, -1, 0.9, 0.92]], // leaning, one bough out to the right
+  [[-17, 5, 0.52, 0.5], [7, -3, 0.84, 0.94]], // leaning the other way
+];
+/** A garden tree, about 82 tall. With `fruit` it's an orchard tree, pruned round. */
 export function tree(p: Place, L: Light, fruit?: Fruit): string {
   const c = greens(L, p.far), r = rng(p.seed * 13 + 1), lean = (r() - 0.5) * 5, wide = 27 + r() * 5, tall = 24 + r() * 4;
+  const crown = CROWNS[fruit ? 0 : p.seed % CROWNS.length];
   return at(p, shadow(9, 31, 5)
     + `<path d="M-6 1 C-3 -8 -4 -20 -4 -29 L-14 -43 L-10 -45 L0 -34 L11 -45 L15 -42 L4.500 -28 C4 -18 3.500 -8 7.500 1 Q1 -2 -6 1 Z" fill="${c.bark}" stroke="${edgeOf(c.bark)}" stroke-width="1.200" stroke-linejoin="round"></path>`
     + `<path d="M2 -2 C1 -10 2 -20 1.500 -28" stroke="${deep(c.bark, 0.3)}" stroke-width="2.400" fill="none" stroke-linecap="round" opacity="0.6"></path>`
-    + `<g transform="translate(${f1(lean)} -55)">${leaves(wide, tall, p.seed, c.body, c.hi)}${fruit ? dots(wide, tall, p.seed, { ...fruit, c: mix(fruit.c, L.near, Math.min(0.5, L.stars * 0.55)) }, 2.6) : ""}</g>`);
+    + `<g transform="translate(${f1(lean)} -55)">${crown.map(([x, y, w, h], i) => `<g transform="translate(${x} ${y})">${leaves(wide * w, tall * h, p.seed + i * 7, c.body, c.hi, crown.length > 1 ? 0.7 : 1)}</g>`).join("")}${fruit ? dots(wide, tall, p.seed, { ...fruit, c: mix(fruit.c, L.near, Math.min(0.5, L.stars * 0.55)) }, 2.6) : ""}</g>`);
 }
 
 /** A tall thin tree, about 78 tall. */
@@ -355,17 +365,31 @@ export function frontGrass(L: Light, w = 1280, floor = 804): string {
 }
 
 // ---------- the sky ----------
-/** A cloud on a flat foot, w wide with its foot at (0, 0): lit from the upper left, shaded underneath. */
+/** A painted cloud, w wide with its foot at (0, 0): heaped puffs, each lit from the upper left with the shade
+ *  gathering under it, and a loose, wispy foot instead of a ruled line. */
 export function cloud(w: number, seed: number, L: Light): string {
-  const r = rng(seed * 17 + 2), n = 4 + Math.floor(r() * 2), h = w * 0.3;
-  const pts: [number, number][] = [[0, 0]];
-  for (let i = 1; i < n; i++) { const t = i / n; pts.push([w * (t + (r() - 0.5) * 0.06), -h * (0.35 + Math.sin(Math.PI * (t * 0.92 + 0.02)) * (0.55 + r() * 0.35))]); }
-  pts.push([w, 0]);
-  const over = (k: number, dx: number, dy: number) => pts.reduce((d, [x, y], i) => {
-    const px = x * k + dx, py = y * k + dy;
-    if (!i) return `M${f1(px)} ${f1(py)}`;
-    const [qx, qy] = pts[i - 1], q = Math.hypot(x - qx, y - qy) * 0.58 * k;
-    return `${d}A${f1(q)} ${f1(q)} 0 0 1 ${f1(px)} ${f1(py)}`;
-  }, "") + `Q${f1(w * k * 0.5 + dx)} ${f1(h * 0.12 + dy)} ${f1(dx)} ${f1(dy)}Z`;
-  return `<path d="${over(1, 0, 0)}" fill="${L.cloudShade}"></path><path d="${over(0.93, w * 0.02, -h * 0.1)}" fill="${L.cloud}"></path>`;
+  const r = rng(seed * 17 + 2), n = 4 + Math.floor(r() * 2), h = w * 0.34;
+  // the puffs, tallest a little off the middle: [x, height, radius]
+  const puffs = Array.from({ length: n }, (_, i) => {
+    const t = (i + 0.5) / n, up = Math.sin(Math.PI * Math.min(1, t * 0.96 + 0.05)), x = w * (0.1 + 0.8 * t + (r() - 0.5) * 0.05);
+    return [x, h * (0.2 + 0.42 * up + (r() - 0.5) * 0.12), w * (0.1 + 0.11 * up + r() * 0.02)] as const;
+  });
+  const heap = (k: number, dx: number, dy: number) => puffs.map(([x, y, q], i) => scallop(q * k, q * k * 0.92, k > 0.5 ? 6 : 5, seed * 5 + i, x + dx * q, -y + dy * q)).join("");
+  // the foot: a long soft stroke with a few thinner ones trailing off it
+  const foot = `M${f1(w * 0.02)} ${f1(-h * 0.1)}Q${f1(w * 0.16)} ${f1(-h * 0.34)} ${f1(w * 0.5)} ${f1(-h * 0.34)}T${f1(w * 0.98)} ${f1(-h * 0.12)}Q${f1(w * 0.8)} ${f1(h * 0.05)} ${f1(w * 0.52)} ${f1(-h * 0.01)}T${f1(w * 0.02)} ${f1(-h * 0.1)}Z`;
+  const wisp = (x: number, y: number, l: number) => `M${f1(x)} ${f1(y)}q${f1(l * 0.45)} ${f1(-h * 0.07)} ${f1(l)} 0q${f1(-l * 0.5)} ${f1(h * 0.06)} ${f1(-l)} 0Z`;
+  const wisps = wisp(-w * 0.03, -h * 0.02, w * 0.3) + wisp(w * 0.68, h * 0.03, w * 0.34) + wisp(w * 0.3, h * 0.08, w * 0.26);
+  const shade = L.cloudShade, mid = mix(L.cloud, L.cloudShade, 0.42), hi = mix(L.cloud, "#fffaf0", L.stars > 0.2 ? 0.04 : 0.2);
+  return `<path d="${heap(1, 0, 0)}${foot}" fill="${shade}"></path><path d="${wisps}" fill="${shade}" opacity="0.7"></path>`
+    + `<path d="${heap(0.88, -0.07, -0.1)}" fill="${mid}"></path>`
+    + `<path d="${heap(0.7, -0.16, -0.24)}" fill="${L.cloud}"></path>`
+    + `<path d="${heap(0.4, -0.3, -0.44)}" fill="${hi}" opacity="0.8"></path>`;
+}
+
+/** High thin cloud: a few long soft brushstrokes across the top of the sky, w x h. Each is [x, y, length, weight]. */
+export function highCloud(w: number, h: number, L: Light, strokes: [number, number, number, number][]): string {
+  const c = mix(L.cloud, L.sky1, 0.2);
+  const stroke = (x: number, y: number, l: number, t: number) => `<path d="M${f1(x)} ${f1(y)}C${f1(x + l * 0.28)} ${f1(y - t * 1.5)} ${f1(x + l * 0.6)} ${f1(y - t * 0.7)} ${f1(x + l)} ${f1(y - t * 1.7)}C${f1(x + l * 0.72)} ${f1(y + t * 0.5)} ${f1(x + l * 0.3)} ${f1(y + t * 0.5)} ${f1(x)} ${f1(y)}Z"></path>`;
+  return `<filter id="sc-soft" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="2.2 0.9"></feGaussianBlur></filter><g fill="${c}" opacity="0.5" filter="url(#sc-soft)">`
+    + strokes.map(([x, y, l, k]) => stroke(x * w, y * h, l, 7 * k) + stroke(x * w + l * 0.34, y * h + 9 * k, l * 0.8, 4.5 * k)).join("") + "</g>";
 }

@@ -29,7 +29,8 @@
     const n = Math.max(1, Math.ceil((b - a) / 8));
     return Array.from({ length: n + 1 }, (_, i) => { const x = a + ((b - a) * i) / n; return `${i ? "L" : "M"}${x.toFixed(1)} ${wave(x).toFixed(1)}`; }).join(" ");
   }
-  const tip = $derived(14 + 412 * p);
+  // (never less than a short stem, so it starts as a sprout and not as two loose leaves)
+  const tip = $derived(Math.max(44, 14 + 412 * p));
   const leaves = $derived([0.2, 0.4, 0.6, 0.8].map((q, i) => { const x = 14 + 412 * q; return { at: `translate(${x.toFixed(1)} ${wave(x).toFixed(1)}) rotate(${i % 2 ? 150 : -30})`, on: p >= q }; }));
   // five blocks
   const blocks = $derived([0, 1, 2, 3, 4].map((i) => Math.max(0, Math.min(1, f * 5 - i)) * 72));
@@ -55,8 +56,8 @@
     <svg aria-hidden="true" width={px(400)} height={px(69)} viewBox="0 0 440 76">
       {#if p < 0.998}<path d={stem(tip, 412)} fill="none" stroke={pal.track} stroke-width="5" stroke-dasharray="0.5 12" stroke-linecap="round" />{/if}
       {#each leaves as l}{#if l.on}<g transform={l.at}><path d="M0 0 C5 -16 23 -22 36 -18 C31 -4 15 4 0 0 Z" fill={fill} stroke={INK} stroke-width="2.6" stroke-linejoin="round" /><path d="M4 -2 C14 -7 22 -11 30 -14" fill="none" stroke={vein} stroke-width="2" stroke-linecap="round" /></g>{/if}{/each}
-      {#if p > 0.002}<path d={stem(14, tip)} fill="none" stroke={INK} stroke-width="11.500" stroke-linecap="round" /><path d={stem(14, tip)} fill="none" stroke={fill} stroke-width="6.800" stroke-linecap="round" /><path d={stem(14, tip)} fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="1.800" stroke-linecap="round" transform="translate(0 -1.500)" />{/if}
-      {#if p < 0.97}<path transform="translate({tip} {wave(tip)}) rotate(8)" d="M-3 0 C2 -12 13 -13 20 -7 C15 1 6 5 -3 0 Z M-3 0 C2 11 12 12 18 6 C13 -1 5 -4 -3 0 Z" fill={fill} stroke={INK} stroke-width="2.4" stroke-linejoin="round" />{/if}
+      <path d={stem(14, tip)} fill="none" stroke={INK} stroke-width="11.500" stroke-linecap="round" /><path d={stem(14, tip)} fill="none" stroke={fill} stroke-width="6.800" stroke-linecap="round" /><path d={stem(14, tip)} fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="1.800" stroke-linecap="round" transform="translate(0 -1.500)" />
+      {#if p < 0.97}<g transform="translate({tip} {wave(tip)})" stroke={INK} stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M-2 0 C2 -17 15 -21 26 -17 C23 -6 12 1 -2 0 Z" fill={fill} /><path d="M-2 0 C6 10 16 11 24 5 C18 -3 8 -5 -2 0 Z" fill={fill} /><path d="M4 -5 C10 -10 15 -13 20 -14 M5 1 C10 3 14 4 18 4" fill="none" stroke={vein} stroke-width="1.8" /></g>{/if}
       <g transform="translate(424 40)" stroke={INK} stroke-width="2.6" stroke-linejoin="round">
         {#if p >= 0.97}{#each [0, 72, 144, 216, 288] as a}<path transform="rotate({a})" d="M0 -3 C-13 -8 -14 -25 -3 -27 L0 -24 L3 -27 C14 -25 13 -8 0 -3 Z" fill="#EBA5B8" />{/each}<circle r="6.500" fill="#E3B341" />
         {:else}<path d="M-8 8 C-14 -4 -8 -18 0 -25 C8 -18 14 -4 8 8 Z" fill="#EBA5B8" /><path d="M-1 6 C-7 -4 -4 -14 0 -20" fill="none" stroke="#C26B84" stroke-width="2" /><path d="M-11 4 C-6 0 -3 3 0 5 C3 3 6 0 11 4 C9 14 -9 14 -11 4 Z" fill={pal.focus} />{/if}
@@ -95,9 +96,9 @@
   .timer.k-ring { display: grid; place-items: center; }
   .timer.k-ring > :global(*) { grid-area: 1 / 1; }
   svg { display: block; overflow: visible; }
-  .num { font-family: var(--font-display); font-weight: 440; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; line-height: 1; letter-spacing: -0.0165em; white-space: nowrap; }
+  .num { font-family: var(--font-display); font-weight: 440; font-variant-numeric: lining-nums tabular-nums; line-height: 1; letter-spacing: -0.0165em; white-space: nowrap; }
   /* numbers off: only the shape is seen, but the time can still be read out */
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bar { height: 24px; border-radius: 999px; border: 3px solid #2A2418 !important; overflow: hidden; }
-  .bar > div { height: 100%; border-radius: 999px; box-shadow: inset 0 5px 0 -1px rgba(255, 255, 255, 0.3), inset 0 -6px 0 rgba(42, 36, 24, 0.14); }
+  .bar { height: 24px; border-radius: var(--r-pill); border: 3px solid #2A2418 !important; overflow: hidden; }
+  .bar > div { height: 100%; border-radius: var(--r-pill); box-shadow: inset 0 5px 0 -1px rgba(255, 255, 255, 0.3), inset 0 -6px 0 rgba(42, 36, 24, 0.14); }
 </style>

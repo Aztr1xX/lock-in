@@ -73,7 +73,7 @@
   svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
   /* solid and edged, so it stands clear of the panel under it */
-  .pop { position: absolute; z-index: 5; left: 0; top: calc(100% + 6px); min-width: 100%; max-height: 252px; overflow-y: auto; box-sizing: border-box; padding: 5px; border-radius: 14px; border: 1px solid var(--paper-edge); background: var(--grain), var(--pop); color: var(--ink-on-panel); box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.6); }
+  .pop { position: absolute; z-index: 5; left: 0; top: calc(100% + 6px); min-width: 100%; max-height: 252px; overflow-y: auto; box-sizing: border-box; padding: 5px; border-radius: 14px; border: 1px solid var(--paper-edge); background: var(--pop); color: var(--ink-on-panel); box-shadow: 0 16px 30px -12px rgba(0, 0, 0, 0.6); }
   .pop:global([data-up]) { top: auto; bottom: calc(100% + 6px); }
   .pop:global([data-end]) { left: auto; right: 0; }
   .row { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: 10px; font: 500 var(--fs-body) var(--font-body); white-space: nowrap; cursor: pointer; }

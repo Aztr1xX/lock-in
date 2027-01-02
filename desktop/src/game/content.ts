@@ -2,7 +2,7 @@
 // Names and numbers come from the approved boards (map, gear and families, hero screen).
 
 import { T } from "./tuning";
-import { FLORA } from "../art/floraData";
+import { FLORA, MONTHLY } from "../art/floraData";
 
 export type Family = "rot" | "brambles" | "swarms" | "weather" | "birds";
 export const FAMILY_NAMES: Record<Family, string> = { rot: "rot", brambles: "brambles", swarms: "swarms", weather: "weather", birds: "birds" };
@@ -11,7 +11,7 @@ export const FAMILY_NAMES: Record<Family, string> = { rot: "rot", brambles: "bra
 export type Mechanic = "shielded" | "bark" | "restless" | "deep" | "shifting" | "splitting";
 export type PestRule = "shielded" | "bark" | "restless";
 export const PEST_RULES: Record<PestRule, { name: string; rule: string }> = {
-  shielded: { name: "Shielded", rule: "Your hits do half damage until a Clean round breaks the shield. Two Good rounds break it too." },
+  shielded: { name: "Shielded", rule: "You hit half as hard until a Clean round breaks the shield. Two Good rounds break it too." },
   bark: { name: "Thick bark", rule: "Rounds of 50 minutes or more hit twice as hard." },
   restless: { name: "Restless", rule: "A subject you haven't studied for 7 days hits twice as hard." },
 };
@@ -49,6 +49,11 @@ const SHAPE_OF: Partial<Record<string, Shape>> = { tree: "tree", pine: "tree", b
 const fromFlora = (region: number): Species[] => FLORA.filter((f) => f.region === region).map((f) => ({
   key: f.key, name: f.name, bloomMin: Math.round((BLOOM_H[f.key] ?? 5) * 60 * T.growScale), petal: f.colours[0].p, centre: f.colours[0].c ?? "#E3B341", shape: SHAPE_OF[f.recipe.habit] ?? "daisy",
 }));
+
+/** One plant for each month of the year, January first: it can be planted in its month, and from then on
+ *  whenever you like once you've grown it. They come back every year, so nothing is ever gone for good. */
+export const MONTH_PLANTS: (Species & { month: number })[] = fromFlora(MONTHLY).map((sp, i) => ({ ...sp, month: i + 1 }));
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export const REGIONS: Region[] = [
   {

@@ -5,6 +5,7 @@
   // has already planted one, so choosing is never a must.
   import WorldBackdrop from "../ui/WorldBackdrop.svelte";
   import PlantPic from "../garden/PlantPic.svelte";
+  import { clayPot } from "../round/scenes/room";
   import { plantRarity } from "../art/plants";
   import { speciesOf } from "../game/engine";
   import { RARE_TRAITS } from "../game/content";
@@ -32,6 +33,8 @@
     const b = setTimeout(() => (phase = "done"), 2100);
     return () => { clearTimeout(a); clearTimeout(b); };
   });
+  // it stands in the pot it grew up in
+  const pot = clayPot(70, 100, 108, "#b05f42", (c) => c);
   const g = $derived(store.game);
   // the seeds on offer, unless you've moved on to something else since
   const seeds = $derived(g.growing && g.seeds.includes(g.growing.species) ? g.seeds : []);
@@ -73,8 +76,11 @@
     <div class="rays" aria-hidden="true"></div>
     <div class="glow" aria-hidden="true"></div>
     <div class="ring" aria-hidden="true"></div>
-    <div class="plant bud" aria-hidden="true"><PlantPic plant={{ species: plant.species }} stage={3} size={250} /></div>
-    <div class="plant full"><PlantPic plant={plant} stage={4} size={250} /></div>
+    <div class="ground" aria-hidden="true"></div>
+    <svg class="pot" aria-hidden="true" viewBox="0 0 140 110" width="140" height="110">{@html pot.back}</svg>
+    <div class="plant bud" aria-hidden="true"><PlantPic plant={{ species: plant.species }} stage={3} size={220} soil={false} /></div>
+    <div class="plant full"><PlantPic plant={plant} stage={4} size={220} soil={false} /></div>
+    <svg class="pot" aria-hidden="true" viewBox="0 0 140 110" width="140" height="110">{@html pot.front}</svg>
     {#if phase !== "bud"}
       <div class="petals" aria-hidden="true">
         {#each petals as pt}<i style="--x: {pt.x}px; --y: {pt.y}px; --rot: {pt.r}deg; --c: {pt.c}; --d: {pt.delay}ms"></i>{/each}
@@ -84,10 +90,8 @@
 
   <div class="words" aria-live="polite">
     {#if phase === "bud"}
-      <p class="kicker">Fully grown</p>
       <h2>Your {name.toLowerCase()} is opening</h2>
     {:else}
-      <p class="kicker">Fully grown</p>
       <h2>Your {name.toLowerCase()} bloomed</h2>
       {#if phase === "done"}
         <p class="colour"><span class="cw"><i class="sw" aria-hidden="true"></i>{rar.colour?.name}</span><span class="chip"><i class="s{rar.tier}"></i>{rar.name}{rar.odds ? `, ${rar.odds}` : rar.byLook ? " look" : ""}</span></p>
@@ -123,16 +127,18 @@
 <style>
   .bloom { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #f4ecda; font-family: var(--font-body); outline: none; cursor: default; }
   .dim { position: absolute; inset: 0; background: radial-gradient(60% 55% at 50% 42%, rgba(30, 26, 18, 0.15), rgba(16, 13, 9, 0.72)); }
-  .stage { position: relative; width: 420px; height: 250px; display: grid; place-items: center; }
-  .plant { position: absolute; left: 50%; top: 50%; translate: -50% -50%; transform-origin: 50% 88%; }
-  .bud { animation: wiggle 0.42s ease-in-out infinite alternate; }
+  .stage { position: relative; width: 420px; height: 276px; display: grid; place-items: center; }
+  .pot { position: absolute; left: 50%; bottom: 0; translate: -50% 0; overflow: visible; }
+  .ground { position: absolute; left: 50%; bottom: 2px; width: 260px; height: 26px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(12, 14, 8, 0.5), transparent); }
+  .plant { position: absolute; left: 50%; bottom: 48px; translate: -50% 0; transform-origin: 50% 90%; }
+  .bud { animation: swell 1.3s ease-in both; }
   .full { opacity: 0; transform: scale(0.88); }
   .opened .bud { animation: none; opacity: 0; transition: opacity 260ms; }
   .opened .full { opacity: 1; transform: scale(1); transition: opacity 260ms, transform 700ms var(--ease-spring); }
 
   /* light behind the plant: soft for Common, rays for Uncommon, wide turning rays for Rare */
-  .glow { position: absolute; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--p) 55%, #fff8e6), transparent); mask-image: linear-gradient(#000 55%, transparent 88%); opacity: 0; transform: scale(0.6); }
-  .opened .glow { opacity: 0.55; transform: scale(1); transition: opacity 500ms, transform 900ms var(--ease-out); }
+  .glow { position: absolute; width: 360px; height: 360px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--p) 55%, #fff8e6), transparent); mask-image: linear-gradient(#000 55%, transparent 88%); opacity: 0; transform: scale(0.6); animation: gather 1.3s ease-out both; }
+  .opened .glow { animation: none; opacity: 0.55; transform: scale(1); transition: opacity 500ms, transform 900ms var(--ease-out); }
   .rays { position: absolute; width: 620px; height: 620px; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--r) 70%, white) 0deg 7deg, transparent 7deg 22deg); mask: radial-gradient(closest-side, black 25%, transparent 72%); -webkit-mask: radial-gradient(closest-side, black 25%, transparent 72%); }
   .t1.opened .rays { opacity: 0.35; animation: spin 26s linear infinite; transition: opacity 600ms; }
   .t2.opened .rays { opacity: 0.6; animation: spin 18s linear infinite; transition: opacity 600ms; }
@@ -146,12 +152,11 @@
   .words { position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 420px; text-align: center; }
   /* a soft shade under the pale words, which the light behind the plant would wash out */
   .words::before { content: ""; position: absolute; z-index: -1; left: 50%; top: -90px; width: 900px; height: 300px; translate: -50% 0; background: radial-gradient(closest-side, rgba(16, 13, 9, 0.5), rgba(16, 13, 9, 0.44) 35%, rgba(16, 13, 9, 0.2) 68%, transparent); pointer-events: none; }
-  .kicker { margin: 0; font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f4ecda; }
-  h2 { margin: 0; font: 600 var(--fs-display)/1.1 var(--font-display); font-variation-settings: "SOFT" 100; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
+  h2 { margin: 0; font: 600 var(--fs-display)/1.1 var(--font-display); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45); }
   .colour { margin: 4px 0 0; display: flex; align-items: center; gap: 10px; animation: rise 420ms var(--ease-out) both; }
   .cw { display: inline-flex; align-items: center; gap: 8px; font: italic 600 var(--fs-title) var(--font-display); color: #fff4e0; }
   .sw { width: 16px; height: 16px; border-radius: 50%; background: var(--p); box-shadow: 0 0 0 2px #fff4e0, 0 0 0 3.5px rgba(43, 33, 24, 0.6); }
-  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: color-mix(in srgb, var(--r) 30%, rgba(20, 17, 12, 0.6)); box-shadow: inset 0 0 0 1.5px var(--r); font-size: var(--fs-small); font-weight: 700; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--r) 30%, rgba(20, 17, 12, 0.6)); box-shadow: inset 0 0 0 1.5px var(--r); font-size: var(--fs-small); font-weight: 700; }
   .chip i { width: 10px; height: 10px; border-radius: 50%; background: var(--r); }
   .chip i.s1 { border-radius: 2px; rotate: 45deg; width: 9px; height: 9px; }
   .chip i.s2 { width: 13px; height: 13px; border-radius: 0; clip-path: polygon(50% 0, 63% 33%, 98% 36%, 71% 59%, 80% 95%, 50% 76%, 20% 95%, 29% 59%, 2% 36%, 37% 33%); }
@@ -162,20 +167,22 @@
   .ask { margin: 8px 0 6px; font-size: var(--fs-body); animation: rise 420ms 200ms var(--ease-out) both; }
   .seeds { display: grid; grid-template-columns: repeat(3, 200px); gap: 18px; animation: rise 420ms 240ms var(--ease-out) both; }
   .seeds.five { grid-template-columns: repeat(5, 172px); gap: 14px; }
-  .seed { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px; border: 1px solid var(--bubble-edge); border-radius: 20px; background: var(--grain), var(--slip-deep); color: var(--ink-on-panel); box-shadow: 0 5px 0 rgba(12, 14, 10, 0.55); font: var(--fs-body)/1.35 var(--font-body); cursor: pointer; transition: transform var(--t-quick), box-shadow var(--t-quick); }
-  .seed:hover { transform: translateY(-3px); box-shadow: 0 8px 0 rgba(12, 14, 10, 0.55); }
-  .seed:active { transform: translateY(2px); box-shadow: 0 3px 0 rgba(12, 14, 10, 0.55); }
-  .seed b { margin-top: 6px; font: 600 var(--fs-title)/1.2 var(--font-display); font-variation-settings: "SOFT" 100; }
-  .new { position: absolute; top: 10px; left: 10px; padding: 2px 9px; border-radius: 999px; background: #b8402f; color: #fff6e6; font: 700 var(--fs-small) var(--font-body); }
+  .seed { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px; border: 1px solid var(--bubble-edge); border-radius: var(--r-panel); background: var(--slip-deep); color: var(--ink-on-panel); font: var(--fs-body)/1.35 var(--font-body); cursor: pointer; transition: transform var(--t-quick), box-shadow var(--t-quick); }
+  .seed:hover { transform: translateY(-3px); }
+  .seed:active { transform: translateY(2px); }
+  .seed b { margin-top: 6px; font: 600 var(--fs-title)/1.2 var(--font-display); }
+  .new { position: absolute; top: 10px; left: 10px; padding: 2px 9px; border-radius: var(--r-pill); background: #b8402f; color: #fff6e6; font: 700 var(--fs-small) var(--font-body); }
   .btns { display: flex; gap: 10px; margin-top: 10px; animation: rise 420ms 260ms var(--ease-out) both; }
-  .btns button { height: 42px; padding: 0 20px; border-radius: 999px; font: 700 var(--fs-body) var(--font-body); cursor: pointer; }
-  .go { border: 0; background: var(--cta); color: #f4ecda; box-shadow: 0 3px 0 var(--cta-shadow); }
+  .btns button { height: 42px; padding: 0 20px; border-radius: var(--r-pill); font: 700 var(--fs-body) var(--font-body); cursor: pointer; }
+  .go { border: 0; background: var(--cta); color: #f4ecda; }
   .go:hover { background: var(--cta-hi); }
   .ghost { border: 1px solid rgba(241, 231, 210, 0.35); background: rgba(20, 17, 12, 0.35); color: #f4ecda; }
   .ghost:hover { background: rgba(241, 231, 210, 0.12); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-  @keyframes wiggle { from { transform: rotate(-1.6deg) scale(1); } to { transform: rotate(1.6deg) scale(1.015); } }
+  /* it fills up and trembles more and more, with the light gathering behind it, and then it opens */
+  @keyframes swell { 0% { transform: scale(0.97); } 30% { transform: scale(0.99) rotate(-0.6deg); } 45% { transform: scale(1) rotate(0.8deg); } 58% { transform: scale(1.015) rotate(-1.2deg); } 70% { transform: scale(1.03) rotate(1.6deg); } 80% { transform: scale(1.045) rotate(-2deg); } 89% { transform: scale(1.06) rotate(2deg); } 100% { transform: scale(0.94, 0.9); } }
+  @keyframes gather { from { opacity: 0; transform: scale(0.3); } to { opacity: 0.6; transform: scale(0.75); } }
   @keyframes spin { to { rotate: 360deg; } }
   @keyframes ring { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(3.4); } }
   @keyframes burst { 0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(0.4); } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 90px)) rotate(var(--rot)) scale(1); } }

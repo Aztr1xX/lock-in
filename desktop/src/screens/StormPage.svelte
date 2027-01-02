@@ -130,11 +130,11 @@
 
 <style>
   .scroll { position: absolute; inset: 0; overflow-y: auto; }
-  .edit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; max-width: calc(100vw - 56px); box-sizing: border-box; padding: 10px 18px; border-radius: 26px; background: rgba(28, 34, 40, 0.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(241, 231, 210, 0.2); color: #f1e7d2; font: 600 var(--fs-small) var(--font-body); }
+  .edit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; max-width: calc(100vw - 56px); box-sizing: border-box; padding: 10px 18px; border-radius: var(--r-panel); background: var(--paper-panel); color: #f1e7d2; font: 600 var(--fs-small) var(--font-body); }
   .ask { overflow-wrap: anywhere; }
   .fld { display: flex; align-items: center; gap: 8px; }
   .fld :global(.box) { min-width: 150px; }
-  .edit > button { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(241, 231, 210, 0.3); background: transparent; color: #f1e7d2; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .edit > button { height: 32px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid rgba(241, 231, 210, 0.3); background: transparent; color: #f1e7d2; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .edit > button:hover { background: rgba(241, 231, 210, 0.1); }
   .edit .danger { background: #b4553a; border-color: #b4553a; }
   .edit .warn { color: #f2c38a; }

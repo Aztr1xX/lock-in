@@ -29,6 +29,10 @@ test("the first run passes axe", async ({ page }) => {
   await page.getByRole("button", { name: "That's me" }).click();
   await check(page, "the camera question");
   await page.getByRole("button", { name: "No camera" }).click();
+  await check(page, "the YouTube question");
+  await page.getByRole("button", { name: "Yes, I do" }).click();
+  await check(page, "what strong blocking does");
+  await page.getByRole("button", { name: "Not now" }).click();
   await check(page, "the first round");
 });
 
@@ -38,7 +42,7 @@ test("every tab passes axe", async ({ page }) => {
   await page.getByRole("radio", { name: "Year" }).click();
   await check(page, "the year");
   await goTo(page, "Settings");
-  for (const part of ["Focus screen", "Rounds", "Blocking", "Camera", "Backup", "Updates"]) { await page.getByRole("tab", { name: part }).click(); await check(page, part); }
+  for (const part of ["Focus screen", "Rounds", "Blocking", "Camera", "Backup", "Updates", "About"]) { await page.getByRole("tab", { name: part }).click(); await check(page, part); }
 });
 
 test("what opens on top passes axe", async ({ page }) => {
@@ -49,6 +53,21 @@ test("what opens on top passes axe", async ({ page }) => {
     await check(page, String(button));
     await page.keyboard.press("Escape");
   }
+});
+
+test("the end of the trial and the open-source notices pass axe", async ({ page }) => {
+  await open(page, student(12));
+  await page.evaluate(async () => { const p = "/src/lib/licenceFake.ts"; (await import(p)).fakeLicence("Over, offline"); });
+  await page.getByRole("button", { name: "Your free trial is over" }).click();
+  await check(page, "the trial is over");
+  await page.keyboard.press("Escape");
+  await goTo(page, "Settings");
+  await page.getByRole("tab", { name: "About" }).click();
+  await page.getByRole("button", { name: "I have a key" }).click();
+  await check(page, "a key in About");
+  await page.getByRole("button", { name: "See who and their licences" }).click();
+  await page.getByRole("button", { name: /^svelte 5/ }).click();
+  await check(page, "the notices");
 });
 
 test("a round and its break pass axe and say what happens", async ({ page }) => {
@@ -142,4 +161,17 @@ test.describe("in a Windows contrast theme", () => {
     expect(await ink('[role="switch"][aria-checked="true"] b')).toBe(await ink('[role="switch"][aria-checked="false"] b'));
     expect(await bg('nav [aria-current="page"]')).not.toBe(await bg("nav .tab:not([aria-current])"));
   });
+});
+
+test("the bell passes axe", async ({ page }) => {
+  await open(page, student(3));
+  await startRound(page);
+  await app(page, ({ run }) => { run.focusedSecs = run.plannedSecs - 40; });
+  await page.getByRole("button", { name: /Keep going/ }).waitFor();
+  await check(page, "the last minute");
+  await app(page, ({ run }) => { run.focusedSecs = run.plannedSecs; });
+  await page.getByRole("button", { name: "Take your break" }).waitFor();
+  await check(page, "the bell");
+  await page.getByRole("button", { name: "Keep going" }).click();
+  await check(page, "still going");
 });

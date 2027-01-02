@@ -46,15 +46,20 @@ export interface Settings {
   alerts: boolean;
   /** A longer break after every 4th round of the day. */
   longBreak: boolean;
+  /** A small timer that stays on top of other windows while the app is behind them. */
+  miniTimer: boolean;
   /** The exam planner: minutes you have each weekday (Monday first; null = your daily goal), and days off. */
   planWeek: (number | null)[];
   planOff: string[];
   /** The camera's card in a round is open. Folded, it's one line. */
   camOpen: boolean;
+  /** The month is open on Home. Folded, the card shows today and what's next. */
+  calendar: boolean;
   /** Plants you want on Home's step (their ids, at most three). The rest of it shows your newest. */
   homePlants: string[];
-  /** Larger words everywhere, and the tabs' names always written under their icons. */
+  /** Larger words everywhere. */
   bigText: boolean;
+  /** From when the tabs were icons with optional names. Kept so an older save reads the same. */
   tabNames: boolean;
 }
 
@@ -81,8 +86,8 @@ export const DEFAULT_SETTINGS: Settings = {
   roundMin: 25, breakMin: 5, goalMin: 120, scene: "garden", timer: "stem", numbers: true, shrubert: true,
   subjects: ["General"], subject: "General", // the first run asks for your own
   blocking: true, camera: false, flipH: false, flipV: false, countUp: false,
-  chime: true, volume: 60, alerts: true, longBreak: true,
-  planWeek: [null, null, null, null, null, null, null], planOff: [], homePlants: [], camOpen: false, bigText: false, tabNames: false,
+  chime: true, volume: 60, alerts: true, longBreak: true, miniTimer: false,
+  planWeek: [null, null, null, null, null, null, null], planOff: [], homePlants: [], camOpen: false, calendar: false, bigText: false, tabNames: false,
 };
 
 export function freshSave(now = Date.now()): SaveData {
@@ -366,10 +371,11 @@ export function readSave(raw: unknown, now = Date.now()): SaveData {
       countUp: bool(st.countUp, false),
       chime: bool(st.chime, true), volume: num(st.volume, 0, 100, 60),
       alerts: bool(st.alerts, true),
-      longBreak: bool(st.longBreak, true),
+      longBreak: bool(st.longBreak, true), miniTimer: bool(st.miniTimer, false),
       planWeek: Array.from({ length: 7 }, (_, i) => { const v = Array.isArray(st.planWeek) ? st.planWeek[i] : null; return v === null || v === undefined ? null : num(v, 0, 720, 120) | 0; }),
       planOff: [...new Set(arr(st.planOff, 120).filter((k): k is string => typeof k === "string" && /^\d{4}-\d{2}-\d{2}$/.test(k)))],
       camOpen: st.camOpen === true,
+      calendar: st.calendar === true,
       bigText: st.bigText === true,
       tabNames: st.tabNames === true,
       homePlants: [...new Set(arr(st.homePlants, 3).filter((k): k is string => typeof k === "string" && k.length <= 60))],

@@ -41,7 +41,8 @@
     : R.ending ? "cheer" : "idle");
 
   // the last moments: a round's last minute, a break's last 30 seconds
-  const ending = $derived(focus ? !R.countUp && R.secs <= 60 : onBreak && R.secs <= 30);
+  const atBell = $derived(R.bell !== null);
+  const ending = $derived(focus ? !R.countUp && !atBell && R.secs <= 60 : onBreak && R.secs <= 30);
   const over = $derived(onBreak && R.secs <= 0);
   const said = $derived(`${spoken(R.secs)} ${onBreak ? "left in your break" : R.countUp ? "focused" : "left in this round"}`);
 
@@ -60,7 +61,7 @@
   // when the round starts, ends or turns into a break, the button you were on is gone. The keyboard
   // carries on from the middle of the screen: the next Tab is its first button
   let middle = $state<HTMLElement>(), card = $state<HTMLElement>();
-  const phase = $derived(R.phase); // R is new every second, this only when it changes
+  const phase = $derived(atBell ? "bell" : R.phase); // R is new every second, this only when it changes
   $effect(() => {
     void phase;
     const to = middle ?? card, at = document.activeElement;
@@ -83,17 +84,19 @@
 {#snippet tags()}
   <div class="row">
     {#if onBreak}
-      <span class="tag"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 6 H11 V10 A3.5 3.5 0 0 1 7.5 13.5 H6 A3.5 3.5 0 0 1 2.5 10 Z M11 7 H12.2 A1.6 1.6 0 0 1 12.2 10.2 H11 M5.5 1.8 C5 3 6 3.4 5.5 4.6 M8.5 1.8 C8 3 9 3.4 8.5 4.6" /></svg>{over ? "Break's over" : R.breakLabel}</span>
+      <span class="tag rd-ink"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 6 H11 V10 A3.5 3.5 0 0 1 7.5 13.5 H6 A3.5 3.5 0 0 1 2.5 10 Z M11 7 H12.2 A1.6 1.6 0 0 1 12.2 10.2 H11 M5.5 1.8 C5 3 6 3.4 5.5 4.6 M8.5 1.8 C8 3 9 3.4 8.5 4.6" /></svg>{over ? "Break's over" : R.breakLabel}</span>
     {:else}
-      <span class="tag"><i style="background: {R.subjectColor}"></i>{R.subject}</span>
-      {#if S.align === "center"}<span class="tag at"><strong>{clock(R.now)}</strong>{day}</span>{/if}
+      <span class="tag rd-ink"><i style="background: {R.subjectColor}"></i>{R.subject}</span>
+      {#if S.align === "center"}<span class="tag at rd-ink"><strong>{clock(R.now)}</strong>{day}</span>{/if}
       {#if held}<span class="tag note">{held === "away" ? "Away: clock stopped" : "Paused"}</span>{/if}
       {#if ending}<span class="tag warn">Last minute</span>{/if}
+      {#if atBell}<span class="tag warn">Time's up</span>{/if}
+      {#if R.keptFrom}<span class="tag rd-ink">{R.keptFrom} min done, still going</span>{/if}
     {/if}
   </div>
 {/snippet}
 
-<div class="rv sc-{scene} {S.align}" style="--wall: {wall}px; --side: {side}px" inert={preview}>
+<div class="rv sc-{scene} {S.align}" style="--wall: {wall}px; --side: {side}px{dark ? "" : "; --sky-ink: #fbf4e4; --halo: 24 18 12"}{S.onSky ? "" : "; --sky-ink-base: #fbf4e4; --halo-base: 24 18 12; --halo-k: 0; --halo-k-base: 0"}" inert={preview}>
   <Scene {scene} {L} {width} {height} {sprout} />
   <svg class="scene" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice">
     {#if R.ending && spot}
@@ -111,15 +114,24 @@
 
   {#if focus || onBreak}
     <main class="col" aria-label={focus ? "Round" : "Break"} class:rest={onBreak && !preview} class:over={picking} bind:this={middle} tabindex="-1">
-      {#if S.align === "center" || onBreak}{@render tags()}{:else}<p class={S.onSky ? "line rd-ink" : "tag"}><strong>{clock(R.now)}</strong> · {day}</p>{/if}
+      {#if S.align === "center" || onBreak}{@render tags()}{:else}<p class="line rd-ink"><strong>{clock(R.now)}</strong> · {day}</p>{/if}
       {@render time()}
       {#if focus}
         {#if S.align === "left"}{@render tags()}{/if}
+        {#if atBell}
+        <div class="row">
+          <button type="button" class="rv-btn glass big main" onclick={() => A.takeBreak()}>Take your break</button>
+          <button type="button" class="rv-btn glass big" onclick={() => A.keepGoing()}>Keep going</button>
+        </div>
+        <p class="tag wait rd-ink">Your break starts in {R.bell} s</p>
+        {:else}
         <div class="row">
           <button type="button" class="rv-btn glass" class:main={R.paused} onclick={() => A.togglePause()}>
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14" fill="currentColor">{#if R.paused}<path d="M3.5 2 L12 7 L3.5 12 Z" />{:else}<rect x="2.5" y="2" width="3.4" height="10" rx="1.2" /><rect x="8.1" y="2" width="3.4" height="10" rx="1.2" />{/if}</svg>{R.paused ? "Resume" : "Pause"}</button>
-          <HoldToEnd label={R.countUp ? "Hold to finish" : "Hold to end"} glass="var(--paper-panel)" onend={() => A.endEarly()} />
+          <HoldToEnd label={R.countUp ? "Hold to finish" : "Hold to end"} onend={() => A.endEarly()} />
+          {#if R.mayKeep}<button type="button" class="rv-btn glass" onclick={() => A.keepGoing()}>Keep going after this</button>{/if}
         </div>
+        {/if}
         {#if R.toast}<div class="card toast rv-in"><span>{R.toast.text}</span><button type="button" class="rv-btn main" onclick={() => A.dismissToast()}>{R.toast.kind === "phone" ? "I'm back" : "OK"}</button></div>{/if}
       {:else}
         <!-- a break is three things: the clock, one line about the round, and what's next -->
@@ -163,7 +175,7 @@
   .scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
   /* the one card and the one button, used by every part of the screen */
-  .rv :global(.card) { background: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--paper-edge); }
+  .rv :global(.card) { background: var(--paper-panel); }
   .rv :global(h3), .rv :global(.eyebrow) { margin: 0; font: 700 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .rv :global(.rv-btn) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 13px; border: 1px solid rgba(241, 231, 210, 0.3); border-radius: var(--r-pill); background-color: transparent; color: var(--ink-on-panel); font: 600 var(--fs-small) var(--font-body); white-space: nowrap; cursor: pointer; transition: background-color var(--t-quick), transform 120ms; }
   .rv :global(.rv-btn:hover) { background-image: linear-gradient(var(--hover-on-panel), var(--hover-on-panel)); }
@@ -172,9 +184,16 @@
   .rv :global(.rv-btn:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
   .rv :global(.rv-btn.glass:focus-visible) { outline-color: var(--focus-sky); }
   .sc-nook { --focus-sky: var(--focus); } /* its buttons are on a dark wall */
-  .rv :global(.rv-btn.glass) { height: 40px; padding: 0 16px; font-size: var(--fs-body); background-color: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border-color: var(--paper-edge); }
+  /* on the garden itself: the words and no more, with a soft patch under the pointer */
+  .rv :global(.rv-btn.glass) { height: 40px; padding: 0 14px; font-size: var(--fs-body); border-color: transparent; color: var(--sky-ink); text-shadow: 0 1px 2px rgb(var(--halo) / 0.45), 0 0 6px rgb(var(--halo) / 0.35), 0 0 18px rgb(var(--halo) / 0.32), 0 0 4px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.5)), 0 0 10px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.45)); }
+  .rv :global(.rv-btn.glass:not(.main):hover), .rv :global(.rv-btn.glass[aria-expanded="true"]) { background-image: none; background-color: rgb(var(--halo) / 0.28); }
+  .row:has(> .rv-btn), .left .row { --sky-ink: var(--sky-ink-base); --halo: var(--halo-base); --halo-k: var(--halo-k-base); }
+  .sc-sky .row { --sky-ink: var(--sky-ink-low); --halo: var(--halo-low); --halo-k: var(--halo-k-low); } /* no hills behind these */
   .rv :global(.rv-btn.big) { height: 44px; padding: 0 18px; font-size: var(--fs-body); }
-  .rv :global(.rv-btn.main) { background-color: var(--cta); border-color: transparent; color: #fbf4e4; box-shadow: 0 3px 0 var(--cta-shadow); }
+  /* these come low enough to stand on trees and hills, where bare words get lost */
+  .rv :global(.rv-btn.glass.big:not(.main)) { background-color: var(--paper-panel); color: var(--ink-on-panel); text-shadow: none; }
+  .rv :global(.rv-btn.glass.big:not(.main):hover), .rv :global(.rv-btn.glass.big[aria-expanded="true"]) { background-color: var(--paper-panel); background-image: linear-gradient(var(--hover-on-panel), var(--hover-on-panel)); }
+  .rv :global(.rv-btn.main) { background-color: var(--cta); border-color: transparent; color: #fbf4e4; text-shadow: none; }
   .rv :global(.rv-in) { animation: rv-in 260ms ease-out; }
   @keyframes rv-in { from { opacity: 0; transform: translateY(8px); } }
 
@@ -192,18 +211,22 @@
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .center .row { justify-content: center; }
   .line { margin: 0; min-height: 34px; display: flex; align-items: center; gap: 6px; }
-  .line strong, p.tag strong { font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+  .line strong { font: 600 var(--fs-title) var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
   p.tag { margin: 0; gap: 6px; }
-  .tag { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: var(--r-pill); background: var(--paper-panel); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--paper-edge); font-weight: 600; }
-  .tag.at { gap: 8px; font-weight: 500; color: var(--ink-soft); font-variant-numeric: lining-nums tabular-nums; }
-  .tag.at strong { font-weight: 700; color: var(--ink-on-panel); }
+  .tag { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px; font-weight: 600; font-size: var(--fs-lead); }
+  .left .tag:not(.note, .warn) { padding-left: 0; }
+  .left .row > .rv-btn.glass:first-child:not(.main, .big) { margin-left: -14px; } /* its words line up with the timer */
+  .tag.at { gap: 8px; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; }
+  .tag.at strong { font-weight: 700; }
+  .tag.note, .tag.warn { padding: 0 14px; border-radius: var(--r-pill); font-size: var(--fs-body); }
   .tag.note { background: var(--chip); color: var(--chip-ink); }
+  .wait { font-variant-numeric: tabular-nums; }
   .tag.warn { background: var(--chip); color: var(--chip-ink); }
   i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
   i.leaf { width: 12px; height: 12px; border-radius: 0 60% 60% 60%; transform: rotate(45deg); }
-  .toast { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 8px 8px 18px; border-radius: 24px; }
+  .toast { display: flex; align-items: center; gap: 12px; max-width: 100%; padding: 8px 8px 8px 18px; border-radius: var(--r-panel); }
 
-  .result { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; max-width: 100%; padding: 7px 8px 7px 18px; border-radius: 26px; }
+  .result { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; max-width: 100%; padding: 7px 8px 7px 18px; border-radius: var(--r-panel); }
   .line1 { display: flex; align-items: center; gap: 14px; }
   .line1 p { margin: 0; display: flex; align-items: center; gap: 10px; line-height: 1.4; }
   .line1 strong { font-weight: 700; }
@@ -239,8 +262,8 @@
   .sc-sky .side > :global(.details), .sc-nook .side > :global(.details) { width: 340px; }
   .sc-nook .side, .sc-greenhouse .side { right: auto; left: 28px; }
 
-  .ended { position: absolute; z-index: 2; left: 50%; top: 170px; translate: -50% 0; width: 420px; padding: 24px 26px; border-radius: 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-  .ended h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; }
+  .ended { position: absolute; z-index: 2; left: 50%; top: 170px; translate: -50% 0; width: 420px; padding: 24px 26px; border-radius: var(--r-panel); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .ended h2 { margin: 0; font: 600 var(--fs-title) var(--font-display); }
   .ended p { margin: 0; line-height: 1.45; color: var(--ink-soft); }
   /* from his spot on Home to his spot here, in three hops while Home fades */
   .spot.hop { animation: spot 840ms 280ms linear backwards; }

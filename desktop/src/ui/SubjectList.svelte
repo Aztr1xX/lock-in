@@ -89,7 +89,7 @@
 </div>
 
 <style>
-  .pop { position: absolute; z-index: 30; left: 0; top: calc(100% + 8px); translate: var(--dx, 0) 0; box-sizing: border-box; min-width: 260px; max-width: 400px; width: max-content; display: flex; flex-direction: column; border-radius: 16px; border: 1px solid var(--paper-edge); background: var(--grain), var(--pop); color: var(--ink-on-panel); box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65); overflow: hidden; animation: in 160ms var(--ease-out); }
+  .pop { position: absolute; z-index: 30; left: 0; top: calc(100% + 8px); translate: var(--dx, 0) 0; box-sizing: border-box; min-width: 260px; max-width: 400px; width: max-content; display: flex; flex-direction: column; border-radius: 16px; border: 1px solid var(--paper-edge); background: var(--pop); color: var(--ink-on-panel); box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.65); overflow: hidden; animation: in 160ms var(--ease-out); }
   .pop:global([data-up]) { top: auto; bottom: calc(100% + 8px); }
   @keyframes in { from { opacity: 0; transform: translateY(-4px); } }
   .list { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 6px; outline: none; display: flex; flex-direction: column; gap: 2px; }

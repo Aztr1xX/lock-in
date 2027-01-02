@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { build } from "vite";
 
-/** Words only the Dev panel, the Camera lab and their shortcuts have. */
-const TELLS = ["Test shortcuts", "Hero strike", "Camera lab, build"];
+/** Words only the password screen, the Dev panel, the Camera lab and their shortcuts have. */
+const TELLS = ["This build is private", "TESTKEY000000", "Test shortcuts", "Hero strike", "Camera lab, build"];
 
 async function has(isPublic) {
   process.env.LOCKIN_PUBLIC = isPublic ? "1" : "";

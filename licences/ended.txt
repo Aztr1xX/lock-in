@@ -1,0 +1,3 @@
+# Study Shrub licences that have ended (refunded or passed around).
+# One key number a line. The app reads this list from the main branch when it opens and a few times a day.
+# Take a line out again and that key works again. `node desktop/scripts/licence.mjs end KEY` adds one.

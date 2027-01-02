@@ -1,13 +1,15 @@
 <script lang="ts">
   // The app frame: loads the save, scales the 1280 x 800 design to the window, switches screens,
   // and hosts the Dev button. Screens are built from the approved mockups.
-  import { onMount, tick } from "svelte";
+  import { onMount, tick, untrack } from "svelte";
   import { store, DEV_TOOLS, inTauri } from "./game/store.svelte";
   import { updater, startUpdater, announceIfUpdated } from "./lib/updater.svelte";
   import UpdatingCard from "./lib/UpdatingCard.svelte";
   import Nav, { type Tab } from "./ui/Nav.svelte";
   import WindowControls from "./ui/WindowControls.svelte";
   import { windowDrag } from "./ui/drag";
+  import { rest, still } from "./ui/still.svelte";
+  import { hearMini, miniFace, showMini, tellMini } from "./round/mini.svelte";
   import { hold, tabIn, tabOut, veil } from "./ui/motion";
   import { devBus } from "./ui/devbus.svelte";
   import HomeScreen from "./screens/HomeScreen.svelte";
@@ -18,6 +20,9 @@
   import { said, say } from "./ui/say.svelte";
   import { savedZoom, saveZoom, zoomKey } from "./ui/zoom";
   import { dialog } from "./ui/dialog";
+  import { licence, mayStart, startLicence } from "./lib/licence.svelte";
+  import LicenceCard from "./ui/LicenceCard.svelte";
+  import Notices from "./ui/Notices.svelte";
   import HeroPage from "./screens/HeroPage.svelte";
   import MapPage from "./screens/MapPage.svelte";
   import StormPage from "./screens/StormPage.svelte";
@@ -115,11 +120,23 @@
   // ---------- updates (checked in the background, see lib/updater; shown on Home, the tab bar and Settings) ----------
   let announced = false;
   /** Which Settings section opens next ("updates" from Home's version tag and update card). */
-  let settingsSection = $state<"focus" | "updates">("focus");
-  function openUpdates() { go("settings"); settingsSection = "updates"; }
+  let settingsSection = $state<"focus" | "backup" | "updates" | "about">("focus");
+  function openSettings(at: "backup" | "updates" | "about") { go("settings"); settingsSection = at; }
   $effect(() => {
     if (store.loaded && !announced) { announced = true; announceIfUpdated(store.data.profile.onboarded || store.data.rounds.length > 0); }
   });
+
+  onMount(() => still.watch());
+
+  // the small timer on top of other windows, while the app is behind them (it's off until you turn it on)
+  const face = $derived(store.data.settings.miniTimer && !still.front ? miniFace(run) : null);
+  const faceText = $derived(JSON.stringify(face)); // it's told once a second, not at every tick
+  $effect(() => { showMini(face !== null); });
+  $effect(() => { const f = JSON.parse(faceText); if (f) void tellMini(f); });
+  onMount(() => hearMini(() => { if (face) void tellMini(face); }, () => run.keepGoing()));
+
+  // the trial and the licence: looked at once the save is open, then now and then
+  $effect(() => { if (store.loaded) return untrack(startLicence); });
 
   onMount(() => {
     store.load();
@@ -174,7 +191,8 @@
   // started with them (or asked for them again in Settings), so nobody is told what they know.
   // The one about unspent Nectar is for anyone who has never been in the shop.
   const tip = $derived.by(() => {
-    if (!store.loaded || !store.data.profile.onboarded || inRound || screen === "lab" || homeAnim || stormId || planOpen || devOutcome || store.leftover) return null;
+    if (!store.loaded || !store.data.profile.onboarded || inRound || screen === "lab" || homeAnim || stormId || planOpen || devOutcome || store.leftover || licence.asking) return null;
+    if (screen === "home" && licence.s.state === "ended") return null; // it's about the next round
     const seen = store.data.seen, tour = seen.tips ? tipFor(screen, store.data.rounds.length, store.game.garden.length) : null;
     const t = tour && !seen[tour.key] ? tour : nectarTip(screen, store.game);
     return t && !seen[t.key] ? t : null;
@@ -188,6 +206,7 @@
   /** The first run is over: a daisy goes in, the tips start, and either a short round or Home. */
   function settled(tryRound: boolean) {
     store.setProfile({ onboarded: true });
+    void loadDevices(); // blocking may have been set up on the way
     firstSeed();
     store.startTips();
     screen = "home";
@@ -198,7 +217,7 @@
   const inRound = $derived(run.phase !== "idle");
   /** The round began on Home, with Shrubert standing in the grass: he carries on from there. */
   let fromHome = $state(false);
-  function startRound() { fromHome = screen === "home" && !tip; closeTip(); clearPending(); run.start(); }
+  function startRound() { if (!mayStart()) return; fromHome = screen === "home" && !tip; closeTip(); clearPending(); run.start(); }
 
   // a pest that arrived or was beaten in the last rounds plays its moment on Home once
   const pending = $derived.by(() => {
@@ -277,7 +296,7 @@
   <div class="lab-wc"><WindowControls light={!labDark} /></div>
 {:else}
   <div class="viewport" class:zoomed={zoom > 1} bind:this={viewport} use:windowDrag={dragBand} style={lightVars(light)}>
-    <div class="stage" style="width: {stageW}px; height: {stageH}px; transform: scale({scale})">
+    <div class="stage" use:rest={still.on} style="width: {stageW}px; height: {stageH}px; transform: scale({scale})">
       {#if store.broken}
         <World L={light} width={stageW} height={stageH} />
         <Recovery />
@@ -285,7 +304,7 @@
         <div class="loading" aria-busy="true"></div>
         {#if store.updating}
           <World L={light} width={stageW} height={stageH} plants="none" calm />
-          <p class="updating ui-glass" role="status"><b>Updating your garden</b><span>This happens once and takes a few seconds.</span></p>
+          <p class="updating board" role="status"><b>Updating your garden</b><span>This happens once and takes a few seconds.</span></p>
         {/if}
       {:else if !store.data.profile.onboarded}
         <World L={light} width={stageW} height={stageH} place="moment" />
@@ -307,7 +326,7 @@
           <World L={light} width={stageW} height={stageH} plants={screen === "garden" ? "none" : "home"} />
           {#key screen}
           <main class="screen tab" aria-label={NAMES[screen]} class:under={!!planOpen} in:tabIn={{ dir }} out:tabOut={{ dir }}>
-          {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={openUpdates} />
+          {#if screen === "home"}<HomeScreen L={light} tipped={tip !== null} {stageW} {stageH} siegeAnim={homeAnim?.anim ?? null} lastWin={homeAnim?.win ?? null} lastDrop={homeAnim?.drop ?? null} {cameras} {camId} {guard} onpickcam={pickCamera} onsetupguard={setupGuard} onstart={startRound} onplot={() => (screen = "garden")} onstrip={onStrip} onupdates={() => openSettings("updates")} onbackup={() => openSettings("backup")} onabout={() => openSettings("about")} />
           {:else if screen === "garden"}<GardenPage L={light} {stageW} {stageH} />
           {:else if screen === "hero"}<HeroPage tab={heroTab} />
           {:else if screen === "map"}<MapPage L={light} preview={devReveal} onpreviewdone={() => (devReveal = false)} />
@@ -323,9 +342,11 @@
         {#if planOpen && !inRound && !stormId}<div class="screen" style="z-index: 24; pointer-events: none"><PlanPage back={screen === "stats" ? "Stats" : "Home"} holidays={planOpen === "holidays"} onclose={() => (planOpen = false)} onstorm={(id: string) => (stormId = id)} /></div>{/if}
         {#if stormId && !inRound}<div class="screen" style="z-index: 25"><StormPage examId={stormId} onclose={() => (stormId = null)} /></div>{/if}
         {#if !inRound}<div class="nav-slot" out:hold><Nav current={screen as Tab} onnav={go} /></div>{/if}
+        {#if licence.asking}<LicenceCard onclose={() => (licence.asking = false)} />{/if}
+        {#if licence.notices}<Notices onclose={() => (licence.notices = false)} />{/if}
         {#if tip}{#key tip.key}<Tip {tip} {scale} {stageW} {stageH} onclose={closeTip} />{/key}{/if}
       {/if}
-      {#if showControls}<div class="wc-slot"><WindowControls /></div>{/if}
+      {#if showControls}<div class="wc-slot" class:indoors={inRound && store.data.settings.scene === "nook"} class:framed={inRound && store.data.settings.scene === "greenhouse"}><WindowControls /></div>{/if}
     </div>
   </div>
 {/if}
@@ -344,17 +365,20 @@
   .aloud { position: fixed; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
   .screen { position: absolute; inset: 0; overflow: hidden; }
+  .wc-slot, .nav-slot { --sky-ink: var(--sky-ink-top); --halo: var(--halo-top); --halo-k: var(--halo-k-top); }
   /* window buttons sit top-right on every screen; the nav sits just left of them */
   .wc-slot { position: absolute; top: 16px; right: 20px; z-index: 40; }
-  .nav-slot { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 20; }
+  .wc-slot.framed { border-radius: var(--r-pill); background: var(--paper-panel); } /* the greenhouse's beams cross behind them */
+  .wc-slot:is(.indoors, .framed), .stage:has(:global(.shed)) :is(.wc-slot, .nav-slot), .stage:has(:global(:is(.loot, .choice, .bloom, .strike))) .wc-slot { --sky-ink: #fbf4e4; --halo: 24 18 12; --halo-k: 0; } /* walls and the dimmed moments are dark up there, whatever the hour */
+  .nav-slot { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); z-index: 20; }
   .lab-scroll { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; }
   .lab-wc { position: fixed; top: 12px; right: 16px; z-index: 40; }
   .unsaved { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 90; display: flex; align-items: center; gap: 14px; max-width: min(640px, calc(100vw - 40px)); box-sizing: border-box; padding: 12px 14px 12px 18px; border-radius: 16px; background: #5a2c1e; color: #f8ead2; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.6); font: var(--fs-body)/1.4 var(--font-body); }
-  .unsaved button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: #f1e7d2; color: #3a1e14; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .unsaved button { flex: none; height: 34px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: #f1e7d2; color: #3a1e14; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .unsaved button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .round { z-index: 22; }
   .break-hero { z-index: 28; }
-  .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--cta); color: #fbf4e4; font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
+  .back { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); z-index: 2; height: 46px; padding: 0 22px; border: 0; border-radius: var(--r-pill); background: var(--cta); color: #fbf4e4; font: 600 var(--fs-body) var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
   .back:hover { background: var(--cta-hi); }
   .back:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
   .loading { position: absolute; inset: 0; background: #1e1a14; }

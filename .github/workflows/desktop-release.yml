@@ -4,6 +4,11 @@ name: Desktop release
 # signed installer and publishes it, with latest.json, as a release of this repo. Every installed copy
 # checks that file and updates itself. Releases only ever come from main, so nothing gets left out.
 #
+# desktop/edition.txt says which version it is. "test" is the maker's own: a password, the Dev panel, no trial.
+# "sale" is the one people buy: neither of those, and the trial and licence instead. It won't build until
+# everything it needs is filled in (npm run check:sale). Every installed copy gets whatever is released, so
+# put your own licence key in under Settings, About before the first "sale".
+#
 # Needs one secret, in the "release" environment (Settings > Environments), which only main may use:
 #   TAURI_SIGNING_PRIVATE_KEY  the updater signing key (keep a backup: losing it breaks updates)
 #
@@ -26,6 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       new: ${{ steps.v.outputs.new }}
+      public: ${{ steps.e.outputs.public }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - id: v
@@ -43,6 +49,15 @@ jobs:
             echo "$out"
             exit 1
           fi
+      - id: e
+        if: steps.v.outputs.new == 'true'
+        working-directory: desktop
+        run: |
+          case "$(tr -d '[:space:]' < edition.txt)" in
+            test) echo "public=0" >> "$GITHUB_OUTPUT" ;;
+            sale) node scripts/check-sale.mjs; echo "public=1" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::desktop/edition.txt has to say test or sale."; exit 1 ;;
+          esac
 
   checks:
     needs: version
@@ -50,7 +65,7 @@ jobs:
     uses: ./.github/workflows/checks.yml
 
   release:
-    needs: checks
+    needs: [version, checks]
     runs-on: windows-latest
     environment: release
     permissions:
@@ -115,6 +130,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+          LOCKIN_PUBLIC: ${{ needs.version.outputs.public }}
         with:
           projectPath: desktop
           tagName: desktop-v${{ steps.v.outputs.version }}

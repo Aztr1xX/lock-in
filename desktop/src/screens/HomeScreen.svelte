@@ -1,6 +1,6 @@
 <script lang="ts">
   // Home. The paper garden (drawn behind every tab) with Shrubert, your gardener and the plant
-  // you're growing standing in it; the Start button in the middle; today and your month on the left.
+  // you're growing standing in it; the Start button in the middle; one small board for today in the corner.
   // Each thing is said once and where it is: the plant's name is under the plant, the pest's under
   // the pest, and the rest is quiet, so nothing competes with Start. Pest, storm and win moments
   // play in the scene (HomeSiege.css moves them).
@@ -10,11 +10,13 @@
   import { heroSvg } from "../art/hero";
   import { foeSvg, guardianSvg } from "../art/guardians";
   import { stormCloud, RAINBOW } from "../art/skystorm";
-  import { dayKey, daysBetween, speciesOf, growStage } from "../game/engine";
+  import { dayKey, daysBetween, monthOf, speciesOf, growStage } from "../game/engine";
   import { plantLight, potted } from "../round/scenes/room";
   import { shrubAwake, shrubAsleep } from "../art/shrubert-home";
   import { BLIGHT } from "../art/blight-home";
+  import { MONTH_PLANTS, MONTHS } from "../game/content";
   import * as V from "../game/view";
+  import { licence } from "../lib/licence.svelte";
   import { T } from "../game/tuning";
   import type { Light } from "../ui/daylight";
   import { mix } from "../ui/daylight";
@@ -23,18 +25,22 @@
   import StartBlock from "./home/StartBlock.svelte";
   import PestNote from "./home/PestNote.svelte";
   import MovedCard from "./home/MovedCard.svelte";
+  import TrialLine from "./home/TrialLine.svelte";
+  import BackupLine from "./home/BackupLine.svelte";
   import UpdateLine from "./home/UpdateLine.svelte";
 
-  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", tipped = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard, onupdates }:
+  let { L, stageW, stageH, siegeAnim = null, lastWin = null, lastDrop = null, cameras = [], camId = "", guard = "ok", tipped = false, onstart, onpress, oncancel, onplot, onstrip, onpickcam, onsetupguard, onupdates, onbackup, onabout }:
     { L: Light; stageW: number; stageH: number; siegeAnim?: "arrive" | "win" | null; lastWin?: any; lastDrop?: any; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; /** One of Shrubert's tips is up, so Shrubert isn't also standing in the grass, and the gardener makes room. */ tipped?: boolean;
-      onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: () => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void; onupdates?: () => void } = $props();
+      onstart?: () => void; onpress?: () => void; oncancel?: () => void; onplot?: () => void; onstrip?: (a: string, arg?: string) => void; onpickcam?: (id: string) => void; onsetupguard?: () => void; onupdates?: () => void; onbackup?: () => void; onabout?: () => void } = $props();
 
   const g = $derived(store.game);
   const set = $derived(store.data.settings);
   const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
   // ---------- what's going on: calm, a pest on its way, arriving, camped, or just beaten ----------
-  const mode = $derived(siegeAnim === "arrive" && g.pest ? "arrive" : g.pest ? "siege" : siegeAnim === "win" && lastWin ? "win" : g.pestDue ? "warn" : "calm");
+  // without a licence after the trial there is no next round, so nothing here talks about one
+  const over = $derived(licence.s.state === "ended");
+  const mode = $derived(siegeAnim === "arrive" && g.pest ? "arrive" : g.pest ? "siege" : siegeAnim === "win" && lastWin ? "win" : g.pestDue && !over ? "warn" : "calm");
   const boss = $derived(mode === "win" ? lastWin.boss : g.pest);
   const roundsLeft = $derived(boss ? V.goodRoundsLeft(g, boss, set.roundMin) : 0);
 
@@ -45,6 +51,11 @@
   const planCheer = $derived(!!store.plan?.kept && store.plan.next === null && (store.data.seen[`plankept:${g.today}`] ?? store.now) >= store.now - 8000 && !!g.planDays.get(g.today) && [...g.outcomes.values()].some((o) => o.planKept && dayKey(o.round.start) === g.today));
   $effect(() => { if (planCheer && !store.data.seen[`plankept:${g.today}`]) store.markSeen(`plankept:${g.today}`); });
 
+  // a new plant of the month: said once, the first time you're on Home in that month, until you start a round
+  const monthly = $derived(MONTH_PLANTS[monthOf(g.today) - 1]);
+  const monthSeen = $derived(`month:${g.today.slice(0, 7)}`);
+  const newMonth = $derived(g.garden.length > 0 && g.growing?.species !== monthly.key && !g.kindsFinished.has(monthly.key) && (store.data.seen[monthSeen] ?? store.now) >= store.now - 20_000);
+
   // Shrubert says something when something happens, and then leaves you to it
   const bubble = $derived.by(() => {
     if (mode === "warn") return [g.tutorialDone ? "Something's rustling by the fence." : "Something's sliding past the fence.", "It'll be here next round."];
@@ -53,10 +64,19 @@
     if (planCheer) return ["That's today's plan done!", `+${T.planKeptNectar} Nectar. Anything more is extra.`];
     if (awayDays >= 7 && (g.days.get(g.today)?.min ?? 0) === 0)
       return ["You're back! The garden waited.", g.wanderedOff ? `${cap(g.wanderedOff.the)} got bored and left.` : g.growing ? `Your ${speciesOf(g.growing.species).name.toLowerCase()} waited too.` : "Nothing was lost."];
+    if (newMonth) return [`${MONTHS[monthly.month - 1]}'s plant is here!`, `${monthly.name}. You can plant it all month, in your garden.`];
     return null;
   });
+  $effect(() => { if (newMonth && !tipped && !over && bubble?.[0].startsWith(MONTHS[monthly.month - 1]) && !store.data.seen[monthSeen]) store.markSeen(monthSeen); });
 
   $effect(() => { if (bubble && !tipped) announce(`${bubble[0]} ${bubble[1]}`); });
+
+  // the day's first hello is about your plant when there's something to say about it
+  const hello = $derived.by(() => {
+    if (!g.growing) return g.garden.length ? "There's an empty pot waiting." : "Ready when you are.";
+    const k = g.growing.grown / g.growing.need, name = speciesOf(g.growing.species).name.toLowerCase();
+    return g.pest ? "Ready when you are." : k >= 0.75 ? `Your ${name} is nearly there.` : k > 0 && k < 0.15 ? `Your ${name} is settling in.` : "Ready when you are.";
+  });
 
   // the one quiet line above Start. What's next is in today's plan and under the button, how far along you
   // are is on the ring, and a pest has its own sign, so none of that is said here again
@@ -64,10 +84,11 @@
     const hr = new Date(store.now).getHours();
     const greet = { dawn: "Good morning.", day: L.oy < 0.3 && hr >= 12 ? "Good afternoon." : "Good morning.", golden: "Good afternoon.", dusk: "Good evening.", night: hr >= 23 || hr < 4 ? "Late one tonight." : "Good evening." }[L.phase];
     const today = g.days.get(g.today)?.min ?? 0, left = set.goalMin - today;
+    if (over) return `${greet} Your garden is still here.`;
     if (today === 0 && awayDays >= 7) return `${greet} Welcome back.`;
     if (store.plan && store.plan.today.length && !store.plan.next) return "Today's plan is done. Anything more is extra.";
     const toDo = store.plan?.next ? store.plan.roundsToday - store.plan.doneToday : 0;
-    return today === 0 ? `${greet} Ready when you are.` : left > 0 ? `${greet} Ready for another?` : `${greet} Goal met. ${toDo ? `${toDo} ${toDo === 1 ? "round" : "rounds"} left in today's plan.` : "Anything more is extra."}`;
+    return today === 0 ? `${greet} ${hello}` : left > 0 ? `${greet} Ready for another?` : `${greet} Goal met. ${toDo ? `${toDo} ${toDo === 1 ? "round" : "rounds"} left in today's plan.` : "Anything more is extra."}`;
   });
 
   // what the round will hit, said on the Start button for screen readers
@@ -195,6 +216,8 @@
 
     <div class="corner">
       {#if g.moved && !store.data.seen.moved}<MovedCard moved={g.moved} onsee={() => { store.markSeen("moved"); onstrip?.("abilities"); }} onclose={() => store.markSeen("moved")} />{/if}
+      <TrialLine onopen={() => onabout?.()} />
+      <BackupLine onopen={() => onbackup?.()} />
       <UpdateLine onopen={() => onupdates?.()} />
     </div>
   </div>
@@ -223,23 +246,23 @@
   @keyframes walk-off { to { transform: translate(574px, -44px) scale(0.92); } }
   @keyframes walk-back { from { transform: translate(var(--x), var(--y)) scale(var(--s)); } }
   @keyframes step { 0%, 50%, 100% { transform: rotate(1.5deg); } 25%, 75% { transform: translateY(-4px) rotate(1.5deg); } }
-  .bubble { position: absolute; z-index: 1; width: max-content; box-sizing: border-box; padding: 9px 14px; border: 1px solid var(--bubble-edge); border-radius: 14px; background: var(--bubble); color: var(--ink-soft); font-size: var(--fs-body); line-height: 1.35; text-wrap: balance; pointer-events: none; }
+  .bubble { position: absolute; z-index: 1; width: max-content; box-sizing: border-box; padding: 10px 14px; border-radius: 14px; background: var(--bubble); color: var(--ink-soft); font-size: var(--fs-body); line-height: 1.35; text-wrap: balance; pointer-events: none; }
   .bubble strong { display: block; font-weight: 600; color: var(--ink-on-panel); }
-  .bubble::after { content: ""; position: absolute; right: 34px; bottom: -8px; width: 14px; height: 14px; border: solid var(--bubble-edge); border-width: 0 1px 1px 0; background: inherit; transform: rotate(45deg) skew(8deg, 8deg); }
+  .bubble::after { content: ""; position: absolute; right: 34px; bottom: -6px; width: 14px; height: 14px; background: inherit; transform: rotate(45deg) skew(8deg, 8deg); }
   /* the plant is the button: its pot in the scene, and the sign under it */
   .plot { position: absolute; z-index: 2; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--ink-soft); font: 500 var(--fs-small)/1.3 var(--font-body); white-space: nowrap; cursor: pointer; }
-  .sign { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 96px; box-sizing: border-box; padding: 6px 14px 8px; border: 1px solid var(--paper-edge); border-radius: 14px; background: var(--paper-panel); }
+  .sign { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 96px; box-sizing: border-box; padding: 6px 14px 8px; border-radius: 12px; background: var(--paper-panel); }
   .plot:hover .sign { background-image: linear-gradient(var(--hover-on-panel), var(--hover-on-panel)); }
   .sign b { font-weight: 600; font-size: var(--fs-body); color: var(--ink-on-panel); }
-  .bar { align-self: stretch; height: 6px; border-radius: 999px; background: rgba(12, 10, 8, 0.45); overflow: hidden; }
-  .bar i { display: block; height: 100%; border-radius: 999px; background: var(--leaf); transition: width 600ms var(--ease-out); }
+  .bar { align-self: stretch; height: 6px; border-radius: var(--r-pill); background: rgba(12, 10, 8, 0.45); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--leaf); transition: width 600ms var(--ease-out); }
   .plot:focus-visible { outline: 3px solid var(--focus-sky); outline-offset: 2px; }
   .pest { position: absolute; z-index: 2; transform: translateX(-50%); }
   .corner { position: absolute; z-index: 3; right: 28px; bottom: 22px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
-  .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template: minmax(0, 1fr) / 320px minmax(0, 1fr) 320px; gap: 24px; align-items: start; pointer-events: none; }
+  .cols { position: absolute; inset: 88px 28px 28px; display: grid; grid-template: minmax(0, 1fr) / 284px minmax(0, 1fr) 284px; gap: 24px; align-items: start; pointer-events: none; }
   .cols > * { pointer-events: auto; }
   /* Home never scrolls as a whole, so the panel scrolls by itself when it runs out of room */
-  .left { grid-area: 1 / 1; display: flex; max-height: 100%; }
+  .left { grid-area: 1 / 1; align-self: end; display: flex; max-height: 100%; }
   .left > :global(*) { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(241, 231, 210, 0.3) transparent; }
   .mid { grid-area: 1 / 2; padding-top: 56px; display: flex; justify-content: center; pointer-events: none; }
   .mid > :global(*) { pointer-events: auto; }

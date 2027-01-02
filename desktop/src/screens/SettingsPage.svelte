@@ -3,6 +3,7 @@
   // section is one sheet as wide as the page, with its cards in two columns. Everything saves as it changes.
   import FocusSettings from "./FocusSettings.svelte";
   import type { Light } from "../ui/daylight";
+  import AboutSettings from "./AboutSettings.svelte";
   import Backup from "./Backup.svelte";
   import BlockingSettings from "./BlockingSettings.svelte";
   import { store, inTauri } from "../game/store.svelte";
@@ -16,7 +17,7 @@
   import { FULL_TEXT, cleanSubject, subjectsFull } from "../ui/subjects";
   import { onMount, tick } from "svelte";
 
-  type Section = "focus" | "rounds" | "blocking" | "camera" | "backup" | "updates";
+  type Section = "focus" | "rounds" | "blocking" | "camera" | "backup" | "updates" | "about";
   let { cameras = [], camId = "", guard = "ok", section: first = "focus", onpickcam, onguardchanged, ontips, L }:
     { L: Light; cameras?: { id: string; name: string }[]; camId?: string; guard?: "ok" | "missing" | "outdated" | "unknown"; section?: Section; onpickcam?: (id: string) => void; onguardchanged?: () => void | Promise<void>; ontips?: () => void } = $props();
 
@@ -39,7 +40,7 @@
     : inTauri ? `Study Shrub looks by itself when it opens and every 15 minutes${updater.checkedAt ? `. Last checked ${ago(updater.checkedAt, now)}.` : "."}` : "");
 
   let section = $state<Section>(first);
-  const TABS: [Section, string][] = [["focus", "Focus screen"], ["rounds", "Rounds"], ["blocking", "Blocking"], ["camera", "Camera"], ["backup", "Backup"], ["updates", "Updates"]];
+  const TABS: [Section, string][] = [["focus", "Focus screen"], ["rounds", "Rounds"], ["blocking", "Blocking"], ["camera", "Camera"], ["backup", "Backup"], ["updates", "Updates"], ["about", "About"]];
   const st = $derived(store.data.settings);
   /** The Focus screen has a page of its own, so the tabs are drawn again on the way there and back: keep your place on them. */
   async function open(to: Section) {
@@ -102,12 +103,13 @@
   <div class="frame page">
     <div class="sheet">
       <div class="head">{@render tabs()}
-        <h1>{section === "rounds" ? "Rounds" : section === "blocking" ? "Blocking" : section === "updates" ? "Updates" : section === "backup" ? "Backup" : "Camera"}</h1>
-        <span class="sub">{section === "rounds" ? "Your focus time, breaks and subjects." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : section === "backup" ? "So a lost or broken PC never costs you your garden." : section === "updates" ? "Which version you're on, and anything newer." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
+        <h1>{TABS.find(([k]) => k === section)![1]}</h1>
+        <span class="sub">{section === "rounds" ? "Your focus time, breaks and subjects." : section === "blocking" ? "What stays closed while a round runs. Sites open again in the break." : section === "backup" ? "So a lost or broken PC never costs you your garden." : section === "about" ? "Your licence, your privacy and what Study Shrub is made with." : section === "updates" ? "Which version you're on, and anything newer." : "The camera spots your phone and when you step away. Nothing is recorded or sent anywhere."}</span>
       </div>
 
       <div class="body {section}" role="tabpanel" aria-label={TABS.find(([k]) => k === section)![1]}>
       {#if section === "backup"}<Backup />
+      {:else if section === "about"}<AboutSettings />
       {:else if section === "rounds"}
         <div class="stack">
         <section class="card">
@@ -149,6 +151,10 @@
           <ul class="chips" bind:this={chips}>
             {#each st.subjects as n (n)}<li><i style="background: {subjectColor(n, st.subjects)}"></i><span>{n}</span>{#if n !== "General"}<button type="button" aria-label="Remove {n}" onclick={() => removeSubject(n)}>×</button>{/if}</li>{/each}
           </ul>
+        </section>
+        <section class="card">
+          <button type="button" class="sw" role="switch" aria-checked={st.miniTimer} onclick={() => store.setSettings({ miniTimer: !st.miniTimer })}>
+            <span><b>Small timer on top</b><small>While Study Shrub is behind other windows, the time stays in a small strip over them. Drag it where you like.</small></span><span class="knob" class:on={st.miniTimer}><span></span></span></button>
         </section>
         <section class="card">
           <div class="line"><span><b>Shrubert's tips</b><small>One short tip the first time you open each tab.</small></span>
@@ -235,21 +241,21 @@
 
 <style>
   .frame { position: absolute; inset: 0; overflow: hidden; }
-  /* Rounds, Blocking and Camera sit on the shared sky with glass cards; the Focus screen keeps its live preview */
+  /* Rounds, Blocking and Camera sit on the shared sky with solid boards; the Focus screen keeps its live preview */
   .page { color: #F1E7D2; font-family: Figtree, "Segoe UI", sans-serif;
     --ink: #F1E7D2; --muted: var(--ink-soft); --line: rgba(241,231,210,0.12); --moss: #9DBB6A; }
-  .sheet { position: absolute; left: 28px; right: 28px; top: 88px; max-width: 1228px; max-height: calc(100% - 116px); box-sizing: border-box; overflow-y: auto; padding: 16px 22px 14px; border-radius: 22px; background: var(--grain), var(--paper-panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--paper-edge); box-shadow: var(--paper-lift); scrollbar-width: thin; scrollbar-color: rgba(241,231,210,0.3) transparent; }
+  .sheet { position: absolute; left: 28px; right: 28px; top: 88px; max-width: 1228px; max-height: calc(100% - 116px); box-sizing: border-box; overflow-y: auto; padding: 16px 22px 14px; border-radius: var(--r-panel); background: var(--paper-panel); border: 1px solid var(--paper-edge); box-shadow: var(--paper-lift); scrollbar-width: thin; scrollbar-color: rgba(241,231,210,0.3) transparent; }
   .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 44px; align-items: start; }
   .body > :global(.wide), .body.backup > :global(.card:last-child) { grid-column: 1 / -1; }
   .stack { min-width: 0; }
   .head { display: flex; flex-direction: column; gap: 4px; }
-  h1 { margin: 0; font: 600 var(--fs-display) Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; }
+  h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); }
   .sub { font-size: var(--fs-body); color: var(--ink-soft); }
   .head { padding-bottom: 12px; }
-  .tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 10px; align-self: flex-start; border-radius: 999px; background: rgba(12,10,8,0.26); }
-  .tabs button { height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer; }
+  .tabs { display: flex; gap: 2px; max-width: 100%; box-sizing: border-box; margin: 0 0 12px -10px; align-self: flex-start; }
+  .tabs button { height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer; }
   .tabs button:hover { background: rgba(241,231,210,0.1); }
-  .tabs button.on { background: var(--chip); color: var(--chip-ink); box-shadow: 0 2px 0 var(--chip-shadow); }
+  .tabs button.on { background: var(--chip); color: var(--chip-ink); }
   .card { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid rgba(241,231,210,0.12); }
   .card b { font-size: var(--fs-body); }
   small { display: block; font-size: var(--fs-small); color: var(--ink-soft); }
@@ -262,31 +268,31 @@
   .does dt { font-weight: 600; }
   .does dd { margin: 0 0 9px; font-size: var(--fs-small); line-height: 1.45; color: var(--ink-soft); }
   .stepper { display: flex; align-items: center; gap: 6px; flex: none; }
-  .stepper button { width: 34px; height: 34px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-lead) Figtree, sans-serif; cursor: pointer; }
+  .stepper button { width: 34px; height: 34px; border-radius: var(--r-pill); border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-lead) Figtree, sans-serif; cursor: pointer; }
   .stepper output { min-width: 86px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
   .chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips li { max-width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: 999px; background: rgba(12,10,8,0.26); border: 1px solid rgba(241,231,210,0.12); font-size: var(--fs-body); }
+  .chips li { max-width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: var(--r-pill); background: rgba(12,10,8,0.26); font-size: var(--fs-body); }
   .chips li:not(:has(button)) { padding-right: 12px; }
   .chips span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chips i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
-  .chips button { flex: none; width: 24px; height: 24px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-soft); font-size: var(--fs-body); cursor: pointer; }
+  .chips button { flex: none; width: 24px; height: 24px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-soft); font-size: var(--fs-body); cursor: pointer; }
   .chips button:hover { background: rgba(241,231,210,0.12); color: #F1E7D2; }
   .add { display: flex; gap: 8px; margin-top: 6px; }
   .add input { flex: 1; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.2); background: rgba(12,10,8,0.26); color: #F1E7D2; font: var(--fs-body) Figtree, sans-serif; }
-  .add button, .btn { height: 38px; padding: 0 16px; border-radius: 999px; border: 0; background: var(--cta); color: #F6EEDC; box-shadow: 0 2px 0 var(--cta-shadow); font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; }
+  .add button, .btn { height: 38px; padding: 0 16px; border-radius: var(--r-pill); border: 0; background: var(--cta); color: #F6EEDC; font: 600 var(--fs-body) Figtree, sans-serif; cursor: pointer; }
   .msg:empty { display: none; }
   .msg { margin: 4px 0 0; font-size: var(--fs-small); color: #E9DCBC; }
   .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 36px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .vol { display: flex; align-items: center; gap: 14px; min-height: 36px; }
   .vol output { flex: none; width: 48px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .vol input { flex: 1; min-width: 0; height: 24px; margin: 0; appearance: none; background: none; cursor: pointer; border-radius: 999px; }
-  .vol input::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: linear-gradient(90deg, #6e8e48 var(--v), #8f846e var(--v)); }
+  .vol input { flex: 1; min-width: 0; height: 24px; margin: 0; appearance: none; background: none; cursor: pointer; border-radius: var(--r-pill); }
+  .vol input::-webkit-slider-runnable-track { height: 8px; border-radius: var(--r-pill); background: linear-gradient(90deg, #6e8e48 var(--v), #8f846e var(--v)); }
   .vol input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -6px; border-radius: 50%; background: #f6eedc; box-shadow: 0 0 0 2px #1e1a14; }
   .hear { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
   .hear span { font-size: var(--fs-small); color: var(--ink-soft); }
-  .hear button { height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+  .hear button { height: 34px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
   .hear button:hover { background: rgba(241,231,210,0.1); }
-  .knob { flex: none; width: 40px; height: 24px; border-radius: 999px; background: #8F846E; position: relative; transition: background-color 140ms; }
+  .knob { flex: none; width: 40px; height: 24px; border-radius: var(--r-pill); background: #8F846E; position: relative; transition: background-color 140ms; }
   .knob span { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #F6EEDC; transition: transform 140ms; }
   .knob.on { background: #6E8E48; }
   .knob.on span { transform: translateX(16px); }
@@ -294,13 +300,16 @@
   .cams button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(241,231,210,0.16); background: rgba(12,10,8,0.26); color: #F1E7D2; font: var(--fs-body) Figtree, sans-serif; text-align: left; cursor: pointer; }
   .cams button.on { border-color: var(--leaf); box-shadow: 0 0 0 2px var(--leaf); }
   .tabs button { position: relative; white-space: nowrap; }
-  :global(:root[data-big-text]) .tabs button { padding: 0 11px; }
+  /* seven tabs fit across the narrower Focus screen sheet too */
+  :global(.picks) .tabs button { padding: 0 10px; }
+  :global(:root[data-big-text]) .tabs button { padding: 0 8px; }
+  :global(:root[data-big-text] .picks) .tabs button { padding: 0 4px; }
   .tdot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #E3B341; vertical-align: 1px; }
   .upd { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
   .now { display: flex; flex-direction: column; gap: 10px; }
   .ver { display: flex; flex-direction: column; gap: 2px; }
-  .ver-l { font-size: var(--fs-small); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
-  .ver-n { font: 600 var(--fs-display)/1.15 Fraunces, Georgia, serif; font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+  .ver-l { font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
+  .ver-n { font: 600 var(--fs-display)/1.15 var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
   .dir { overflow-wrap: anywhere; }
   .state { display: flex; gap: 10px; align-items: flex-start; }
   .state small { margin-top: 2px; line-height: 1.45; }
@@ -309,8 +318,8 @@
   .sdot.ready { background: #E3B341; }
   .sdot.downloading, .sdot.checking { background: #9fb4c8; }
   .sdot.error { background: #d98a5f; }
-  .bar { height: 8px; border-radius: 999px; background: rgba(12,10,8,0.4); overflow: hidden; }
-  .bar > div { height: 100%; border-radius: 999px; background: #9DBB6A; transition: width 300ms ease-out; }
+  .bar { height: 8px; border-radius: var(--r-pill); background: rgba(12,10,8,0.4); overflow: hidden; }
+  .bar > div { height: 100%; border-radius: var(--r-pill); background: #9DBB6A; transition: width 300ms ease-out; }
   .acts { display: flex; gap: 8px; }
   .btn:disabled { opacity: 0.55; cursor: default; }
   .notes { margin: 6px 0 0; padding: 0 0 0 18px; columns: 2; column-gap: 44px; font-size: var(--fs-body); line-height: 1.45; }

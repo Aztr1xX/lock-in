@@ -7,7 +7,7 @@
 
 <style>
   .sw { gap: 8px; padding: 0 12px 0 7px; }
-  i { position: relative; width: 30px; height: 18px; border-radius: 999px; background: #8f846e; transition: background-color var(--t-quick); }
+  i { position: relative; width: 30px; height: 18px; border-radius: var(--r-pill); background: #8f846e; transition: background-color var(--t-quick); }
   i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--cream); transition: transform 160ms ease-out; }
   i.on { background: #6e8e48; }
   i.on::after { transform: translateX(12px); }

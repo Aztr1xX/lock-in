@@ -65,9 +65,13 @@ export const GIFTS: ShopItem[] = [
   { key: "orn-gazing", kind: "ornament", name: "Gazing ball", price: 0, about: "A gift for reaching level 55.", art: "gazing" },
   { key: "shirt-gold", kind: "shirt", name: "Gold shirt", price: 0, about: "A gift for reaching level 60.", art: "gold" },
 ];
+// One small gift early on, so the levels before the first ability bring something too. It isn't one of the
+// GIFTS, which are handed out by counting. Someone already past that level gets it with their next one.
+export const FIRST_GIFT: ShopItem = { key: "orn-pinwheel", kind: "ornament", name: "Garden pinwheel", price: 0, about: "A gift for reaching level 5.", art: "pinwheel" };
+export const ALL_GIFTS = [FIRST_GIFT, ...GIFTS];
 export const BASE_SHIRTS = ["sage", "sky", "rust", "mustard", "plum", "oat"];
 export const ALL_SHIRTS = [...BASE_SHIRTS, ...[...SHOP, ...GIFTS].filter((x) => x.kind === "shirt").map((x) => x.art)];
-export const lookItem = (key: string) => SHOP.find((x) => x.key === key) ?? GIFTS.find((x) => x.key === key);
+export const lookItem = (key: string) => SHOP.find((x) => x.key === key) ?? ALL_GIFTS.find((x) => x.key === key);
 
 // ---------- Legacy perks ----------
 // What Ascending gave before 0.6.0. Nobody gets a new one now (Ascending keeps a pair of abilities
@@ -83,7 +87,7 @@ export const LEGACY: LegacyPerk[] = [
   { key: "explorer", name: "Explorer", rank: (n) => `Regions take ${5 * n}% fewer hours` },
   { key: "seedling", name: "Seed saver", rank: (n) => `Each new plant starts ${5 * n}% grown` },
   { key: "gilded", name: "Gilded", rank: (n) => `Golden plants come ${10 * n}% sooner` },
-  { key: "slayer", name: "Giant slayer", rank: (n) => `+${5 * n}% damage to bosses` },
+  { key: "slayer", name: "Giant slayer", rank: (n) => `Your gardener hits bosses ${5 * n}% harder` },
   { key: "early", name: "Early bird", rank: (n) => `+${n} Nectar on your first round each day` },
   { key: "rarity", name: "Collector", rank: (n) => `Rare looks ${n * 2}% more often` },
   { key: "calm", name: "Quiet garden", rank: (n) => `Pests come ${30 * n} minutes later` },

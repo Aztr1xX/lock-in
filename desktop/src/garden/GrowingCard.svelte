@@ -36,17 +36,17 @@
 {/if}
 
 <style>
-  .gc { display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px 14px 8px 8px; border-radius: var(--r-card); border: 1px solid var(--glass-line); background: rgba(241, 231, 210, 0.06); color: var(--cream); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--t-quick); }
+  .gc { display: flex; gap: 12px; align-items: center; width: 100%; padding: 8px 14px 8px 8px; border-radius: var(--r-card); border: 1px solid var(--paper-edge); background: rgba(241, 231, 210, 0.06); color: var(--cream); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--t-quick); }
   .gc:disabled { cursor: default; }
   .gc:not(:disabled):hover { background: rgba(241, 231, 210, 0.12); }
   .gc:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   /* a little window on the plant, with the light of the hour in it, so it stands out from the dark card */
   .pic { flex: none; display: grid; place-items: center; width: 100px; height: 100px; border-radius: 16px; overflow: hidden; background: var(--window); box-shadow: inset 0 0 0 1.5px rgba(30, 26, 20, 0.28); }
   .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .lbl { font-size: var(--fs-small); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); }
+  .lbl { font-size: var(--fs-small); font-weight: 600; color: var(--ink-soft); }
   .nm { font-size: var(--fs-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sub { text-wrap: balance; font-size: var(--fs-small); color: var(--ink-soft); }
-  .bar { height: 7px; border-radius: 999px; background: rgba(20, 17, 12, 0.5); overflow: hidden; }
-  .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--leaf); transition: width 600ms var(--ease-out); }
+  .bar { height: 7px; border-radius: var(--r-pill); background: rgba(20, 17, 12, 0.5); overflow: hidden; }
+  .bar > span { display: block; height: 100%; border-radius: var(--r-pill); background: var(--leaf); transition: width 600ms var(--ease-out); }
   @media (prefers-reduced-motion: reduce) { .bar > span { transition: none; } }
 </style>

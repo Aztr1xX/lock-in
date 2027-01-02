@@ -23,7 +23,7 @@ export type { SaveData, Settings, Scene, TimerStyle } from "./save";
 
 // ---------- the store ----------
 const CLOCK_MAX = "clock.max";
-const BACKED_UP = "backup.at";
+const BACKED_UP = "backup.at", BACKUP_LATER = "backup.later";
 const uid = () => (crypto.randomUUID?.() ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
 /** Saves from 0.4 (version 1) are worked out again from every round, which takes seconds for a year or more. */
 const slowToOpen = (raw: unknown) => { const s = raw as { v?: number; rounds?: unknown[] } | null; return s?.v === 1 && (s.rounds?.length ?? 0) > 300; };
@@ -88,9 +88,12 @@ class Store {
         const raw: unknown = JSON.parse(r.data);
         if (slowToOpen(raw)) { this.updating = true; await painted(); }
         this.open(readSave(raw));
-        // moved over to a new format or new rules: written straight away (the file before it is kept)
+        // moved over to a new format or new rules: written straight away (a copy of the one before is kept)
         const was = raw as { v?: number; game?: { rules?: number } };
-        if (was.v !== this.data.v || was.game?.rules !== this.data.game.rules) await this.flush();
+        if (was.v !== this.data.v || was.game?.rules !== this.data.game.rules) {
+          await disk.keep().catch(() => {}); // a 0.4 save has no newer file to copy, and is never written over
+          await this.flush();
+        }
       }
     } catch (e) {
       console.error("The save couldn't be opened:", e);
@@ -140,6 +143,9 @@ class Store {
     catch (e) { throw e instanceof SaveError && e.why === "newer" ? "A newer Study Shrub made that backup. Update this one first." : "That backup is damaged, so it can't be opened."; }
   }
   get backedUpAt(): number { return this.data.seen[BACKED_UP] ?? 0; }
+  /** When you last said "Later" to making one. */
+  get backupLaterAt(): number { return this.data.seen[BACKUP_LATER] ?? 0; }
+  backupLater() { this.set({ ...this.data, seen: { ...this.data.seen, [BACKUP_LATER]: Date.now() } }); }
 
   private set(next: SaveData) {
     // remember the latest time this save has seen, so a clock moved back can't log rounds in the past
@@ -207,6 +213,11 @@ class Store {
   /** Sets the plan's hours for each weekday (null: your daily goal). */
   setPlanWeek(planWeek: (number | null)[]) { this.setSettings({ planWeek }); this.replan(); }
   markSeen(key: string) { if (!this.data.seen[key]) this.set({ ...this.data, seen: { ...this.data.seen, [key]: this.now } }); }
+
+  /** When the free trial began, so it stays with your garden (lib/licence.svelte.ts). The earliest counts. */
+  noteTrial(key: string, at: number) {
+    if (!(this.data.seen[key] <= at)) this.set({ ...this.data, seen: { ...this.data.seen, [key]: at } });
+  }
 
   /** Shrubert's tips, one a tab: on for a new gardener, and again from Settings. */
   startTips() {
