@@ -41,7 +41,8 @@
     : R.ending ? "cheer" : "idle");
 
   // the last moments: a round's last minute, a break's last 30 seconds
-  const ending = $derived(focus ? !R.countUp && R.secs <= 60 : onBreak && R.secs <= 30);
+  const atBell = $derived(R.bell !== null);
+  const ending = $derived(focus ? !R.countUp && !atBell && R.secs <= 60 : onBreak && R.secs <= 30);
   const over = $derived(onBreak && R.secs <= 0);
   const said = $derived(`${spoken(R.secs)} ${onBreak ? "left in your break" : R.countUp ? "focused" : "left in this round"}`);
 
@@ -60,7 +61,7 @@
   // when the round starts, ends or turns into a break, the button you were on is gone. The keyboard
   // carries on from the middle of the screen: the next Tab is its first button
   let middle = $state<HTMLElement>(), card = $state<HTMLElement>();
-  const phase = $derived(R.phase); // R is new every second, this only when it changes
+  const phase = $derived(atBell ? "bell" : R.phase); // R is new every second, this only when it changes
   $effect(() => {
     void phase;
     const to = middle ?? card, at = document.activeElement;
@@ -89,6 +90,8 @@
       {#if S.align === "center"}<span class="tag at"><strong>{clock(R.now)}</strong>{day}</span>{/if}
       {#if held}<span class="tag note">{held === "away" ? "Away: clock stopped" : "Paused"}</span>{/if}
       {#if ending}<span class="tag warn">Last minute</span>{/if}
+      {#if atBell}<span class="tag warn">Time's up</span>{/if}
+      {#if R.keptFrom}<span class="tag">{R.keptFrom} min done, still going</span>{/if}
     {/if}
   </div>
 {/snippet}
@@ -115,11 +118,20 @@
       {@render time()}
       {#if focus}
         {#if S.align === "left"}{@render tags()}{/if}
+        {#if atBell}
+        <div class="row">
+          <button type="button" class="rv-btn glass big main" onclick={() => A.takeBreak()}>Take your break</button>
+          <button type="button" class="rv-btn glass big" onclick={() => A.keepGoing()}>Keep going</button>
+        </div>
+        <p class="tag wait">Your break starts in {R.bell} s</p>
+        {:else}
         <div class="row">
           <button type="button" class="rv-btn glass" class:main={R.paused} onclick={() => A.togglePause()}>
             <svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14" fill="currentColor">{#if R.paused}<path d="M3.5 2 L12 7 L3.5 12 Z" />{:else}<rect x="2.5" y="2" width="3.4" height="10" rx="1.2" /><rect x="8.1" y="2" width="3.4" height="10" rx="1.2" />{/if}</svg>{R.paused ? "Resume" : "Pause"}</button>
           <HoldToEnd label={R.countUp ? "Hold to finish" : "Hold to end"} glass="var(--paper-panel)" onend={() => A.endEarly()} />
+          {#if R.mayKeep}<button type="button" class="rv-btn glass" onclick={() => A.keepGoing()}>Keep going after this</button>{/if}
         </div>
+        {/if}
         {#if R.toast}<div class="card toast rv-in"><span>{R.toast.text}</span><button type="button" class="rv-btn main" onclick={() => A.dismissToast()}>{R.toast.kind === "phone" ? "I'm back" : "OK"}</button></div>{/if}
       {:else}
         <!-- a break is three things: the clock, one line about the round, and what's next -->
@@ -198,6 +210,7 @@
   .tag.at { gap: 8px; font-weight: 500; color: var(--ink-soft); font-variant-numeric: lining-nums tabular-nums; }
   .tag.at strong { font-weight: 700; color: var(--ink-on-panel); }
   .tag.note { background: var(--chip); color: var(--chip-ink); }
+  .wait { font-variant-numeric: tabular-nums; }
   .tag.warn { background: var(--chip); color: var(--chip-ink); }
   i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
   i.leaf { width: 12px; height: 12px; border-radius: 0 60% 60% 60%; transform: rotate(45deg); }

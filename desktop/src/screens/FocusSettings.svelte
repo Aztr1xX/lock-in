@@ -37,7 +37,7 @@
   const R = $derived<RoundFace>({
     phase: half, now: store.now, timer: st.timer, numbers: st.numbers, shrubert: st.shrubert,
     subject: st.subject, subjectColor: subjectColor(st.subject, st.subjects),
-    secs, left: secs / total, countUp: false, paused: false, away: false, toast: null, endedLine: "", camera: null, cameraFailed: false,
+    secs, left: secs / total, countUp: false, bell: null, keptFrom: 0, mayKeep: false, paused: false, away: false, toast: null, endedLine: "", camera: null, cameraFailed: false,
     breakPassed: passed, extended: false, breakLabel: `Break until ${clock(store.now + secs * 1000)}`,
     nextRound: 2, nextSubject: st.subject, nextColor: subjectColor(st.subject, st.subjects), subjects: [],
     result: { grade: "Clean round", color: "#9DBB6A", parts: ["+100 XP"], flagged: 0 }, ending: null,
@@ -46,7 +46,7 @@
   const sprout = $derived(gw ? { species: gw.species, stage: Math.max(1, growStage(gw.grown, gw.need)) } : null);
   // the preview can't be pressed
   const nothing = () => {};
-  const A: RoundActions = { togglePause: nothing, endEarly: nothing, dismissToast: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, pickSubject: nothing, leave: nothing, endingDone: nothing };
+  const A: RoundActions = { togglePause: nothing, keepGoing: nothing, takeBreak: nothing, endEarly: nothing, dismissToast: nothing, setView: nothing, setFloating: nothing, resetPosture: nothing, startNext: nothing, extend: nothing, pickSubject: nothing, leave: nothing, endingDone: nothing };
 </script>
 
 {#snippet icon(k: TimerStyle)}

@@ -81,7 +81,7 @@
   <div class="stack">
   <section class="card">
     <button type="button" class="sw" role="switch" aria-checked={st.blocking} onclick={() => store.setSettings({ blocking: !st.blocking })}>
-      <span><b>Block during rounds</b><small>Distracting sites and apps stay closed until the break.</small></span><span class="knob" class:on={st.blocking}><span></span></span></button>
+      <span><b>Block during rounds</b><small>Distracting sites and apps stay closed until the break. Starting a round cuts your browser's connections once, so let uploads finish first and open online tests after.</small></span><span class="knob" class:on={st.blocking}><span></span></span></button>
     {#if guard === "outdated"}
       <div class="warn"><span>Blocking has an update too. It keeps working meanwhile, and stays in the mode you have. Windows asks you to allow it once.</span>
         <button type="button" class="btn" disabled={busy} onclick={() => change("install", "Blocking is up to date.")}>Update blocking</button></div>

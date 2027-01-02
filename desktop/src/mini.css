@@ -1,0 +1,20 @@
+/* The small timer: one dark strip, the same panel, ink and type as the app. Nothing in it moves. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #26261f; color: var(--ink-on-panel); font-family: var(--font-body); font-size: var(--fs-body); user-select: none; }
+main { height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 16px; border: 1px solid var(--paper-edge); cursor: grab; }
+main:active { cursor: grabbing; }
+i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--leaf); }
+[data-tone="held"] i { background: #b9ae95; }
+[data-tone="break"] i { background: #9ccbdd; }
+[data-tone="bell"] i { background: var(--gold); }
+strong { flex: none; min-width: 62px; font: 600 var(--fs-title) var(--font-display); font-variation-settings: "SOFT" 100; font-variant-numeric: lining-nums tabular-nums; }
+span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); }
+/* at the bell the time and the button say it all */
+[data-tone="bell"] span { visibility: hidden; }
+button { flex: none; height: 34px; border: 0; border-radius: var(--r-pill); font: 600 var(--fs-small) var(--font-body); cursor: pointer; }
+#keep { padding: 0 12px; background: var(--chip); color: var(--chip-ink); }
+#open { width: 34px; display: grid; place-items: center; background: transparent; color: var(--ink-on-panel); }
+#open:hover { background: var(--hover-on-panel); }
+#open svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+button[hidden] { display: none; }
+button:focus-visible { outline: 3px solid var(--focus); outline-offset: -2px; }

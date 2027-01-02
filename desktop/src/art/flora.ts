@@ -13,7 +13,7 @@ export type Head =
   | "pompom" | "star" | "pansy" | "blossom" | "ball" | "umbel" | "mophead" | "thistle" | "seaholly"
   | "tulip" | "bell" | "snowdrop" | "fuchsia" | "trumpet" | "lily" | "iris" | "orchid" | "lotus"
   | "waterlily" | "passion" | "gentian" | "hellebore" | "edelweiss" | "heart" | "cattail" | "sundew"
-  | "pitcher" | "pea" | "tube" | "tiny" | "berry" | "cone" | "plume" | "fruit" | "magnolia" | "protea" | "bird" | "cyclamen" | "hibiscus" | "primula" | "globe" | "whorls";
+  | "pitcher" | "pea" | "tube" | "tiny" | "berry" | "cone" | "plume" | "fruit" | "magnolia" | "protea" | "bird" | "cyclamen" | "hibiscus" | "primula" | "globe" | "whorls" | "lantern";
 export type Habit = "spray" | "mound" | "spike" | "single" | "arch" | "bush" | "tree" | "rosette" | "pond" | "grass" | "fern" | "herb" | "cane" | "pine" | "tubes";
 export type Leaf = "lance" | "strap" | "round" | "heart" | "lobed" | "needle" | "blade" | "pad" | "small" | "fern" | "fleshy" | "holly" | "trefoil";
 export type PetalShape = "round" | "oval" | "point" | "strap" | "notch" | "tooth" | "frill";
@@ -541,6 +541,12 @@ const HEADS: Record<Head, HeadFn> = {
     return g;
   },
   fruit: (c, s) => `<circle r="${f1(s * 0.55)}" fill="${c.disc(s, c.cw.p)}" ${c.ln(0.8)}></circle><path d="M0 ${f1(-s * 0.5)} q${P([s * 0.05, -s * 0.3, s * 0.2, -s * 0.35])}" stroke="#5A3A22" stroke-width="0.9" fill="none"></path><ellipse cx="${f1(s * 0.35)}" cy="${f1(-s * 0.75)}" rx="${f1(s * 0.28)}" ry="${f1(s * 0.13)}" transform="rotate(-25 ${f1(s * 0.35)} ${f1(-s * 0.75)})" fill="${GREEN}" ${c.ln(0.5)}></ellipse><circle cx="${f1(-s * 0.18)}" cy="${f1(-s * 0.15)}" r="${f1(s * 0.12)}" fill="#FFF6EC" opacity="0.6"></circle>`,
+  lantern: (c, s) => {
+    // a papery husk hanging from its stalk, ribbed from the shoulders to the point
+    const top = -s * 0.5, tip = s * 1.05, w = s * 0.72;
+    const rib = (k: number) => `<path d="M0 ${f1(top)} C${P([w * k, top, w * k * 1.15, s * 0.45, 0, tip])}" fill="none" stroke="${shade(c.cw.p, -0.32)}" stroke-width="0.7" opacity="0.75"></path>`;
+    return `<path d="M0 ${f1(top)} C${P([w * 1.25, top, w * 1.4, s * 0.5, 0, tip])} C${P([-w * 1.4, s * 0.5, -w * 1.25, top, 0, top])}Z" fill="${c.pet("l")}" ${c.stroke(0.9)}></path>${rib(-0.6)}${rib(0)}${rib(0.6)}<path d="M${f1(-s * 0.3)} ${f1(top + s * 0.06)} Q0 ${f1(top - s * 0.25)} ${f1(s * 0.3)} ${f1(top + s * 0.06)} Q0 ${f1(top + s * 0.2)} ${f1(-s * 0.3)} ${f1(top + s * 0.06)}Z" fill="${GREEN}" ${c.ln(0.5)}></path>`;
+  },
   magnolia: (c, s) => {
     let g = "";
     for (const [a, t] of [[-40, "d"], [40, "d"], [-14, "m"], [14, "l"]] as const) g += `<g transform="translate(0 ${f1(s * 0.4)}) rotate(${a})"><path d="${petalPath(s * 1.1, s * 0.4, "oval")}" fill="${c.pet(t)}" ${c.stroke(0.85)}></path></g>`;

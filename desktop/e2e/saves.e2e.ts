@@ -49,6 +49,7 @@ test("a round that ends normally leaves nothing behind", async ({ page }) => {
   await open(page, student(3));
   await startRound(page);
   await app(page, ({ run }) => { run.startAt -= 25 * 60_000; run.focusedSecs = 24 * 60 + 58; });
+  await page.getByRole("button", { name: "Take your break" }).click();
   await expect.poll(() => phase(page), { timeout: 15_000 }).not.toBe("focus");
   expect(await app(page, ({ store }) => store.data.running)).toBeNull();
 });

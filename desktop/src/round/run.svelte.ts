@@ -43,6 +43,10 @@ const GUARD_MISSES = 3; // checks in a row without blocking before it counts as 
 const NOTE_SECS = 60; // how often the running round is noted in the save, in case the app closes
 /** How long the first run's round is: the shortest that counts. */
 export const TRY_MIN = T.minRoundMin;
+/** How long the bell waits for "Keep going" before the break starts by itself. Sites stay shut meanwhile. */
+export const BELL_SECS = 30;
+const BLOCK_SPARE = 15; // minutes blocking is asked for past the round's end
+const RENEW_MS = 3 * 60_000; // blocking about to run out in a round that's still going is asked for again
 const GRACE_SECS = 60; // blocked sites and apps in a round's first minute don't count against you
 
 function asleep(secs: number) {
@@ -59,6 +63,14 @@ class Run {
   planned = $state(25); // minutes
   /** No set length: the clock counts up and you finish when you're ready (Flowtime). */
   countUp = $state(false);
+  /** The set length is up: the bell has rung and you can keep going or take the break. */
+  atBell = $state(false);
+  bellLeft = $state(0);
+  /** You kept going at the bell, and this is how long the round was meant to be (minutes). */
+  keptFrom = $state(0);
+  private over = 0; // seconds studied since the bell, added to the round if you keep going
+  private timed = $state(false); // it waits at the bell (the very first round doesn't)
+  private blockedTill = 0; // when the block that was last asked for runs out
   private lastCountUpMin = 0; // how long the last counted-up round was, for its break
   startAt = $state(0); // store.now when it started
   focusedSecs = $state(0);
@@ -130,6 +142,8 @@ class Run {
 
   get speed() { return DEV_TOOLS ? Math.max(1, store.data.dev.speed) : 1; }
   get plannedSecs() { return this.planned * 60; }
+  /** In the last minute you can already say you'll keep going, and then no bell interrupts you. */
+  get mayKeep() { return this.phase === "focus" && this.timed && !this.atBell && !this.paused && this.remainSecs <= 60; }
   get remainSecs() { return Math.max(0, this.plannedSecs - this.focusedSecs); }
   /** Deductions so far, the same way the game counts them. */
   get deductions(): Deduction[] {
@@ -161,6 +175,9 @@ class Run {
     this.topic = topicFor(store.plan, this.subject);
     this.topicRated = false;
     this.countUp = st.countUp && !short;
+    this.timed = !st.countUp && !short;
+    this.atBell = false;
+    this.keptFrom = 0;
     this.planned = short ? TRY_MIN : st.countUp ? T.maxRoundMin : st.roundMin;
     this.startAt = store.now;
     this.focusedSecs = 0;
@@ -209,11 +226,19 @@ class Run {
     await Promise.all([st.blocking && this.startBlocking(round), st.camera && this.startCamera(round)]);
   }
 
+  /** Asks for blocking until a while after the round's end. */
+  private async askBlock(round: number) {
+    const min = Math.ceil(this.remainSecs / 60) + BLOCK_SPARE;
+    const err = await guardBlock(min, () => this.isLive(round));
+    if (!err) this.blockedTill = Date.now() + min * MIN;
+    return err;
+  }
+
   /** Blocks a few minutes over the round, so pauses don't open the sites early. If the round ends
    *  first, finish() has already asked for it to be switched off again, right after this. */
   private async startBlocking(round: number) {
     this.blockAsked = true;
-    const err = await guardBlock(this.planned + 15, () => this.isLive(round));
+    const err = await this.askBlock(round);
     if (!this.isLive(round)) return;
     this.blockOn = !err;
     this.blockProblem = err ?? "";
@@ -239,7 +264,7 @@ class Run {
         if (!this.isLive(round)) { off(); return; }
         this.unlisten?.();
         this.unlisten = off;
-        await startLive({ camera: cam, check: DEFAULT_CHECK, gpu: true, phone: true, posture: true, roundMinutes: this.planned, timelapse: false, checkRate: savedSpeed() }, "round");
+        await startLive({ camera: cam, check: DEFAULT_CHECK, gpu: true, phone: true, posture: true, roundMinutes: this.timed ? T.maxRoundMin : this.planned, timelapse: false, checkRate: savedSpeed() }, "round");
         if (this.paused) await pauseRound(true).catch(() => {});
         if (this.viewOn) setPreview(true);
       });
@@ -271,7 +296,8 @@ class Run {
           if (e.kind === "interrupt_start") this.interrupted = true;
           if (e.kind === "interrupt_end") this.interrupted = false;
           // paused time is yours: nothing seen while paused is held against you
-          if (this.paused) { if (e.kind === "phone_start") this.phoneFrom = 0; continue; }
+          // and a phone picked up once the bell has rung is your break beginning
+          if (this.paused || this.atBell) { if (e.kind === "phone_start") this.phoneFrom = 0; continue; }
           if (e.kind === "phone_start") { this.phoneFrom = store.now; this.phoneForgiven = this.interrupted; this.showToast("phone", `Phone spotted. Back to ${this.subject}?`); }
           // someone else in the room: a phone then isn't held against you (it counts as interrupted)
           if (e.kind === "phone_end" && this.phoneFrom) {
@@ -334,7 +360,7 @@ class Run {
       if (a.at - last < SITE_GAP) continue;
       this.siteSeen.set(a.host, a.at);
       // the first minute is tabs left open from before the round reconnecting, not you
-      const settling = a.at < this.graceUntil || this.paused;
+      const settling = a.at < this.graceUntil || this.paused || this.atBell;
       this.addFlag("site", a.at * 1000 + store.data.dev.clock, 0, a.host.replace(/^www\./, ""), !settling);
       if (!settling) this.showToast("site", `${a.host.replace(/^www\./, "")} is blocked. Back to ${this.subject}?`);
     }
@@ -345,7 +371,7 @@ class Run {
       this.appSeen.set(c.name, c.at);
       const name = c.name.replace(/\.exe$/i, "");
       // apps already open when the round started (a launcher from Windows startup) are just tidied away
-      const tidied = c.at < this.graceUntil || this.paused;
+      const tidied = c.at < this.graceUntil || this.paused || this.atBell;
       this.addFlag("app", c.at * 1000 + store.data.dev.clock, 0, tidied ? `${name} (closed at the start)` : name, !tidied);
       this.showToast("app", tidied ? `${name} is closed until the round ends.` : `${name} was closed for the round.`);
     }
@@ -366,7 +392,7 @@ class Run {
     // try again at once, then about once a minute
     if ((this.guardMisses - GUARD_MISSES) % 20 !== 0) return;
     const round = this.round;
-    const err = await guardBlock(Math.ceil(this.remainSecs / 60) + 15, () => this.isLive(round));
+    const err = await this.askBlock(round);
     if (!this.isLive(round)) return;
     if (!err) {
       this.guardMisses = 0;
@@ -381,6 +407,7 @@ class Run {
   private tick() {
     const t = performance.now();
     let dt = (t - this.lastWall) / 1000;
+    const wall = dt;
     this.lastWall = t;
     if (this.phase === "focus") {
       // the PC slept: that time isn't study, and the round carries on from where it was
@@ -402,8 +429,10 @@ class Run {
         const r = this.camRound;
         const extra = r.hold ? 0 : Math.min(CAM_LAG_SECS, (t - this.camGot) / 1000);
         const camFocused = Math.min(r.planned_secs, r.focused_secs + extra);
+        if (this.atBell) this.over = Math.max(this.over, camFocused * this.speed - this.plannedSecs);
         this.focusedSecs = Math.max(this.focusedSecs, Math.min(this.plannedSecs, camFocused * this.speed));
       } else if (!this.paused && !(this.camOn && this.camStatus === "starting")) {
+        if (this.atBell) this.over += dt * this.speed;
         this.focusedSecs = Math.min(this.plannedSecs, this.focusedSecs + dt * this.speed);
       }
       // a counted-up round stops at its cap, so say so a few minutes before
@@ -413,12 +442,14 @@ class Run {
       }
       if (this.focusedSecs >= this.plannedSecs - 1e-3) {
         this.focusedSecs = this.plannedSecs; // all of it: a hair under would be saved and paid as a minute less
-        this.finish("done");
+        if (!this.timed) { this.finish("done"); return; }
+        if (!this.atBell) this.ring();
+        else this.bellLeft = Math.max(0, this.bellLeft - wall);
+        if (this.bellLeft <= 0) { this.finish("done"); return; }
       }
-      else {
-        if (this.focusedSecs - this.noted >= NOTE_SECS) this.note();
-        if (this.blockOn && t - this.polledWall >= POLL_MS) void this.pollGuard();
-      }
+      else if (this.focusedSecs - this.noted >= NOTE_SECS) this.note();
+      if (this.blockOn && t - this.polledWall >= POLL_MS) void this.pollGuard();
+      if (this.blockOn && !this.paused && !this.atBell && Date.now() > this.blockedTill - RENEW_MS) void this.renewBlock();
     } else if (this.phase === "break" || this.phase === "after") {
       if (this.phase === "break") {
         const was = this.breakLeft;
@@ -430,6 +461,41 @@ class Run {
         }
       }
     }
+  }
+
+  /** The set length is up. The bell rings, and the round waits a moment in case you want to keep going. */
+  private ring() {
+    this.atBell = true;
+    this.over = 0;
+    this.bellLeft = BELL_SECS;
+    this.toast = null;
+    this.note();
+    void announce("round", `${this.planned} minutes of ${this.subject} done. Take your break, or keep going.`);
+  }
+  /** At the bell, or in the round's last minute: the round carries on, sites still shut, and counts up until
+   *  you finish it. What you studied while the bell waited counts too. */
+  keepGoing() {
+    if (this.phase !== "focus" || this.finishing || !this.timed) return;
+    if (!this.atBell && !this.mayKeep) return;
+    const over = this.atBell ? this.over : 0;
+    this.atBell = false;
+    this.timed = false;
+    this.keptFrom = this.planned;
+    this.countUp = true;
+    this.planned = T.maxRoundMin;
+    this.focusedSecs = Math.min(this.plannedSecs, this.focusedSecs + over);
+  }
+  /** At the bell: the break, now. */
+  takeBreak() { if (this.atBell) this.finish("done"); }
+
+  private renewing = false;
+  /** Blocking is about to run out while you're still studying (you kept going, or were away for long). */
+  private async renewBlock() {
+    if (this.renewing) return;
+    this.renewing = true;
+    this.blockedTill = Date.now() + 2 * RENEW_MS; // if the Guard says no, it's asked again in a few minutes
+    await this.askBlock(this.round);
+    this.renewing = false;
   }
 
   /** Notes the round in the save as it stands, so it can be kept if the app closes before it ends. */
@@ -461,13 +527,13 @@ class Run {
   }
 
   async togglePause() {
-    if (this.phase !== "focus" || this.finishing) return;
+    if (this.phase !== "focus" || this.finishing || this.atBell) return;
     const round = this.round, on = (this.paused = !this.paused);
     if (this.camOn) await this.camLane(() => pauseRound(on)).catch(() => {});
     // a long pause could outlast the block, so blocking is renewed for the rest of the round
     if (!on && this.isLive(round) && !this.paused && this.blockOn && inTauri) {
       this.graceUntil = Math.floor(Date.now() / 1000) + GRACE_SECS;
-      const err = await guardBlock(Math.ceil(this.remainSecs / 60) + 15, () => this.isLive(round));
+      const err = await this.askBlock(round);
       if (err && this.isLive(round)) this.showToast("site", `Sites couldn't be blocked again. ${err}`);
     }
   }
@@ -496,6 +562,8 @@ class Run {
   async finish(how: "done" | "early") {
     if (this.phase !== "focus" || this.finishing) return;
     this.finishing = true;
+    const rung = this.atBell; // it has been announced
+    this.atBell = false;
     this.toast = null;
     // whatever was asked for is let go, even if it hasn't answered yet. A camera that was counting
     // sends its summary as it stops, so that is worth waiting for; one still starting isn't.
@@ -547,7 +615,7 @@ class Run {
     const unseen = await outOfView();
     const play = this.outcome ? steps(this.outcome) : [];
     this.phase = "after";
-    void announce("round", rec ? `${Math.floor(focused)} minutes of ${this.subject} done. Time for a break.` : "Time for a break.");
+    if (!rung) void announce("round", rec ? `${Math.floor(focused)} minutes of ${this.subject} done. Time for a break.` : "Time for a break.");
     if (!unseen && play.length) return;
     this.waiting = unseen && this.outcome ? fullScreen(this.outcome) : null;
     this.startBreak();
@@ -583,10 +651,11 @@ class Run {
     const cu = T.countUpBreak;
     // after every 4th counted round of the day, a longer rest (if it's on in Settings)
     const roundsToday = store.game.days.get(store.game.today)?.rounds ?? 0;
-    this.longBreak = st.longBreak && this.lastCountUpMin === 0 && roundsToday > 0 && roundsToday % T.longBreakEvery === 0 && T.longBreakMin > st.breakMin;
-    this.breakSecs = this.lastCountUpMin > 0
-      ? Math.round(Math.min(cu.max, Math.max(cu.min, this.lastCountUpMin * cu.share))) * 60
-      : (this.longBreak ? T.longBreakMin : st.breakMin) * 60;
+    this.longBreak = st.longBreak && (this.lastCountUpMin === 0 || this.keptFrom > 0) && roundsToday > 0 && roundsToday % T.longBreakEvery === 0 && T.longBreakMin > st.breakMin;
+    const set = this.longBreak ? T.longBreakMin : st.breakMin;
+    const earned = this.lastCountUpMin > 0 ? Math.round(Math.min(cu.max, Math.max(cu.min, this.lastCountUpMin * cu.share))) : set;
+    // after keeping going, the break is never shorter than the one you would have had
+    this.breakSecs = (this.keptFrom > 0 ? Math.max(set, earned) : earned) * 60;
     this.breakAnnounced = false;
     this.breakLeft = this.breakSecs;
     this.breakStart = store.now;

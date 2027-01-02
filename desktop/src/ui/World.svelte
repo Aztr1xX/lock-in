@@ -9,10 +9,11 @@
   // smoke, stars, fireflies, a butterfly) is a small layer of its own that slides over them.
   import type { Light } from "./daylight";
   import { mix } from "./daylight";
-    import { store } from "../game/store.svelte";
+  import { store } from "../game/store.svelte";
   import { cloud, frontGrass, GLOW, type WorldStyle } from "./scenery";
   import { yardStyle } from "./yard";
   import { cornerFlowers, gardenLand, meadowLand, stoneStep } from "./land";
+  import { still } from "./still.svelte";
   import { plantLight, potted } from "../round/scenes/room";
   import { HOME_POTS, lightMoved, orbAt, plantsOnHome, RIDGE, type Place } from "./skyline";
 
@@ -80,7 +81,7 @@
   </div>
 {/snippet}
 
-<div class="world" aria-hidden="true" class:calm data-plants={plants}>
+<div class="world" aria-hidden="true" class:calm class:held={still.on} data-plants={plants}>
   <div class="layer skyfill" style="background: linear-gradient({L.sky0}, {L.sky1} 50%, {L.sky2} 72%)"><div class="grain"></div></div>
   {#if L.stars > 0.01}
     {#each STARS as [x, y], i}
@@ -141,6 +142,8 @@
 <style>
   .world { position: absolute; inset: 0; overflow: hidden; }
   .world > * { position: absolute; }
+  /* a minute into a round, and behind other windows, it holds still (ui/still.svelte.ts) */
+  .held :global(*) { animation-play-state: paused !important; }
   .layer { display: block; inset: 0; will-change: transform; }
   .grain { position: absolute; inset: 0; opacity: 0.5; mix-blend-mode: multiply;
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.37  0 0 0 0 0.3  0 0 0 0.6 -0.05'/></filter><rect width='260' height='260' filter='url(%23n)'/></svg>"); }

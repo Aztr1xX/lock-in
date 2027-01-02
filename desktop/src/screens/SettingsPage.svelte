@@ -153,6 +153,10 @@
           </ul>
         </section>
         <section class="card">
+          <button type="button" class="sw" role="switch" aria-checked={st.miniTimer} onclick={() => store.setSettings({ miniTimer: !st.miniTimer })}>
+            <span><b>Small timer on top</b><small>While Study Shrub is behind other windows, the time stays in a small strip over them. Drag it where you like.</small></span><span class="knob" class:on={st.miniTimer}><span></span></span></button>
+        </section>
+        <section class="card">
           <div class="line"><span><b>Shrubert's tips</b><small>One short tip the first time you open each tab.</small></span>
             <button type="button" class="ghost-btn" onclick={() => ontips?.()}>Show them again</button></div>
         </section>

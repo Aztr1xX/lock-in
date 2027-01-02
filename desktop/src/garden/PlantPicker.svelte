@@ -2,8 +2,8 @@
   // Pick the next plant to grow: any plant from the regions you have opened. Plants from later
   // regions show where they are found. Picking while one is growing swaps it and keeps the growth.
   import { store } from "../game/store.svelte";
-  import { ALL_SPECIES } from "../game/engine";
-  import { region as regionAt, type PlantKind } from "../game/content";
+  import { ALL_SPECIES, canPlant, monthOf } from "../game/engine";
+  import { MONTHS, region as regionAt, type PlantKind } from "../game/content";
   import { T } from "../game/tuning";
   import { goldenLine, hm } from "../game/view";
   import { dialog } from "../ui/dialog";
@@ -17,7 +17,10 @@
   let kind = $state<PlantKind | "all">("all");
   let msg = $state("");
   const kinds = $derived(["all", ...new Set(ALL_SPECIES.map((s) => s.kind))] as (PlantKind | "all")[]);
-  const list = $derived(ALL_SPECIES.filter((s) => kind === "all" || s.kind === kind).map((s) => ({ ...s, open: s.region <= g.region, grown: g.garden.filter((p) => p.species === s.key).length })));
+  const list = $derived(ALL_SPECIES.filter((s) => kind === "all" || s.kind === kind).map((s) => ({ ...s, now: s.month === monthOf(g.today), open: canPlant(g, s), grown: g.garden.filter((p) => p.species === s.key).length }))
+    // this month's plant comes first; the others you haven't grown wait at the end for their month
+    .sort((a, b) => Number(b.now) - Number(a.now)));
+  const where = (s: { month?: number; region: number; now: boolean }) => !s.month ? `Found in ${regionAt(s.region).name}` : s.now ? "After your first bloom" : `Back in ${MONTHS[s.month - 1]}`;
   // focused time at the Good pace, as on the card of the plant you're growing (Clean rounds are quicker)
   const hrs = (m: number) => hm(m / T.grades.good.mult);
   function pick(key: string) {
@@ -43,12 +46,12 @@
   <div class="grid" role="group" aria-label="Plants. Arrow keys move between them" use:arrows={{ items: ".card" }}>
     {#each list as s (s.key)}
       <button type="button" class="card" class:locked={!s.open} class:current={g.growing?.species === s.key} disabled={!s.open || g.growing?.species === s.key} onclick={() => pick(s.key)}
-        aria-label="{s.name}, {KIND_NAMES[s.kind].toLowerCase()}, {hrs(s.bloomMin)} of focus{s.open ? "" : `. Found in ${regionAt(s.region).name}`}">
+        aria-label="{s.name}, {KIND_NAMES[s.kind].toLowerCase()}, {hrs(s.bloomMin)} of focus{s.open ? (s.now ? ". Plant of the month" : "") : `. ${where(s)}`}">
         <span class="pic"><PlantPic plant={{ species: s.key }} stage={s.open ? 4 : 2} size={78} /></span>
         <span class="nm">{s.name}</span>
-        <span class="meta">{s.open ? `${KIND_NAMES[s.kind]} · ${hrs(s.bloomMin)}` : `Found in ${regionAt(s.region).name}`}</span>
+        <span class="meta">{s.open ? `${KIND_NAMES[s.kind]} · ${hrs(s.bloomMin)}` : where(s)}</span>
         {#if s.grown}<span class="count" title="Grown before">×{s.grown}</span>{/if}
-        {#if g.growing?.species === s.key}<span class="now">Growing</span>{/if}
+        {#if g.growing?.species === s.key}<span class="now">Growing</span>{:else if s.now}<span class="now month">{MONTHS[s.month! - 1]}</span>{/if}
       </button>
     {/each}
   </div>
@@ -81,6 +84,7 @@
   .meta { font-size: var(--fs-small); color: var(--ink-soft); text-align: center; }
   .count { position: absolute; top: 8px; right: 10px; font-size: var(--fs-small); font-weight: 700; color: var(--ink-soft); }
   .now { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--leaf); color: var(--ink); font-size: var(--fs-small); font-weight: 700; }
+  .now.month { background: var(--gold); }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .msg { margin: 0; font-size: var(--fs-body); color: #f4c3cc; }
 </style>

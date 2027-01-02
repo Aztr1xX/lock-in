@@ -9,10 +9,10 @@
 //   upgradeLedger(ledger)          a ledger from older rules, moved on to today's
 
 import { T, RARITIES, type Grade, type Rarity } from "./tuning";
-import { REGIONS, BASES, PAIRS, RAIDERS, RARE_TRAITS, SLOT_BASES, region as regionAt, isPestRule, kindOf, type Family, type Mechanic, type Side, type Slot } from "./content";
+import { REGIONS, MONTH_PLANTS, BASES, PAIRS, RAIDERS, RARE_TRAITS, SLOT_BASES, region as regionAt, isPestRule, kindOf, type Family, type Mechanic, type PlantKind, type Side, type Slot, type Species } from "./content";
 import { pick, rng } from "./rng";
 import { SHOP, GIFTS, FIRST_GIFT, RARE_TRAIT_KEYS, type LegacyKey } from "./extras";
-import { colourFor, floraOf } from "../art/floraData";
+import { colourFor, floraOf, MONTHLY } from "../art/floraData";
 import { canWear } from "../art/looks";
 import type { Boss, Chosen, Choice, DamageReport, DayRec, Exam, ExamHit, ExamState, GameLedger, GardenPlant, Growing, GrowthReport, Item, Ledger, Ledger2, LevelGain, OldLedger, Paid, PlanDayBlock, RoundOutcome, RoundRecord, StreakInfo, Tab } from "./types";
 
@@ -126,10 +126,20 @@ export function itemPerk(it: Item): string {
   return b.slot === "hat" ? "Looks only" : "";
 }
 // ---------- plants ----------
-export const ALL_SPECIES = REGIONS.flatMap((r, i) => r.species.map((sp) => ({ ...sp, region: i, kind: kindOf(sp.shape) })));
+export type GameSpecies = Species & { region: number; kind: PlantKind; /** 1 to 12, for a plant of the month. */ month?: number };
+export const ALL_SPECIES: GameSpecies[] = [
+  ...REGIONS.flatMap((r, i) => r.species.map((sp) => ({ ...sp, region: i, kind: kindOf(sp.shape) }))),
+  ...MONTH_PLANTS.map((sp) => ({ ...sp, region: MONTHLY, kind: kindOf(sp.shape) })),
+];
 export const speciesOf = (key: string) => ALL_SPECIES.find((sp) => sp.key === key)!;
-/** Plants you can pick: everything from the regions you have opened. */
-export const unlockedSpecies = (g: Game) => ALL_SPECIES.filter((sp) => sp.region <= Math.min(g.region, REGIONS.length - 1));
+export const monthOf = (day: string) => Number(day.slice(5, 7));
+/** Can this one be planted on this day? Plants from the regions you have opened, and this month's plant
+ *  once you've grown your first. One you've grown before, or were offered when something bloomed, stays open. */
+export const canPlant = (g: Game, sp: GameSpecies, day = g.today) => sp.month
+  ? g.kindsFinished.has(sp.key) || g.seeds.includes(sp.key) || (g.garden.length > 0 && sp.month === monthOf(day))
+  : sp.region <= Math.min(g.region, REGIONS.length - 1);
+/** Plants you can pick. */
+export const unlockedSpecies = (g: Game, day = g.today) => ALL_SPECIES.filter((sp) => canPlant(g, sp, day));
 /** 0 seed, 1 sprout, 2 leafy, 3 bud, 4 grown */
 export function growStage(grown: number, need: number): number {
   const f = need > 0 ? grown / need : 0;
@@ -229,8 +239,9 @@ const STARTERS: Item[] = [
 
 /** Bumped when a release changes what a saved ledger means, so it can be moved over (see upgradeLedger).
  *  2 (0.6.0): six ability choices, one kind of pest on one path, no Rough.
- *  3 (0.8.0): a golden plant for every so many Clean hours, not for each plant that is mostly Clean. */
-export const RULES = 3;
+ *  3 (0.8.0): a golden plant for every so many Clean hours, not for each plant that is mostly Clean.
+ *  4: plants of the month. Nothing to move, but an older version doesn't know them, and has to say so. */
+export const RULES = 4;
 
 function newGame(created: number): Game {
   const g: Game = {
@@ -434,7 +445,8 @@ function thaw(ledger: GameLedger, exams: Exam[]): Sim {
 /** Moves a ledger from an older release on to today's rules. Nothing earned is lost: levels, gear,
  *  plants, looks and Legacy perks stay as they are. */
 export function upgradeLedger(ledger: Ledger): GameLedger {
-  if (ledger.rules >= 3) return ledger as GameLedger;
+  if (ledger.rules >= RULES) return ledger as GameLedger;
+  if (ledger.rules === 3) return { ...(ledger as GameLedger), rules: RULES };
   return ledger.rules >= 2 ? fromRules2(ledger as Ledger2) : fromRules1(ledger as OldLedger);
 }
 
@@ -442,7 +454,7 @@ export function upgradeLedger(ledger: Ledger): GameLedger {
  *  old rule. The Clean hours start now, and only someone with no golden plant yet has a first one to come. */
 function fromRules2(old: Ledger2): GameLedger {
   const l = structuredClone(old);
-  return { ...l, rules: 3, growing: keepCourse(l.growing, l), bed2: keepCourse(l.bed2, l), golden: { min: 0, owed: 0, first: !l.garden.some((p) => p.golden) } };
+  return { ...l, rules: RULES, growing: keepCourse(l.growing, l), bed2: keepCourse(l.bed2, l), golden: { min: 0, owed: 0, first: !l.garden.some((p) => p.golden) } };
 }
 /** The share of Clean minutes that made a plant golden before 0.8.0. */
 const shareBefore = (gilded = 0) => T.goldenShareBefore - 0.05 * gilded - 1e-9;
@@ -853,7 +865,7 @@ class Sim {
     for (const p of g.garden) add(p.species);
     // what's in the other bed counts as grown (a plant that just finished is already in the garden)
     for (const p of [g.growing, g.bed2]) if (p && p.grown < p.need) add(p.species);
-    const open = unlockedSpecies(g).map((sp) => ({ sp, n: count.get(sp.key) ?? 0 })).sort((a, b) => a.n - b.n || a.sp.bloomMin - b.sp.bloomMin);
+    const open = unlockedSpecies(g, this.day).map((sp) => ({ sp, n: count.get(sp.key) ?? 0 })).sort((a, b) => a.n - b.n || a.sp.bloomMin - b.sp.bloomMin);
     const taken = new Set<string>();
     const take = (from: typeof open) => {
       const free = from.filter((x) => !taken.has(x.sp.key));
@@ -1154,7 +1166,7 @@ class Sim {
     switch (c.kind) {
       case "grow": {
         const sp = ALL_SPECIES.find((x) => x.key === c.species);
-        if (!sp || sp.region > g.region) return this.reject(c, "that plant isn't found yet");
+        if (!sp || !canPlant(g, sp, this.day)) return this.reject(c, sp?.month ? "that plant isn't in season" : "that plant isn't found yet");
         const p = g.growing;
         if (!p) { this.plant("growing", sp.key, `p-${c.id}`, c.at); return; }
         if (p.species === sp.key) return this.reject(c, "you're already growing that");
