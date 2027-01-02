@@ -88,9 +88,12 @@ class Store {
         const raw: unknown = JSON.parse(r.data);
         if (slowToOpen(raw)) { this.updating = true; await painted(); }
         this.open(readSave(raw));
-        // moved over to a new format or new rules: written straight away (the file before it is kept)
+        // moved over to a new format or new rules: written straight away (a copy of the one before is kept)
         const was = raw as { v?: number; game?: { rules?: number } };
-        if (was.v !== this.data.v || was.game?.rules !== this.data.game.rules) await this.flush();
+        if (was.v !== this.data.v || was.game?.rules !== this.data.game.rules) {
+          await disk.keep().catch(() => {}); // a 0.4 save has no newer file to copy, and is never written over
+          await this.flush();
+        }
       }
     } catch (e) {
       console.error("The save couldn't be opened:", e);

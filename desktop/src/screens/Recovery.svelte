@@ -17,7 +17,7 @@
     newer: ["This garden is from a newer Study Shrub", "Update the app and it will open as normal."],
   } as const;
   const [title, text] = TEXT[why ?? "damaged"];
-  const KIND: Record<Copy["kind"], string> = { last: "The save just before", daily: "Daily backup", original: "From before the last big update", replaced: "Kept when you restored a backup" };
+  const KIND: Record<Copy["kind"], string> = { last: "The save just before", daily: "Daily backup", original: "From before the last big update", replaced: "Kept before an update or a restored backup" };
 
   let copies = $state.raw<(Copy & { save: SaveData })[] | null>(null);
   let busy = $state(false), error = $state("");

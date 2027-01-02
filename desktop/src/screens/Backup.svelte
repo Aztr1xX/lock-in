@@ -14,7 +14,7 @@
   let found = $state.raw<{ save: SaveData; from: string } | null>(null);
   let copies = $state.raw<(Copy & { save: SaveData })[] | null>(null);
 
-  const KIND: Record<Copy["kind"], string> = { last: "Just before the last change", daily: "Daily backup", original: "Before the last big update", replaced: "Kept when you restored a backup" };
+  const KIND: Record<Copy["kind"], string> = { last: "Just before the last change", daily: "Daily backup", original: "Before the last big update", replaced: "Kept before an update or a restored backup" };
   const now = $derived(saveInfo(store.data));
 
   async function save(e: Event) {

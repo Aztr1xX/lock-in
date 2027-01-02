@@ -21,7 +21,7 @@ export interface Disk {
   /** Copies that open, newest first. */
   copies(): Promise<Copy[]>;
   copy(id: string): Promise<string>;
-  /** Keeps a copy of the save as it is now, before a restore replaces it. */
+  /** Keeps a copy of the save as it is now, before a restore or an update's new rules replace it. */
   keep(): Promise<void>;
   /** Moves a save that can't be opened out of the way (it is kept), so a new one can be written. */
   setAside(): Promise<void>;

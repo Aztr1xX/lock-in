@@ -115,7 +115,7 @@ test("a backup file opens the same garden on another PC", async ({ page, browser
   await expect(other.getByText(/is open\. The one it replaced is kept/).first()).toBeVisible();
   expect(await game(other)).toEqual(mine);
   await other.getByRole("button", { name: "Show them" }).click();
-  await expect(other.getByText(/Kept when you restored a backup/)).toBeVisible();
+  await expect(other.getByText(/Kept before an update or a restored backup/)).toBeVisible();
   await other.context().close();
 });
 
@@ -143,4 +143,24 @@ test("a long save from 0.4 says it's being updated while it opens, and only then
   await page.reload();
   await page.waitForFunction(() => (window as any).__store?.loaded);
   expect(await page.evaluate(() => (window as any).__told)).toBeUndefined();
+});
+
+test("a garden from the version before is copied just as it was before it's moved over", async ({ page, browser, baseURL }) => {
+  await open(page, student(20));
+  await app(page, ({ store }) => store.flush());
+  const before = await game(page);
+  // as 0.12.0 left it, with the same day's rounds in it
+  const old = await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)!); s.game.rules = 3; return JSON.stringify(s); }, V2);
+  const next = await (await browser.newContext({ baseURL })).newPage();
+  await next.addInitScript(([k, text]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, text); }, [V2, old] as const);
+  await open(next);
+  expect(await game(next)).toEqual(before);
+  expect(JSON.parse((await stored(next))!).game.rules).toBe(4);
+  expect(await stored(next, "lockin.save.replaced")).toBe(old);
+  // and not again on the next start
+  await next.evaluate(() => localStorage.removeItem("lockin.save.replaced"));
+  await next.reload();
+  await next.waitForFunction(() => (window as any).__store?.loaded);
+  expect(await stored(next, "lockin.save.replaced")).toBeNull();
+  await next.context().close();
 });
