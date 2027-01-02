@@ -365,11 +365,11 @@
   .aloud { position: fixed; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
   .screen { position: absolute; inset: 0; overflow: hidden; }
-  .wc-slot, .nav-slot { --sky-ink: var(--sky-ink-top); --halo: var(--halo-top); }
+  .wc-slot, .nav-slot { --sky-ink: var(--sky-ink-top); --halo: var(--halo-top); --halo-k: var(--halo-k-top); }
   /* window buttons sit top-right on every screen; the nav sits just left of them */
   .wc-slot { position: absolute; top: 16px; right: 20px; z-index: 40; }
   .wc-slot.framed { border-radius: var(--r-pill); background: var(--paper-panel); } /* the greenhouse's beams cross behind them */
-  .wc-slot:is(.indoors, .framed), .stage:has(:global(.shed)) :is(.wc-slot, .nav-slot), .stage:has(:global(:is(.loot, .choice, .bloom, .strike))) .wc-slot { --sky-ink: #f4ecda; --halo: 24 18 12; } /* walls and the dimmed moments are dark up there, whatever the hour */
+  .wc-slot:is(.indoors, .framed), .stage:has(:global(.shed)) :is(.wc-slot, .nav-slot), .stage:has(:global(:is(.loot, .choice, .bloom, .strike))) .wc-slot { --sky-ink: #fbf4e4; --halo: 24 18 12; --halo-k: 0; } /* walls and the dimmed moments are dark up there, whatever the hour */
   .nav-slot { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); z-index: 20; }
   .lab-scroll { position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden; }
   .lab-wc { position: fixed; top: 12px; right: 16px; z-index: 40; }

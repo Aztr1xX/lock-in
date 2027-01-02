@@ -96,7 +96,7 @@
   </div>
 {/snippet}
 
-<div class="rv sc-{scene} {S.align}" style="--wall: {wall}px; --side: {side}px{dark ? "" : "; --sky-ink: #fbf4e4; --halo: 24 18 12"}{S.onSky ? "" : "; --sky-ink-low: #fbf4e4; --halo-low: 24 18 12"}" inert={preview}>
+<div class="rv sc-{scene} {S.align}" style="--wall: {wall}px; --side: {side}px{dark ? "" : "; --sky-ink: #fbf4e4; --halo: 24 18 12"}{S.onSky ? "" : "; --sky-ink-base: #fbf4e4; --halo-base: 24 18 12; --halo-k: 0; --halo-k-base: 0"}" inert={preview}>
   <Scene {scene} {L} {width} {height} {sprout} />
   <svg class="scene" aria-hidden="true" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice">
     {#if R.ending && spot}
@@ -185,9 +185,10 @@
   .rv :global(.rv-btn.glass:focus-visible) { outline-color: var(--focus-sky); }
   .sc-nook { --focus-sky: var(--focus); } /* its buttons are on a dark wall */
   /* on the garden itself: the words and no more, with a soft patch under the pointer */
-  .rv :global(.rv-btn.glass) { height: 40px; padding: 0 14px; font-size: var(--fs-body); border-color: transparent; color: var(--sky-ink); text-shadow: 0 1px 2px rgb(var(--halo) / 0.45), 0 0 6px rgb(var(--halo) / 0.35), 0 0 18px rgb(var(--halo) / 0.32); }
+  .rv :global(.rv-btn.glass) { height: 40px; padding: 0 14px; font-size: var(--fs-body); border-color: transparent; color: var(--sky-ink); text-shadow: 0 1px 2px rgb(var(--halo) / 0.45), 0 0 6px rgb(var(--halo) / 0.35), 0 0 18px rgb(var(--halo) / 0.32), 0 0 4px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.5)), 0 0 10px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.45)); }
   .rv :global(.rv-btn.glass:not(.main):hover), .rv :global(.rv-btn.glass[aria-expanded="true"]) { background-image: none; background-color: rgb(var(--halo) / 0.28); }
-  .row:has(> .rv-btn), .left .row { --sky-ink: var(--sky-ink-low); --halo: var(--halo-low); }
+  .row:has(> .rv-btn), .left .row { --sky-ink: var(--sky-ink-base); --halo: var(--halo-base); --halo-k: var(--halo-k-base); }
+  .sc-sky .row { --sky-ink: var(--sky-ink-low); --halo: var(--halo-low); --halo-k: var(--halo-k-low); } /* no hills behind these */
   .rv :global(.rv-btn.big) { height: 44px; padding: 0 18px; font-size: var(--fs-body); }
   /* these come low enough to stand on trees and hills, where bare words get lost */
   .rv :global(.rv-btn.glass.big:not(.main)) { background-color: var(--paper-panel); color: var(--ink-on-panel); text-shadow: none; }

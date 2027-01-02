@@ -252,7 +252,7 @@
   h1 { margin: 0; font: 600 var(--fs-display) var(--font-display); }
   .sub { font-size: var(--fs-body); color: var(--ink-soft); }
   .head { padding-bottom: 12px; }
-  .tabs { display: flex; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 4px; margin-bottom: 10px; align-self: flex-start; border-radius: var(--r-pill); background: rgba(12,10,8,0.26); }
+  .tabs { display: flex; gap: 2px; max-width: 100%; box-sizing: border-box; margin: 0 0 12px -10px; align-self: flex-start; }
   .tabs button { height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: #F1E7D2; font: 600 var(--fs-small) Figtree, sans-serif; cursor: pointer; }
   .tabs button:hover { background: rgba(241,231,210,0.1); }
   .tabs button.on { background: var(--chip); color: var(--chip-ink); }
@@ -271,7 +271,7 @@
   .stepper button { width: 34px; height: 34px; border-radius: var(--r-pill); border: 1px solid rgba(241,231,210,0.3); background: transparent; color: #F1E7D2; font: 600 var(--fs-lead) Figtree, sans-serif; cursor: pointer; }
   .stepper output { min-width: 86px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
   .chips { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips li { max-width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: var(--r-pill); background: rgba(12,10,8,0.26); border: 1px solid rgba(241,231,210,0.12); font-size: var(--fs-body); }
+  .chips li { max-width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 12px; border-radius: var(--r-pill); background: rgba(12,10,8,0.26); font-size: var(--fs-body); }
   .chips li:not(:has(button)) { padding-right: 12px; }
   .chips span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chips i { flex: none; width: 9px; height: 9px; border-radius: 50%; }

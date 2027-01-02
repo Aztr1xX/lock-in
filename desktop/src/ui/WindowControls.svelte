@@ -72,7 +72,7 @@
   .wc > button:active { transform: scale(0.92); }
   .wc > button.close:hover { background: var(--berry); color: #fff; }
   .wc > button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-  .wc > button svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .wc > button svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.8))); }
   .light { background: rgba(255, 255, 255, 0.6); border-color: rgba(44, 58, 42, 0.18); }
   .light > button { color: #2c3a2a; }
   .light > button:hover { background: rgba(44, 58, 42, 0.1); }

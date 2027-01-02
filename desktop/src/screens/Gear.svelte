@@ -69,7 +69,7 @@
       {#each SLOTS as [k, label] (k)}
         {@const it = on(k)}
         <button type="button" class="slot {k}" aria-pressed={!looks && slot === k} onclick={() => show(k)}>
-          <span class="box" class:off={k === "hat" && !hatOn} style="--r: {RARITY_COLORS[it.rarity]}" aria-hidden="true"><svg use:fit width="68" height="68" style="overflow: visible">{@html gearSvg(k, BASES[it.base].art, it.rarity, look, "slot" + k, it.region)}</svg></span>
+          <span class="box" class:off={k === "hat" && !hatOn} aria-hidden="true"><svg use:fit width="76" height="76" style="overflow: visible">{@html gearSvg(k, BASES[it.base].art, it.rarity, look, "slot" + k, it.region)}</svg></span>
           <span class="lbl">{label}{k === "hat" && !hatOn ? " (off)" : ""}</span><b>{itemName(it)}</b>
         </button>
       {/each}
@@ -127,7 +127,7 @@
   .slot.outfit { left: 0; bottom: 0; }
   .slot.charm { right: 0; top: 0; }
   .slot.tool { right: 0; bottom: 0; }
-  .box { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 6px; border: 2px solid var(--r); border-radius: 18px; background: rgba(20, 17, 12, 0.35); }
+  .box { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 2px; }
   .box.off { opacity: 0.45; }
   .lbl { color: var(--ink-soft); }
   .slot[aria-pressed="true"] .lbl { color: var(--ink-on-panel); }
@@ -140,9 +140,12 @@
   .name input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   h2 { margin: 0; font: 600 var(--fs-title)/1.2 var(--font-display); }
-  .items { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow-y: auto; padding: 2px; }
-  .item { flex: none; display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 16px; border: 2px solid rgba(241, 231, 210, 0.14); background: rgba(20, 17, 12, 0.18); }
-  .pic { flex: none; width: 64px; height: 64px; border-radius: 14px; background: rgba(20, 17, 12, 0.35); display: grid; place-items: center; overflow: hidden; }
+  .items { display: flex; flex-direction: column; max-height: 452px; overflow-y: auto; margin: 0 -12px; padding: 2px; }
+  .item { position: relative; flex: none; display: flex; gap: 14px; align-items: center; padding: 8px 10px; border-radius: var(--r-card); border: 2px solid transparent; background: transparent; }
+  /* a line between the rows, and a box only around the one you picked */
+  .item + .item::before { content: ""; position: absolute; left: 10px; right: 10px; top: -2px; height: 1px; background: var(--paper-edge); }
+  .item[aria-pressed="true"]::before, .item[aria-pressed="true"] + .item::before { opacity: 0; }
+  .pic { flex: none; width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden; }
   .q { font: 600 var(--fs-title) var(--font-display); color: var(--ink-soft); }
   .txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-small); color: var(--ink-soft); }
   .power { display: block; margin: 4px 0; }
@@ -158,7 +161,7 @@
   .nm .new { background: var(--gold); }
   .nm .none { background: rgba(241, 231, 210, 0.16); color: var(--ink-on-panel); }
   .nm em { font-style: normal; font-weight: 700; color: #d8efa8; }
-  .cmp { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgba(20, 17, 12, 0.3); font-size: var(--fs-body); }
+  .cmp { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 0 0; border-top: 1px solid var(--paper-edge); font-size: var(--fs-body); }
   .cmp > div { flex: 1 1 220px; display: flex; flex-direction: column; gap: 3px; }
   .cmp > div span { color: var(--ink-soft); }
   .cmp .msg { flex-basis: 100%; font-size: var(--fs-small); font-weight: 600; color: #f2d98a; }

@@ -117,8 +117,8 @@
   button { font: 600 var(--fs-body) var(--font-body); color: inherit; cursor: pointer; }
   button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-  .opt { border: 1px solid var(--paper-edge); border-radius: 14px; background: rgba(12, 10, 8, 0.2); text-align: left; }
-  .opt:hover { background-color: rgba(12, 10, 8, 0.32); }
+  .opt { border: 0; border-radius: 12px; background: transparent; text-align: left; }
+  .opt:not(.sw):hover { background-color: var(--hover-on-panel); }
   .opt[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--leaf); }
   .scenes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .scene { padding: 6px; }
@@ -130,8 +130,8 @@
   :global(:root[data-big-text]) .timer { gap: 8px; padding: 0 6px 0 8px; white-space: nowrap; }
   .timer[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }
   .timer svg { flex: none; }
-  .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; }
-  .sw + :global(.sw) { margin-top: 8px; }
+  .sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-radius: 0; }
+  .timers + :global(.sw), .sw + :global(.sw) { border-top: 1px solid var(--paper-edge); }
   .sw b { font-weight: 600; }
   .sw small { display: block; font: 500 var(--fs-small) var(--font-body); color: var(--ink-soft); }
   .sw i { flex: none; position: relative; width: 40px; height: 24px; border-radius: var(--r-pill); background: #8f846e; transition: background-color var(--t-quick); }
@@ -141,7 +141,7 @@
 
   .bar { display: flex; align-items: center; gap: 8px; }
   .bar h2 { margin: 0 auto 0 0; }
-  .halves { display: flex; padding: 4px; border-radius: var(--r-pill); background: rgba(12, 10, 8, 0.26); }
+  .halves { display: flex; gap: 2px; }
   .halves button { height: 34px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; }
   .halves button[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); }
   .play { height: 42px; min-width: 118px; padding: 0 15px; border: 1px solid rgba(241, 231, 210, 0.35); border-radius: var(--r-pill); background: transparent; }

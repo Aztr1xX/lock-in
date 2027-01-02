@@ -104,5 +104,5 @@
    carries a soft halo that keeps the letters readable on any background without a hard outline. */
 .rd-ink { color: var(--sky-ink, var(--cream)); }
 .rd-ink, [role="timer"] {
-  text-shadow: 0 1px 2px rgb(var(--halo, 24 18 12) / 0.4), 0 0 18px rgb(var(--halo, 24 18 12) / 0.32), 0 0 44px rgb(var(--halo, 24 18 12) / 0.24);
+  text-shadow: 0 1px 2px rgb(var(--halo, 24 18 12) / 0.4), 0 0 18px rgb(var(--halo, 24 18 12) / 0.32), 0 0 44px rgb(var(--halo, 24 18 12) / 0.24), 0 0 4px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.5)), 0 0 10px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.45));
 }

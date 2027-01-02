@@ -105,7 +105,7 @@
 
 <style>
   .wrap { position: relative; display: inline-flex; }
-  .hold { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; height: 40px; min-width: 150px; justify-content: center; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid transparent; background: transparent; color: var(--sky-ink, #f1e7d2); text-shadow: 0 1px 2px rgb(var(--halo, 24 18 12) / 0.4), 0 0 18px rgb(var(--halo, 24 18 12) / 0.32); font: 600 var(--fs-body) var(--font-body); cursor: pointer; touch-action: none; user-select: none; will-change: transform; }
+  .hold { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; height: 40px; min-width: 150px; justify-content: center; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid transparent; background: transparent; color: var(--sky-ink, #f1e7d2); text-shadow: 0 1px 2px rgb(var(--halo, 24 18 12) / 0.4), 0 0 18px rgb(var(--halo, 24 18 12) / 0.32), 0 0 4px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.5)), 0 0 10px rgb(var(--halo, 24 18 12) / calc(var(--halo-k, 0) * 0.45)); font: 600 var(--fs-body) var(--font-body); cursor: pointer; touch-action: none; user-select: none; will-change: transform; }
   .hold:hover { background: rgb(var(--halo, 24 18 12) / 0.28); }
   .hold.holding, .hold.done { background: var(--paper-panel); color: var(--ink-on-panel); text-shadow: none; }
   .hold:focus-visible { outline: 3px solid var(--focus-sky, #e3b341); outline-offset: 3px; }

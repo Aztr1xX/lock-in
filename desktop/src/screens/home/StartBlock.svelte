@@ -159,7 +159,7 @@
   .counting { background: #2f4a22; cursor: default;  }
   .cancel { height: 48px; padding: 0 20px; background: var(--paper-panel); }
 
-  .setup { --sky-ink: var(--sky-ink-low); --halo: var(--halo-low); position: relative; display: flex; align-items: center; max-width: 100%; box-sizing: border-box; gap: 2px; color: var(--sky-ink, var(--cream)); }
+  .setup { --sky-ink: var(--sky-ink-low); --halo: var(--halo-low); --halo-k: var(--halo-k-low); position: relative; display: flex; align-items: center; max-width: 100%; box-sizing: border-box; gap: 2px; color: var(--sky-ink, var(--cream)); }
   /* a small window: the settings take two lines instead of running under the cards beside them */
   @container (max-width: 520px) {
     .setup { flex-wrap: wrap; justify-content: center; border-radius: var(--r-panel); }
@@ -173,7 +173,7 @@
   .seg:first-child .opt { max-width: 100%; }
   .subj { min-width: 3em; overflow: hidden; text-overflow: ellipsis; }
   .sep { width: 1px; height: 16px; background: currentColor; opacity: 0.28; }
-  .opt { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 9px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; font: 600 var(--fs-body) var(--font-body); cursor: pointer; white-space: nowrap; }
+  .opt { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 9px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; text-shadow: inherit; font: 600 var(--fs-body) var(--font-body); cursor: pointer; white-space: nowrap; }
   .opt:hover, .opt[aria-expanded="true"] { background: rgb(var(--halo) / 0.28); }
   .opt:focus-visible { outline: 3px solid var(--focus-sky); outline-offset: 0; }
   .row:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }

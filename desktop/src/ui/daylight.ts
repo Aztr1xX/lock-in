@@ -19,15 +19,15 @@ export interface Light {
   /** the sun (or moon) position, 0 to 1 across and down the scene */
   ox: number; oy: number; moon: boolean;
   /** the sky is light enough that words on it are written in dark ink: in the middle (the greeting, the timer),
-   *  at the top (the tabs) and lower down (the line under Start, a round's buttons). At dusk they differ. */
-  paleSky: boolean; paleTop: boolean; paleLow: boolean;
+   *  at the top (the tabs), lower down (the line under Start) and over the hills (a round's buttons). At dusk they differ. */
+  paleSky: boolean;
   /** the boards and the words on them */
   panel: string; panelEdge: string; ink: string; inkSoft: string;
   /** "dawn" | "day" | "golden" | "dusk" | "night": for wording and small details */
   phase: "dawn" | "day" | "golden" | "dusk" | "night";
 }
 
-type Key = Omit<Light, "paleSky" | "paleTop" | "paleLow" | "ox" | "oy" | "moon" | "panel" | "panelEdge" | "ink" | "inkSoft" | "phase">;
+type Key = Omit<Light, "paleSky" | "ox" | "oy" | "moon" | "panel" | "panelEdge" | "ink" | "inkSoft" | "phase">;
 
 // hour of the day -> palette. Values were checked in greyscale first so the near layers always
 // read darker than the far ones (atmospheric depth), then tuned for mood. The daytime ones are kept a little
@@ -55,7 +55,13 @@ export function mix(a: string, b: string, t: number): string {
 const luminance = (h: string) => { const [r, g, b] = hex(h).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 /** Which of the two inks can be read best on a colour: true for the dark one. */
 const pale = (bg: string) => luminance(bg) > 0.18;
-const words = (dark: boolean, at = "") => `--sky-ink${at}: ${dark ? "#17130d" : "#fbf4e4"}; --halo${at}: ${dark ? "246 238 220" : "24 18 12"}`;
+/** The ink for words on this colour. Around sunrise and sunset the sky is halfway between light and dark, where
+ *  neither ink stands out much, so the halo behind the letters gets stronger then (--halo-k, 0 to 1). */
+function words(bg: string, at = ""): string {
+  const dark = pale(bg), l = luminance(bg) + 0.05, best = dark ? l / 0.057 : 0.965 / l;
+  return `--sky-ink${at}: ${dark ? "#17130d" : "#fbf4e4"}; --halo${at}: ${dark ? "246 238 220" : "24 18 12"}; --halo-k${at}: ${Math.max(0, Math.min(1, (6 - best) / 1.5)).toFixed(2)}`;
+}
+const MIDDLE = (k: { sky0: string; sky1: string }) => mix(k.sky0, k.sky1, 0.55);
 const rgba = (h: string, a: number) => { const [r, g, b] = hex(h); return `rgba(${r}, ${g}, ${b}, ${a})`; };
 // smooth in-and-out between keys, so a change never looks like a jump
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -87,7 +93,7 @@ export function lightAt(ms: number, hourOverride?: number): Light {
   const base = mix(mix(mix(k.sky0, k.tree, 0.6), "#7a6240", 0.38), "#1a1712", 0.57);
   const phase: Light["phase"] = h < 5.4 || h >= 20.2 ? "night" : h < 8 ? "dawn" : h < 16 ? "day" : h < 18.6 ? "golden" : "dusk";
   return {
-    ...k, ox, oy, moon, phase, paleSky: pale(mix(k.sky0, k.sky1, 0.55)), paleTop: pale(mix(k.sky0, k.sky1, 0.08)), paleLow: pale(mix(k.sky1, k.sky2, 0.1)),
+    ...k, ox, oy, moon, phase, paleSky: pale(MIDDLE(k)),
     panel: base, panelEdge: rgba(mix(k.sky2, "#f1e7d2", 0.5), 0.14),
     ink: "#f4ecda", inkSoft: mix("#f4ecda", base, 0.12),
   };
@@ -102,7 +108,7 @@ export function lightVars(L: Light): string {
     `--ink-soft: ${L.inkSoft}`,
     `--hover-on-panel: rgba(244, 236, 218, 0.13)`,
     // words written straight on the sky (.rd-ink): dark by day, cream by night, with a halo to match
-    words(L.paleSky), words(L.paleTop, "-top"), words(L.paleLow, "-low"),
+    words(MIDDLE(L)), words(mix(L.sky0, L.sky1, 0.08), "-top"), words(mix(L.sky1, L.sky2, 0.1), "-low"), words(mix(L.sky1, L.sky2, 0.4), "-base"),
     // the keyboard's ring on something that stands on the scenery: gold can't be seen on a pale sky or on grass
     `--focus-sky: ${luminance(mix(L.sky0, L.sky1, 0.5)) > 0.13 ? "#1e1a14" : "#e3b341"}`,
     `--sky0: ${L.sky0}`, `--sky2: ${L.sky2}`, `--world-ground: ${L.ground}`, `--world-tuft: ${L.tuft}`,
